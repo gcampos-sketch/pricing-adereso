@@ -2,6 +2,7 @@ import { WON_STAGES } from './commercial-outcomes';
 import { currentMonthKey } from './deal-month-summary';
 import { isSdrProspectingSource } from './deal-segment';
 import { commercialCreationSourceGroup } from './loss-creation-source';
+import type { PipelineTrendReport } from './pipeline-stage-trends';
 import type { Props } from './hubspot.server';
 
 export const SDR_PIPELINE = '701738377';
@@ -64,7 +65,7 @@ export type PipelineDeal = {
   creative?: CreativeMetadata;
   contactRead: boolean;
 };
-export type PipelineReport = { deals: PipelineDeal[]; readAt: string; undated: number; creativeCatalogStatus?: 'missing' | 'ready' | 'invalid' };
+export type PipelineReport = { deals: PipelineDeal[]; trends?: PipelineTrendReport; readAt: string; undated: number; creativeCatalogStatus?: 'missing' | 'ready' | 'invalid' };
 
 export function nativeTime(value: string | null | undefined) {
   if (!value?.trim()) return NaN;
@@ -137,10 +138,12 @@ export function inboundAdCoverage(deals: PipelineDeal[]) {
     formatted: tracked.filter(deal => deal.creative?.format).length };
 }
 
-export const meetingBooked = (deal: PipelineDeal) => hasStage(deal, '1025498163') || hasStage(deal, '1300101808');
-export const meetingHeld = (deal: PipelineDeal) => hasStage(deal, '1300101810') || hasStage(deal, '171385863');
+const bookedStages = ['1025498163', '1300101808'] as const;
+const heldStages = ['1300101810', '171385863'] as const;
+export const meetingBooked = (deal: PipelineDeal) => bookedStages.some(id => hasStage(deal, id));
+export const meetingHeld = (deal: PipelineDeal) => heldStages.some(id => hasStage(deal, id));
 export const reachedCommercial = (deal: PipelineDeal) => deal.commercial || Object.keys(SALES_STAGES).some(id => hasStage(deal, id as StageId));
-export type FlowColumn = { title: string; value: (deal: PipelineDeal) => string; label?: (deal: PipelineDeal) => string; detail?: (deal: PipelineDeal) => string; limit?: number };
+export type FlowColumn = { title: string; value: (deal: PipelineDeal) => string; label?: (deal: PipelineDeal) => string; detail?: (deal: PipelineDeal) => string; limit?: number; showEmpty?: readonly string[] };
 
 const stageColumn = (id: StageId): FlowColumn => ({
   title: STAGES[id], value: deal => hasStage(deal, id) ? STAGES[id] : 'Sin registro',
@@ -148,22 +151,35 @@ const stageColumn = (id: StageId): FlowColumn => ({
 const labeledColumn = (title: string, test: (deal: PipelineDeal) => boolean): FlowColumn => ({
   title, value: deal => test(deal) ? title : 'Sin registro',
 });
-function overviewOrigin(deal: PipelineDeal) {
+export function overviewOrigin(deal: Pick<PipelineDeal, 'source' | 'motion'>) {
   if (isProspectingCandidate(deal)) return 'SDR sin clasificar';
   return commercialCreationSourceGroup(deal.source) ??
     (deal.motion === 'Sin clasificar' ? (deal.source ? 'Otras fuentes' : 'Sin fuente') : deal.motion);
 }
 
+export const overviewMilestones = [
+  ['Reunión agendada', bookedStages],
+  ['Reunión concretada', heldStages],
+  ['Valorizado (E4)', ['171385866']],
+  ['Ganado (E6)', ['174677684']],
+  ['Warning (E6.1)', ['1278792585']],
+  ['Desarrollo (E6.2)', ['1086544542']],
+  ['Servicio (E8)', ['173990327']],
+] as const satisfies readonly (readonly [string, readonly StageId[]])[];
+
+export const overviewLosses = [
+  ['Deal perdido', ['171385869']],
+  ['Perdido en desarrollo', ['1372234925']],
+  ['Churn', ['178228041']],
+] as const satisfies readonly (readonly [string, readonly StageId[]])[];
+
 const overviewColumns: FlowColumn[] = [
   { title: 'Origen / fuente', value: overviewOrigin },
-  labeledColumn('Reunión agendada', meetingBooked),
-  labeledColumn('Reunión concretada', meetingHeld),
-  labeledColumn('Valorizado (E4)', deal => hasStage(deal, '171385866')),
-  labeledColumn('Ganado (E6)', reachedStage6),
-  labeledColumn('Warning (E6.1)', deal => hasStage(deal, '1278792585')),
-  labeledColumn('Desarrollo (E6.2)', deal => hasStage(deal, '1086544542')),
-  labeledColumn('Servicio (E8)', wasInService),
-  { title: 'Estado actual', value: deal => {
+  ...overviewMilestones.map(([title, ids]) => ({
+    ...labeledColumn(title, deal => ids.some(id => hasStage(deal, id))),
+    showEmpty: [title],
+  })),
+  { title: 'Estado actual', showEmpty: overviewLosses.map(([title]) => title), value: deal => {
     if (deal.stage === '178228041') return 'Churn';
     if (WON_STAGES.has(deal.stage) && deal.stage !== '173990327') return 'Activación pendiente';
     return currentOutcome(deal);
@@ -205,7 +221,7 @@ export function pipelineColumns(view: View, detail: RouteDetail): FlowColumn[] {
 }
 
 export type FlowNode = { key: string; name: string; detail?: string; members: PipelineDeal[]; y: number; height: number; out: number; in: number };
-export function layoutPipelineFlow(deals: PipelineDeal[], definitions: FlowColumn[], compact = false) {
+export function layoutPipelineFlow(deals: PipelineDeal[], definitions: FlowColumn[], compact = false, showTrends = false) {
   const columns = definitions.map(definition => {
     const buckets = new Map<string, PipelineDeal[]>();
     const index = new Map<string, FlowNode>();
@@ -223,12 +239,17 @@ export function layoutPipelineFlow(deals: PipelineDeal[], definitions: FlowColum
     });
     const remainder = definition.limit === undefined ? [] : groups.slice(definition.limit);
     if (remainder.length) nodes.push({ key: JSON.stringify(remainder.map(([key]) => key)), name: `Otros valores (${remainder.length})`, members: remainder.flatMap(([, members]) => members), y: 0, height: 0, out: 0, in: 0 });
+    if (showTrends) {
+      for (const name of definition.showEmpty ?? []) {
+        if (!buckets.has(name)) nodes.push({ key: name, name, members: [], y: 0, height: 0, out: 0, in: 0 });
+      }
+    }
     for (const node of nodes) for (const member of node.members) index.set(member.id, node);
     return { title: definition.title, nodes, index };
   });
   const area = compact ? 144 : 220;
   const scale = area / Math.max(deals.length, 1);
-  const gap = definitions.some(column => column.detail) ? 58 : compact ? 44 : 36;
+  const gap = showTrends ? 74 : definitions.some(column => column.detail) ? 58 : compact ? 44 : 36;
   const height = area + 64 + gap * Math.max(0, ...columns.map(column => column.nodes.length - 1));
   for (const column of columns) {
     let y = (height - area - gap * (column.nodes.length - 1)) / 2;
