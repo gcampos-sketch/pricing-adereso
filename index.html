@@ -545,10 +545,6 @@
   #xVolume .vtile .lbl{color:var(--z300);text-transform:none}
   #volumeWalletNote{margin:12px 0 0}
   .volume-quote-rate{display:block}
-  .usage-overages dl{margin:4px 0 0}
-  .usage-overages dl>div{border-top:1px solid var(--b-subtle);padding:5px 0;font-size:11px}
-  .usage-overages dd{margin:2px 0 0;color:var(--z300)}
-  .usage-overages small{display:block;color:var(--z400)}
   .out-quote{color:var(--z400);font-size:13px;line-height:1.6}
   .conversation-plan{display:grid;gap:10px}
   .conversation-plan b,.conversation-plan label{font-size:14px}
@@ -1692,6 +1688,16 @@
   .summary-detail{padding:5px 0;font-size:12px}
   .summary-detail>summary{width:fit-content;cursor:pointer;color:var(--z300)}
   .summary-detail>summary:hover{color:var(--brand)}
+  .usage-overages{margin-top:5px;padding:0;border-top:1px solid var(--b-default)}
+  .usage-overages>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;list-style:none;font-weight:550;color:var(--z100)}
+  .usage-overages>summary::-webkit-details-marker{display:none}
+  .usage-overages>summary::after{content:"";flex:none;width:6px;height:6px;margin:0 4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+  .usage-overages[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+  .usage-overages .cost-row{row-gap:4px}
+  .usage-overages .cost-row:has(.overage-status){grid-template-columns:minmax(0,1fr)}
+  .usage-overages .overage-status{text-align:start;white-space:normal;color:var(--z300);font-weight:400}
+  .cost-row .overage-breakdown{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 10px;white-space:normal;text-align:start;font-weight:400}
+  .overage-breakdown small{margin:0}
   .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
   .summary-edit{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--z300)}
   .summary-edit :is(input,select){max-width:100%;padding:4px 7px;background:var(--surface);color:#fff;border:1px solid var(--b-default);border-radius:var(--r2);font:inherit}
@@ -10363,27 +10369,35 @@ function renderRail(){
 
 function usageOverageSummary(conversation,voicePools,email){
   const rows=[];
-  const row=(key,label,value,unit,detail='')=>`<div data-usage-overage="${key}">
-    <dt>${label}</dt><dd><strong>${value}</strong><small>${unit}</small>${detail?`<small>${detail}</small>`:''}</dd></div>`;
+  const row=(key,label,value,unit,breakdown=[])=>{
+    const status=value==null;
+    return `<div class="cost-row" data-usage-overage="${key}">
+      <dt>${label}<small>${unit}</small></dt>
+      <dd${status?' class="overage-status"':''}>${value??'Requiere una bolsa pagada'}</dd>
+      ${breakdown.length?`<dd class="overage-breakdown">${breakdown.map(part=>`<small>${part}</small>`).join('')}</dd>`:''}
+    </div>`;
+  };
   if(conversation){
     const product=conversation.split?'Desk + Studio':conversation.desk!=null?'Desk':'Studio';
-    const detail=conversation.split?`Desk USD ${outboundRate(conversation.desk,6)} · Studio USD ${outboundRate(conversation.studio,6)}`:'';
     if(conversation.separate){
-      rows.push(row('desk','Conversaciones · Desk','USD '+outboundRate(conversation.desk,6),'Por conversación adicional de Desk'));
-      rows.push(row('studio','Conversaciones · Studio','USD '+outboundRate(conversation.studio,6),'Por conversación adicional de Studio'));
-    }else rows.push(row('conversations','Conversaciones · '+product,'USD '+outboundRate(conversation.total,6),'Por conversación adicional',detail));
+      rows.push(row('desk','Conversaciones · Desk','USD '+outboundRate(conversation.desk,6),'Por conversación adicional'));
+      rows.push(row('studio','Conversaciones · Studio','USD '+outboundRate(conversation.studio,6),'Por conversación adicional'));
+    }else{
+      const breakdown=conversation.split?[`Desk USD ${outboundRate(conversation.desk,6)}`,`Studio USD ${outboundRate(conversation.studio,6)}`]:[];
+      rows.push(row('conversations','Conversaciones · '+product,'USD '+outboundRate(conversation.total,6),'Por conversación adicional',breakdown));
+    }
   }
   voicePools.forEach(({key,label,pack})=>{
     if(pack)rows.push(row(key,'Llamadas · '+label,'USD '+outboundRate(pack.overage),'Por minuto adicional'));
   });
   if(email){
     rows.push(email.overage==null
-      ?row('email','Correo masivo','Requiere una bolsa pagada',`Sobre ${outboundCount(email.quantity)} envíos al mes`)
+      ?row('email','Correo masivo',null,`Sobre ${outboundCount(email.quantity)} envíos al mes`)
       :row('email','Correo masivo','USD '+outboundRate(email.overage,7),'Por envío adicional'));
   }
   return rows.length?`<details class="summary-detail usage-overages" data-summary-detail="overages">
     <summary>Excedentes por uso</summary>
-    <dl>${rows.join('')}</dl>
+    <dl class="summary-rows">${rows.join('')}</dl>
   </details>`:'';
 }
 function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue}){
