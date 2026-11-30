@@ -522,6 +522,8 @@
   #volArea .volume-box{container-type:inline-size;padding:clamp(14px,2vw,20px);gap:12px;border-radius:var(--r4)}
   #volArea .volume-box[hidden]{display:none}
   .volume-title{margin:0;font-family:var(--font-head);font-size:17px;font-weight:500;line-height:1.3}
+  .volume-box>.volume-title{display:flex;align-items:center;gap:8px}
+  .volume-title-icon{flex:none;color:var(--brand)}
   .volume-box>.pl-desc{margin:0;line-height:1.5}
   .volume-box>.head-links{margin:0}
   .volume-box .vgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -9909,7 +9911,7 @@ function renderXVolume(){
     volumeTile(quantity,`USD ${xMoney(xBagCost(quantity))}/mes`,`data-x-pack="${quantity}"`,quantity===xVolume()));
   const custom=customVolumeTile({unit:'mensajes de X',quantity:selectedCustomXVolume(),
     edit:'data-x-edit',input:'data-x-quantity',min:X_MSGS,placeholder:12000,id:'customXVolumeHint'});
-  area.innerHTML=`<h3 id="xVolumeTitle" class="volume-title">Canal X</h3>
+  area.innerHTML=`<h3 id="xVolumeTitle" class="volume-title"><svg class="volume-title-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${CHAN_SVG.x}"/></svg>Canal X</h3>
     <p class="pl-desc">USD ${outboundRate(X_BAG_RATE)} por mensaje contratado sobre los ${outboundCount(X_MSGS)} incluidos.</p>
     <div class="vgrid" role="group" aria-label="Mensajes mensuales de X">${tiles.join('')}${custom}</div>`;
 }
@@ -9941,7 +9943,7 @@ function renderVol(){
   const prompt=plan?`<p class="pl-desc">${plan.profile==='new'?'Elige las conversaciones mensuales a contratar.':'Elige el nuevo volumen mensual de conversaciones.'}</p>`:'';
   const studioNote=includeSpot&&state.studio&&studioMultiplier()>1
     ?'<div class="note warn"><span data-i="info"></span><div><b>Studio sin Desk:</b> se aplica un recargo sobre la bolsa.</div></div>':'';
-  area.innerHTML=`<h3 id="conversationVolumeTitle" class="volume-title">Conversaciones</h3>
+  area.innerHTML=`<h3 id="conversationVolumeTitle" class="volume-title"><span class="volume-title-icon" data-i="msg" data-sz="18" aria-hidden="true"></span>Conversaciones</h3>
     <p class="pl-desc">${CONVERSATION_PRODUCTS[product]}</p>
     ${plan?renderConversationPlan():''}
     ${showGrid?prompt+(state.upsell&&product==='both'?`<label class="tpre"><input type="checkbox" data-upsell-split ${state.upsell.splitVolumes?'checked':''}> Separar volúmenes de Desk y Studio</label>`:'')+
@@ -9989,8 +9991,8 @@ function renderOutboundVolume(){
   const area=document.getElementById('outVolume');
   const email=selectedEmailPack(),pools=selectedVoicePools();
   document.getElementById('volumeWalletNote').hidden=!voiceCallAttention();
-  area.innerHTML=`${pools.map(({key,label,product,quantity,tiers,upgrading,credit})=>`<section class="pl-card volume-box" data-volume-box="voice" aria-labelledby="volume-${key}">
-      <h3 id="volume-${key}" class="volume-title">Llamadas · ${label}</h3>
+  area.innerHTML=`${pools.map(({key,kind,label,product,quantity,tiers,upgrading,credit})=>`<section class="pl-card volume-box" data-volume-box="voice" aria-labelledby="volume-${key}">
+      <h3 id="volume-${key}" class="volume-title"><span class="volume-title-icon" data-i="${kind==='human'?'phone':'robot'}" data-sz="18" aria-hidden="true"></span>Llamadas · ${label}</h3>
       <p class="pl-desc">${product} · compromiso de 12 meses.</p>
       ${state.upsell?upsellPackFields(key,'minutos',MIN_VOICE_MINUTES):state.existing?`<div class="out-packs" role="group" aria-label="Contratación de ${label}">
         <button type="button" class="pill ${upgrading?'':'on'}" data-voice-plan="${key}" data-mode="new" aria-pressed="${!upgrading}">Agregar bolsa nueva</button>
@@ -10001,12 +10003,13 @@ function renderOutboundVolume(){
       <div class="out-quote" data-out-quote="${key}" aria-live="polite"></div>
     </section>`).join('')}
     ${emailOutboundActive()?`<section class="pl-card volume-box" data-volume-box="email" aria-labelledby="volume-email">
-      <h3 id="volume-email" class="volume-title">Correo masivo</h3>
+      <h3 id="volume-email" class="volume-title"><span class="volume-title-icon" data-i="mail" data-sz="18" aria-hidden="true"></span>Correo masivo</h3>
       <p class="pl-desc">Envíos mensuales por tramo.</p>
       ${state.upsell?upsellPackFields('email','envíos',EMAIL_FREE_QUANTITY,[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS]):''}
       ${outboundVolumeGrid('email','envíos',[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS],email?.quantity)}
       <div class="out-quote" data-out-quote="email" aria-live="polite"></div>
     </section>`:''}`;
+  paintIcons(area);
   pools.forEach(pool=>renderOutboundQuote(pool.key));
   if(emailOutboundActive())renderOutboundQuote('email');
 }
