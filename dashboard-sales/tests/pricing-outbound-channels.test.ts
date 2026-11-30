@@ -303,20 +303,30 @@ test('voice and inbound conversation volume start with the 2,000 tiles selected'
   Object.assign(state, initial, { communicationMode: 'both', out: { ...initial.out, sip: true } });
   const gridSource = hub.slice(hub.indexOf('function volumeTile('), hub.indexOf('function conversationNumber('));
   const volumeRenderer = hub.slice(hub.indexOf('function renderOutboundVolume()'), hub.indexOf('function updateOutboundQuantity('));
-  const area = { innerHTML: '' };
+  const calls = { innerHTML: '' };
+  const email = { innerHTML: '', hidden: false };
+  const textGroup = { hidden: true };
+  const callGroup = { hidden: true };
   const walletNote = { hidden: false };
+  const nodes: Record<string, object> = { voiceVolumes: calls, emailVolume: email, textVolumeGroup: textGroup, callVolumeGroup: callGroup, volumeWalletNote: walletNote };
   const { volGrid, renderOutboundVolume } = runInNewContext(source + gridSource + volumeRenderer + ';({ volGrid, renderOutboundVolume })', {
     state,
     TILES: [2000, 3000],
-    document: { getElementById: (id: string) => id === 'volumeWalletNote' ? walletNote : area },
+    document: { getElementById: (id: string) => nodes[id] },
+    conversationTarget: () => state.desk && 'desk',
+    scopeBag: () => true,
+    xVolumeVisible: () => false,
     hasExistingDesk: () => false,
     hasService: () => true,
     renderOutboundQuote: () => {},
     paintIcons: () => {},
   });
   renderOutboundVolume();
-  expect(area.innerHTML).toContain('data-out-pack="voice-human" data-qty="2000" aria-pressed="true"');
-  expect(area.innerHTML).toContain('data-out-pack="voice" data-qty="2000" aria-pressed="true"');
+  expect(calls.innerHTML).toContain('data-out-pack="voice-human" data-qty="2000" aria-pressed="true"');
+  expect(calls.innerHTML).toContain('data-out-pack="voice" data-qty="2000" aria-pressed="true"');
+  expect(email.hidden).toBe(true);
+  expect(textGroup.hidden).toBe(false);
+  expect(callGroup.hidden).toBe(false);
   expect(walletNote.hidden).toBe(true);
   expect(volGrid(state.volMode === 'custom')).toContain('data-vol="2000" aria-pressed="true"');
 });

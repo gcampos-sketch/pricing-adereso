@@ -512,13 +512,14 @@
   .out-packs .pill:hover{border-color:var(--z400)}
   .out-packs .pill.on{border-color:var(--brand);color:var(--brand);background:rgba(255,213,64,.08)}
   #volArea{container:pricing-volume / inline-size}
+  .volume-group + .volume-group:not([hidden]){margin-top:20px}
+  .volume-group[hidden] + .volume-group:not([hidden]){margin-top:0}
+  .volume-group-title{margin:0 0 8px;color:var(--z300);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
   .volume-layout{display:grid;gap:14px}
-  @container pricing-volume (min-width:650px){
-    .volume-layout:has(> #conversationVolume:not([hidden])):has(> #outVolume > .volume-box:nth-child(3)){
-      grid-template-columns:repeat(2,minmax(0,1fr));
-    }
+  @container pricing-volume (min-width:760px){
+    .volume-layout:has(> .volume-box:not([hidden]) ~ .volume-box:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+    .volume-layout:has(> .volume-box:not([hidden]) ~ .volume-box:not([hidden]) ~ .volume-box:not([hidden])) > :last-child{grid-column:1/-1}
   }
-  #outVolume{display:contents}
   #volArea .volume-box{container-type:inline-size;padding:clamp(14px,2vw,20px);gap:12px;border-radius:var(--r4)}
   #volArea .volume-box[hidden]{display:none}
   .volume-title{margin:0;font-family:var(--font-head);font-size:17px;font-weight:500;line-height:1.3}
@@ -8742,13 +8743,20 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
           <h2>¿Qué volumen necesitas al mes?</h2>
         </div>
         <div id="volArea">
-          <div class="volume-layout">
-            <section id="conversationVolume" class="pl-card volume-box" aria-labelledby="conversationVolumeTitle" hidden></section>
-            <section id="xVolume" class="pl-card volume-box" aria-labelledby="xVolumeTitle" hidden></section>
-            <div id="outVolume"></div>
-          </div>
-          <p id="volumeWalletNote" class="out-note" hidden>La billetera Adereso–Meta cubre el consumo de WhatsApp Call y el fee por separado.</p>
-          <div id="volumeSpot"></div>
+          <section id="textVolumeGroup" class="volume-group" aria-labelledby="textVolumeTitle" hidden>
+            <h3 id="textVolumeTitle" class="volume-group-title">Texto</h3>
+            <div class="volume-layout">
+              <section id="conversationVolume" class="pl-card volume-box" aria-labelledby="conversationVolumeTitle" hidden></section>
+              <section id="xVolume" class="pl-card volume-box" aria-labelledby="xVolumeTitle" hidden></section>
+              <section id="emailVolume" class="pl-card volume-box" data-volume-box="email" aria-labelledby="volume-email" hidden></section>
+            </div>
+            <div id="volumeSpot"></div>
+          </section>
+          <section id="callVolumeGroup" class="volume-group" aria-labelledby="callVolumeTitle" hidden>
+            <h3 id="callVolumeTitle" class="volume-group-title">Llamadas</h3>
+            <div id="voiceVolumes" class="volume-layout"></div>
+            <p id="volumeWalletNote" class="out-note" hidden>La billetera Adereso–Meta cubre el consumo de WhatsApp Call y el fee por separado.</p>
+          </section>
         </div>
         <div class="continue reveal"><button data-next="s4">Continuar a la billetera <span data-i="down"></span></button></div>
       </section>
@@ -9602,7 +9610,6 @@ function updateUpsellNumber(event){
   if(field==='bots')renderSetup();
   renderRail();renderSummary();renderRoi();
 }
-document.getElementById('conversationVolume').addEventListener('input',updateUpsellNumber);
 document.getElementById('conversationVolume').addEventListener('change',event=>{
   if(!event.target.matches('[data-upsell-split]'))return;
   state.upsell.splitVolumes=event.target.checked;
@@ -9610,7 +9617,7 @@ document.getElementById('conversationVolume').addEventListener('change',event=>{
   renderVol();renderRail();renderSummary();
   document.querySelector('[data-upsell-split]')?.focus({preventScroll:true});
 });
-for(const id of ['upsellOptions','outVolume']){
+for(const id of ['upsellOptions','volArea']){
   const area=document.getElementById(id);
   area.addEventListener('input',updateUpsellNumber);
   area.addEventListener('click',event=>{
@@ -9619,7 +9626,7 @@ for(const id of ['upsellOptions','outVolume']){
     const {upsellPack:key,packMode,packBasis}=button.dataset;
     const plan=state.upsell.plans[key]||={};
     if(packMode)plan.increase=packMode==='increase';else plan.basis=packBasis;
-    if(id==='outVolume')renderOutboundVolume();else renderUpsellOptions();
+    if(id==='volArea')renderOutboundVolume();else renderUpsellOptions();
     renderSummary();renderRoi();
     const attribute=packMode?'data-pack-mode':'data-pack-basis';
     area.querySelector(`[data-upsell-pack="${key}"][${attribute}="${packMode||packBasis}"]`)?.focus({preventScroll:true});
@@ -9911,7 +9918,7 @@ function renderXVolume(){
     volumeTile(quantity,`USD ${xMoney(xBagCost(quantity))}/mes`,`data-x-pack="${quantity}"`,quantity===xVolume()));
   const custom=customVolumeTile({unit:'mensajes de X',quantity:selectedCustomXVolume(),
     edit:'data-x-edit',input:'data-x-quantity',min:X_MSGS,placeholder:12000,id:'customXVolumeHint'});
-  area.innerHTML=`<h3 id="xVolumeTitle" class="volume-title"><svg class="volume-title-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${CHAN_SVG.x}"/></svg>Canal X</h3>
+  area.innerHTML=`<h4 id="xVolumeTitle" class="volume-title"><svg class="volume-title-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${CHAN_SVG.x}"/></svg>Canal X</h4>
     <p class="pl-desc">USD ${outboundRate(X_BAG_RATE)} por mensaje contratado sobre los ${outboundCount(X_MSGS)} incluidos.</p>
     <div class="vgrid" role="group" aria-label="Mensajes mensuales de X">${tiles.join('')}${custom}</div>`;
 }
@@ -9943,7 +9950,7 @@ function renderVol(){
   const prompt=plan?`<p class="pl-desc">${plan.profile==='new'?'Elige las conversaciones mensuales a contratar.':'Elige el nuevo volumen mensual de conversaciones.'}</p>`:'';
   const studioNote=includeSpot&&state.studio&&studioMultiplier()>1
     ?'<div class="note warn"><span data-i="info"></span><div><b>Studio sin Desk:</b> se aplica un recargo sobre la bolsa.</div></div>':'';
-  area.innerHTML=`<h3 id="conversationVolumeTitle" class="volume-title"><span class="volume-title-icon" data-i="msg" data-sz="18" aria-hidden="true"></span>Conversaciones</h3>
+  area.innerHTML=`<h4 id="conversationVolumeTitle" class="volume-title"><span class="volume-title-icon" data-i="msg" data-sz="18" aria-hidden="true"></span>Conversaciones</h4>
     <p class="pl-desc">${CONVERSATION_PRODUCTS[product]}</p>
     ${plan?renderConversationPlan():''}
     ${showGrid?prompt+(state.upsell&&product==='both'?`<label class="tpre"><input type="checkbox" data-upsell-split ${state.upsell.splitVolumes?'checked':''}> Separar volúmenes de Desk y Studio</label>`:'')+
@@ -9988,11 +9995,14 @@ function renderOutboundQuote(key){
   target.innerHTML=`${price}${detail}${better?`<div>Con ${outboundCount(better.quantity)} minutos pagas USD ${outboundMoney(better.monthly)}/mes. <button class="linkbtn" type="button" data-out-pack="${key}" data-qty="${better.quantity}">Usar esa bolsa</button></div>`:''}`;
 }
 function renderOutboundVolume(){
-  const area=document.getElementById('outVolume');
-  const email=selectedEmailPack(),pools=selectedVoicePools();
+  const calls=document.getElementById('voiceVolumes'),emailArea=document.getElementById('emailVolume');
+  const email=selectedEmailPack(),pools=selectedVoicePools(),showEmail=emailOutboundActive();
+  document.getElementById('textVolumeGroup').hidden=!conversationVolumeVisible()&&!xVolumeVisible()&&!showEmail;
+  document.getElementById('callVolumeGroup').hidden=!pools.length;
   document.getElementById('volumeWalletNote').hidden=!voiceCallAttention();
-  area.innerHTML=`${pools.map(({key,kind,label,product,quantity,tiers,upgrading,credit})=>`<section class="pl-card volume-box" data-volume-box="voice" aria-labelledby="volume-${key}">
-      <h3 id="volume-${key}" class="volume-title"><span class="volume-title-icon" data-i="${kind==='human'?'phone':'robot'}" data-sz="18" aria-hidden="true"></span>Llamadas · ${label}</h3>
+  emailArea.hidden=!showEmail;
+  calls.innerHTML=pools.map(({key,kind,label,product,quantity,tiers,upgrading,credit})=>`<section class="pl-card volume-box" data-volume-box="voice" aria-labelledby="volume-${key}">
+      <h4 id="volume-${key}" class="volume-title"><span class="volume-title-icon" data-i="${kind==='human'?'phone':'robot'}" data-sz="18" aria-hidden="true"></span>Llamadas · ${label}</h4>
       <p class="pl-desc">${product} · compromiso de 12 meses.</p>
       ${state.upsell?upsellPackFields(key,'minutos',MIN_VOICE_MINUTES):state.existing?`<div class="out-packs" role="group" aria-label="Contratación de ${label}">
         <button type="button" class="pill ${upgrading?'':'on'}" data-voice-plan="${key}" data-mode="new" aria-pressed="${!upgrading}">Agregar bolsa nueva</button>
@@ -10001,17 +10011,15 @@ function renderOutboundVolume(){
       ${upgrading?`<label>¿Cuánto pagas hoy al mes por esta bolsa? (USD)<input type="number" data-voice-pay="${key}" min="0" step="0.01" value="${credit??''}" required></label>`:''}`:''}
       ${outboundVolumeGrid(key,'minutos',tiers,quantity)}
       <div class="out-quote" data-out-quote="${key}" aria-live="polite"></div>
-    </section>`).join('')}
-    ${emailOutboundActive()?`<section class="pl-card volume-box" data-volume-box="email" aria-labelledby="volume-email">
-      <h3 id="volume-email" class="volume-title"><span class="volume-title-icon" data-i="mail" data-sz="18" aria-hidden="true"></span>Correo masivo</h3>
+    </section>`).join('');
+  emailArea.innerHTML=showEmail?`<h4 id="volume-email" class="volume-title"><span class="volume-title-icon" data-i="mail" data-sz="18" aria-hidden="true"></span>Correo masivo</h4>
       <p class="pl-desc">Envíos mensuales por tramo.</p>
       ${state.upsell?upsellPackFields('email','envíos',EMAIL_FREE_QUANTITY,[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS]):''}
       ${outboundVolumeGrid('email','envíos',[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS],email?.quantity)}
-      <div class="out-quote" data-out-quote="email" aria-live="polite"></div>
-    </section>`:''}`;
-  paintIcons(area);
+      <div class="out-quote" data-out-quote="email" aria-live="polite"></div>`:'';
+  paintIcons(calls);paintIcons(emailArea);
   pools.forEach(pool=>renderOutboundQuote(pool.key));
-  if(emailOutboundActive())renderOutboundQuote('email');
+  if(showEmail)renderOutboundQuote('email');
 }
 function updateOutboundQuantity(key,value){
   const voice=VOICE_POOLS.find(pool=>pool.key===key);
@@ -10024,14 +10032,14 @@ function selectedOutboundQuantity(key){
   const voice=VOICE_POOLS.find(pool=>pool.key===key);
   return voice?state[voice.field]:null;
 }
-document.getElementById('outVolume').addEventListener('focusout',e=>{
+document.getElementById('volArea').addEventListener('focusout',e=>{
   const input=e.target.closest('[data-out-qty]');
   if(!input||input.hidden)return;
   const quantity=input.valueAsNumber;
   closeCustomVolume(input);
   if(input.validity.valid&&Number.isSafeInteger(quantity))updateOutboundQuantity(input.dataset.outQty,quantity);
 });
-document.getElementById('outVolume').addEventListener('keydown',e=>{
+document.getElementById('volArea').addEventListener('keydown',e=>{
   const input=e.target.closest('[data-out-qty]');
   if(!input||(e.key!=='Enter'&&e.key!=='Escape'))return;
   e.preventDefault();
@@ -10040,14 +10048,14 @@ document.getElementById('outVolume').addEventListener('keydown',e=>{
   else if(!input.reportValidity())return;
   input.blur();button.focus({preventScroll:true});
 });
-document.getElementById('outVolume').addEventListener('input',e=>{
+document.getElementById('volArea').addEventListener('input',e=>{
   const pay=e.target.closest('[data-voice-pay]');
   if(pay){
     state.voiceUpgrades[pay.dataset.voicePay].pay=pay.validity.valid?pay.valueAsNumber:null;
     renderOutboundQuote(pay.dataset.voicePay);renderSummary();renderRoi();
   }
 });
-document.getElementById('outVolume').addEventListener('click',e=>{
+document.getElementById('volArea').addEventListener('click',e=>{
   const edit=e.target.closest('[data-out-edit]');
   if(edit){
     openCustomVolume(edit,selectedOutboundQuantity(edit.dataset.outEdit));
