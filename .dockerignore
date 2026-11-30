@@ -12,6 +12,8 @@ dashboard-sales/.migration-backups/
 dashboard-sales/*.log
 !index.html
 !brand-system.css
+!demo-catalog.css
+!demo-catalog.js
 !chapter-index.js
 !academy-sync.js
 !academy-missions.js
