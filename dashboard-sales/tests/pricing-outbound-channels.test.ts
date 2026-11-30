@@ -75,7 +75,6 @@ test('human and IA voice use independent volume tiers and overage rates', () => 
 test('any call mode quotes both shared packs at or above the 2,000-minute floor', () => {
   const { state, pricing } = calculator();
   expect(pricing.selectedVoicePools()).toHaveLength(0);
-  state.engage = true;
   state.out.wacall = true;
   for (const attention of ['human', 'ai', 'both']) {
     state.callAttention = attention;
@@ -89,8 +88,9 @@ test('any call mode quotes both shared packs at or above the 2,000-minute floor'
   expect(pricing.selectedVoicePools()[0].pack).toBeNull();
   state.engage = false;
   expect(pricing.selectedVoicePools()).toHaveLength(2);
-  expect(pricing.waCalls()).toBe(false);
+  expect(pricing.waCalls()).toBe(true);
   state.communicationMode = 'text';
+  expect(pricing.waCalls()).toBe(false);
   expect(pricing.selectedVoicePools()).toHaveLength(0);
   expect(pricing.outboundMonthly()).toBe(0);
 });
@@ -119,13 +119,14 @@ test('a new quote starts with every available inbound channel unselected', () =>
   expect(inbound.every(match => match[2] === 'false')).toBe(true);
 });
 
-test('WhatsApp and email outbound require Engage and SIP can use Desk or Studio', () => {
+test('only WhatsApp templates and mass email require Engage; both call channels can use Desk or Studio', () => {
   const { state, pricing, channels } = calculator();
   pricing.renderOpts();
   expect(channels.innerHTML).toContain('data-chan="correo"');
   expect(channels.innerHTML).toContain('Canales de salida');
   expect(channels.innerHTML).toContain('Requiere Engage');
-  expect(channels.innerHTML).not.toMatch(/data-out="(?:correo|whatsapp|wacall)"/);
+  expect(channels.innerHTML).not.toMatch(/data-out="(?:correo|whatsapp)"/);
+  expect(channels.innerHTML).toContain('data-out="wacall"');
   state.engage = true;
   pricing.renderOpts();
   expect(channels.innerHTML).toContain('Canales de salida');
@@ -135,7 +136,7 @@ test('WhatsApp and email outbound require Engage and SIP can use Desk or Studio'
   pricing.renderOpts();
   expect(channels.innerHTML).toContain('Canales de salida');
   expect(channels.innerHTML).toContain('Requiere Engage');
-  expect(channels.innerHTML).not.toMatch(/data-out="(?:correo|whatsapp|wacall)"/);
+  expect(channels.innerHTML).not.toMatch(/data-out="(?:correo|whatsapp)"/);
   expect(channels.innerHTML).toContain('data-out="sip"');
   state.desk = false;
   state.studio = false;
@@ -200,8 +201,9 @@ test('existing customers can add outbound packs using contracted Desk and Studio
   state.engage = false;
   pricing.renderOpts();
   expect(channels.innerHTML).toContain('data-out="sip"');
-  expect(channels.innerHTML).not.toContain('data-out="wacall"');
-  expect(pricing.outboundMonthly()).toBe(0);
+  expect(channels.innerHTML).toContain('data-out="wacall"');
+  expect(pricing.waCalls()).toBe(true);
+  expect(pricing.outboundMonthly()).toBe(2186);
 });
 
 test('voice packs are customizable and email displays only fixed choices', () => {

@@ -8287,7 +8287,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
     {id:'marketing',n:'Plantilla marketing',d:'Requiere Engage'},
     {id:'utility',n:'Plantilla utilidad',d:'Requiere Engage'},
     {id:'auth',n:'Plantilla autenticación',d:'Requiere Engage'},
-    {id:'min',n:'Minutos de llamada',d:'WhatsApp Call · requiere Engage'}
+    {id:'min',n:'Minutos de llamada',d:'WhatsApp Call · consumo Meta'}
   ];
   // Costos unitarios Meta en USD (sin fee). Solo se conoce Service en Chile; el resto se ingresa.
   var RATES={};Object.keys(COUNTRY).forEach(function(k){RATES[k]={service:null,marketing:null,utility:null,auth:null,min:null}});
@@ -9354,7 +9354,7 @@ function voiceAttentionAvailability(){
   };
 }
 function voiceCallAttention(channel='wacall'){
-  if(!state.out[channel]||(!state.upsell&&(state.communicationMode==='text'||!channelsAvailable()||(channel==='wacall'&&!state.engage))))return '';
+  if(!state.out[channel]||(!state.upsell&&(state.communicationMode==='text'||!channelsAvailable())))return '';
   const {human,ai}=voiceAttentionAvailability();
   const attention=channel==='sip'?state.sipCallAttention:state.callAttention;
   if(attention==='both'&&human&&ai)return 'both';
@@ -9390,7 +9390,7 @@ function quoteIncomplete(){
   return sipOutboundActive()||(state.upsell&&!!upsellIssue())||!!conversationQuote()?.pending||selectedVoicePools().some(({additional})=>additional==null);
 }
 function waService(){return state.whatsapp||state.walletOnly;}function waTemplates(){return (state.engage&&state.out.whatsapp)||state.walletOnly;}
-function waCalls(){if(state.upsell)return !!voiceCallAttention();return state.walletOnly||(state.engage&&state.out.wacall&&(state.callAttention===undefined||!!voiceCallAttention()));}
+function waCalls(){if(state.upsell)return !!voiceCallAttention();return state.walletOnly||(state.callAttention===undefined?!!state.out.wacall:!!voiceCallAttention());}
 function waActive(){if(state.upsell)return state.upsell.walletDecision==='recharge'&&(state.walletOnly||!!voiceCallAttention());return waService()||waTemplates()||waCalls();}
 /* fee de la billetera: estándar por tipo (spot 12%, recurrente 10%); el cliente vigente puede tener uno propio */
 function walFeeStd(){return state.wa.wallet==='recurrente'?10:12;}
@@ -9802,8 +9802,8 @@ function renderOpts(){
   }
   const {human,ai}=voiceAttentionAvailability();
   const outChip=(c)=>{
-    if(!state.engage&&c.k!=='sip')return unavailable(c,'Requiere Engage');
     const isCall=c.k==='wacall'||c.k==='sip';
+    if(!isCall&&!state.engage)return unavailable(c,'Requiere Engage');
     if(isCall&&!human&&!ai)return unavailable(c,'Requiere Desk o Studio');
     const on=!!state.out[c.k],badge=priceBadge(c.tag,c.k!=='correo');
     if(isCall&&on){
@@ -9824,8 +9824,8 @@ function renderOpts(){
     outChip({...call,tag:'Pago / minuto'})+outChip({...sip,tag:'Telefonía'}),
     (voiceOutboundActive()?`<p class="out-note">${ai?'Voz humana con Desk e IA con Studio. Ambos canales comparten las bolsas por tipo de voz.':'Los canales comparten una bolsa de llamadas humanas de Desk.'}</p>`:'')+
     (sipOutboundActive()?'<p class="out-note">Telefonía SIP: precio a confirmar según la configuración.</p>':'')):'';
-  const description=state.engage?'Elige los canales desde los que iniciarás el contacto.':
-    'WhatsApp y correo masivo requieren Engage en <button type="button" class="linkbtn" data-goto="s1">Servicios</button>.';
+  const description=state.engage||!showText?'Elige los canales desde los que iniciarás el contacto.':
+    'Las plantillas de WhatsApp y el correo masivo requieren Engage en <button type="button" class="linkbtn" data-goto="s1">Servicios</button>.';
   const outbound=panel('channels-outbound','Canales de salida',description,outboundText+outboundCalls);
   html+=`<div class="channel-panels">${inbound}${outbound}</div>`;
   if(inbound&&showText){
@@ -10281,24 +10281,22 @@ function renderWa(){
   if(waService()){
     calc+=`<div><div class="pl-grid"><div class="pl-card"><div class="pl-head"><span class="pl-name">Service <span class="sv-tip" tabindex="0" data-tip="En promedio, cada conversación tiene unos 4 mensajes.">ⓘ</span></span><span class="pl-price">${usd3(p.service)}<small>c/u</small>${fee}</span></div><div class="pl-desc">Respuestas sin plantilla de IA o humano. Meta incluye <mark class="hl">1.000 mensajes Service por número al mes</mark>. Un anuncio Click-to-WhatsApp elegible puede abrir hasta 7 días sin cobro si respondes dentro de 24 horas.</div><input type="number" min="0" step="100" data-wa-in="service" aria-label="Mensajes Service" value="${state.wa.service||''}" placeholder="0"><div class="sv-billing" data-sv-billing aria-live="polite"></div></div>${svHint()}</div></div>`;
   }
-  /* Engage (saliente): plantillas y llamadas viven juntas en el mismo bloque */
   const callLbl=callConfirmed()?((state.wa.country==='CL'?'tramo inicial ':'')+usd3(waP().call))+'<small>/min</small>':'por confirmar';
   const callCard=waCalls()?`<div class="pl-card"><div class="pl-head"><span class="pl-name">Llamadas · consumo Meta</span><span class="pl-price">${callLbl}${callConfirmed()?fee:""}</span></div><div class="pl-desc">Llamadas salientes por WhatsApp${state.wa.country==='CL'?' · tarifa por tramos de volumen':''}. Ingresa los minutos de uso al mes${state.callAttention!==undefined&&voiceCallAttention()==='both'?' (suma los minutos de humano y de IA)':''}.</div><input type="number" min="0" step="100" data-wa-in="minutes" aria-label="Minutos de llamadas" value="${state.wa.minutes||''}" placeholder="0" ${callConfirmed()?'':'disabled'}></div>`:'';
-  const callOff=(state.engage&&state.callAttention!==undefined&&!waCalls())?`<div class="note" style="margin-top:10px"><span data-i="info"></span><div><b>Llamadas salientes:</b> activa llamadas por WhatsApp en <button class="linkbtn" data-goto="sc">Canales →</button>.</div></div>`:'';
+  const callOff=(state.callAttention!==undefined&&channelsAvailable()&&!waCalls())?`<div class="note" style="margin-top:10px"><span data-i="info"></span><div><b>Llamadas salientes:</b> activa llamadas por WhatsApp en <button class="linkbtn" data-goto="sc">Canales →</button>.</div></div>`:'';
   if(waTemplates()){
     const PL_DESC={marketing:'Nuevos productos, ofertas, recordatorios de carrito, retomar conversaciones.',utility:'Actualizaciones de pedido, alertas de cuenta, encuestas de feedback.',authentication:'Códigos de acceso de un solo uso (verificación de cuenta).'};
-    calc+=`<div><label class="wa-block-lbl">Engage · WhatsApp saliente <span class="u">— plantillas y llamadas, precio Meta</span></label><div class="pl-grid">
-      ${['marketing','utility','authentication'].map(k=>`<div class="pl-card"><div class="pl-head"><span class="pl-name">${WA_LABEL[k]}</span><span class="pl-price">${usd3(p[k])}<small>c/u</small>${fee}</span></div><div class="pl-desc">${PL_DESC[k]} Estima solo las plantillas entregadas sujetas a cobro.</div><input type="number" min="0" step="100" data-wa-in="${k}" aria-label="Plantillas ${WA_LABEL[k]}" value="${state.wa[k]||''}" placeholder="0"></div>`).join('')}${callCard}
+    calc+=`<div><label class="wa-block-lbl">Engage · WhatsApp saliente <span class="u">— plantillas, precio Meta</span></label><div class="pl-grid">
+      ${['marketing','utility','authentication'].map(k=>`<div class="pl-card"><div class="pl-head"><span class="pl-name">${WA_LABEL[k]}</span><span class="pl-price">${usd3(p[k])}<small>c/u</small>${fee}</span></div><div class="pl-desc">${PL_DESC[k]} Estima solo las plantillas entregadas sujetas a cobro.</div><input type="number" min="0" step="100" data-wa-in="${k}" aria-label="Plantillas ${WA_LABEL[k]}" value="${state.wa[k]||''}" placeholder="0"></div>`).join('')}
     </div>
     <div class="note warn" style="margin-top:12px"><span data-i="info"></span><div><b>¿Esperas respuestas a estas plantillas?</b> Cuando un cliente responde a una plantilla enviada, esa respuesta abre una conversación inbound y consume cupo de la <button class="linkbtn" data-goto="s2">bolsa de conversaciones contratada</button>.</div></div></div>`;
   }else if(state.engage){
     calc+=`<div class="note warn"><span data-i="info"></span><div>Para cotizar plantillas de <b>WhatsApp saliente</b>, activa ese canal. <button class="linkbtn" data-act="out-wa">Activar WhatsApp saliente →</button></div></div>`;
   }else{
-    calc+=`<div class="note warn"><span data-i="info"></span><div><b>Plantillas y llamadas desactivadas:</b> el envío de plantillas (marketing, utilidad, autenticación) y las llamadas salientes requieren <b>Engage</b>. <button class="linkbtn" data-goto="s1">Ir a Servicios →</button></div></div>`;
+    calc+=`<div class="note warn"><span data-i="info"></span><div>El envío de <b>plantillas de WhatsApp</b> requiere <b>Engage</b>. <button class="linkbtn" data-goto="s1">Ir a Servicios →</button></div></div>`;
   }
-  /* sin plantillas pero con WhatsApp Call: las llamadas igual van dentro del bloque Engage */
-  if(!waTemplates()&&callCard){
-    calc+=`<div><label class="wa-block-lbl">Engage · WhatsApp saliente <span class="u">— llamadas, precio Meta</span></label><div class="pl-grid">${callCard}</div></div>`;
+  if(callCard){
+    calc+=`<div><label class="wa-block-lbl">WhatsApp Call <span class="u">— consumo Meta</span></label><div class="pl-grid">${callCard}</div></div>`;
   }
   calc+=callOff;
   const co=!!state.wa.calcOpen;
