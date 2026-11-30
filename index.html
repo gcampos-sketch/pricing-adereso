@@ -9425,7 +9425,7 @@ function metaBase(){
   if(!waActive())return 0;
   if(!waConfirmed())return null;
   const p=waP();let cost=0;
-  /* Plantillas (Engage por WhatsApp saliente): se paga la tarifa Meta desde el primer mensaje. */
+  /* Estimación según la cantidad de plantillas entregadas sujetas a cobro. */
   if(waTemplates()){
     ['authentication','utility','marketing'].forEach(k=>{cost+=Math.max(0,+state.wa[k]||0)*p[k];});
   }
@@ -10259,7 +10259,7 @@ function renderWa(){
   const rec=state.wa.wallet==='recurrente';
   let calc='';
   if(waService()){
-    calc+=`<div><div class="pl-grid"><div class="pl-card"><div class="pl-head"><span class="pl-name">Service <span class="sv-tip" tabindex="0" data-tip="En promedio, cada conversación tiene unos 4 mensajes.">ⓘ</span></span><span class="pl-price">${usd3(p.service)}<small>c/u</small>${fee}</span></div><div class="pl-desc">Cada respuesta IA/humano. <mark class="hl">1.000 gratis al mes</mark> + <mark class="hl">1 semana gratis para leads de Meta Ads</mark>; luego se cobra igual que Utilidad.</div><input type="number" min="0" step="100" data-wa-in="service" aria-label="Mensajes Service" value="${state.wa.service||''}" placeholder="0"><div class="sv-billing" data-sv-billing aria-live="polite"></div></div>${svHint()}</div></div>`;
+    calc+=`<div><div class="pl-grid"><div class="pl-card"><div class="pl-head"><span class="pl-name">Service <span class="sv-tip" tabindex="0" data-tip="En promedio, cada conversación tiene unos 4 mensajes.">ⓘ</span></span><span class="pl-price">${usd3(p.service)}<small>c/u</small>${fee}</span></div><div class="pl-desc">Respuestas sin plantilla de IA o humano. Meta incluye <mark class="hl">1.000 mensajes Service por número al mes</mark>. Un anuncio Click-to-WhatsApp elegible puede abrir hasta 7 días sin cobro si respondes dentro de 24 horas.</div><input type="number" min="0" step="100" data-wa-in="service" aria-label="Mensajes Service" value="${state.wa.service||''}" placeholder="0"><div class="sv-billing" data-sv-billing aria-live="polite"></div></div>${svHint()}</div></div>`;
   }
   /* Engage (saliente): plantillas y llamadas viven juntas en el mismo bloque */
   const callLbl=callConfirmed()?((state.wa.country==='CL'?'tramo inicial ':'')+usd3(waP().call))+'<small>/min</small>':'por confirmar';
@@ -10268,7 +10268,7 @@ function renderWa(){
   if(waTemplates()){
     const PL_DESC={marketing:'Nuevos productos, ofertas, recordatorios de carrito, retomar conversaciones.',utility:'Actualizaciones de pedido, alertas de cuenta, encuestas de feedback.',authentication:'Códigos de acceso de un solo uso (verificación de cuenta).'};
     calc+=`<div><label class="wa-block-lbl">Engage · WhatsApp saliente <span class="u">— plantillas y llamadas, precio Meta</span></label><div class="pl-grid">
-      ${['marketing','utility','authentication'].map(k=>`<div class="pl-card"><div class="pl-head"><span class="pl-name">${WA_LABEL[k]}</span><span class="pl-price">${usd3(p[k])}<small>c/u</small>${fee}</span></div><div class="pl-desc">${PL_DESC[k]}</div><input type="number" min="0" step="100" data-wa-in="${k}" aria-label="Plantillas ${WA_LABEL[k]}" value="${state.wa[k]||''}" placeholder="0"></div>`).join('')}${callCard}
+      ${['marketing','utility','authentication'].map(k=>`<div class="pl-card"><div class="pl-head"><span class="pl-name">${WA_LABEL[k]}</span><span class="pl-price">${usd3(p[k])}<small>c/u</small>${fee}</span></div><div class="pl-desc">${PL_DESC[k]} Estima solo las plantillas entregadas sujetas a cobro.</div><input type="number" min="0" step="100" data-wa-in="${k}" aria-label="Plantillas ${WA_LABEL[k]}" value="${state.wa[k]||''}" placeholder="0"></div>`).join('')}${callCard}
     </div>
     <div class="note warn" style="margin-top:12px"><span data-i="info"></span><div><b>¿Esperas respuestas a estas plantillas?</b> Cuando un cliente responde a una plantilla enviada, esa respuesta abre una conversación inbound y consume cupo de la <button class="linkbtn" data-goto="s2">bolsa de conversaciones contratada</button>.</div></div></div>`;
   }else if(state.engage){
@@ -10284,7 +10284,7 @@ function renderWa(){
   const co=!!state.wa.calcOpen;
   const html=`<div class="wa-form wa-v2">
     <div class="wa-top">
-      <div class="wa-sel"><label for="waCty">País Meta</label>
+      <div class="wa-sel"><label for="waCty">Mercado del destinatario</label>
         <div class="sel-wrap"><select id="waCty" data-wa-country>${WA_COUNTRIES.map(c=>{const cp=WA_PRICES[c];return `<option value="${c}" ${state.wa.country===c?'selected':''}>${cp.flag}  ${cp.name}${cp.marketing==null?' · por confirmar':''}</option>`;}).join('')}</select></div></div>
       <div class="wa-sel"><label for="waWal">Billetera</label>
         <div class="${state.existing?'wal-pair':''}"><div class="sel-wrap"><select id="waWal" data-wa-wallet>${state.existing?`<option value="no_recurrente" ${!rec?'selected':''}>Spot</option><option value="recurrente" ${rec?'selected':''}>Recurrente</option>`:`<option value="no_recurrente" ${!rec?'selected':''}>Spot · +12% fee</option><option value="recurrente" ${rec?'selected':''}>Recurrente · +10% fee</option>`}</select></div>
@@ -11659,12 +11659,12 @@ const POPS={
    <div class="mrow"><span class="mn">03</span><div><div class="mt">Salida si no cumplimos</div><div class="md">Si Adereso incumple los SLA o las condiciones de funcionamiento, el contrato contempla cláusulas de salida.</div></div></div>
    <div class="mrow plain" style="margin-top:6px"><span class="mn">✓</span><div><div class="md">Tienes un respaldo claro si no cumplimos con lo comprometido.</div></div></div>`},
  billetera:{title:'Billetera Adereso–Meta',html:`
-   <p style="margin-bottom:14px;color:var(--z400)">Prepago, sin tarjeta de crédito, para la comunicación proactiva por WhatsApp. El fee de Adereso aplica al consumo de plantillas (Engage). Los mensajes service (Desk/Studio) incluyen 1.000 gratis/mes + 1 semana de gratuidad si el lead viene de Meta Ads.</p>
+   <p style="margin-bottom:14px;color:var(--z400)">Saldo prepago para mensajes y llamadas de WhatsApp. La recarga incluye el saldo para Meta y el fee de Adereso según la modalidad elegida.</p>
    <div class="mgrid2">
      <div class="mbox"><h4>Recurrente <span class="mfee">10%</span></h4><ul><li>• Se renueva cada período</li><li>• El saldo no vence</li><li>• Consumo estable y predecible</li></ul></div>
      <div class="mbox"><h4>Spot <span class="mfee">12%</span></h4><ul><li>• No vence, se acumula mes a mes</li><li>• Saldo agotado: 7 días para recargar antes del corte</li><li>• Mismo fee toda la billetera</li><li>• Consumo variable o estacional</li></ul></div>
    </div>
-   <div class="mrow plain" style="margin-top:6px"><span class="mn">i</span><div><div class="md">Los mensajes service incluyen 1.000 gratis/mes + 1 semana de gratuidad si el lead viene de Meta Ads. El costo de Meta por plantilla varía según el país; el fee de Adereso se suma según la billetera (10% recurrente / 12% spot).</div></div></div>`},
+   <div class="mrow plain" style="margin-top:6px"><span class="mn">i</span><div><div class="md">Los primeros 1.000 mensajes Service entregados por número al mes tienen costo Meta cero. Si un usuario escribe desde un anuncio Click-to-WhatsApp elegible y la empresa responde dentro de 24 horas, la ventana sin cobro puede durar hasta 7 días.</div></div></div>`},
  incluido:{title:'Incluido siempre, sin costo extra',html:`
    <p style="margin-bottom:14px;color:var(--z400)"><b>La conexión de todos los canales es gratuita:</b></p>
    <div class="chips">`+['WhatsApp','Webchat','Correo','Instagram','Facebook','LinkedIn','TikTok','Licencias humanas ilimitadas','Experience · encuestas','Engage · plantillas','Métricas y analítica','Soporte básico'].map(c=>`<span class="chip">${c}</span>`).join('')+`</div>
