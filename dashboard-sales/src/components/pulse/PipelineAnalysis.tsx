@@ -3,14 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { getPipelineAnalysis } from '@/lib/pipeline-analysis.functions';
 import {
-  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, layoutPipelineFlow, meetingBooked, meetingHeld, overviewLosses, pipelineColumns,
+  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, layoutPipelineFlow, meetingBooked, meetingHeld, overviewLosses, overviewMilestones, pipelineColumns,
   reachedCommercial, reachedStage6, serviceToChurn, wasInService, wasLost, wasWon,
   type PipelineDeal, type PipelineReport, type RouteDetail, type StageId, type View,
 } from '@/lib/pipeline-analysis';
 import { layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace, type PipelineTrace } from '@/lib/pipeline-trace';
 import { commercialCreationSourceGroup } from '@/lib/loss-creation-source';
 import { originTrendKey, sumPipelineTrends } from '@/lib/pipeline-stage-trends';
+import { choosePipelineCohort, pipelineCohortAge, pipelineCohortDates, pipelineLocalDay, previousPipelineCohorts, scopePipelineCohort, type CohortMode } from '@/lib/pipeline-cohorts';
+import { diagnosePipelineCohort } from '@/lib/pipeline-cohort-diagnosis';
 import type { RoleFilter } from '@/lib/owner-roles';
+import { PipelineFunnelReadout, PipelineTimeControl, type TimeControlProps } from './PipelineTimeExplorer';
 import { PipelineStageTrend, pipelineTrendDetails } from './PipelineStageTrend';
 import { CopyDealLinksButton } from './CopyControls';
 import './PipelineAnalysis.css';
@@ -35,7 +38,7 @@ export function PipelineAnalysis({ owner, role, periods, rangeLabel, refreshKey,
   });
   if (query.isPending) return <p className="empty-state" role="status">Leyendo los hitos y contactos de HubSpot…</p>;
   if (query.isError) return <div className="empty-state" role="alert">No se pudo completar la lectura del pipeline. <button type="button" className="tab" onClick={() => void query.refetch()}>Reintentar</button></div>;
-  return <PipelineAnalysisView key={`${owner}:${role}:${rangeLabel}:${segment}`} report={query.data} rangeLabel={rangeLabel} segment={segment} />;
+  return <PipelineAnalysisView key={`${owner}:${role}:${rangeLabel}:${segment}`} report={query.data} periods={periods} rangeLabel={rangeLabel} segment={segment} />;
 }
 
 function options(deals: PipelineDeal[], value: (deal: PipelineDeal) => string) {
@@ -114,7 +117,9 @@ function flowTone(name: string) {
   return undefined;
 }
 
-export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: PipelineReport; rangeLabel: string; segment?: string | undefined }) {
+export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: { report: PipelineReport; periods: string[]; rangeLabel: string; segment?: string | undefined }) {
+  const [dateMode, setDateMode] = useState<CohortMode>('period');
+  const [dateAnchor, setDateAnchor] = useState<string | null>(null);
   const [view, setView] = useState<View>('all');
   const [rankByRate, setRankByRate] = useState(false);
   const [route, setRoute] = useState<RouteDetail>('overview');
@@ -147,11 +152,26 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const bySource = useMemo(() => bySourceGroup.filter(deal => source === null || deal.source === source), [bySourceGroup, source]);
   const industries = useMemo(() => options(bySource, deal => deal.industry), [bySource]);
   const scoped = useMemo(() => bySource.filter(deal => industry === null || deal.industry === industry), [bySource, industry]);
+  const windows = useMemo(() => dateMode === 'period' ? [] : pipelineCohortDates(periods, report.readAt, dateMode), [periods, report.readAt, dateMode]);
+  const dateIndex = choosePipelineCohort(windows, dateAnchor ?? pipelineLocalDay(report.readAt));
+  const selectedDates = overview ? windows[dateIndex] ?? null : null;
+  const dayById = useMemo(() => new Map(report.deals.map(deal => [deal.id, pipelineLocalDay(deal.createdAt)])), [report.deals]);
+  const filteredCohort = useMemo(() => scopePipelineCohort(scoped, selectedDates, deal => dayById.get(deal.id) ?? ''),
+    [scoped, selectedDates, dayById]);
+  const funnel = useMemo(() => [
+    { label: 'Deals creados', deals: filteredCohort },
+    ...overviewMilestones.map(([label, ids]) => ({ label, deals: filteredCohort.filter(deal => ids.some(id => hasStage(deal, id))) })),
+  ], [filteredCohort]);
+  const diagnosis = useMemo(() => {
+    const earlier = previousPipelineCohorts(windows, dateIndex, report.readAt).map(dates =>
+      scopePipelineCohort(scoped, dates, deal => dayById.get(deal.id) ?? '').length);
+    return diagnosePipelineCohort(filteredCohort, earlier, pipelineCohortAge(selectedDates, report.readAt));
+  }, [windows, dateIndex, report.readAt, scoped, dayById, filteredCohort, selectedDates]);
   const coverage = useMemo(() => inboundAdCoverage(scoped), [scoped]);
   const adRanking = isInbound && (breakdown === 'ad' || breakdown === 'format' || breakdown === 'campaign');
   const rankingDeals = adRanking ? coverage.tracked : scoped;
   const [groupLabel, groupBy] = breakdowns[breakdown];
-  const deals = useMemo(() => scoped.filter(deal => focus === null || groupBy(deal) === focus), [scoped, focus, groupBy]);
+  const deals = useMemo(() => filteredCohort.filter(deal => focus === null || groupBy(deal) === focus), [filteredCohort, focus, groupBy]);
   const graph = useMemo(() => layoutPipelineFlow(deals, pipelineColumns(view, route), overview || compact, showTrends),
     [deals, view, route, overview, compact, showTrends]);
   const monthly = useMemo(() => report.trends && showTrends ? sumPipelineTrends(report.trends, scope =>
@@ -193,6 +213,12 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const columnX = (index: number) => index === 0 ? 0 : firstWidth + (index - 1) * nextWidth;
   const activeLabel = focus && (buckets.find(row => row.key === focus)?.name ?? focus);
   const clearTrace = () => { setPaths([]); setAddPath(false); };
+  const timeControl: TimeControlProps = {
+    mode: dateMode, windows, index: dateIndex, rangeLabel,
+    onMode: mode => { setDateMode(mode); clearTrace(); },
+    onIndex: index => { if (windows[index]) { setDateAnchor(windows[index].end); clearTrace(); } },
+    onDate: day => { setDateAnchor(day); clearTrace(); },
+  };
   const clearRoute = () => { setFocus(null); clearTrace(); };
   const selectTrace = (key: string, label: string, members: PipelineDeal[]) => {
     setPaths(previous => selectPipelineTrace(previous, { key, label, ids: new Set(members.map(deal => deal.id)) }, addPath));
@@ -297,8 +323,9 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
         {!inboundDetail && routeControl}
       </div>
     </div>
+    {overview && <PipelineTimeControl {...timeControl} />}
     <div className="pipeline-analysis-meta">
-      <span>{rangeLabel} por fecha de creación · {number.format(isInbound ? scoped.length : deals.length)} deals · {formatDate.format(new Date(report.readAt))}</span>
+      <span>{selectedDates ? 'Cohorte por fecha de creación' : `${rangeLabel} por fecha de creación`} · {number.format(inboundDetail ? scoped.length : deals.length)} deals · {formatDate.format(new Date(report.readAt))}</span>
 
       {inboundDetail && <a href={hubSpotAdsUrl} target="_blank" rel="noreferrer">Anuncios en HubSpot ↗</a>}
     </div>
@@ -435,6 +462,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
       </p>
     </> : <p className="empty-state">No hay deals para estos filtros.{report.undated > 0 && ` Hay ${report.undated} registros con fecha de creación sin verificar en el alcance seleccionado.`}</p>}
 
+    {overview && <PipelineFunnelReadout tiers={funnel} timeControl={timeControl} diagnosis={diagnosis} onOpen={open} />}
     {!overview && !isInbound && ranking}
     {methodology}
 
@@ -450,7 +478,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
             getDeals={() => drill.deals.map(deal => ({ name: deal.name, url: dealUrl(deal.id) }))}
           />
         </div>
-        <DialogDescription>{number.format(drill.deals.length)} deals de la cohorte · {rangeLabel}</DialogDescription>
+        <DialogDescription>{number.format(drill.deals.length)} deals de la cohorte · {selectedDates ? `${selectedDates.start} – ${selectedDates.end}` : rangeLabel}</DialogDescription>
         <div className="pipeline-analysis-scroll" tabIndex={0} role="region" aria-label="Negocios incluidos">
           <table className="pipeline-analysis-table">
             <thead><tr>{['Deal', 'Industria', 'Fuente', 'Etapa actual', 'Tipo', 'Anuncio / rol'].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
