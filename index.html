@@ -1686,8 +1686,12 @@
   .result-cards{display:grid;gap:12px;margin-top:10px}
   @container quote-summary (min-width:720px){.result-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .result-cards>.rcard{min-width:0;display:flex;flex-direction:column;padding:20px clamp(16px,2cqi,20px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
-  .result-cards h3{display:flex;align-items:center;gap:9px;margin:0 0 16px;font:500 18px/1.3 var(--font-head);color:var(--brand)}
+  .summary-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin-bottom:16px}
+  .result-cards h3{display:flex;align-items:center;gap:9px;margin:0;font:500 18px/1.3 var(--font-head);color:var(--brand)}
   .result-cards h3 span{flex:none}
+  .summary-card-edit{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:1px solid var(--b-default);border-radius:8px;background:transparent;color:var(--brand);cursor:pointer}
+  .summary-card-edit:hover{background:rgba(255,213,64,.08);border-color:var(--brand)}
+  .summary-card-edit:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .summary-amount{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:0 0 8px;color:var(--z300);font-size:12px}
   .summary-amount strong{font:500 29px/1.1 var(--font-head);color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .summary-amount .summary-status{font-size:22px;color:var(--z300)}
@@ -10516,12 +10520,12 @@ function pricingSummaryRows(rows){
     <dt>${label}${detail?`<small>${detail}</small>`:''}</dt><dd>${money(value)}</dd>
   </div>`).join('')}</dl>`;
 }
-function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,details='',actions=''}){
+function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',details='',actions=''}){
   const visible=rows.slice(0,3);
   const extra=rows.slice(3);
   const breakdown=(extra.length?`<h4>Otros cargos</h4>${pricingSummaryRows(extra)}`:'')+details;
   return `<section class="rcard" data-cost-card="${key}">
-    <h3><span data-i="${icon}" data-sz="18"></span>${title}</h3>
+    <header class="summary-card-head"><h3><span data-i="${icon}" data-sz="18" aria-hidden="true"></span>${title}</h3>${edit}</header>
     <div class="summary-amount">${typeof total==='number'?`<strong>${outboundMoney(total)}</strong><span>${unit}</span>`:`<strong class="summary-status">${total}</strong>`}</div>
     ${subtitle?`<p class="summary-caption">${subtitle}</p>`:''}
     ${visible.length?pricingSummaryRows(visible):''}
@@ -10550,7 +10554,7 @@ function renderSummary(){
 
   const summary=document.getElementById('sumCard');
   const openDetails=new Map([...summary.querySelectorAll('.summary-detail[open]')].map(el=>[el.dataset.summaryDetail,el.querySelector('.summary-detail-body').scrollTop]));
-  const editLink=(destination,label)=>`<button type="button" class="pop-link" data-goto="${destination}">${label}</button>`;
+  const editButton=(destination,label)=>`<button type="button" class="summary-card-edit" data-goto="${destination}" aria-label="${label}" title="${label}"><span data-i="edit" data-sz="16" aria-hidden="true"></span></button>`;
   const overages=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
   const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,email,selectedXOverageRate());
   const volume=conversationVolumeVisible()||voicePools.length||emailOutboundActive()||xVolumeVisible();
@@ -10560,8 +10564,7 @@ function renderSummary(){
     voiceIncomplete?'Completa las bolsas de minutos en Volumen.':'',
     ...costs.pending,
   ].filter(Boolean);
-  const monthlyActions=(volume?editLink('s2','Editar volumen'):state.upsell?editLink('s1','Editar servicios'):'')+
-    (overages&&!state.existing?`<button type="button" class="pop-link" data-pop="simx">Simular excedentes</button>`:'')+
+  const monthlyActions=(overages&&!state.existing?`<button type="button" class="pop-link" data-pop="simx">Simular excedentes</button>`:'')+
     (!state.upsell&&state.cassper?`<label class="summary-edit">Plan Cassper <select data-ed="casspPlan">
       ${CASSPER_PLANS.map(plan=>`<option value="${plan.k}" ${plan.k===state.cassperPlan?'selected':''}>${plan.name}</option>`).join('')}
     </select></label>`:'');
@@ -10572,7 +10575,7 @@ function renderSummary(){
       costs.monthlyRows.length?(monthlyWarnings.length?'Subtotal · hay valores pendientes':`Contrato a ${term().lbl}`):'',
       state.upsell?.currency==='UF'?'Propuesta en UF · base USD':'',
     ].filter(Boolean).join('<br>'),
-    rows:costs.monthlyRows,actions:monthlyActions,
+    rows:costs.monthlyRows,edit:volume?editButton('s2','Editar volumen'):state.upsell?editButton('s1','Editar servicios'):'',actions:monthlyActions,
     details:usage+(monthlyWarnings.length?`<h4>Valores pendientes</h4><ul class="cost-pending">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:''),
   });
 
@@ -10584,7 +10587,7 @@ function renderSummary(){
     total:costs.walletTotal??(walletExisting?'Saldo existente':walletActive||walletRequested?'Monto por definir':'Sin recarga'),
     subtitle:costs.walletLabel||(walletActive?`${state.wa.wallet==='recurrente'?'Recurrente':'Spot'} · fee ${walFee()}%`:''),
     rows:costs.walletRows.filter(row=>row.value!=null),
-    actions:walletActive?editLink('s4','Editar billetera'):walletRequested?editLink('s1','Editar billetera'):'',
+    edit:walletActive?editButton('s4','Editar billetera'):walletRequested?editButton('s1','Editar billetera'):'',
   });
 
   const implementation=implVisible(),rapid=implementation&&!deskInteg()&&(!iaSetup()||allRapid());
@@ -10596,7 +10599,7 @@ function renderSummary(){
   const pagoCard=pricingSummaryCard({
     key:'one-time',title:'Pago único',icon:'bill',unit:'USD',
     total:oneTimeRows.length?costs.onceTotal:addonIssue&&(state.upsell?.spot||state.upsell?.licenses||state.hhCustom)?'Por definir':'Sin pago único',
-    rows:oneTimeRows,actions:implementation?editLink('s3','Ver implementación'):oneTimeRows.length?editLink(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
+    rows:oneTimeRows,edit:implementation?editButton('s3','Editar implementación'):oneTimeRows.length?editButton(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
   });
   summary.innerHTML=`<div class="result-cards">${mensualCard}${prepagoCard}${pagoCard}</div>`;
   summary.querySelectorAll('.summary-detail').forEach(el=>{
