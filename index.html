@@ -1638,8 +1638,6 @@
   .seg-txt b{font-size:13.5px;color:var(--z400);font-weight:500;transition:color .2s var(--ease)}
   .seg-opt.on .seg-txt b{color:#fff}
   .seg-txt small{font-size:11px;color:var(--z500)}
-  /* toggle compacto (modalidad de implementación): menos protagonismo */
-  .seg.seg-sm{padding:3px;margin-bottom:16px}
   /* solo Desk: onboarding incluido + pregunta de integraciones */
   .onb{padding:14px 16px;border:1px solid var(--b-subtle);border-radius:var(--r3);background:rgba(255,255,255,0.025);max-width:600px}
   .onb-head{display:flex;align-items:center;gap:8px;color:#fff;font-size:14px}
@@ -1652,10 +1650,14 @@
   .onb-list li.no::before{content:'—';color:var(--z500)}
   .onb-ask{font-family:var(--font-head);font-size:16px;font-weight:500;color:#fff;margin:-4px 0 12px}
   .plans.dint{display:grid;gap:8px;max-width:600px}
-  .seg-sm .seg-opt{padding:5px 14px 5px 10px;gap:7px}
-  .seg-sm .seg-txt b{font-size:12.5px}
-  .seg-sm .seg-txt small{font-size:10.5px}
-  .seg-sm .seg-ico svg{width:14px;height:14px}
+  .implementation-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(100%,520px);margin-bottom:16px}
+  .implementation-options .seg-opt{min-width:0;min-height:56px;gap:8px;padding:8px 12px;white-space:normal;border:1px solid var(--b-default);border-radius:var(--r3);background:var(--surface);transition:background .2s var(--ease),border-color .2s var(--ease)}
+  .implementation-options .seg-opt:not(.on):hover{border-color:var(--z400)}
+  .implementation-options .seg-opt.on{border-color:var(--brand);background:linear-gradient(160deg,rgba(255,213,64,.14),rgba(255,213,64,.05)),var(--surface)}
+  .implementation-options .seg-opt:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .implementation-options .seg-txt{gap:2px}
+  .implementation-options .seg-txt small{color:var(--z400)}
+  @media(max-width:420px){.implementation-options{grid-template-columns:minmax(0,1fr)}}
   @media(max-width:560px){.seg{display:grid;width:100%}.seg-opt{white-space:normal;padding:8px 10px}}
 
   /* option cards (setup mode) */
@@ -10138,9 +10140,9 @@ function renderSetup(target){
     <button type="button" class="agp-pill ${!f?'on':''}" data-atype="${i}" data-v="agent">Agent</button><button type="button" class="agp-pill ${f?'on':''}" data-atype="${i}" data-v="flow">Flow</button></span>
     <span class="ag-type-h">${f?'Flujo automatizado':'Agente IA conversacional'}</span></div>`;};
   const modeSeg=i=>{if(agentType(i)==='flow')return `<div class="ag-lock"><span data-i="users" data-sz="14"></span>Flows se implementa siempre <b>Acompañada</b> · setup por planes de HH con PM</div>`;
-    const a=agentMode(i)==='acompanada';return `<div class="seg seg-sm ${a?'':'right'}">
-    <button class="seg-opt ${a?'on':''}" data-amode="${i}" data-v="acompanada"><span class="seg-ico" data-i="users" data-sz="16"></span><span class="seg-txt"><b>Acompañada</b><small>Setup por planes de HH · con PM</small></span></button>
-    <button class="seg-opt ${!a?'on':''}" data-amode="${i}" data-v="paquetizado"><span class="seg-ico" data-i="bolt" data-sz="16"></span><span class="seg-txt"><b>Rápida</b><small>Sin costo · paquetizado</small></span></button></div>`;};
+    const a=agentMode(i)==='acompanada';return `<div class="implementation-options" role="group" aria-label="Modalidad de implementación">
+    <button type="button" class="seg-opt ${a?'on':''}" data-amode="${i}" data-v="acompanada" aria-pressed="${a}"><span class="seg-ico" data-i="users" data-sz="16"></span><span class="seg-txt"><b>Acompañada</b><small>Setup por planes de HH · con PM</small></span></button>
+    <button type="button" class="seg-opt ${!a?'on':''}" data-amode="${i}" data-v="paquetizado" aria-pressed="${!a}"><span class="seg-ico" data-i="bolt" data-sz="16"></span><span class="seg-txt"><b>Rápida</b><small>Sin costo · paquetizado</small></span></button></div>`;};
   let html='';
   if(nA<=1){
     const acc=agentMode(0)==='acompanada';
@@ -11251,7 +11253,14 @@ document.getElementById('setupArea').addEventListener('click',e=>{
   const ty=e.target.closest('[data-atype]');
   if(ty){const i=+ty.dataset.atype;state.agentTypes=state.agentTypes||[];state.agentTypes[i]=ty.dataset.v;renderSetup();renderRail();renderSummary();return;}
   const am=e.target.closest('[data-amode]');
-  if(am){const i=+am.dataset.amode;if(i===0)state.setupMode=am.dataset.v;else{state.agentModes=state.agentModes||[];state.agentModes[i]=am.dataset.v;}renderSetup();renderRail();renderSummary();return;}
+  if(am){
+    const i=+am.dataset.amode,mode=am.dataset.v;
+    if(i===0)state.setupMode=mode;
+    else{state.agentModes=state.agentModes||[];state.agentModes[i]=mode;}
+    renderSetup();renderRail();renderSummary();
+    document.querySelector(`[data-amode="${i}"][data-v="${mode}"]`)?.focus({preventScroll:true});
+    return;
+  }
   const mode=e.target.closest('[data-smode]');
   if(mode){state.setupMode=mode.dataset.smode;renderSetup();renderRail();renderSummary();return;}
   const tg=e.target.closest('[data-plans-toggle]');
