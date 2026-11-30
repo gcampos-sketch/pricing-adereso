@@ -540,6 +540,10 @@
   }
   .volume-box label{font-size:13px;color:var(--z400)}
   .volume-box>label input[type=number]{width:100%;margin-top:5px}
+  #xVolume .vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @container (min-width:420px){#xVolume .vgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  #xVolume .vtile .lbl{color:var(--z300);text-transform:none}
+  #xVolume>label input[type=number]{display:block;width:min(100%,280px)}
   #volumeWalletNote{margin:12px 0 0}
   .volume-quote-rate{display:block}
   .usage-overages{margin-top:18px;padding:clamp(15px,2.3vw,22px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
@@ -8808,6 +8812,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
         <div id="volArea">
           <div class="volume-layout">
             <section id="conversationVolume" class="pl-card volume-box" aria-labelledby="conversationVolumeTitle" hidden></section>
+            <section id="xVolume" class="pl-card volume-box" aria-labelledby="xVolumeTitle" hidden></section>
             <div id="outVolume"></div>
           </div>
           <p id="volumeWalletNote" class="out-note" hidden>La billetera Adereso–Meta cubre el consumo de WhatsApp Call y el fee por separado.</p>
@@ -9269,6 +9274,7 @@ function xBagAdded(){return xVolume()-X_MSGS;}
 function xBagAddedCost(quantity=xVolume()){return Math.round((quantity-X_MSGS)*Math.round(X_BAG_RATE*1000)/10)/100;}
 function xBagCost(quantity=xVolume()){return X_PRICE+xBagAddedCost(quantity);}
 function xMoney(n){return n.toLocaleString('es-CL',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function xVolumeVisible(){return !state.upsell&&!!state.communicationMode&&state.communicationMode!=='voice'&&hasService()&&!!state.chan.x&&(!state.existing||state.chanNew);}
 function xCost(){if(state.upsell)return state.chan.x?(upsellPack('x',xBagCost(),xVolume(),xBagCost,X_MSGS).monthly??0):0;return (hasService()&&state.chan.x&&(!state.existing||state.chanNew))?xBagCost():0;}
 /* Agentes a implementar: cada uno elige su plan de HH (el 1° usa el selector principal) y suma USD 160/mes de mantención */
 function agentsN(){if(!iaSetup())return 0;if(state.existing)return (state.scope!=='bolsa'?botsN():0)+improveN();return 1+extraAgentsN();}
@@ -9962,10 +9968,43 @@ function updateConversationStatus(){
   status.hidden=!quote?.pending;
   status.textContent=quote?.pending||'';
 }
+function renderXVolume(){
+  const area=document.getElementById('xVolume');
+  area.hidden=!xVolumeVisible();
+  if(area.hidden){area.innerHTML='';return;}
+  area.innerHTML=`<h3 id="xVolumeTitle" class="volume-title">Canal X</h3>
+    <p id="xVolumeRate" class="pl-desc">Bolsa independiente. Base de ${outboundCount(X_MSGS)} mensajes por USD ${xMoney(X_PRICE)}/mes. Ampliación a USD ${outboundRate(X_BAG_RATE)} por mensaje contratado.</p>
+    <div class="vgrid" role="group" aria-label="Bolsas sugeridas para X">${[X_MSGS,8000,10000,15000].map(quantity=>
+      volumeTile(quantity,`USD ${xMoney(xBagCost(quantity))}/mes`,`data-x-pack="${quantity}"`,quantity===xVolume())).join('')}</div>
+    <label>¿Cuántos mensajes al mes necesitas en X?
+      <input type="number" data-x-quantity min="${X_MSGS}" step="1" inputmode="numeric" required value="${xVolume()}" aria-describedby="xVolumeRate">
+    </label>
+    <div class="out-quote" data-x-quote aria-live="polite"></div>`;
+  syncXVolumeQuote();
+}
+function syncXVolumeQuote(){
+  const area=document.getElementById('xVolume');
+  if(area.hidden)return;
+  const quantity=xVolume();
+  area.querySelector('[data-x-quote]').innerHTML=`<strong>USD ${xMoney(xBagCost())}/mes</strong> · ${outboundCount(quantity)} mensajes de X al mes`;
+  area.querySelectorAll('[data-x-pack]').forEach(tile=>{
+    const selected=Number(tile.dataset.xPack)===quantity;
+    tile.classList.toggle('sel',selected);
+    tile.setAttribute('aria-pressed',String(selected));
+  });
+}
+function updateXVolume(quantity){
+  state.xVolume=quantity;
+  syncXVolumeQuote();
+  renderRail();renderSummary();
+  if(!state.roiCostTouched)state.roiCost=null;
+  renderRoi();
+}
 function renderVol(){
   const area=document.getElementById('conversationVolume'),spot=document.getElementById('volumeSpot');
   const product=conversationTarget();
   const conversations=conversationVolumeVisible();
+  renderXVolume();
   renderOutboundVolume();
   area.hidden=!conversations;
   if(!conversations){area.innerHTML='';spot.innerHTML='';return;}
@@ -11179,7 +11218,7 @@ document.getElementById('roiArea').addEventListener('input',e=>{
 let channelSelectionScrollY=null;
 const KICK={s0:'Contrato actual',s1:'Servicios',sc:'Canales',s2:'Volumen',s3:'Implementación',s4:'Billetera Adereso–Meta',sp:'Plazo de contrato'};
 const NEXTLABEL={s1:'Continuar a servicios',sc:'Continuar a canales',s2:'Continuar al volumen',s3:'Continuar a implementación',s4:'Continuar a la billetera',sp:'Continuar al plazo del contrato',s5:'Ver resumen',s6:'Ver el retorno de la inversión',s7:'Ver el proceso comercial',s8:'Conocer el portal cliente'};
-function volumeVisible(){return !channelModePending()&&(conversationVolumeVisible()||voiceOutboundActive()||emailOutboundActive());}
+function volumeVisible(){return !channelModePending()&&(conversationVolumeVisible()||xVolumeVisible()||voiceOutboundActive()||emailOutboundActive());}
 function activeSections(){
   if(channelModePending())return state.existing?['s0','s1','sc']:['s1','sc'];
   return SECTIONS.filter(id=>id!=='sp'&&(id!=='s0'||state.existing)&&(id!=='sc'||channelsAvailable())&&(id!=='s2'||volumeVisible())&&(id!=='s3'||implVisible())&&(id!=='s4'||waActive()));
@@ -11301,6 +11340,22 @@ document.getElementById('optWa').addEventListener('change',e=>{
   state[channel==='sip'?'sipCallAttention':'callAttention']=select.value;
   renderAll();refreshFlow();
   document.querySelector('select[data-call-attention="'+channel+'"]')?.focus({preventScroll:true});
+});
+const xVolumeArea=document.getElementById('xVolume');
+xVolumeArea.addEventListener('click',e=>{
+  const button=e.target.closest('[data-x-pack]');
+  if(!button)return;
+  const quantity=Number(button.dataset.xPack);
+  xVolumeArea.querySelector('[data-x-quantity]').value=quantity;
+  updateXVolume(quantity);
+});
+xVolumeArea.addEventListener('input',e=>{
+  const input=e.target.closest('[data-x-quantity]');
+  if(input?.validity.valid)updateXVolume(input.valueAsNumber);
+});
+xVolumeArea.addEventListener('focusout',e=>{
+  const input=e.target.closest('[data-x-quantity]');
+  if(input)input.value=xVolume();
 });
 function finishCustomVolume(inp){
   const raw=Number(inp.value);
@@ -11469,7 +11524,7 @@ document.getElementById('mSum').addEventListener('click',()=>document.getElement
 document.getElementById('sumCard').addEventListener('input',e=>{
   const el=e.target.closest('[data-ed]');if(!el)return;const t=el.dataset.ed;
   if(t==='vol'){const raw=+el.value||0;if(raw>0){state.volMode='custom';state.volCustom=raw;}renderVol();renderRail();renderSummary();syncRoiVolume();const n=document.querySelector('#sumCard [data-ed="vol"]');if(n){n.focus();const v=n.value;n.value='';n.value=v;}}
-  else if(t==='xVol'){const raw=el.value;const n=Number(raw);state.xVolume=Number.isFinite(n)?Math.max(X_MSGS,Math.floor(n)):X_MSGS;renderRail();renderSummary();if(!state.roiCostTouched)state.roiCost=null;renderRoi();const input=document.querySelector('#sumCard [data-ed="xVol"]');if(input){input.focus();input.value=raw;}}
+  else if(t==='xVol'){const raw=el.value;const n=Number(raw);updateXVolume(Number.isFinite(n)?Math.max(X_MSGS,Math.floor(n)):X_MSGS);const quantity=xVolumeArea.querySelector('[data-x-quantity]');if(quantity)quantity.value=xVolume();const input=document.querySelector('#sumCard [data-ed="xVol"]');if(input){input.focus();input.value=raw;}}
   else if(t==='plan'){const val=el.value;if(val==='paquetizado'){state.setupMode='paquetizado';}else{state.setupMode='acompanada';state.setup=val;}renderSetup();renderRail();renderSummary();}
   else if(t==='casspPlan'){state.cassperPlan=el.value;renderRail();renderSummary();}
   else if(t==='casspRec'){state.cassperRecovered=Math.max(0,+el.value||0);renderSummary();const n=document.querySelector('#sumCard [data-ed="casspRec"]');if(n){n.focus();const v=n.value;n.value='';n.value=v;}}
