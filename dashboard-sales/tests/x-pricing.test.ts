@@ -36,6 +36,7 @@ test('the X volume grid includes the shared custom tile without a separate edito
  const state={communicationMode:'text',chan:{x:true},xVolume:12345};
  const draw=runInNewContext(formula+tile+render+'renderXVolume',{
    state,hasService:()=>true,document:{getElementById:()=>section},
+    paintIcons: () => {},
    outboundCount:(n:number)=>n.toLocaleString('es-CL'),outboundRate:(n:number)=>n.toLocaleString('es-CL'),
  });
  draw();

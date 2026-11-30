@@ -312,6 +312,7 @@ test('voice and inbound conversation volume start with the 2,000 tiles selected'
     hasExistingDesk: () => false,
     hasService: () => true,
     renderOutboundQuote: () => {},
+    paintIcons: () => {},
   });
   renderOutboundVolume();
   expect(area.innerHTML).toContain('data-out-pack="voice-human" data-qty="2000" aria-pressed="true"');
