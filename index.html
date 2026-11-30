@@ -9521,7 +9521,7 @@ function upsellRows(){
   }
   if(state.chan.x&&positiveInteger(state.xVolume,X_MSGS)){
     const quote=upsellPack('x',xBagCost(),xVolume(),xBagCost,X_MSGS);
-    add('Bolsa X',quote.monthly,false,packDetail(xVolume(),'mensajes',quote));
+    add('Canal X',quote.monthly,false,packDetail(xVolume(),'mensajes',quote));
   }
   return rows;
 }
@@ -10436,10 +10436,8 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   const agentCost=state.existing?newBotsMant():extraAgentsMant();
   if(agentCost>0)monthlyRows.push(row('Mantención de agentes adicionales',agentCost,outboundCount(state.existing?botsN():extraAgentsN())+' agentes'));
   if(!state.upsell){
-    if(xCost()>0){
-      monthlyRows.push(row('Bolsa base X',X_PRICE,outboundCount(X_MSGS)+' mensajes/mes'));
-      if(xBagAdded()>0)monthlyRows.push(row('Ampliación mensual de X',xBagAddedCost(),outboundCount(xBagAdded())+' × USD '+outboundRate(X_BAG_RATE)));
-    }
+    const xMonthly=xCost();
+    if(xMonthly>0)monthlyRows.push(row('Canal X',xMonthly,outboundCount(xVolume())+' mensajes/mes'));
     if(state.cassper)monthlyRows.push(row('Cassper · '+casspPlan().name,casspM()));
   }
   addonRows.forEach(item=>(item.once?onceRows:monthlyRows).push(item));
@@ -10473,7 +10471,6 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   }
   const pending=[];
   if(addonIssue)pending.push(addonIssue);
-  if(state.chan.x&&(state.upsell||xCost()>0))pending.push('Confirma la tarifa por consumo de X que supere la bolsa contratada.');
   if(sipOutboundActive())pending.push('Tarifa de telefonía SIP por confirmar según la configuración.');
   if(state.cassper&&!state.upsell&&CASSPER_SUCCESS==null)pending.push('Comisión por recuperación de Cassper por confirmar.');
   const sum=rows=>rows.reduce((total,{value})=>total+(value??0),0);
