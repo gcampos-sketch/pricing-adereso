@@ -16,6 +16,8 @@ exclude:
   - "argumentaciones"
   - "assets"
   - "brand-system.css"
+  - "demo-catalog.css"
+  - "demo-catalog.js"
   - "brochure.css"
   - "brochure.js"
   - "brochure-pdf.js"
