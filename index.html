@@ -1954,6 +1954,7 @@
 <link rel="stylesheet" href="brand-system.css?v=share-compact-2">
 <script src="chapter-index.js?v=2" defer></script>
 <link rel="stylesheet" href="brochure.css">
+<link rel="stylesheet" href="demo-catalog.css">
 </head>
 <body>
   <header class="topbar">
@@ -1973,6 +1974,21 @@
   </section>
   <!-- vista integrada: abre los sitios dentro de la página -->
   <!-- descuentos a utilizar: simulador de plazo, pago anticipado y descuento comercial -->
+  <section class="demo-catalog" id="demoCatalog" hidden aria-labelledby="demoHeading">
+    <header class="demo-catalog-header">
+      <div><h1 id="demoHeading">Demos para clientes</h1><p>Elige un agente y pruébalo con una pregunta de ejemplo.</p></div>
+      <label class="demo-client-filter"><input id="demoClientOnly" type="checkbox"> Solo demos para clientes</label>
+    </header>
+    <form class="demo-filters" aria-label="Filtrar demos">
+      <label>Buscar<input id="demoSearch" type="search" placeholder="Ej. Shopify, test drive"></label>
+      <label>Industria<select id="demoIndustry"><option value="">Todas</option></select></label>
+      <label>Tipo de bot<select id="demoType"><option value="">Todos</option></select></label>
+      <label>Alcance<select id="demoScope"><option value="">Todos</option></select></label>
+      <button id="demoReset" type="reset">Limpiar</button>
+    </form>
+    <p class="demo-result-count" id="demoCount" role="status"></p>
+    <div id="demoResults"></div>
+  </section>
   <section class="disc-view" id="discView" aria-label="Descuentos a utilizar">
     <div class="disc-in"><div class="tool-brand"><img class="adereso-wordmark" src="logoadereso.webp" width="566" height="113" alt="Adereso"></div>
       <div class="level-kicker">Descuentos a utilizar</div>
@@ -11963,6 +11979,7 @@ renderMods();renderAll();refreshFlow();paintIcons();setActive('s1');observeRevea
 <script>
 /* Herramientas comerciales: barra lateral, home con tarjetas y vista integrada de sitios */
 const TI={
+ demos:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
  brochure:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/><path d="M7 8h1.5M7 11h1.5M15.5 8H17M15.5 11H17M15.5 14H17"/>',
  home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  pricing:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -11989,6 +12006,7 @@ const DASHBOARD_SALES_URL=window.ADERESO_DASHBOARD_URL || (['localhost','127.0.0
   : 'dashboard/');
 const TOOLS=[
  {g:'Para reunión',items:[
+  {k:'demos',name:'Demos para clientes',desc:'Encuentra agentes y abre una demo de chat o voz.',view:'demos'},
   {k:'brochure',name:'Brochure',desc:'Una plataforma para conectar y mejorar tu operación.',view:'brochure',construction:true,openWhileBuilding:true,shareDeal:true},
   {k:'pricing',name:'Pricing a tu medida',desc:'Cotiza servicios, canales, implementación y ROI.',view:'pricing'},
   {k:'progpartners',name:'Prog. Partners',desc:'Explicación del funcionamiento y fee asociado.',view:'progpartners',url:'https://adereso-partners.onrender.com/partners/',copyLink:true},
@@ -12158,6 +12176,8 @@ document.getElementById('homeGrid').addEventListener('click',async e=>{
 });
 function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';curView=v;curTool=k||'';
   document.body.classList.toggle('v-brochure',v==='brochure');
+  document.body.classList.toggle('v-demos',v==='demos');
+  document.getElementById('demoCatalog').hidden=v!=='demos';
   document.body.classList.toggle('v-home',v==='home');document.body.classList.toggle('v-embed',v==='embed');document.body.classList.toggle('v-desc',v==='descuentos');if(v==='descuentos')renderDisc();
   document.body.classList.toggle('v-acad',v==='academy');
   /* la academy se carga recién la primera vez que entras, y queda viva para no perder tu avance */
@@ -12318,6 +12338,7 @@ window.aderesoHubReady=(async()=>{
 })();
 </script>
 <script src="brochure.js"></script>
+<script type="module" src="demo-catalog.js"></script>
 <script src="brochure-releases.js"></script>
 <script src="brochure-share.js"></script>
 </body>

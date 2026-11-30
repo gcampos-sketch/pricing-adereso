@@ -14,7 +14,7 @@ COPY index.html starfield.js roi-standalone.js roi-share.js wallet-standalone.js
 COPY assets/adereso-symbol.svg ./private-hub/assets/adereso-symbol.svg
 COPY assets/brochure-logos/ ./private-hub/assets/brochure-logos/
 COPY assets/brochure-credentials/ ./private-hub/assets/brochure-credentials/
-COPY brochure.css brochure.js brochure-pdf.js brochure-share.js brochure-activity.js brochure-releases.js brochure-releases.json ./private-hub/
+COPY demo-catalog.css demo-catalog.js brochure.css brochure.js brochure-pdf.js brochure-share.js brochure-activity.js brochure-releases.js brochure-releases.json ./private-hub/
 COPY academy/index.html ./private-hub/academy/index.html
 COPY argumentaciones/index.html ./private-hub/argumentaciones/index.html
 COPY operativa/index.html operativa/adobo-flow.css ./private-hub/operativa/
