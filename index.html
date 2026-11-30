@@ -541,9 +541,8 @@
   .volume-box label{font-size:13px;color:var(--z400)}
   .volume-box>label input[type=number]{width:100%;margin-top:5px}
   #xVolume .vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  @container (min-width:420px){#xVolume .vgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @container (min-width:540px){#xVolume .vgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
   #xVolume .vtile .lbl{color:var(--z300);text-transform:none}
-  #xVolume>label input[type=number]{display:block;width:min(100%,280px)}
   #volumeWalletNote{margin:12px 0 0}
   .volume-quote-rate{display:block}
   .usage-overages dl{margin:4px 0 0}
@@ -9889,34 +9888,32 @@ function updateConversationStatus(){
   status.hidden=!quote?.pending;
   status.textContent=quote?.pending||'';
 }
+const X_VOLUME_OPTIONS=[X_MSGS,8000,10000,15000];
+function selectedCustomXVolume(){
+  const quantity=xVolume();
+  return X_VOLUME_OPTIONS.includes(quantity)?null:quantity;
+}
 function renderXVolume(){
   const area=document.getElementById('xVolume');
   area.hidden=!xVolumeVisible();
   if(area.hidden){area.innerHTML='';return;}
+  const tiles=X_VOLUME_OPTIONS.map(quantity=>
+    volumeTile(quantity,`USD ${xMoney(xBagCost(quantity))}/mes`,`data-x-pack="${quantity}"`,quantity===xVolume()));
+  const custom=customVolumeTile({unit:'mensajes de X',quantity:selectedCustomXVolume(),
+    edit:'data-x-edit',input:'data-x-quantity',min:X_MSGS,placeholder:12000,id:'customXVolumeHint'});
   area.innerHTML=`<h3 id="xVolumeTitle" class="volume-title">Canal X</h3>
-    <p id="xVolumeRate" class="pl-desc">Bolsa independiente. Base de ${outboundCount(X_MSGS)} mensajes por USD ${xMoney(X_PRICE)}/mes. Ampliación a USD ${outboundRate(X_BAG_RATE)} por mensaje contratado.</p>
-    <div class="vgrid" role="group" aria-label="Bolsas sugeridas para X">${[X_MSGS,8000,10000,15000].map(quantity=>
-      volumeTile(quantity,`USD ${xMoney(xBagCost(quantity))}/mes`,`data-x-pack="${quantity}"`,quantity===xVolume())).join('')}</div>
-    <label>¿Cuántos mensajes al mes necesitas en X?
-      <input type="number" data-x-quantity min="${X_MSGS}" step="1" inputmode="numeric" required value="${xVolume()}" aria-describedby="xVolumeRate">
-    </label>
-    <div class="out-quote" data-x-quote aria-live="polite"></div>`;
-  syncXVolumeQuote();
+    <p class="pl-desc">USD ${outboundRate(X_BAG_RATE)} por mensaje contratado sobre los ${outboundCount(X_MSGS)} incluidos.</p>
+    <div class="vgrid" role="group" aria-label="Mensajes mensuales de X">${tiles.join('')}${custom}</div>`;
 }
-function syncXVolumeQuote(){
+function updateXVolume(quantity){
+  state.xVolume=quantity;
   const area=document.getElementById('xVolume');
-  if(area.hidden)return;
-  const quantity=xVolume();
-  area.querySelector('[data-x-quote]').innerHTML=`<strong>USD ${xMoney(xBagCost())}/mes</strong> · ${outboundCount(quantity)} mensajes de X al mes`;
   area.querySelectorAll('[data-x-pack]').forEach(tile=>{
     const selected=Number(tile.dataset.xPack)===quantity;
     tile.classList.toggle('sel',selected);
     tile.setAttribute('aria-pressed',String(selected));
   });
-}
-function updateXVolume(quantity){
-  state.xVolume=quantity;
-  syncXVolumeQuote();
+  syncCustomVolumeTile(area.querySelector('.vtile-in'),'mensajes de X',selectedCustomXVolume());
   renderRail();renderSummary();
   if(!state.roiCostTouched)state.roiCost=null;
   renderRoi();
@@ -11105,19 +11102,25 @@ document.getElementById('optWa').addEventListener('change',e=>{
 });
 const xVolumeArea=document.getElementById('xVolume');
 xVolumeArea.addEventListener('click',e=>{
+  const edit=e.target.closest('[data-x-edit]');
+  if(edit){openCustomVolume(edit,selectedCustomXVolume());return;}
   const button=e.target.closest('[data-x-pack]');
-  if(!button)return;
-  const quantity=Number(button.dataset.xPack);
-  xVolumeArea.querySelector('[data-x-quantity]').value=quantity;
-  updateXVolume(quantity);
-});
-xVolumeArea.addEventListener('input',e=>{
-  const input=e.target.closest('[data-x-quantity]');
-  if(input?.validity.valid)updateXVolume(input.valueAsNumber);
+  if(button)updateXVolume(Number(button.dataset.xPack));
 });
 xVolumeArea.addEventListener('focusout',e=>{
   const input=e.target.closest('[data-x-quantity]');
-  if(input)input.value=xVolume();
+  if(!input)return;
+  const quantity=input.valueAsNumber;
+  closeCustomVolume(input);
+  if(positiveInteger(quantity))updateXVolume(Math.max(X_MSGS,quantity));
+});
+xVolumeArea.addEventListener('keydown',e=>{
+  const input=e.target.closest('[data-x-quantity]');
+  if(!input||(e.key!=='Enter'&&e.key!=='Escape'))return;
+  e.preventDefault();
+  if(e.key==='Escape')input.value='';
+  input.blur();
+  xVolumeArea.querySelector('[data-x-edit]').focus({preventScroll:true});
 });
 function finishCustomVolume(inp){
   const raw=Number(inp.value);
