@@ -11,7 +11,7 @@ function finish(value:string,previous={volMode:'tile',volCustom:0,vol:5000}){
  const node=()=>({hidden:false,textContent:'',attributes:{} as Record<string,string>,classList:{toggle:(_k:string,_v:boolean)=>{},remove:(_k:string)=>{}},setAttribute(k:string,v:string){this.attributes[k]=v;}});
  const number=node(),label=node(),check=node(),hint=node();
  const button={...node(),querySelector:(s:string)=>s==='.conv'?number:s==='.lbl'?label:check};
- const box={...node(),querySelector:(s:string)=>s==='.custom-volume-display'?button:hint};
+ const box={...node(),parentElement:{querySelector:()=>null},querySelector:(s:string)=>s==='.custom-volume-display'?button:hint};
  const input={value,hidden:false,closest:()=>box};
  const fixed={...node(),dataset:{vol:'5000'}};
  const updated:string[]=[];
