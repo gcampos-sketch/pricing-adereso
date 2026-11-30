@@ -9023,7 +9023,7 @@ function resolveHubNavigation(saved,tools,search){
     if(!value||typeof value!=='object'||typeof value.view!=='string')return null;
     if(value?.view==='home')return {view:'home',tool:'',y:Math.max(0,Number(value.y)||0)};
     const tool=tools.find(t=>t.view===value?.view&&(value.view!=='embed'||t.k===value.tool));
-    return tool?{view:tool.view,tool:tool.view==='embed'?tool.k:'',y:Math.max(0,Number(value.y)||0)}:null;
+    return tool?{view:tool.view,tool:tool.view==='embed'?tool.k:'',y:tool.view==='pricing'?0:Math.max(0,Number(value.y)||0)}:null;
   };
   if(params.get('vista')==='partners')return {view:'progpartners',tool:'',y:0};
   const explicit=validate({view:params.get('hubView'),tool:params.get('hubTool')});
@@ -11324,10 +11324,16 @@ document.getElementById('sumCard').addEventListener('input',e=>{
 });
 /* Scroll guiado más pausado que el nativo: duración según distancia, ease in-out, se corta si el usuario scrollea */
 let _glide=0;
-function glideTo(y){
+function glideTo(y,section){
   channelSelectionScrollY=null;
   const from=window.scrollY,max=document.documentElement.scrollHeight-window.innerHeight;
   const to=Math.max(0,Math.min(max,y)),d=to-from;
+  if(section==='sc'&&max<=1&&from<=1){
+    ++_glide;
+    channelSelectionScrollY=from;
+    setActive('sc');
+    return;
+  }
   if(prefersReduced||Math.abs(d)<2){window.scrollTo({top:to,behavior:'instant'});return;}
   const dur=Math.min(1700,Math.max(1000,Math.abs(d)*0.9)),t0=performance.now(),id=++_glide;
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -11336,7 +11342,7 @@ function glideTo(y){
   requestAnimationFrame(step);
 }
 ['wheel','touchstart','keydown'].forEach(ev=>window.addEventListener(ev,()=>{_glide++;},{passive:true}));
-document.body.addEventListener('click',e=>{const b=e.target.closest('[data-next],[data-goto]');if(!b)return;const id=nextVisibleFrom(b.dataset.next||b.dataset.goto);const el=document.getElementById(id);if(el)glideTo(el.getBoundingClientRect().top+window.scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0));});
+document.body.addEventListener('click',e=>{const b=e.target.closest('[data-next],[data-goto]');if(!b)return;const id=nextVisibleFrom(b.dataset.next||b.dataset.goto);const el=document.getElementById(id);if(el)glideTo(el.getBoundingClientRect().top+window.scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0),id);});
 
 document.getElementById('copyBtn')?.addEventListener('click',()=>{
   const voicePools=selectedVoicePools(),conversations=conversationQuote();
@@ -11386,10 +11392,11 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
 const topbar=document.querySelector('.topbar');let _sc=false,_spy=false;
 function computeActive(){
   const secs=activeSections();if(!secs.length)return;
+  if(window.scrollY<=1&&channelSelectionScrollY===null){setActive(secs[0]);return;}
   const atBottom=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4;
   if(channelModePending()&&window.scrollY>0&&atBottom){setActive('sc');return;}
   const channelsIndex=secs.indexOf('sc');
-  if(channelSelectionScrollY!==null&&(!state.communicationMode||channelsIndex<0||window.scrollY<channelSelectionScrollY-1)){
+  if(channelSelectionScrollY!==null&&(channelsIndex<0||window.scrollY<channelSelectionScrollY-1)){
     channelSelectionScrollY=null;
   }
   /* arriba del todo manda la primera sección (Nivel 0 para cliente vigente), aunque la siguiente quede más al centro */
@@ -11791,6 +11798,7 @@ document.getElementById('topBtn').addEventListener('click',()=>glideTo(0));
 /* init */
 document.getElementById('custSeg')?.addEventListener('click',e=>{const b=e.target.closest('[data-cust]');if(!b)return;const ex=b.dataset.cust==='existing';if(ex===state.existing)return;state.existing=ex;
   state.upsell=ex?initialUpsell():null;
+  channelSelectionScrollY=null;
   /* desplazamiento líquido del indicador: se estira hacia el destino y se asienta */
   const sg=document.getElementById('custSeg');if(sg&&!prefersReduced){sg.classList.remove('go-r','go-l');void sg.offsetWidth;sg.classList.add(ex?'go-r':'go-l');sg.classList.toggle('right',ex);}
   /* cliente nuevo parte con Desk + Studio; cliente vigente parte de cero para que el KAM elija */
@@ -12041,9 +12049,13 @@ function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';curView=v;curTool
     document.getElementById('evOpen').textContent=k==='dashboard'?'Abrir dashboard ↗':'Abrir en pestaña nueva ↗';
     if(f.dataset.src!==t.url){f.dataset.src=t.url;delete f.dataset.hubReady;delete f.dataset.hubLoaded;f.dataset.hubNavigating='true';f.src=t.url;}}
   if(v==='home')aiBgStart();else aiBgStop();
-  /* no se fuerza scroll arriba: al volver al cotizador sigues donde quedaste */
   renderAppRail();
-  if(v==='pricing'&&typeof snQueue==='function')snQueue();
+  if(v==='pricing'){
+    _glide++;
+    channelSelectionScrollY=null;
+    window.scrollTo({top:0,behavior:'instant'});
+    setActive(activeSections()[0]);
+  }
   saveSession();trackHubViewLoad(v,k);}
 /* al entrar a una herramienta: cada tarjeta se achica mientras viaja a su ícono en la barra, para que se entienda dónde encontrarla después */
 const RAIL_SEEN='adereso_rail_seen';

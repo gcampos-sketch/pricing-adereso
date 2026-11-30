@@ -12,15 +12,16 @@ const context = { URL, URLSearchParams, resolveHubNavigation: undefined as any }
 runInNewContext(source, context);
 const restore = (saved: unknown, search = '') => JSON.parse(JSON.stringify(context.resolveHubNavigation(saved, tools, search)));
 
-test('refresh restores every Hub page, including the exact embedded tool', () => {
+test('refresh restores each Hub page and restarts the new Pricing quote at the top', () => {
   for (const tool of tools) {
     const saved = { view: tool.view, tool: tool.k, y: 340 };
-    expect(restore(saved)).toEqual({ view: tool.view, tool: tool.view === 'embed' ? tool.k : '', y: 340 });
+    expect(restore(saved)).toEqual({ view: tool.view, tool: tool.view === 'embed' ? tool.k : '', y: tool.view === 'pricing' ? 0 : 340 });
   }
   expect(restore({ view: 'home', y: 90 })).toEqual({ view: 'home', tool: '', y: 90 });
 });
 
 test('the current address wins over a previous page and preserves matching scroll', () => {
+  expect(restore({ view: 'pricing', y: 400 }, '?hubView=pricing')).toEqual({ view: 'pricing', tool: '', y: 0 });
   expect(restore({ view: 'pricing', y: 400 }, '?hubView=playbook')).toEqual({ view: 'playbook', tool: '', y: 0 });
   expect(restore({ view: 'embed', tool: 'dashboard', y: 20 }, '?hubView=embed&hubTool=dashboard')).toEqual({ view: 'embed', tool: 'dashboard', y: 20 });
   expect(restore({ view: 'pricing' }, '?vista=dashboard&hubView=operativa').view).toBe('operativa');
