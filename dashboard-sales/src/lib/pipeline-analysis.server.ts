@@ -1,3 +1,4 @@
+import { ICP_FIT_LABELS } from './loss-prior-score';
 import { buildPipelineTrends } from './pipeline-stage-trends';
 import { readPipelineCreativeCatalog } from './pipeline-creative-catalog.server';
 import { searchAll } from './customer-directory.server';
@@ -8,10 +9,11 @@ import {
   SDR_PIPELINE, STAGES, contactRole, creationPeriod, nativeTime, trackedMetaAd, type PipelineDeal, type PipelineReport, type StageId,
 } from './pipeline-analysis';
 
+const lossReasonProperty = 'razones_de_cierre_perdidos_especifico';
 const stageIds = Object.keys(STAGES) as StageId[];
 const dealProperties = ['dealname', 'pipeline', 'dealstage', 'createdate', 'hubspot_owner_id', 'dealtype',
   'fuente_de_creacion', 'negocio_inbound', 'industria_deal', 'hs_analytics_source', 'hs_analytics_source_data_1',
-  'hs_analytics_source_data_2', ...stageIds.map(id => `hs_v2_date_entered_${id}`)];
+  'hs_analytics_source_data_2', 'amount', 'adobo_icp_fit', lossReasonProperty, ...stageIds.map(id => `hs_v2_date_entered_${id}`)];
 const contactProperties = ['key_contact', 'hs_analytics_first_url', 'hs_analytics_first_visit_timestamp', 'hs_analytics_first_timestamp'];
 
 type ContactLink = { toObjectId: string | number; associationTypes: { label: string | null }[] };
@@ -84,11 +86,12 @@ type Scope = { periods: string[]; role: RoleFilter; owner: string };
 async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<PipelineReport> {
   const readAt = new Date();
   const now = readAt.getTime();
-  const [records, sourceLabels, industryLabels, typeLabels] = await Promise.all([
+  const [records, sourceLabels, industryLabels, typeLabels, lossReasonLabels] = await Promise.all([
     searchAll('deals', [SDR_PIPELINE, COMMERCIAL_PIPELINE].map(value => ({
       filters: [{ propertyName: 'pipeline', operator: 'EQ', value }],
     })), dealProperties),
     getPropertyOptionLabels('fuente_de_creacion'), getPropertyOptionLabels('industria_deal'), getPropertyOptionLabels('dealtype'),
+    getPropertyOptionLabels(lossReasonProperty).catch(() => new Map<string, string>()),
   ]);
   const scoped = [...new Map(records.map(row => [row.id, row])).values()].filter(({ properties: p }) =>
     (p['pipeline'] === SDR_PIPELINE || p['pipeline'] === COMMERCIAL_PIPELINE) &&
@@ -125,6 +128,14 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
     const ad = motion === 'Inbound' ? trackedMetaAd(linked, p['createdate']) : null;
     const creative = ad ? catalog.ads.get(ad.id) : undefined;
     const type = p['dealtype']?.trim() ?? '';
+    const amount = Number(p['amount'] ?? 0);
+    const hasPositiveAmount = Number.isFinite(amount) && amount > 0;
+    const fit = p['adobo_icp_fit']?.trim() ?? '';
+    const icpFit = Object.hasOwn(ICP_FIT_LABELS, fit) ? fit as NonNullable<PipelineDeal['icpFit']> : undefined;
+    const lossReasons = [...new Set((p[lossReasonProperty] ?? '').split(';').flatMap(value => {
+      const label = lossReasonLabels.get(value.trim());
+      return label ? [label] : [];
+    }))];
     const traffic = p['hs_analytics_source'];
     const analyticsCampaign = traffic === 'PAID_SOCIAL' ? p['hs_analytics_source_data_2'] : traffic === 'PAID_SEARCH' ? p['hs_analytics_source_data_1'] : null;
     return {
@@ -134,12 +145,12 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
       role: contactRead ? contactRole(linked) : 'Lectura pendiente',
       adId: ad?.id ?? null, ...(creative ? { creative } : {}),
       campaign: ad?.campaign || (analyticsCampaign ? `${analyticsCampaign} (fuente original)` : 'Sin campaña rastreada'),
-      contactRead,
+      contactRead, hasPositiveAmount, ...(icpFit ? { icpFit } : {}), ...(lossReasons.length ? { lossReasons } : {}),
     } satisfies PipelineDeal;
   });
   return { readAt: readAt.toISOString(), trends, creativeCatalogStatus: catalog.status, undated: scoped.filter(row => creationPeriod(row.properties['createdate'], now) === null).length, deals };
 }
 
 export function readPipelineAnalysis(scope: Scope) {
-  return getCached(`pipeline-analysis/v3:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
+  return getCached(`pipeline-analysis/v4:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
 }

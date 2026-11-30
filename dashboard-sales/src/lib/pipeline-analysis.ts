@@ -64,6 +64,9 @@ export type PipelineDeal = {
   adId: string | null;
   creative?: CreativeMetadata;
   contactRead: boolean;
+  hasPositiveAmount?: boolean;
+  icpFit?: 'alto' | 'medio' | 'bajo' | 'no_validado';
+  lossReasons?: string[];
 };
 export type PipelineReport = { deals: PipelineDeal[]; trends?: PipelineTrendReport; readAt: string; undated: number; creativeCatalogStatus?: 'missing' | 'ready' | 'invalid' };
 
