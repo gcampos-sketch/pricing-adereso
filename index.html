@@ -9045,7 +9045,7 @@ const MODULES=[
  {k:'cassper',label:'Cassper',desc:'Recuperar ventas',icon:'search',color:'#FFD540'}, {k:'walletOnly',label:'Billetera Adereso–Meta',desc:'Solo recarga de billetera',icon:'card',color:'#25D366',existingOnly:true}, {k:'hhCustom',label:'HH custom',desc:'Horas de desarrollo a medida',icon:'clock',color:'#F5B942',existingOnly:true}
 ];
 
-const state={upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:true,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:false,cassper:false,whatsapp:false,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:null,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
+const state={upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:true,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:false,cassper:false,whatsapp:false,whatsappChatEnabled:true,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:null,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
 const INITIAL_STATE=JSON.parse(JSON.stringify(state));
 /* Cada carga inicia una cotización nueva; retirar la antigua copia del navegador. */
 try{localStorage.removeItem('adereso_pricing_v1');}catch(e){}
@@ -9078,7 +9078,7 @@ function saveSession(){saveHubNavigation();}
 window.addEventListener('pagehide',saveSession);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveSession();});
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 const CHANNELS=[
- {k:'whatsapp',label:'WhatsApp',color:'#25D366',paid:true},
+ {k:'whatsapp',label:'WhatsApp Chat',color:'#25D366',paid:true},
  {k:'webchat',label:'Webchat',color:'#186EFA'},
  {k:'instagram',label:'Instagram',color:'#E1306C'},
  {k:'facebook',label:'Facebook',color:'#1877F2'},
@@ -10359,7 +10359,7 @@ function convDeskOnly(){
 function selService(){if(state.upsell)return UPSELL_GROUPS.flatMap(([,keys])=>keys.filter(upsellSelected)).map(key=>UPSELL_MODULES[key].label).join(' · ')||'—';const extra=state.existing?[state.improve?'Mejora agente actual':'',state.walletOnly?'Billetera':'',state.hhCustom?'HH custom':''].filter(Boolean).join(' + '):'';if(!hasService())return [state.engage?'Engage':'',extra].filter(Boolean).join(' + ')||'—';if(improveOnly())return extra;if(state.existing&&state.scope==='bot')return 'Desarrollo agente IA'+(extra?' + '+extra:'');return (state.existing?'Ampliación · ':'')+(state.studio?(state.desk?'Desk + Studio':'Studio (sin Desk)'):'Desk')+(extra?' + '+extra:'');}
 function selVol(){if(state.existing&&!scopeBag())return 'Mantiene su bolsa';if(conversationQuote()?.pending)return 'Por definir';if(state.upsell?.splitVolumes&&conversationTarget()==='both'&&conversationPlan().change!=='keep')return 'Desk '+outboundCount(state.upsell.deskVolume)+' · Studio '+outboundCount(state.upsell.studioVolume);return !conversationTarget()?'—':effectiveConversationVolume().toLocaleString('es-CL')+' conv';}
 function selImpl(){if(state.upsell&&state.improve)return 'Mejora del agente actual · pago único';if(state.existing&&!scopeBot())return 'No aplica (solo bolsa)';if(!iaSetup())return deskInteg()?'Onboarding sin costo + integraciones · '+SETUP[state.setup].name:'Onboarding Desk · sin costo';if(allRapid())return 'Rápida · paquetizado';const n=agentsN();if(n>1){const f=Array.from({length:n},(_,i)=>agentType(i)).filter(t=>t==='flow').length;return n+' ('+(n-f)+' agent'+(n-f===1?'':'s')+' · '+f+' flow'+(f===1?'':'s')+')';}return (agentType(0)==='flow'?'Flow · ':'Agent · ')+'Acompañada · '+SETUP[state.setup].name;}
-function selWa(){if(state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention()))return 'Usa saldo existente';if(!waActive())return 'No';const parts=[];if(state.whatsapp)parts.push('service');if(waTemplates())parts.push('plantillas');if(waCalls())parts.push('llamadas');return 'Sí · '+(state.wa.wallet==='recurrente'?'recurrente ':'spot ')+walFee()+'% · '+parts.join(' + ');}
+function selWa(){if(state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention()))return 'Usa saldo existente';if(!waActive())return 'No';const parts=[];if(state.whatsapp)parts.push('chat');if(waTemplates())parts.push('plantillas');if(waCalls())parts.push('llamadas');return 'Sí · '+(state.wa.wallet==='recurrente'?'recurrente ':'spot ')+walFee()+'% · '+parts.join(' + ');}
 function selCassper(){if(state.upsell&&state.cassper)return state.upsell.cassperQty?outboundCount(state.upsell.cassperQty)+' conv./mes':'Por definir';return state.cassper?('Sí · '+casspPlan().name):'No';}
 
 function renderRail(){
@@ -11130,6 +11130,9 @@ document.getElementById('modgrid').addEventListener('click',e=>{
   /* cliente nuevo: Engage no se contrata solo; parte con Desk en la bolsa mínima (2.000) */
   if(k==='engage'&&state.engage&&!state.desk&&!hasExistingDesk()){state.desk=true;state.spotDesk=true;if(!state.studio){state.vol=2000;state.volMode='tile';}deskToast('engage');}
   if(k==='studio'&&state.studio&&!SETUP[state.setup])state.setup='inteligente';
+  if(state.communicationMode==='text'||state.communicationMode==='both'){
+    if(k==='desk'||k==='studio'||k==='engage')state.whatsapp=hasService()&&state.whatsappChatEnabled;
+  }
   renderMods();renderAll();refreshFlow();
 });
 document.getElementById('optWa').addEventListener('click',e=>{
@@ -11139,12 +11142,12 @@ document.getElementById('optWa').addEventListener('click',e=>{
     channelSelectionScrollY=window.scrollY;
     _glide++;
     state.communicationMode=mode;
+    state.whatsapp=mode!=='voice'&&hasService()&&state.whatsappChatEnabled;
     if(mode==='text'){
       state.out.wacall=false;
       state.out.sip=false;
     }
     if(mode==='voice'){
-      state.whatsapp=false;
       state.chan={};
       state.out.whatsapp=false;
       state.out.correo=false;
@@ -11164,7 +11167,7 @@ document.getElementById('optWa').addEventListener('click',e=>{
   }
   const b=e.target.closest('[data-chan]');if(!b)return;
   const k=b.dataset.chan;
-  if(k==='whatsapp'){state.whatsapp=!state.whatsapp;}
+  if(k==='whatsapp'){state.whatsappChatEnabled=state.whatsapp=!state.whatsapp;}
   else{state.chan[k]=!state.chan[k];}
   renderMods();renderAll();refreshFlow();
 });
@@ -11822,7 +11825,7 @@ document.getElementById('custSeg')?.addEventListener('click',e=>{const b=e.targe
   /* desplazamiento líquido del indicador: se estira hacia el destino y se asienta */
   const sg=document.getElementById('custSeg');if(sg&&!prefersReduced){sg.classList.remove('go-r','go-l');void sg.offsetWidth;sg.classList.add(ex?'go-r':'go-l');sg.classList.toggle('right',ex);}
   /* cliente nuevo parte con Desk + Studio; cliente vigente parte de cero para que el KAM elija */
-  state.desk=!ex;state.studio=!ex;state.engage=false;state.cassper=false;state.whatsapp=false;state.walletOnly=false;state.hhCustom=false;state.scope='bolsa';state.bots=1;state.improve=false;state.chanNew=false;state.extraAgents=0;state.deskInteg=false;state.wa.fee=null;
+  state.desk=!ex;state.studio=!ex;state.engage=false;state.cassper=false;state.whatsapp=false;state.whatsappChatEnabled=INITIAL_STATE.whatsappChatEnabled;state.walletOnly=false;state.hhCustom=false;state.scope='bolsa';state.bots=1;state.improve=false;state.chanNew=false;state.extraAgents=0;state.deskInteg=false;state.wa.fee=null;
   state.conversationPlans={};state.voiceUpgrades={};state.spotQty=0;state.spotOpen=false;state.xVolume=X_MSGS;
   state.chan={...INITIAL_STATE.chan};state.out={...INITIAL_STATE.out};state.communicationMode=INITIAL_STATE.communicationMode;state.callAttention=INITIAL_STATE.callAttention;state.sipCallAttention=INITIAL_STATE.sipCallAttention;state.humanVoiceMinutes=INITIAL_STATE.humanVoiceMinutes;state.voiceMinutes=INITIAL_STATE.voiceMinutes;state.emailQuantity=INITIAL_STATE.emailQuantity;
   if(!state.roiCostTouched)state.roiCost=null;renderMods();renderAll();refreshFlow();
