@@ -22,7 +22,7 @@ export function PipelineStageTrend({ x, y, values, details }: {
 }) {
   const { change, monthLabels, summary } = details;
   const max = Math.max(1, ...values);
-  const points = values.map((value, index) => ({ x: 5 + index * 17, y: 17 - 14 * value / max }));
+  const points = values.map((value, index) => ({ x: 6 + index * 17, y: 16 - 11 * value / max }));
   const path = points.map((point, index) => {
     const previous = points[index - 1];
     if (!previous) return `M${point.x},${point.y}`;
@@ -37,8 +37,8 @@ export function PipelineStageTrend({ x, y, values, details }: {
     <path d={path} className="pipeline-stage-spark" />
     {points.map((point, index) => <g key={monthLabels[index]}>
       <title>{monthLabels[index]} · {formatTrendValue(values[index]!, 'number')} deals</title>
-      <rect className="pipeline-stage-hit" x={point.x - 7} y={-1} width={15} height={21} />
-      <circle className="pipeline-stage-dot" cx={point.x} cy={point.y} r={2} />
+      <rect className="pipeline-stage-hit" x={point.x - 8.5} width={17} height={21} />
+      <circle className="pipeline-stage-dot" cx={point.x} cy={point.y} r={2.75} />
     </g>)}
     <g className="pipeline-stage-chip" data-direction={change.direction}>
       <title>{summary}</title>
