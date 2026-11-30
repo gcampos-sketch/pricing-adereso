@@ -108,3 +108,34 @@ test('SSPP pack references reject non-increasing upgrades and cap the product cr
  expect(run("upsellPack('email',49,20000,()=>29,1000)")).toEqual({monthly:20,credit:29});
  expect(run("upsellPack('gpt',100,2000,()=>0)")).toEqual({monthly:0,credit:100});
 });
+
+test('summary totals preserve contract credits and keep the Meta recharge separate',()=>{
+ const source=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingCostCard('));
+ const costs=runInNewContext(source+`
+   pricingCostBreakdown({
+     conversations:{credit:558,deskVolume:5000,studioVolume:10000},
+     voicePools:[{label:'Voz humana',pack:{quantity:2000},additional:60}],
+     email:{quantity:10000},
+     addonRows:[{label:'Licencias Desk spot',once:true,value:70}],
+     addonIssue:'',
+   })
+ `,{
+   state:{existing:true,upsell:{walletDecision:'recharge'},desk:true,studio:true,chan:{},wa:{wallet:'recurrente'},spotQty:0},
+   conversationTarget:()=> 'both',conversationPlan:()=>({profile:'both'}),partialConversationPlan:()=>false,
+   effectiveConversationVolume:()=>2000,deskInteg:()=>false,DESK_BAG:'desk',BOT_MANT:160,
+   priceForVolume:(quantity:number,product:string)=> product==='desk'&&quantity===5000?399:969,
+   studioOnlyBag:()=> 'agent',studioType:()=> 'agent',studioMultiplier:()=>1,
+   CONVERSATION_PRODUCTS:{both:'Desk y Studio'},newBotsMant:()=>0,
+   emailOutboundActive:()=>true,upsellEmail:()=>({monthly:25,credit:4}),
+   implVisible:()=>false,waActive:()=>true,walletSplit:()=>({total:500,meta:454.54545,fee:45.45455}),
+   walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,outboundCount:String,outboundMoney:String,
+ });
+ expect(costs.monthlyRows.map(({label}: {label:string})=>label)).toEqual([
+   'Bolsa Desk','Bolsa Studio · Agent','Soporte Studio','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
+ ]);
+ expect(costs.monthlyTotal).toBe(1055);
+ expect(costs.onceTotal).toBe(70);
+ expect(costs.walletTotal).toBe(500);
+ expect(costs.walletRows.map(({value}: {value:number})=>value)).toEqual([454.55,45.45]);
+ expect(costs.pending).toEqual(['Tarifa de telefonía SIP por confirmar según la configuración.']);
+});
