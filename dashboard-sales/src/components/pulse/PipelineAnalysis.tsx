@@ -69,6 +69,25 @@ function splitAdLabel(label: string) {
   return [label.slice(0, split), tail.length > 36 ? `${tail.slice(0, 35)}…` : tail];
 }
 
+const meetingLabels: Record<string, { short: string; missing: string; missingFull: string; evidence: string }> = {
+  'Reunión agendada': {
+    short: 'Agendada',
+    missing: 'Sin agenda',
+    missingFull: 'Sin agendamiento registrado en este deal',
+    evidence: 'Reunión agendada o reagendada en SDR',
+  },
+  'Reunión concretada': {
+    short: 'Concretada',
+    missing: 'Sin registro',
+    missingFull: 'Sin registro de reunión concretada en este deal',
+    evidence: 'Reunión concretada en SDR o paso por E1 Reunión comercial',
+  },
+};
+
+function fullNodeLabel(column: string, name: string) {
+  return name === 'Sin registro' ? meetingLabels[column]?.missingFull ?? name : name;
+}
+
 function splitOverviewLabel(label: string) {
   if (label.length <= 16) return [label];
   const split = label.lastIndexOf(' ', 16);
@@ -167,9 +186,11 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
     setAddPath(false);
   };
   const traceLink = (link: (typeof graph.links)[number]) =>
-    selectTrace(edgeKey(link), `${link.source.name} → ${link.target.name}`, link.members);
+    selectTrace(edgeKey(link), linkLabel(link), link.members);
   const edgeKey = ({ depth, source, target }: (typeof graph.links)[number]) =>
     JSON.stringify([graph.columns[depth]?.title, source.key, graph.columns[depth + 1]?.title, target.key]);
+  const linkLabel = ({ depth, source, target }: (typeof graph.links)[number]) =>
+    `${fullNodeLabel(graph.columns[depth]!.title, source.name)} → ${fullNodeLabel(graph.columns[depth + 1]!.title, target.name)}`;
   const ribbon = ({ depth, width: thickness, y1, y2 }: (typeof graph.links)[number]) => {
     const x1 = columnX(depth) + 24, x2 = columnX(depth + 1) + 11, mid = (x1 + x2) / 2;
     return `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2} L${x2},${y2 + thickness} C${mid},${y2 + thickness} ${mid},${y1 + thickness} ${x1},${y1 + thickness} Z`;
@@ -291,7 +312,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
       <button type="button" className="tab" onClick={dismissRoute}>Quitar filtro de ruta</button>
     </div>}
     {overview && <p className="pipeline-analysis-note">
-      Cada columna muestra un hito registrado de la misma cohorte. «Sin registro» indica que ese paso no consta en HubSpot. La última columna muestra la etapa actual.
+      HubSpot se lee por deal. Una reunión puede quedar en otro deal de la misma empresa. La última columna muestra la etapa actual.
     </p>}
     {deals.length > 0 ? <>
       <p className="pipeline-analysis-note">{addPath
@@ -320,13 +341,16 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
       <div className="pipeline-analysis-scroll" role="region" tabIndex={0} aria-label="Sankey desplazable horizontalmente">
         <div className="pipeline-analysis-flow" style={{ minWidth: width }}>
           <div className="pipeline-analysis-columns" style={{ gridTemplateColumns: `${100 * firstWidth / width}% repeat(${graph.columns.length - 1}, minmax(0, 1fr))` }}>
-            {graph.columns.map(column => <span key={column.title}>{column.title}</span>)}
+            {graph.columns.map(column => {
+              const meeting = meetingLabels[column.title];
+              return <span key={column.title} title={meeting?.evidence}>{meeting?.short ?? column.title}</span>;
+            })}
           </div>
           <svg viewBox={`0 0 ${width} ${graph.height}`} width="100%" style={{ display: 'block' }} aria-label="Flujos por hitos" data-tracing={Boolean(trace)}>
             {graph.links.map(link => {
               const { source: start, target, members } = link;
               const key = edgeKey(link);
-              const title = `${start.name} → ${target.name}`;
+              const title = linkLabel(link);
               const action = () => traceLink(link);
               return <path key={key} className="pipeline-analysis-link" role="button" tabIndex={0}
                 data-tone={isInbound || overview ? flowTone(target.name) ?? flowTone(start.name) : undefined}
@@ -338,14 +362,19 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
               </path>;
             })}
             {trace?.links.map(link => <path key={edgeKey(link)} className="pipeline-analysis-traced-link"
-              data-tone={flowTone(link.target.name) ?? flowTone(link.source.name)} d={ribbon(link)} aria-hidden="true" onClick={() => traceLink(link)} />)}
+              data-tone={flowTone(link.target.name) ?? flowTone(link.source.name)} d={ribbon(link)} aria-hidden="true" onClick={() => traceLink(link)}>
+              <title>{linkLabel(link)}</title>
+            </path>)}
             {graph.columns.flatMap((column, index) => column.nodes.map(node => {
               const x = columnX(index) + 11;
               const y = node.y + node.height / 2;
-              const title = `${column.title} · ${node.name}`;
+              const meeting = meetingLabels[column.title];
+              const name = fullNodeLabel(column.title, node.name);
+              const title = meeting ? (node.name === 'Sin registro' ? name : meeting.evidence) : `${column.title} · ${name}`;
               const isOrigin = index === 0;
               const isAd = inboundDetail && isOrigin;
-              const display = node.name.startsWith('Anuncio Meta ') ? node.name.slice('Anuncio Meta '.length) : node.name;
+              const display = meeting ? (node.name === 'Sin registro' ? meeting.missing : meeting.short)
+                : node.name.startsWith('Anuncio Meta ') ? node.name.slice('Anuncio Meta '.length) : node.name;
               const label = isAd ? splitAdLabel(display) : overview ? splitOverviewLabel(display) : [display.length > 21 ? `${display.slice(0, 20)}…` : display];
               const first = node.members[0];
               const detail = isAd && first && node.key === adKey(first) ? adSubtitle(first) : '';
@@ -355,7 +384,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
               const boxHeight = isAd ? 54 : overview ? 42 : 34;
               const key = JSON.stringify([column.title, node.key]);
               const tracedCount = trace?.counts.get(node);
-              const action = () => selectTrace(key, node.name, node.members);
+              const action = () => selectTrace(key, name, node.members);
               return <g key={key} className="pipeline-analysis-node" role="button" tabIndex={0}
                 data-tone={isInbound || overview ? flowTone(node.name) : undefined} data-muted={!isInbound && node.name === 'Sin registro'}
                 data-outside-trace={tracedCount === 0} aria-pressed={currentPath?.some(point => point.key === key) ?? false}
