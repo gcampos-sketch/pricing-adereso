@@ -9299,7 +9299,7 @@ function emailOutboundPack(quantity){
   if(!tier)return null;
   const [,monthly]=tier;
   // El 15% se aplica solo a los envíos que superan el tramo contratado.
-  return {quantity,monthly,overage:Math.round(monthly/quantity*1.15*1e7)/1e7};
+  return {quantity,monthly,overage:Math.round(monthly/quantity*EXTRA_MARKUP*1e7)/1e7};
 }
 function emailOverageText(pack){
   return pack.overage==null?'Requiere una bolsa pagada':'USD '+outboundRate(pack.overage,7)+' por envío adicional';
@@ -9308,7 +9308,7 @@ function voicePack(quantity,tiers){
   if(!Number.isSafeInteger(quantity)||quantity<MIN_VOICE_MINUTES)return null;
   const [baseTier,rate]=tiers.findLast(([threshold])=>threshold<=quantity);
   const total=Math.round(quantity*rate*1000)/1000;
-  return {quantity,baseTier,rate,monthly:Math.round(total*100)/100,overage:Math.round(rate*1.15*10000)/10000};
+  return {quantity,baseTier,rate,monthly:Math.round(total*100)/100,overage:Math.round(rate*EXTRA_MARKUP*10000)/10000};
 }
 function outboundPackSuggestion(pack,tiers,priceAt){
   if(!pack)return null;
@@ -10369,13 +10369,19 @@ function renderRail(){
   document.getElementById('mDetail').innerHTML=rec;
 }
 
-function usageOverageSummary(conversation,voicePools,email){
+function selectedXOverageRate(){
+  const active=state.upsell
+    ?state.chan.x&&positiveInteger(state.xVolume,X_MSGS)&&!upsellPack('x',xBagCost(),xVolume(),xBagCost,X_MSGS).pending
+    :xVolumeVisible();
+  return active?X_BAG_RATE*EXTRA_MARKUP:null;
+}
+function usageOverageSummary(conversation,voicePools,email,xRate){
   const rows=[];
   const row=(key,label,value,unit,breakdown=[])=>{
     const status=value==null;
     return `<div class="cost-row" data-usage-overage="${key}">
       <dt>${label}<small>${unit}</small></dt>
-      <dd${status?' class="overage-status"':''}>${value??'Requiere una bolsa pagada'}</dd>
+      <dd${status?' class="overage-status"':''}>${status?'Requiere una bolsa pagada':`${value}<small>Unitario +15%</small>`}</dd>
       ${breakdown.length?`<dd class="overage-breakdown">${breakdown.map(part=>`<small>${part}</small>`).join('')}</dd>`:''}
     </div>`;
   };
@@ -10397,6 +10403,7 @@ function usageOverageSummary(conversation,voicePools,email){
       ?row('email','Correo masivo',null,`Sobre ${outboundCount(email.quantity)} envíos al mes`)
       :row('email','Correo masivo','USD '+outboundRate(email.overage,7),'Por envío adicional'));
   }
+  if(xRate!=null)rows.push(row('x','Canal X','USD '+outboundRate(xRate,7),'Por mensaje adicional'));
   return rows.length?`<section class="usage-overages">
     <h4>Excedentes por uso</h4>
     <dl class="summary-rows">${rows.join('')}</dl>
@@ -10523,7 +10530,7 @@ function renderSummary(){
   const openDetails=new Map([...summary.querySelectorAll('.summary-detail[open]')].map(el=>[el.dataset.summaryDetail,el.querySelector('.summary-detail-body').scrollTop]));
   const editLink=(destination,label)=>`<button type="button" class="pop-link" data-goto="${destination}">${label}</button>`;
   const overages=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
-  const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,email);
+  const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,email,selectedXOverageRate());
   const volume=conversationVolumeVisible()||voicePools.length||emailOutboundActive()||xVolumeVisible();
   const monthlyIncomplete=conversationIncomplete||voiceIncomplete||!!addonIssue;
   const monthlyWarnings=[
@@ -11342,9 +11349,11 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
     upsellRows().forEach(row=>L.push(row.label+': '+usd2(row.value)+(row.once?' · pago único':'/mes')+(row.detail?' · '+row.detail:'')));
     if(state.spotQty>0&&spotUnit())L.push('Bolsa spot: '+usd2(spotCost())+' · pago único');
   }
-  if(hasService()){L.push('Servicio: '+selService());L.push('Volumen: '+selVol());L.push(state.existing?('Upsell mensual (cliente vigente): +'+usd(m)+'/mes'+(state.scope!=='bolsa'?' · incluye '+botsN()+' bot(s) nuevo(s) × USD '+upsellAgentRate():'')+(state.improve?' · mejora del agente actual: solo setup':'')):('Mensual (contrato a '+term().lbl+(state.prepay&&term().pre!=null?', pago anticipado':'')+'): '+usd(m)+'/mes'+(termAdj()?' · '+termTxt():'')));if(xCost()>0&&!state.upsell){L.push('Canal X — mensualidad: USD '+xMoney(xCost())+'/mes · bolsa propia de '+xVolume().toLocaleString('es-CL')+' mensajes/mes');L.push('Canal X — bolsa base: USD '+X_PRICE+'/mes por '+X_MSGS.toLocaleString('es-CL')+' mensajes');if(xBagAdded()>0)L.push('Canal X — ampliación contratada: '+xBagAdded().toLocaleString('es-CL')+' × USD '+X_BAG_RATE.toFixed(3)+' = USD '+xMoney(xBagAddedCost())+'/mes');L.push('Canal X — consumo sobre la bolsa contratada: tarifa por confirmar.');}if(!state.upsell&&state.spotQty>0&&spotUnit())L.push('Bolsa spot (compra única): '+state.spotQty.toLocaleString('es-CL')+' conv × '+usd3(spotUnit().total)+' = '+usd(spotCost()));
+  if(hasService()){L.push('Servicio: '+selService());L.push('Volumen: '+selVol());L.push(state.existing?('Upsell mensual (cliente vigente): +'+usd(m)+'/mes'+(state.scope!=='bolsa'?' · incluye '+botsN()+' bot(s) nuevo(s) × USD '+upsellAgentRate():'')+(state.improve?' · mejora del agente actual: solo setup':'')):('Mensual (contrato a '+term().lbl+(state.prepay&&term().pre!=null?', pago anticipado':'')+'): '+usd(m)+'/mes'+(termAdj()?' · '+termTxt():'')));if(xCost()>0&&!state.upsell){L.push('Canal X — mensualidad: USD '+xMoney(xCost())+'/mes · bolsa propia de '+xVolume().toLocaleString('es-CL')+' mensajes/mes');L.push('Canal X — bolsa base: USD '+X_PRICE+'/mes por '+X_MSGS.toLocaleString('es-CL')+' mensajes');if(xBagAdded()>0)L.push('Canal X — ampliación contratada: '+xBagAdded().toLocaleString('es-CL')+' × USD '+X_BAG_RATE.toFixed(3)+' = USD '+xMoney(xBagAddedCost())+'/mes');}if(!state.upsell&&state.spotQty>0&&spotUnit())L.push('Bolsa spot (compra única): '+state.spotQty.toLocaleString('es-CL')+' conv × '+usd3(spotUnit().total)+' = '+usd(spotCost()));
     const xt=scopeBag()&&conversationTarget()?extraTicket():null;if(xt)L.push('Conversación extra fuera de bolsa: USD '+outboundRate(xt.total,6)+' c/u'+(xt.split?' (Desk '+outboundRate(xt.desk,6)+' + Studio '+outboundRate(xt.studio,6)+')':''));}
   if(conversations?.credit!=null)L.push('Bolsa de conversaciones · '+CONVERSATION_PRODUCTS[conversationPlan().profile]+': nueva '+usd2(conversations.replacement)+'/mes · bolsa actual −'+usd2(conversations.credit)+'/mes');
+  const xRate=selectedXOverageRate();
+  if(xRate!=null)L.push('Canal X — Excedente: USD '+outboundRate(xRate,7)+' por mensaje adicional (unitario +15%).');
   const email=selectedEmailPack();
   voicePools.forEach(({label,pack,credit,additional})=>L.push('Bolsa de llamadas · '+label+': '+outboundCount(pack.quantity)+' min/mes · USD '+outboundMoney(additional)+'/mes'+(credit!=null?' adicionales (nueva '+usd2(pack.monthly)+' · bolsa actual −'+usd2(credit)+')':'')+' · 12 meses · Minuto extra USD '+outboundRate(pack.overage)));
   const sip=sipOutboundActive();
