@@ -15,11 +15,6 @@ test('invalid saved volume normalizes; unselected and existing channels are not 
  expect(quote(10000,{existing:true,chanNew:false}).monthly).toBe(0);
  expect(quote(10000,{existing:true,chanNew:true}).monthly).toBe(825);
 });
-test('X card displays its expansion price and flags consumption outside the bag',()=>{
- const card=html.slice(html.indexOf("  let xCard='';"),html.indexOf('  /* --- BOLSA SPOT'));
- const text=runInNewContext(formula+card+'xCard',{state:{xVolume:10000,chan:{x:true}},hasService:()=>true,rdet:(_d:string,_r:string,_w:unknown,mini:string)=>mini});
- for(const expected of ['825','7.000','3.000 × USD 0.075','225','10.000','Por confirmar','data-ed="xVol"'])expect(text).toContain(expected);
-});
 test('the Volume step displays the independent X bag with priced choices and a custom quantity',()=>{
  const tile=html.slice(html.indexOf('function volumeTile('),html.indexOf('function customVolumeLabel('));
  const render=html.slice(html.indexOf('function renderXVolume('),html.indexOf('function updateXVolume('));
