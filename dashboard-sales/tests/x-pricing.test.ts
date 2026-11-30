@@ -15,10 +15,25 @@ test('invalid saved volume normalizes; unselected and existing channels are not 
  expect(quote(10000,{existing:true,chanNew:false}).monthly).toBe(0);
  expect(quote(10000,{existing:true,chanNew:true}).monthly).toBe(825);
 });
-test('Canal X can still be edited inside the monthly summary',()=>{
- const editor=html.slice(html.indexOf('function pricingXEditor(){'),html.indexOf('function renderSummary(){'));
- const text=runInNewContext(formula+editor+'pricingXEditor()',{state:{xVolume:10000}});
- for(const expected of ['Mensajes X/mes','min="7000"','value="10000"','data-ed="xVol"'])expect(text).toContain(expected);
+test('the Volume step displays the independent X bag with priced choices and a custom quantity',()=>{
+ const tile=html.slice(html.indexOf('function volumeTile('),html.indexOf('function customVolumeLabel('));
+ const render=html.slice(html.indexOf('function renderXVolume('),html.indexOf('function updateXVolume('));
+ const section={hidden:true,innerHTML:'',querySelector:()=>total,querySelectorAll:()=>[]};
+ const total={innerHTML:''};
+ const state={communicationMode:'text',chan:{x:true},xVolume:12345};
+ const draw=runInNewContext(formula+tile+render+'renderXVolume',{
+   state,hasService:()=>true,document:{getElementById:()=>section},
+   outboundCount:(n:number)=>n.toLocaleString('es-CL'),outboundRate:(n:number)=>n.toLocaleString('es-CL'),
+ });
+ draw();
+ expect(section.hidden).toBe(false);
+ for(const label of ['7.000','USD 600/mes','USD 675/mes','USD 825/mes','USD 1.200/mes','USD 0,075','min="7000"','value="12345"'])expect(section.innerHTML).toContain(label);
+ expect(total.innerHTML).toContain('USD 1.000,88/mes');
+ expect(total.innerHTML).toContain('12.345 mensajes de X');
+ state.chan.x=false;
+ draw();
+ expect(section.hidden).toBe(true);
+ expect(section.innerHTML).toBe('');
 });
 test('all inline Hub scripts compile',()=>{
  for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){

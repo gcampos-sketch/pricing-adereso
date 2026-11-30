@@ -5,6 +5,7 @@ import { walletSources } from '../src/lib/wallet-public';
 
 const hub = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const source = hub.slice(hub.indexOf('const EMAIL_FREE_QUANTITY='), hub.indexOf('function waService()'));
+const xPricing = hub.slice(hub.indexOf('const X_PRICE='), hub.indexOf('/* Agentes a implementar:'));
 
 const initialPricingState = hub.slice(hub.indexOf('const state={'), hub.indexOf('/* Hub navigation persistence:'));
 const channelCatalog = hub.slice(hub.indexOf('const CHANNELS='), hub.indexOf('const SECTIONS='));
@@ -346,7 +347,7 @@ test('the summary shows selected overages independently and explains the Free li
 test('the quote reveals downstream steps after choosing a channel mode', () => {
   const { state } = calculator();
   const navigation = hub.slice(hub.indexOf('function volumeVisible()'), hub.indexOf('function buildNav('));
-  const flow = runInNewContext(source + navigation + ';({ activeSections, volumeVisible })', {
+  const flow = runInNewContext(source + xPricing + navigation + ';({ activeSections, volumeVisible })', {
     state,
     SECTIONS: ['s0', 's1', 'sc', 's2', 's4', 's3', 'sp', 's5', 's6', 's7', 's8'],
     hasService: () => state.desk || state.studio,
