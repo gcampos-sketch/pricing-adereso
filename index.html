@@ -546,13 +546,10 @@
   #xVolume>label input[type=number]{display:block;width:min(100%,280px)}
   #volumeWalletNote{margin:12px 0 0}
   .volume-quote-rate{display:block}
-  .usage-overages{margin-top:18px;padding:clamp(15px,2.3vw,22px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
-  .usage-overages h3{margin:0 0 12px}
-  .usage-overages dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:0}
-  .usage-overages dl>div{padding:12px 14px;border:1px solid var(--b-subtle);border-radius:var(--r3)}
-  .usage-overages dt{font-size:13px;font-weight:600}
-  .usage-overages dd{margin:5px 0 0;line-height:1.45}
-  .usage-overages small{display:block;margin-top:4px;color:var(--z400)}
+  .usage-overages dl{margin:4px 0 0}
+  .usage-overages dl>div{border-top:1px solid var(--b-subtle);padding:5px 0;font-size:11px}
+  .usage-overages dd{margin:2px 0 0;color:var(--z300)}
+  .usage-overages small{display:block;color:var(--z400)}
   .out-quote{color:var(--z400);font-size:13px;line-height:1.6}
   .conversation-plan{display:grid;gap:10px}
   .conversation-plan b,.conversation-plan label{font-size:14px}
@@ -1676,105 +1673,31 @@
   .rv.rtxt{font-family:var(--font-body);font-size:14px;color:var(--white);font-weight:500;text-align:right;max-width:60%}
   .rail-hint{font-size:11.5px;color:var(--z600);margin-top:12px;text-align:center}
 
-  /* result cards */
-  .pricing-cost-card{container:pricing-costs / inline-size;margin:8px 0 18px;padding:clamp(15px,2.5vw,24px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
-  .pricing-cost-card>.volume-title{font-size:21px;margin:0 0 14px}
-  .cost-groups{display:grid;gap:14px;align-items:start}
-  @container pricing-costs (min-width:560px){
-    .cost-groups:has(>.cost-group+.cost-secondary){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
-    .cost-secondary:only-child:has(>.cost-group+.cost-group){grid-template-columns:repeat(2,minmax(0,1fr))}
-  }
-  .cost-secondary{display:grid;gap:14px;align-items:start;min-width:0}
-  .cost-group{min-width:0;padding:12px 14px;background:var(--glass);border:1px solid var(--b-subtle);border-radius:var(--r3)}
-  .cost-group h4{margin:0 0 4px;font:500 15px var(--font-head);color:var(--z200)}
-  .cost-group dl,.cost-row dd{margin:0}
-  .cost-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:8px 0;line-height:1.35;font-size:13px}
+  /* Resumen de la cotización */
+  #sumCard{container:quote-summary / inline-size}
+  .result-cards{display:grid;gap:12px;margin-top:10px}
+  @container quote-summary (min-width:720px){.result-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .result-cards>.rcard{min-width:0;display:flex;flex-direction:column;padding:16px;border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
+  .result-cards h3{display:flex;align-items:center;gap:7px;margin:0;font:500 17px var(--font-head);color:var(--brand)}
+  .result-cards h3 span{flex:none}
+  .summary-amount{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:8px 0;color:var(--z300);font-size:12px}
+  .summary-amount strong{font:500 29px/1.1 var(--font-head);color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .summary-amount .summary-status{font-size:22px;color:var(--z300)}
+  .summary-caption{margin:0 0 8px;color:var(--z400);font-size:12px;line-height:1.4}
+  .summary-rows,.cost-row dd{margin:0}
+  .cost-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;line-height:1.35;font-size:12px}
   .cost-row+.cost-row{border-top:1px solid var(--b-subtle)}
   .cost-row dt{min-width:0;overflow-wrap:anywhere}
-  .cost-row dd{font-variant-numeric:tabular-nums;font-weight:550;text-align:right;white-space:nowrap;color:var(--z100)}
-  .cost-row small{display:block;color:var(--z400);font-size:11px;margin-top:3px}
-  .cost-row.cost-total{padding-bottom:1px;color:var(--brand);font-weight:600}
-  .cost-row.cost-total dd{color:inherit}
-  .cost-pending{margin:12px 0 0;padding-left:18px;color:var(--warning);font-size:12px;line-height:1.5}
-  .result-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:12px}
-  .rcard{position:relative;background:var(--surface);border:1px solid var(--b-default);border-radius:var(--r4);padding:16px clamp(12px,2vw,20px);box-shadow:var(--e1);display:flex;flex-direction:column;min-width:0}
-  .rcard .rlabel{align-self:center;width:fit-content;max-width:100%;background:var(--elevated);border:1px solid var(--b-default);border-radius:var(--r6);padding:4px 10px;margin-bottom:10px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--z300);display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
-  .rcard .rlabel svg{color:var(--brand)}
-  .rcard .rsub{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--z500);text-align:center;margin-bottom:12px}
-  .rcard .rtitle{font-family:var(--font-head);font-size:19px;color:var(--brand);font-weight:500;text-align:center;display:flex;gap:8px;align-items:center;justify-content:center}
-  .rcard .rtitle svg{color:var(--brand)}
-  .rcard .rtitle .x-glyph{font-size:18px;line-height:1;color:#fff}
-  .rcard .rdesc{font-size:12.5px;color:var(--z400);text-align:center;margin:8px auto 18px;max-width:32ch;line-height:1.45;box-sizing:border-box}
-  .rcard .rchip{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin:10px auto 0;padding:4px 10px;border-radius:8px;border:1px solid rgba(255,213,64,0.35);background:rgba(255,213,64,0.06);color:var(--brand);font-size:11.5px;font-weight:500;line-height:1.3;white-space:nowrap;box-sizing:border-box}
-  .rcard .rchip svg{flex:0 0 auto}
-  .rcard .rbig{text-align:center;font-family:var(--font-head);font-weight:500;color:#fff;line-height:1.15;margin:12px 0}
-  .rcard .rbig .n{font-size:clamp(27px,4vw,36px);overflow-wrap:anywhere}
-  .rcard .rbig .n:not(:only-child){white-space:nowrap}
-  /* detalle de cada tarjeta: popup que se abre sobre la misma tarjeta */
-  .rcard:has(.rdet.on){z-index:30}
-  .rdet{position:relative;display:flex;justify-content:center;margin-top:auto;padding-top:14px}
-  .rdet-b{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--b-default);background:rgba(255,255,255,0.03);color:var(--z300);font-family:var(--font-body);font-size:12px;cursor:pointer;transition:all .2s var(--ease)}
-  .rdet-b svg{transition:transform .2s var(--ease)}
-  .rdet-b:hover,.rdet.on .rdet-b{border-color:rgba(255,213,64,0.5);color:var(--brand)}
-  .rdet.on .rdet-b svg{transform:none}
-  .rdet-p{position:absolute;left:-10px;right:-10px;bottom:calc(100% + 10px);z-index:40;background:#24272E;border:1px solid rgba(255,213,64,0.3);border-radius:var(--r3);padding:13px 14px 13px;box-shadow:0 24px 60px rgba(0,0,0,0.6);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .2s var(--ease),transform .2s var(--ease);text-align:left}
-  .rdet.on .rdet-p{opacity:1;transform:none;pointer-events:auto}
-  .rdet-p::before{content:"";position:absolute;bottom:-6px;left:50%;width:10px;height:10px;background:#24272E;border-right:1px solid rgba(255,213,64,0.3);border-bottom:1px solid rgba(255,213,64,0.3);transform:translateX(-50%) rotate(45deg)}
-  .rdet-h{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--z500);margin-bottom:8px}
-  .rdet-h button{width:22px;height:22px;border-radius:6px;border:1px solid var(--b-default);background:none;color:var(--z400);cursor:pointer;line-height:1}
-  .rdet-h button:hover{color:#fff}
-  .rdet-p p{font-size:12.5px;color:var(--z400);margin:0 0 10px;line-height:1.45}
-  .rdet-p .rtable{border-top:0;padding-top:0}
-  .rdet-p .rtable .rr .k{flex:1 1 auto;min-width:0}
-  .rdet-p .rtable .rr .v{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
-  .rdet-p .rtable .rr .v .xsplit{white-space:normal;text-align:right}
-  .rcard .rbig{overflow-wrap:anywhere}
-  .rdet-p .rwarn{display:flex;gap:7px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(245,185,66,0.07);border:1px solid rgba(245,185,66,0.3);font-size:12px;color:var(--z300);line-height:1.4}
-  .rdet-p .rwarn svg{color:var(--warning);flex:0 0 auto;margin-top:1px}
-  .rcard .rxtra{border-top:1px dashed rgba(255,213,64,0.25);padding-top:12px;display:grid;gap:7px}
-  /* detalle mínimo: "Ítem: valor" en filas tipo lista, alineadas a la izquierda */
-  .rcard .rxtra .rr{display:flex;align-items:baseline;gap:6px;justify-content:flex-start;text-align:left;font-size:12.5px;line-height:1.45;padding:0;background:none;border:0}
-  .rcard .rxtra .rr .k{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;color:#fff;font-weight:500}
-  .rcard .rxtra .rr .k::after{content:":"}
-  .rcard .rxtra .rr .v{flex:1;min-width:0;text-align:left;color:var(--z300);font-weight:400;overflow-wrap:anywhere}
-  .rcard .rxtra .rr .v .xsplit{margin-top:2px}
-  /* acceso al simulador: caja propia, separada del detalle */
-  .rcard .rxtra .sim-link-row{display:block!important;padding:0!important;background:none!important;border:0!important;margin-top:2px}
-  .rcard .rxtra .sim-link-row .pop-link{width:100%;display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;border:1px solid rgba(255,213,64,0.3);background:rgba(255,213,64,0.06);text-align:left;font-size:12.5px;line-height:1.3;transition:all .2s var(--ease)}
-  .rcard .rxtra .sim-link-row .pop-link:hover{background:rgba(255,213,64,0.12);border-color:rgba(255,213,64,0.55);color:var(--brand)}
-  .rcard .rxtra .sim-link-row .pop-link>span:first-child{flex:0 0 auto;width:26px;height:26px;border-radius:7px;background:rgba(255,213,64,0.14);display:grid;place-items:center}
-  .rcard .rxtra .sim-link-row .pop-link b{display:block;color:#fff;font-weight:600}
-  .rcard .rxtra .sim-link-row .pop-link small{display:block;color:var(--z400);font-weight:400;font-size:11.5px;margin-top:1px}
-  .rcard .rxtra .sim-link-row .pop-link i{margin-left:auto;font-style:normal;color:var(--brand)}
-  .rcard .rbig .u{font-family:var(--font-body);font-size:13px;font-weight:500;letter-spacing:.02em;color:var(--z400);margin-left:6px}
-  .rtable{border-top:1px solid var(--b-subtle);padding-top:14px;display:grid;gap:9px}
-  .rtable .rr{display:flex;justify-content:space-between;gap:12px;font-size:12.5px}
-  .rtable .rr .k{color:var(--z500)}
-  .rtable .rr .v{color:#e4e4e7;font-weight:500;text-align:right}
-  /* editores del resultado: fila compacta tipo chip, siempre al pie de la tarjeta (queda alineada entre tarjetas) */
-  .redit{margin-top:14px;padding-top:14px;min-height:28px;border-top:1px dashed rgba(255,255,255,0.12);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .redit label.re-ico{flex:0 0 auto;width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,213,64,0.28);background:rgba(255,213,64,0.06);justify-content:center;cursor:default}
-  .redit label{font-size:11px;color:var(--z500);display:flex;align-items:center;gap:5px;white-space:nowrap}
-  .redit label svg{color:var(--brand)}
-  .redit input,.redit select{height:28px;background:rgba(255,213,64,0.06);border:1px solid rgba(255,213,64,0.28);border-radius:999px;padding:0 12px;color:#fff;font-family:var(--font-body);font-size:12.5px;transition:border-color .2s var(--ease),background .2s var(--ease)}
-  .redit input:hover,.redit select:hover{border-color:rgba(255,213,64,0.5)}
-  .redit input{width:84px;text-align:center}
-  .redit select{flex:1;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;padding-right:28px;text-overflow:ellipsis;background:rgba(255,213,64,0.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23FFD540' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center}
-  .redit .re-u{font-size:11px;color:var(--z500)}
-  .redit input[data-ed="casspRec"]{flex-basis:100%;width:100%;text-align:left;margin-top:0!important}
-  .redit input:focus,.redit select:focus{outline:none;box-shadow:0 0 0 1px rgba(255,213,64,0.55),0 0 0 4px rgba(255,213,64,0.14)}
-  .redit select option{background:#131415;color:#fff}
-  .redit .pills{display:flex;gap:6px;flex:1}
-  .redit .pill{flex:1;text-align:center;height:28px;border:1px solid var(--b-default);border-radius:999px;padding:0 10px;font-size:11.5px;color:var(--z400);background:rgba(255,255,255,0.03);transition:all .2s var(--ease)}
-  .redit .pill.on{border-color:var(--brand);color:var(--brand);background:linear-gradient(0deg,rgba(255,213,64,0.06),rgba(255,213,64,0.06)),rgba(255,255,255,0.03)}
-  .rfoot{margin-top:16px;display:flex;gap:8px;align-items:flex-start;font-size:11.5px;color:var(--z500);border-top:1px dashed var(--b-subtle);padding-top:12px}
-  .rfoot svg{color:var(--z600);flex:none;margin-top:1px}
-  .result-total{margin-top:20px;background:var(--glass);border:1px solid var(--b-default);border-radius:var(--r4);padding:20px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
-  .result-total .rt-k{display:block;font-size:12px;color:var(--z400);margin-bottom:4px}
-  .result-total .rt-v{font-family:var(--font-head);font-size:34px;color:var(--brand);font-weight:500;line-height:1}
-  .result-total .rt-second{text-align:right}
-  .result-total .rt-v2{font-family:var(--font-head);font-size:20px;color:#fff;font-weight:500}
-  .result-total .rt-second small{display:block;font-size:11px;color:var(--z600);margin-top:3px}
+  .cost-row dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:550;white-space:nowrap;color:var(--z100)}
+  .cost-row small{display:block;color:var(--z400);font-size:11px;margin-top:2px}
+  .summary-detail{padding:5px 0;font-size:12px}
+  .summary-detail>summary{width:fit-content;cursor:pointer;color:var(--z300)}
+  .summary-detail>summary:hover{color:var(--brand)}
+  .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+  .summary-edit{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--z300)}
+  .summary-edit :is(input,select){max-width:100%;padding:4px 7px;background:var(--surface);color:#fff;border:1px solid var(--b-default);border-radius:var(--r2);font:inherit}
+  .summary-edit input{width:78px}
+  .cost-pending{margin:6px 0;padding-left:14px;color:var(--warning);font-size:11px;line-height:1.4}
 
   /* continue btn per section */
   .continue{margin-top:20px}
@@ -9056,14 +8979,12 @@ function callCost(min){
   return m*p.call;
 }
 /* ===== CASSPER · planes de créditos + success fee ===== */
-const CASSPER_PLACEHOLDER=false;
 const CASSPER_PLANS=[
  {k:'free',name:'Free',credits:500,price:0,desc:'Validar el valor de Cassper antes de contratar.'},
  {k:'starter',name:'Starter',credits:2300,price:250,rec:true,desc:'Bajo volumen, ticket promedio alto.'},
  {k:'growth',name:'Growth',credits:4800,price:500,desc:'Ventas recurrentes: recuperar más sin ampliar equipo.'}
 ];
 const CASSPER_SUCCESS=null;/* % sobre lo recuperado — por confirmar */
-const CASSPER_EXCESS=null;/* % recargo créditos excedentes — por confirmar */
 function casspPlan(){return CASSPER_PLANS.find(p=>p.k===state.cassperPlan)||CASSPER_PLANS[1];}
 function casspM(){return state.cassper?(state.upsell?usageProduct('cassper').monthly??0:casspPlan().price):0;}
 function casspSuccessEst(){return (state.cassper&&CASSPER_SUCCESS!=null)?Math.max(0,+state.cassperRecovered||0)*CASSPER_SUCCESS/100:0;}
@@ -10443,35 +10364,6 @@ function renderRail(){
   document.getElementById('mDetail').innerHTML=rec;
 }
 
-/* botón "Ver detalle" + popup sobre la misma tarjeta: descripción, desglose y aviso opcional */
-function rdet(desc,rows,warn,mini){
-  return `${mini?`<div class="rxtra">${mini}</div>`:''}<div class="rdet"><button class="rdet-b" type="button" data-rdet title="Abre el desglose de lo que incluye"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>Ver detalle</button>
-    <div class="rdet-p" role="dialog"><div class="rdet-h"><span>Detalle</span><button type="button" data-rdet-x aria-label="Cerrar">×</button></div>${desc?`<p>${desc}</p>`:''}<div class="rtable">${rows}</div>${warn?`<div class="rwarn"><span data-i="clock" data-sz="13"></span><span>${warn}</span></div>`:''}</div></div>`;}
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-rdet]'),x=e.target.closest('[data-rdet-x]'),inP=e.target.closest('.rdet-p');
-  if(inP&&!x)return;
-  const cur=b?b.parentElement:null;
-  document.querySelectorAll('.rdet.on').forEach(d=>{if(d!==cur)d.classList.remove('on');});
-  if(cur)cur.classList.toggle('on');
-});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.rdet.on').forEach(d=>d.classList.remove('on'));});
-
-function outboundResultCard(key,pack,voice){
-  const title=voice?'Bolsa de llamadas · '+voice.label:'Correo masivo saliente';
-  const free=!voice&&pack?.quantity===EMAIL_FREE_QUANTITY;
-  const emailQuote=!voice&&state.upsell?upsellEmail():null;
-  const amount=voice?voice.additional:emailQuote?emailQuote.monthly:pack?.monthly;
-  const quantity=pack?`${free?'Hasta ':''}${outboundCount(pack.quantity)} ${voice?'minutos':'envíos'}/mes`:'Volumen por definir';
-  const detail=voice&&pack?`<div class="rr"><span class="k">Tarifa del tramo</span><span class="v">USD ${outboundRate(pack.rate)}/min</span></div>`:'';
-  return `<div class="rcard" data-out-result="${key}"><span class="rlabel"><span data-i="coin" data-sz="14"></span>Mensual</span>
-    <div class="rtitle">${title}</div>
-    <div class="rbig"><span class="n">${amount!=null?outboundMoney(amount):'Por definir'}</span>${amount!=null?`<span class="u">USD/mes${voice?.upgrading?' adicionales':''}</span>`:''}</div>
-    <div class="rr"><span class="k">${quantity}</span></div>
-    ${(voice?.credit!=null||emailQuote?.credit>0)&&pack?`<div class="rr"><span class="k">Nueva bolsa</span><span class="v">${usd2(pack.monthly)}</span></div><div class="rr"><span class="k">Bolsa actual</span><span class="v">−${usd2(voice?.credit??emailQuote.credit)}</span></div>`:''}${detail}
-    <div class="pl-desc">${voice?'12 meses · '+voice.product+'.':'Bolsa mensual de envíos.'}</div>
-    <button type="button" class="pop-link" data-goto="s2">Editar volumen</button>
-  </div>`;
-}
 function usageOverageSummary(conversation,voicePools,email){
   const rows=[];
   const row=(key,label,value,unit,detail='')=>`<div data-usage-overage="${key}">
@@ -10492,10 +10384,10 @@ function usageOverageSummary(conversation,voicePools,email){
       ?row('email','Correo masivo','Requiere una bolsa pagada',`Sobre ${outboundCount(email.quantity)} envíos al mes`)
       :row('email','Correo masivo','USD '+outboundRate(email.overage,7),'Por envío adicional'));
   }
-  return rows.length?`<section class="usage-overages" aria-labelledby="usageOveragesTitle">
-    <h3 id="usageOveragesTitle" class="volume-title">Excedentes por uso</h3>
+  return rows.length?`<details class="summary-detail usage-overages" data-summary-detail="overages">
+    <summary>Excedentes por uso</summary>
     <dl>${rows.join('')}</dl>
-  </section>`:'';
+  </details>`:'';
 }
 function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue}){
   const monthlyRows=[],onceRows=[],walletRows=[];
@@ -10574,228 +10466,98 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   const sum=rows=>rows.reduce((total,{value})=>total+(value??0),0);
   return {monthlyRows,onceRows,walletRows,walletTotal,walletLabel,pending,monthlyTotal:sum(monthlyRows),onceTotal:sum(onceRows)};
 }
-function pricingCostCard(costs){
-  const {monthlyRows,onceRows,walletRows,walletTotal,walletLabel,pending,monthlyTotal,onceTotal}=costs;
+function pricingSummaryRows(rows){
   const money=value=>{
     if(value==null)return 'Por definir';
     const amount=Math.abs(value);
     const hasFraction=Math.abs(amount*100-Math.round(amount*100))>1e-6;
     return (value<0?'−':'')+'USD '+(hasFraction?outboundRate(amount,5):outboundMoney(amount));
   };
-  const group=(title,rows,total,totalLabel)=>rows.length?`<section class="cost-group">
-    <h4>${title}</h4><dl>${rows.map(({label,value,detail})=>`<div class="cost-row"><dt>${label}${detail?`<small>${detail}</small>`:''}</dt><dd>${money(value)}</dd></div>`).join('')}
-    ${total!=null?`<div class="cost-row cost-total"><dt>${totalLabel}</dt><dd>${money(total)}</dd></div>`:''}</dl></section>`:'';
-  const totalLabel=rows=>pending.length||rows.some(({value})=>value==null)?'Subtotal calculado':'Subtotal';
-  const hasAmounts=rows=>rows.some(({value})=>value!=null);
-  return `<section class="pricing-cost-card" aria-labelledby="pricingCostTitle">
-    <h3 class="volume-title" id="pricingCostTitle">Servicios y costos</h3>
-    <div class="cost-groups">
-      ${group(state.existing?'Mensualidad adicional':'Mensualidad',monthlyRows,hasAmounts(monthlyRows)?monthlyTotal:null,totalLabel(monthlyRows))}
-      ${onceRows.length||walletRows.length?`<div class="cost-secondary">
-        ${group('Pagos únicos',onceRows,onceTotal,'Subtotal')}
-        ${group('Billetera Adereso–Meta',walletRows,walletTotal,walletLabel)}
-      </div>`:''}
-    </div>
-    ${pending.length?`<ul class="cost-pending" aria-label="Valores pendientes">${pending.map(message=>`<li>${message}</li>`).join('')}</ul>`:''}
+  return `<dl class="summary-rows">${rows.map(({label,value,detail})=>`<div class="cost-row">
+    <dt>${label}${detail?`<small>${detail}</small>`:''}</dt><dd>${money(value)}</dd>
+  </div>`).join('')}</dl>`;
+}
+function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,details='',actions=''}){
+  const extra=rows.length>4?rows.slice(3):[];
+  const visible=extra.length?rows.slice(0,3):rows;
+  return `<section class="rcard" data-cost-card="${key}">
+    <h3><span data-i="${icon}" data-sz="18"></span>${title}</h3>
+    <div class="summary-amount">${typeof total==='number'?`<strong>${outboundMoney(total)}</strong><span>${unit}</span>`:`<strong class="summary-status">${total}</strong>`}</div>
+    ${subtitle?`<p class="summary-caption">${subtitle}</p>`:''}
+    ${visible.length?pricingSummaryRows(visible):''}
+    ${extra.length?`<details class="summary-detail" data-summary-detail="${key}">
+      <summary>Ver ${extra.length} cargos más</summary>${pricingSummaryRows(extra)}
+    </details>`:''}
+    ${details}
+    ${actions?`<div class="summary-actions">${actions}</div>`:''}
   </section>`;
 }
-
-function renderSummary(){renderTerm();
+function renderSummary(){
+  renderTerm();
   const voicePools=selectedVoicePools(),voiceIncomplete=voicePools.some(({additional})=>additional==null);
   const conversations=conversationQuote(),conversationIncomplete=!!conversations?.pending;
   const email=selectedEmailPack();
   const addonIssue=state.upsell?upsellIssue():'';
   const addonRows=state.upsell?upsellRows():[];
   const costs=pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue});
-  const addonCards=addonRows.map(({label,value,once,detail})=>`<div class="rcard"><span class="rlabel">${once?'Pago único':'Mensual'}</span><div class="rtitle">${label}</div><div class="rbig"><span class="n">${outboundMoney(value)}</span><span class="u">USD${once?'':'/mes'}</span></div>${detail?'<p class="pl-desc">'+detail+'</p>':''}</div>`).join('');
   const copyButton=document.getElementById('copyBtn');
   if(copyButton){
     copyButton.hidden=!state.upsell||!UPSELL_GROUPS.some(([,keys])=>keys.some(upsellSelected));
     copyButton.disabled=voiceIncomplete||conversationIncomplete||!!addonIssue;
   }
-  const m=monthly(),s=setupCost(),sp=SETUP[state.setup];
-  const cM=casspM(),cSucc=casspSuccessEst();
-  const withIA=iaSetup();
-  const volNow=conversationTarget()?effectiveConversationVolume():2000;
 
-  /* --- MENSUAL --- */
-  const soloStudio=state.studio&&!state.desk;
-  let mTable='';
-  if(state.desk)mTable+=`<div class="rr"><span class="k">Adereso Desk · bolsa</span><span class="v">USD ${outboundMoney(priceForVolume(volNow,DESK_BAG))}/mes</span></div>`;
-  if(state.studio){
-    mTable+=`<div class="rr"><span class="k">Studio · ${studioType()==='flow'?'Flows':'Agents'} · bolsa</span><span class="v">USD ${outboundMoney(priceForVolume(volNow,studioOnlyBag())*studioMultiplier())}/mes</span></div><div class="rr"><span class="k">Soporte Studio</span><span class="v">${usd(BOT_MANT*studioMultiplier())}/mes</span></div>`;
-    if(soloStudio&&studioMultiplier()>1)mTable+=`<div class="rr"><span class="k">Recargo sin Desk</span><span class="v">+${STUDIO_NO_DESK_SURCHARGE}% incluido</span></div>`;
-  }
-  if(!state.studio&&deskInteg())mTable+=`<div class="rr"><span class="k">Soporte de integraciones</span><span class="v">${usd(BOT_MANT)}/mes</span></div>`;
-  mTable+=`<div class="rr"><span class="k">Volumen contratado</span><span class="v">${volNow.toLocaleString('es-CL')} conv</span></div>`;
-  const mTitle=!state.studio?'Mesa de ayuda':(soloStudio?'Agente IA (sin Desk)':'Bolsa de conversaciones');
-  if(extraAgentsN()>0)mTable+=`<div class="rr"><span class="k">Agentes IA extra <small class="xsplit">${extraAgentsN()} × USD ${BOT_MANT*studioMultiplier()} mantención · setup por confirmar</small></span><span class="v">${usd(extraAgentsMant())}</span></div>`;
-  const xt=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
-  const xRow=xt?`<div class="rxtra">
-    <div class="rr"><span class="k">Incluye</span><span class="v">${state.upsell?selVol():volNow.toLocaleString('es-CL')+' conv./mes'}</span></div>
-    ${state.existing?'':'<div class="rr sim-link-row"><button class="pop-link" type="button" data-pop="simx"><span><span data-i="chart" data-sz="14"></span></span><span><b>¿Pagar extras o subir de bolsa?</b><small>Simula cuál le conviene según su volumen</small></span><i>→</i></button></div>'}
-  </div>`:'';
-  const cTxt=`<span class="rchip"><span data-i="clock" data-sz="12"></span>Contrato a ${term().lbl}</span>`;
-  let mDesc=(!state.studio?'Plataforma omnicanal.':(soloStudio?'Agente con IA, sin mesa de ayuda humana.':'Plataforma omnicanal + agente con IA.'));
-  let conversationRows='';
-  let mTitleX=mTitle,mIco=soloStudio?'robot':'msg';
-  if(state.existing){
-    const sc=state.scope,plan=conversationPlan(),product=CONVERSATION_PRODUCTS[plan.profile];
-    const kept=partialConversationPlan(plan)&&plan.change==='keep';
-    mTitleX=sc==='bot'?'Bot nuevo':`${conversations?.credit!=null?'Ampliación de bolsa':'Bolsa de conversaciones'}${sc==='ambas'?' + bot nuevo':''}`;
-    if(state.improve&&!improveOnly())mTitleX+=' + mejora de agente';
-    mIco=sc==='bolsa'?'chart':'robot';
-    mDesc=sc==='bot'?'Mantiene su bolsa actual. Se suma la mantención de cada bot nuevo.':kept?`Mantiene su bolsa de ${product} y suma ${plan.profile==='desk'?'Studio':'Desk'}.`:'Precio mensual adicional al contrato actual.';
-    let t='';
-    if(conversations&&!conversationIncomplete){
-      const row=(label,value)=>`<div class="rr"><span class="k">${label}</span><span class="v">${value}</span></div>`;
-      if(conversations.credit!=null){
-        conversationRows+=row('Nueva bolsa · '+product,usd2(conversations.replacement));
-        conversationRows+=row('Bolsa actual · '+product,'−'+usd2(conversations.credit));
-      }
-      if(kept)conversationRows+=row('Bolsa actual · '+product,'Mantiene '+volNow.toLocaleString('es-CL')+' conv./mes');
-      if(conversations.addition>0)conversationRows+=row('Nueva contratación · '+(partialConversationPlan(plan)?(plan.profile==='desk'?'Studio':'Desk'):CONVERSATION_PRODUCTS[conversationTarget()]),usd2(conversations.addition));
-      conversationRows+=row('Aumento mensual de la bolsa',usd2(conversations.delta));
-    }
-    if(state.scope!=='bolsa')t+=`<div class="rr"><span class="k">Mantención bots nuevos <small class="xsplit">${botsN()} × USD ${upsellAgentRate()}</small></span><span class="v">${usd(newBotsMant())}</span></div>`;
-    if(state.improve)t+=`<div class="rr"><span class="k">Mejora del agente actual <small class="xsplit">solo setup</small></span><span class="v">Sin mensualidad</span></div>`;
-    mTable=t;
-  }
-  if(xt)mTable+=`<div class="rr"><span class="k">Conversación extra</span><span class="v">USD ${outboundRate(xt.total,6)} c/u</span></div>`;
-  if(termAdj()!==0){const mb=monthlyBase();mTable+=`<div class="rr"><span class="k">Plazo ${term().lbl}${state.prepay&&term().pre!=null?' + pago anticipado':''} <small class="xsplit">${termTxt()}</small></span><span class="v" style="color:${termAdj()<0?'var(--success)':'var(--danger)'}">${termAdj()<0?'−':'+'}${usd(Math.abs(m-mb))}</span></div>`;}
-  const mensualCard=`
-    <div class="rcard"><span class="rlabel"><span data-i="coin" data-sz="14"></span>${state.existing?'Upsell mensual':'Mensual'}</span>
-      <div class="rtitle"><span data-i="${mIco}" data-sz="18"></span>${mTitleX}</div>
-      ${cTxt}
-      <div class="rbig"><span class="n">${conversationIncomplete?'Por definir':(state.existing?'+':'')+outboundMoney(m)}</span>${conversationIncomplete?'':'<span class="u">USD/mes</span>'}</div>
-      ${conversationRows?`<div class="rxtra">${conversationRows}</div>`:''}
-      ${conversationIncomplete?'':xRow}
-      ${mTable?rdet(mDesc,mTable):''}
-      ${conversations?`<button type="button" class="pop-link" data-goto="s2">Editar bolsa</button>`:!state.existing&&(withIA||state.desk)&&scopeBag()?`<div class="redit"><label class="re-ico" title="Editar volumen" aria-label="Editar volumen"><span data-i="edit" data-sz="14"></span></label><input type="number" min="2000" step="500" data-ed="vol" value="${volNow}" aria-label="Volumen de conversaciones"><span class="re-u">conv./mes</span></div>`:''}
-    </div>`;
-  /* HH custom (solo clientes vigentes) */
-  const hhCard=(state.existing&&state.hhCustom&&!state.upsell)?`
-    <div class="rcard"><span class="rlabel"><span data-i="clock" data-sz="14"></span>Pago único</span>
-      <div class="rtitle"><span data-i="tool" data-sz="18"></span>HH custom</div>
-      <div class="rbig"><span class="n">${state.hhQty>0?state.hhQty.toLocaleString('es-CL'):'—'}</span><span class="u">HH</span></div>
-      ${rdet('Horas de desarrollo adicionales para el cliente vigente.','<div class="rr"><span class="k">Valor por HH</span><span class="v">por confirmar</span></div>',null,'<div class="rr"><span class="k">Valor por HH</span><span class="v">por confirmar</span></div>')}
-    </div>`:'';
+  const summary=document.getElementById('sumCard');
+  const openDetails=new Set([...summary.querySelectorAll('details[open]')].map(el=>el.dataset.summaryDetail));
+  const editLink=(destination,label)=>`<button type="button" class="pop-link" data-goto="${destination}">${label}</button>`;
+  const overages=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
+  const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,email);
+  const volume=conversationVolumeVisible()||voicePools.length||emailOutboundActive()||xVolumeVisible();
+  const monthlyIncomplete=conversationIncomplete||voiceIncomplete||!!addonIssue;
+  const monthlyWarnings=[
+    conversations?.pending,
+    voiceIncomplete?'Completa las bolsas de minutos en Volumen.':'',
+    ...costs.pending,
+  ].filter(Boolean);
+  const monthlyActions=(volume?editLink('s2','Editar volumen'):state.upsell?editLink('s1','Editar servicios'):'')+
+    (overages&&!state.existing?`<button type="button" class="pop-link" data-pop="simx">Simular excedentes</button>`:'')+
+    (!state.upsell&&state.cassper?`<label class="summary-edit">Plan Cassper <select data-ed="casspPlan">
+      ${CASSPER_PLANS.map(plan=>`<option value="${plan.k}" ${plan.k===state.cassperPlan?'selected':''}>${plan.name}</option>`).join('')}
+    </select></label>`:'');
+  const mensualCard=pricingSummaryCard({
+    key:'monthly',title:state.existing?'Mensual adicional':'Mensual',icon:'coin',unit:'USD/mes',
+    total:costs.monthlyRows.some(row=>row.value!=null)?costs.monthlyTotal:monthlyIncomplete?'Por definir':'Sin mensualidad',
+    subtitle:costs.monthlyRows.length?(monthlyWarnings.length?'Subtotal calculado':`Contrato a ${term().lbl}`):'',
+    rows:costs.monthlyRows,actions:monthlyActions,
+    details:(monthlyWarnings.length?`<ul class="cost-pending" aria-label="Valores pendientes">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:'')+usage,
+  });
 
-  /* --- PREPAGO (Meta) --- */
-  let prepagoCard='';
-  if(waActive()){
-    const rec=state.wa.wallet==='recurrente';
-    prepagoCard=`
-    <div class="rcard"><span class="rlabel"><span data-i="card" data-sz="14"></span>Prepago</span>
-      <div class="rtitle"><span data-i="tool" data-sz="18"></span>Billetera Adereso–Meta</div>
-      <span class="rchip"><span data-i="${rec?'clock':'bolt'}" data-sz="12"></span>${rec?'Recarga recurrente':'Recarga spot'}</span>
-      ${(function(){const s=walletSplit();return s.total>0?`<div class="rbig"><span class="n">${outboundMoney(s.total)}</span><span class="u">USD a recargar</span></div>`:`<div class="rbig"><span class="n" style="font-size:26px;color:var(--z400)">Monto a definir</span></div>`;})()}
-      ${rdet(rec?'Se renueva cada período. El saldo no vence.':'Recarga variable. El saldo no vence y se acumula mes a mes.',
-        (function(){const s=walletSplit(),r=walFee();if(!(s.total>0))return `<div class="rr"><span class="k">Fee Adereso</span><span class="v">${r}% incluido en el monto</span></div>`;return `<div class="rr"><span class="k">Saldo para Meta</span><span class="v">${usd2(s.meta)}</span></div><div class="rr"><span class="k">Fee Adereso (${r}%)</span><span class="v">${usd2(s.fee)}</span></div>`+(walletIsEstimate()?`<div class="rr"><span class="k">Origen del monto</span><span class="v" style="color:var(--warning)">Estimado por consumo</span></div>`:"");})()+
-        `<div class="rr"><span class="k">País (Meta)</span><span class="v">${waP().flag} ${waP().name}</span></div><div class="rr"><span class="k">Vencimiento</span><span class="v">No vence</span></div>`,
-        'Si se agota el saldo, hay <b>7 días para recargar</b> antes del corte automático del servicio.',
-        (function(){const s=walletSplit(),r=walFee();return (s.total>0?`<div class="rr"><span class="k">Saldo para Meta</span><span class="v">${usd2(s.meta)}</span></div>`:'')+`<div class="rr"><span class="k">Fee Adereso</span><span class="v">${r}%</span></div><div class="rr"><span class="k">Vencimiento</span><span class="v" style="color:var(--success)">No vence</span></div>`;})())}
-      <div class="redit"><label class="re-ico" title="Editar billetera" aria-label="Editar billetera"><span data-i="edit" data-sz="14"></span></label><div class="pills"><button class="pill ${!rec?'on':''}" data-ed="wallet" data-val="no_recurrente">Spot${state.existing?'':' +12%'}</button><button class="pill ${rec?'on':''}" data-ed="wallet" data-val="recurrente">Recurrente${state.existing?'':' +10%'}</button></div></div>
-    </div>`;
-  }
+  const walletActive=waActive();
+  const walletRequested=!!(state.upsell&&(state.walletOnly||voiceCallAttention()));
+  const walletExisting=walletRequested&&state.upsell.walletDecision==='balance';
+  const prepagoCard=pricingSummaryCard({
+    key:'wallet',title:'Billetera Adereso–Meta',icon:'card',unit:'USD a recargar',
+    total:costs.walletTotal??(walletExisting?'Saldo existente':walletActive||walletRequested?'Monto por definir':'Sin recarga'),
+    subtitle:costs.walletLabel||(walletActive?`${state.wa.wallet==='recurrente'?'Recurrente':'Spot'} · fee ${walFee()}%`:''),
+    rows:costs.walletRows.filter(row=>row.value!=null),
+    actions:walletActive?editLink('s4','Editar billetera'):walletRequested?editLink('s1','Editar billetera'):'',
+  });
 
-  /* --- PAGO ÚNICO --- */
-  const dInt=deskInteg(),paq=dInt?false:((!withIA)||allRapid());
-  const nAg=agentsN();
-  const impTitle=dInt?'Integraciones · '+sp.name:paq?(withIA?'Rápida · paquetizado':'Onboarding Desk'):(nAg>1?nAg+' agents / flows':(agentType(0)==='flow'?'Flow · ':'')+sp.name);
-  const impBig=paq?'Gratis':usd(s).replace('$','');
-  const impU=paq?'':'USD';
-  const impTable=paq
-    ?(withIA?`<div class="rr"><span class="k">Integración</span><span class="v">Shopify · VTEX · Magento</span></div><div class="rr"><span class="k">Reuniones</span><span class="v">1 (token + políticas)</span></div><div class="rr"><span class="k">Go-Live</span><span class="v">1–2 semanas</span></div>`
-      :`<div class="rr"><span class="k">Capacitación</span><span class="v">1 por rol de ejecutivo</span></div><div class="rr"><span class="k">Canales</span><span class="v">Conexión incluida</span></div><div class="rr"><span class="k">Configuración</span><span class="v">Usuarios, departamentos y etiquetas</span></div><div class="rr"><span class="k">Integraciones a otros sistemas</span><span class="v">No incluye</span></div>`)
-    :`<div class="rr"><span class="k">Incluye</span><span class="v">${sp.hh} · ${String(sp.endpoints).replace(/\s*\(.*\)/,'')}</span></div><div class="rr"><span class="k">Reuniones</span><span class="v">${sp.sesDev} + ${sp.sesPost} post-entrega</span></div>${dInt?'<div class="rr"><span class="k">Onboarding Desk</span><span class="v">Sin costo</span></div>':`<div class="rr"><span class="k">Mantención</span><span class="v">${sp.mant}</span></div>`}`;
-  /* varios agentes: una línea por agente con su plan, HH y valor */
-  const impTableX=(!paq&&nAg>1)?Array.from({length:nAg},(_,i)=>{const p=SETUP[agentPlan(i)],t=agentType(i)==='flow'?'Flow':'Agent';return agentMode(i)==='paquetizado'?`<div class="rr"><span class="k">${t} ${i+1} · Rápida <small class="xsplit">paquetizado</small></span><span class="v">Gratis</span></div>`:`<div class="rr"><span class="k">${t} ${i+1} · ${p.name} <small class="xsplit">${p.hh} · ${p.endpoints}</small></span><span class="v">${usd(p.price)}</span></div>`;}).join('')+`<div class="rr"><span class="k">Mantención mensual</span><span class="v">${sp.mant} por agente</span></div>`:impTable;
-  const epRow=epExtraN()?`<div class="rr"><span class="k">Endpoints extra × ${epExtraN()} <small class="xsplit">add-on USD ${EP_EXTRA} c/u</small></span><span class="v">${usd(epExtraN()*EP_EXTRA)}</span></div>`:'';
-  const planEditor=withIA?`<div class="redit"><label class="re-ico" title="Editar implementación" aria-label="Editar implementación"><span data-i="edit" data-sz="14"></span></label><select data-ed="plan">
-      ${nAg===1&&agentType(0)!=='flow'?`<option value="paquetizado" ${paq?'selected':''}>Rápida · paquetizado (gratis)</option>`:''}
-      ${SETUP_ORDER.map(k=>`<option value="${k}" ${(!paq&&state.setup===k)?'selected':''}>Acompañada · ${SETUP[k].name}</option>`).join('')}
-    </select></div>`:'';
-  const pagoCard=`
-    <div class="rcard"><span class="rlabel"><span data-i="bill" data-sz="14"></span>Pago único</span>
-      <div class="rtitle"><span data-i="tool" data-sz="18"></span>${state.upsell&&state.improve?'Mejora del agente actual · ':''}${impTitle}</div>
-      <div class="rbig"><span class="n">${impBig}</span>${impU?`<span class="u">${impU}</span>`:''}</div>
-      ${rdet(paq?'Autogestionable, sin acompañamiento. Buenas prácticas del mercado.':'Setup inicial, integraciones y acompañamiento post-entrega.',impTableX+epRow+((state.desk&&state.studio&&!state.existing)?'<div class="rr"><span class="k">Onboarding Desk + Studio</span><span class="v">Incluido</span></div>':''),null,
-        paq?(withIA?'<div class="rr"><span class="k">Go-Live</span><span class="v">1–2 semanas</span></div>':'<div class="rr"><span class="k">Capacitación</span><span class="v">1 por rol</span></div>')
-          :(nAg>1?`<div class="rr"><span class="k">Agentes</span><span class="v">${nAg}</span></div>`:`<div class="rr"><span class="k">Incluye</span><span class="v">${sp.hh} · ${String(sp.endpoints).replace(/\s*\(.*\)/,'')}</span></div>`)+(dInt?'':`<div class="rr"><span class="k">Mantención</span><span class="v">${sp.mant}</span></div>`))}
-      ${planEditor}
-    </div>`;
-
-  /* --- CASSPER · créditos + success fee --- */
-  let cassperCard='';
-  if(state.cassper&&!state.upsell){
-    const cp=casspPlan();
-    cassperCard=`
-    <div class="rcard"><span class="rlabel"><span data-i="search" data-sz="14"></span>Créditos${CASSPER_PLACEHOLDER?' · placeholder':''}</span>
-      <div class="rtitle"><span data-i="search" data-sz="18"></span>${cp.name}</div>
-      <div class="rbig"><span class="n">${usd(cM).replace('$','')}</span><span class="u">USD/mes</span></div>
-      ${rdet('Cobranza y recuperación. Plan mensual de créditos + success fee.',`
-        <div class="rr"><span class="k">Créditos incluidos</span><span class="v">${cp.credits.toLocaleString('es-CL')} CR/mes</span></div>
-        <div class="rr"><span class="k">Success fee</span><span class="v">${CASSPER_SUCCESS!=null?CASSPER_SUCCESS+'% recuperado':'por confirmar'}</span></div>
-        <div class="rr"><span class="k">Créditos excedentes</span><span class="v">${CASSPER_EXCESS!=null?'+'+CASSPER_EXCESS+'% recargo':'por confirmar'}</span></div>
-        ${cSucc>0?`<div class="rr"><span class="k">Success fee estimado</span><span class="v">~${usd(cSucc)}/mes</span></div>`:''}`,'Consumo por gestión; excedentes con recargo. Success fee variable, aparte del MRR.',`<div class="rr"><span class="k">Créditos</span><span class="v">${cp.credits.toLocaleString('es-CL')} CR/mes</span></div>`)}
-      <div class="redit"><label class="re-ico" title="Editar plan de créditos" aria-label="Editar plan de créditos"><span data-i="edit" data-sz="14"></span></label>
-        <select data-ed="casspPlan">${CASSPER_PLANS.map(p=>`<option value="${p.k}" ${p.k===state.cassperPlan?'selected':''}>${p.name} · ${p.credits.toLocaleString('es-CL')} CR · ${p.price===0?'Gratis':usd(p.price)+'/mes'}</option>`).join('')}</select>
-        ${CASSPER_SUCCESS!=null?`<input type="number" min="0" step="100" data-ed="casspRec" value="${state.cassperRecovered||''}" placeholder="Monto recuperado estimado/mes (USD)" style="margin-top:8px">`:''}</div>
-    </div>`;
-  }
-
-  /* --- CANAL X · bolsa propia --- */
-  let xCard='';
-  if(xCost()>0&&!state.upsell){
-    const xRows=`<div class="rr"><span class="k">Bolsa base · ${X_MSGS.toLocaleString('es-CL')} mensajes</span><span class="v">USD ${X_PRICE}/mes</span></div>${xBagAdded()>0?`<div class="rr"><span class="k">Ampliación · ${xBagAdded().toLocaleString('es-CL')} × USD ${X_BAG_RATE.toFixed(3)}</span><span class="v">USD ${xMoney(xBagAddedCost())}/mes</span></div>`:''}<div class="rr"><span class="k">Bolsa X contratada</span><span class="v">${xVolume().toLocaleString('es-CL')} mensajes/mes</span></div><div class="rr"><span class="k">Sobre la bolsa contratada</span><span class="v">Por confirmar</span></div>`;
-    xCard=`
-    <div class="rcard"><span class="rlabel"><span data-i="coin" data-sz="14"></span>Mensual</span>
-      <div class="rtitle"><span class="x-glyph">𝕏</span>Canal X</div>
-      <div class="rbig"><span class="n">${xMoney(xBagCost())}</span><span class="u">USD/mes</span></div>
-      ${rdet('Bolsa exclusiva de X, separada de la bolsa principal. Amplíala por USD '+X_BAG_RATE.toFixed(3)+' por mensaje contratado sobre los '+X_MSGS.toLocaleString('es-CL')+' incluidos por mes.',xRows,null,xRows)}
-      <div class="redit"><label class="re-ico" title="Editar bolsa X" aria-label="Editar bolsa X"><span data-i="edit" data-sz="14"></span></label><input type="number" min="${X_MSGS}" step="1" data-ed="xVol" value="${xVolume()}" aria-label="Mensajes mensuales de la bolsa X"><span class="re-u">mensajes X/mes</span></div>
-    </div>`;
-  }
-
-  /* --- BOLSA SPOT · compra única --- */
-  let spotCard='';
-  const su=spotUnit();
-  if(state.spotQty>0&&su){
-    spotCard=`
-    <div class="rcard"><span class="rlabel"><span data-i="bill" data-sz="14"></span>Compra única</span>
-      <div class="rtitle"><span data-i="bolt" data-sz="18"></span>Bolsa spot</div>
-      <div class="rbig"><span class="n">${outboundMoney(spotCost())}</span><span class="u">USD</span></div>
-      ${rdet('Conversaciones adicionales al valor normal, sin recargo de conversación extra.',`
-        <div class="rr"><span class="k">Conversaciones</span><span class="v">${state.spotQty.toLocaleString('es-CL')}</span></div>
-        <div class="rr"><span class="k">Bolsa</span><span class="v">${su.desk!=null&&su.studio!=null?'Desk + Studio':(su.desk!=null?'Solo Desk':'Solo Studio')}</span></div>
-        <div class="rr"><span class="k">Valor por conversación</span><span class="v">${usd3(su.total)}${su.desk!=null&&su.studio!=null?`<small class="xsplit">(Desk ${usd3(su.desk)} + Studio ${usd3(su.studio)})</small>`:''}</span></div>
-        <div class="rr"><span class="k">Ahorro vs conversación extra</span><span class="v" style="color:var(--success)">${usd(state.spotQty*(su.extra-su.total))}</span></div>`,null,`<div class="rr"><span class="k">Conversaciones</span><span class="v">${state.spotQty.toLocaleString('es-CL')}</span></div>`)}
-    </div>`;
-  }
-
-  const sipCard=sipOutboundActive()?`<div class="rcard">
-    <span class="rlabel"><span data-i="phone" data-sz="14"></span>${CALL_ATTENTION_LABELS[voiceCallAttention('sip')]}</span>
-    <div class="rtitle">Llamada SIP saliente</div>
-    <div class="rbig"><span class="n">Tarifa por confirmar</span></div>
-    <p class="pl-desc">Cargo de telefonía según la configuración SIP, separado de las bolsas de minutos.</p>
-    <button type="button" class="pop-link" data-goto="${state.upsell?'s1':'sc'}">Editar canales</button>
-  </div>`:'';
-  const existingBalance=state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention());
-  const balanceCard=existingBalance?`<div class="rcard"><span class="rlabel">Billetera Adereso–Meta</span><div class="rtitle">Usa saldo existente</div><p class="pl-desc">El consumo Meta se descuenta de tu saldo.</p></div>`:'';
-  if(!hasService()&&!state.cassper&&!waActive()&&!emailOutboundActive()&&!sipCard&&!(state.existing&&state.hhCustom)&&!addonRows.length&&!addonIssue&&!spotCard&&!balanceCard){
-    document.getElementById('sumCard').innerHTML=`<div class="rcard" style="text-align:center;padding:40px 24px"><div class="rtitle" style="color:var(--z400)">Sin servicios seleccionados</div><div class="rdesc" style="margin:10px auto 0">Vuelve al Nivel 1 y activa al menos un servicio (Desk, Studio o Cassper) para ver la cotización.</div></div>`;
-    return;
-  }
-  document.getElementById('sumCard').innerHTML=`
-    ${state.upsell?`<p class="pl-desc">Moneda de la propuesta · ${state.upsell.currency} · Base de cálculo USD</p>`: ''}
-    ${pricingCostCard(costs)}
-    ${conversationIncomplete?`<div class="note warn" style="margin-bottom:12px" role="status"><span data-i="info"></span><div>${conversations.pending} <button type="button" class="linkbtn" data-goto="s2">Ir a Volumen</button></div></div>`:''}
-    ${voiceIncomplete?`<div class="note warn" style="margin-bottom:12px" role="status"><span data-i="info"></span><div>Completa las bolsas de minutos en <button type="button" class="linkbtn" data-goto="s2">Volumen</button> para completar la cotización de llamadas.</div></div>`:''}
-    <div class="result-cards">${hasService()&&!improveOnly()?mensualCard:''}${xCard}${addonCards}${voicePools.map(pool=>outboundResultCard(pool.key,pool.pack,pool)).join('')}${sipCard}${emailOutboundActive()?outboundResultCard('email',email):''}${spotCard}${cassperCard}${voiceIncomplete?'':prepagoCard}${balanceCard}${implVisible()?pagoCard:''}${hhCard}</div>
-    ${usageOverageSummary(xt&&{...xt,separate:xt.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,email)}`;
-  paintIcons(document.getElementById('sumCard'));
-  applyReveal(document.getElementById('sumCard'),'.rcard');
+  const implementation=implVisible(),rapid=implementation&&!deskInteg()&&(!iaSetup()||allRapid());
+  const oneTimeRows=costs.onceRows.map(item=>{
+    if(!implementation||!['Implementación','Mejora del agente actual'].includes(item.label))return item;
+    const count=agentsN();
+    return {...item,detail:rapid?'Implementación rápida':count>1?`${count} agentes o flujos`:`${SETUP[state.setup].name} · ${SETUP[state.setup].hh}`};
+  });
+  const pagoCard=pricingSummaryCard({
+    key:'one-time',title:'Pago único',icon:'bill',unit:'USD',
+    total:oneTimeRows.length?costs.onceTotal:addonIssue&&(state.upsell?.spot||state.upsell?.licenses||state.hhCustom)?'Por definir':'Sin pago único',
+    rows:oneTimeRows,actions:implementation?editLink('s3','Ver implementación'):oneTimeRows.length?editLink(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
+  });
+  summary.innerHTML=`
+    ${state.upsell?.currency==='UF'?'<p class="summary-caption">Propuesta en UF · base de cálculo USD</p>':''}
+    <div class="result-cards">${mensualCard}${prepagoCard}${pagoCard}</div>`;
+  summary.querySelectorAll('details').forEach(el=>{el.open=openDetails.has(el.dataset.summaryDetail);});
+  paintIcons(summary);
 }
 
 /* Plazo + pago anticipado: cajitas lado a lado (solo %), chip de anticipado y descuento total sumado */
@@ -11523,16 +11285,10 @@ document.getElementById('waArea').addEventListener('change',e=>{
 document.getElementById('mSum').addEventListener('click',()=>document.getElementById('mDetail').classList.toggle('open'));
 document.getElementById('sumCard').addEventListener('input',e=>{
   const el=e.target.closest('[data-ed]');if(!el)return;const t=el.dataset.ed;
-  if(t==='vol'){const raw=+el.value||0;if(raw>0){state.volMode='custom';state.volCustom=raw;}renderVol();renderRail();renderSummary();syncRoiVolume();const n=document.querySelector('#sumCard [data-ed="vol"]');if(n){n.focus();const v=n.value;n.value='';n.value=v;}}
-  else if(t==='xVol'){const raw=el.value;const n=Number(raw);updateXVolume(Number.isFinite(n)?Math.max(X_MSGS,Math.floor(n)):X_MSGS);const quantity=xVolumeArea.querySelector('[data-x-quantity]');if(quantity)quantity.value=xVolume();const input=document.querySelector('#sumCard [data-ed="xVol"]');if(input){input.focus();input.value=raw;}}
-  else if(t==='plan'){const val=el.value;if(val==='paquetizado'){state.setupMode='paquetizado';}else{state.setupMode='acompanada';state.setup=val;}renderSetup();renderRail();renderSummary();}
-  else if(t==='casspPlan'){state.cassperPlan=el.value;renderRail();renderSummary();}
-  else if(t==='casspRec'){state.cassperRecovered=Math.max(0,+el.value||0);renderSummary();const n=document.querySelector('#sumCard [data-ed="casspRec"]');if(n){n.focus();const v=n.value;n.value='';n.value=v;}}
-});
-document.getElementById('sumCard').addEventListener('change',e=>{if(e.target.matches('[data-ed="xVol"]'))e.target.value=xVolume();});
-document.getElementById('sumCard').addEventListener('click',e=>{
-  const w=e.target.closest('[data-ed="wallet"]');if(!w)return;
-  state.wa.wallet=w.dataset.val;renderWa();renderRail();renderSummary();calcRoiNumbers();
+  if(t==='casspPlan'){
+    state.cassperPlan=el.value;renderRail();renderSummary();renderRoi();
+    document.querySelector('#sumCard [data-ed="casspPlan"]')?.focus({preventScroll:true});
+  }
 });
 /* Scroll guiado más pausado que el nativo: duración según distancia, ease in-out, se corta si el usuario scrollea */
 let _glide=0;
