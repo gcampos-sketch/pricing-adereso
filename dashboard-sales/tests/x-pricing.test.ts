@@ -15,6 +15,20 @@ test('invalid saved volume normalizes; unselected and existing channels are not 
  expect(quote(10000,{existing:true,chanNew:false}).monthly).toBe(0);
  expect(quote(10000,{existing:true,chanNew:true}).monthly).toBe(825);
 });
+test('the monthly summary shows one X line with the full contracted amount',()=>{
+ const summary=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingSummaryRows('));
+ const state={chan:{x:true},xVolume:12000};
+ const costs=runInNewContext(formula+summary+`pricingCostBreakdown({
+   voicePools:[],addonRows:[],
+ })`,{
+   state,hasService:()=>true,outboundCount:(n:number)=>n.toLocaleString('es-CL'),
+   conversationTarget:()=>null,extraAgentsMant:()=>0,emailOutboundActive:()=>false,
+   implVisible:()=>false,waActive:()=>false,sipOutboundActive:()=>false,
+ });
+ expect(costs.monthlyRows).toEqual([{label:'Canal X',value:975,detail:'12.000 mensajes/mes'}]);
+ expect(costs.monthlyTotal).toBe(975);
+ expect(costs.pending).toEqual([]);
+});
 test('the X volume grid includes the shared custom tile without a separate editor or total',()=>{
  const tile=html.slice(html.indexOf('function volumeTile('),html.indexOf('function openCustomVolume('));
  const render=html.slice(html.indexOf('const X_VOLUME_OPTIONS='),html.indexOf('function updateXVolume('));
