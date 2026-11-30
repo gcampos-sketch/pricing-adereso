@@ -124,7 +124,7 @@ test('only WhatsApp templates and mass email require Engage; both call channels 
   pricing.renderOpts();
   expect(channels.innerHTML).toContain('data-chan="correo"');
   expect(channels.innerHTML).toContain('Canales de salida');
-  expect(channels.innerHTML).toContain('Requiere Engage');
+  expect(channels.innerHTML).toContain('Requiere Desk');
   expect(channels.innerHTML).not.toMatch(/data-out="(?:correo|whatsapp)"/);
   expect(channels.innerHTML).toContain('data-out="wacall"');
   state.engage = true;
@@ -135,7 +135,7 @@ test('only WhatsApp templates and mass email require Engage; both call channels 
   state.engage = false;
   pricing.renderOpts();
   expect(channels.innerHTML).toContain('Canales de salida');
-  expect(channels.innerHTML).toContain('Requiere Engage');
+  expect(channels.innerHTML).toContain('Requiere Desk');
   expect(channels.innerHTML).not.toMatch(/data-out="(?:correo|whatsapp)"/);
   expect(channels.innerHTML).toContain('data-out="sip"');
   state.desk = false;
