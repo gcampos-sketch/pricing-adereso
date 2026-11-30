@@ -110,7 +110,7 @@ test('SSPP pack references reject non-increasing upgrades and cap the product cr
 });
 
 test('summary totals preserve contract credits and keep the Meta recharge separate',()=>{
- const source=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingCostCard('));
+ const source=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingSummaryRows('));
  const costs=runInNewContext(source+`
    pricingCostBreakdown({
      conversations:{credit:558,deskVolume:5000,studioVolume:10000},
