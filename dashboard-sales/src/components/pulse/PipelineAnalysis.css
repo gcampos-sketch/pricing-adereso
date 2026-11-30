@@ -99,3 +99,18 @@
   display: flex; align-items: center; gap: 4px; min-width: 0; padding: 3px 8px;
   border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere;
 }
+
+.pipeline-analysis-node[data-empty=true] { cursor: default; }
+.pipeline-analysis-node .pipeline-stage-spark {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1.35;
+  pointer-events: none;
+}
+.pipeline-analysis-node .pipeline-stage-dot { fill: var(--foreground); pointer-events: none; }
+.pipeline-analysis-node .pipeline-stage-trend rect.pipeline-stage-hit { fill: transparent; }
+.pipeline-analysis-node .pipeline-stage-hit:hover + .pipeline-stage-dot { r: 3; }
+.pipeline-analysis-node .pipeline-stage-trend .pipeline-stage-chip rect { fill: var(--elevated); stroke: var(--border); stroke-width: .65; }
+.pipeline-analysis-node .pipeline-stage-chip text { font-size: 9px; }
+.pipeline-analysis-node .pipeline-stage-chip[data-direction=up] text { fill: oklch(80% .12 250); }
+.pipeline-analysis-node .pipeline-stage-chip[data-direction=down] text { fill: oklch(80% .12 70); }

@@ -3,13 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { getPipelineAnalysis } from '@/lib/pipeline-analysis.functions';
 import {
-  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, layoutPipelineFlow, meetingBooked, meetingHeld, pipelineColumns,
+  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, layoutPipelineFlow, meetingBooked, meetingHeld, overviewLosses, pipelineColumns,
   reachedCommercial, reachedStage6, serviceToChurn, wasInService, wasLost, wasWon,
   type PipelineDeal, type PipelineReport, type RouteDetail, type StageId, type View,
 } from '@/lib/pipeline-analysis';
 import { layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace, type PipelineTrace } from '@/lib/pipeline-trace';
 import { commercialCreationSourceGroup } from '@/lib/loss-creation-source';
+import { originTrendKey, sumPipelineTrends } from '@/lib/pipeline-stage-trends';
 import type { RoleFilter } from '@/lib/owner-roles';
+import { PipelineStageTrend, pipelineTrendDetails } from './PipelineStageTrend';
 import { CopyDealLinksButton } from './CopyControls';
 import './PipelineAnalysis.css';
 
@@ -51,6 +53,11 @@ const breakdowns = {
 } as const;
 type Breakdown = keyof typeof breakdowns;
 const segmentNames: Record<string, string> = { inbound: 'Inbound', outbound: 'Outbound', upsell: 'Upsell', crossSell: 'Cross sell' };
+function matchesAcquisition(deal: Pick<PipelineDeal, 'motion' | 'segment'>, view: View, segment: string | undefined) {
+  const selected = segment ? segmentNames[segment] : undefined;
+  return (!selected || deal.segment === selected) && (view === 'all' || deal.motion === view);
+}
+
 const metrics = [
   ['Deals', () => true],
   ['Agendadas', meetingBooked], ['Concretadas', meetingHeld], ['En Comercial', reachedCommercial],
@@ -122,6 +129,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const returnFocus = useRef<Element | null>(null);
   const graphHeading = useRef<HTMLHeadingElement>(null);
   const overview = route === 'overview';
+  const showTrends = overview && Boolean(report.trends);
   const isInbound = view === 'Inbound';
   const inboundDetail = isInbound && !overview;
   const compact = inboundDetail && route === 'compact';
@@ -130,7 +138,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const [rankMetric, setRankMetric] = useState<(typeof metrics)[number][0]>('Ganados');
 
   const population = useMemo(() => report.deals.filter(deal =>
-    (!segment || !segmentNames[segment] || deal.segment === segmentNames[segment]) && (view === 'all' || deal.motion === view)),
+    matchesAcquisition(deal, view, segment)),
   [report.deals, segment, view]);
   const bySourceGroup = useMemo(() => population.filter(deal =>
     !sourceGroup || commercialCreationSourceGroup(deal.source) === sourceGroup), [population, sourceGroup]);
@@ -144,7 +152,12 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const rankingDeals = adRanking ? coverage.tracked : scoped;
   const [groupLabel, groupBy] = breakdowns[breakdown];
   const deals = useMemo(() => scoped.filter(deal => focus === null || groupBy(deal) === focus), [scoped, focus, groupBy]);
-  const graph = useMemo(() => layoutPipelineFlow(deals, pipelineColumns(view, route), overview || compact), [deals, view, route, overview, compact]);
+  const graph = useMemo(() => layoutPipelineFlow(deals, pipelineColumns(view, route), overview || compact, showTrends),
+    [deals, view, route, overview, compact, showTrends]);
+  const monthly = useMemo(() => report.trends && showTrends ? sumPipelineTrends(report.trends, scope =>
+    matchesAcquisition(scope, view, segment) && (industry === null || scope.industry === industry) &&
+    (source === null || scope.source === source) && (!sourceGroup || commercialCreationSourceGroup(scope.source) === sourceGroup)
+  ) : null, [report.trends, showTrends, view, segment, industry, source, sourceGroup]);
   const traceIds = useMemo(() => pipelineTraceIds(paths), [paths]);
   const trace = useMemo(() => paths.length ? layoutPipelineTrace(graph, traceIds) : null, [graph, paths.length, traceIds]);
   const tracedDeals = deals.filter(deal => traceIds.has(deal.id));
@@ -314,12 +327,17 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
     {overview && <p className="pipeline-analysis-note">
       HubSpot se lee por deal. Una reunión puede quedar en otro deal de la misma empresa. La última columna muestra la etapa actual.
     </p>}
-    {deals.length > 0 ? <>
+    {showTrends && <p className="pipeline-analysis-note">
+      Tendencia de los últimos 6 meses completos por fecha registrada de entrada a etapa. El origen usa fecha de creación.
+      El conteo grande sigue la cohorte seleccionada.
+    </p>}
+    {deals.length > 0 || showTrends ? <>
+      {deals.length === 0 ? <p className="pipeline-analysis-note">Esta cohorte tiene 0 deals para los filtros seleccionados.</p> :
       <p className="pipeline-analysis-note">{addPath
         ? 'Selecciona una barra o un flujo para empezar otro recorrido.'
         : trace
           ? 'Selecciona otro punto del recorrido para acotarlo. Vuelve a pulsar un punto marcado para quitarlo.'
-          : 'Selecciona una barra o un flujo para iluminar el recorrido de sus deals.'}</p>
+          : 'Selecciona una barra o un flujo para iluminar el recorrido de sus deals.'}</p>}
       {trace && <div className="pipeline-analysis-route pipeline-analysis-trace-controls">
         <strong role="status">{number.format(tracedDeals.length)} deals resaltados · {number.format(tracedDeals.filter(overview ? reachedStage6 : wasWon).length)} {overview ? 'ganados en E6' : 'ganados'} · {number.format(tracedDeals.filter(wasInService).length)} llegaron a servicio</strong>
         <div className="pipeline-analysis-trace-actions">
@@ -381,22 +399,31 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
               const adId = isAd && detail ? first?.adId : null;
               const adInfo = adId && first ? ` · ${creativeFormat(first)} · ID ${adId}` : '';
               const labelTop = isAd ? -19 : -17;
-              const boxHeight = isAd ? 54 : overview ? 42 : 34;
+              const trendKey = isOrigin ? originTrendKey(node.name) :
+                node.name === column.title || overviewLosses.some(([stage]) => stage === node.name) ? node.name : null;
+              const months = report.trends?.months;
+              const values = months && monthly && trendKey ? monthly.get(trendKey) ?? months.map(() => 0) : null;
+              const trend = months && values ? pipelineTrendDetails(months, values) : null;
+              const boxHeight = trend ? 72 : isAd ? 54 : overview ? 42 : 34;
               const key = JSON.stringify([column.title, node.key]);
               const tracedCount = trace?.counts.get(node);
+              const hasMembers = node.members.length > 0;
               const action = () => selectTrace(key, name, node.members);
-              return <g key={key} className="pipeline-analysis-node" role="button" tabIndex={0}
+              const countLabel = tracedCount ? `${number.format(tracedCount)} de ${number.format(node.members.length)}` : number.format(node.members.length);
+              return <g key={key} className="pipeline-analysis-node" role={hasMembers ? "button" : "img"} tabIndex={0} data-empty={!hasMembers}
                 data-tone={isInbound || overview ? flowTone(node.name) : undefined} data-muted={!isInbound && node.name === 'Sin registro'}
-                data-outside-trace={tracedCount === 0} aria-pressed={currentPath?.some(point => point.key === key) ?? false}
+                data-outside-trace={tracedCount === 0} aria-pressed={hasMembers ? currentPath?.some(point => point.key === key) ?? false : undefined}
                 aria-label={`${title}${adInfo} · ${node.members.length} deals${tracedCount ? ` · ${tracedCount} resaltados` : ''}`}
-                onClick={action} onKeyDown={event => activate(event, action)}>
+                aria-description={trend ? `${trend.summary} ${trend.monthLabels.map((label, index) => `${label}: ${values?.[index]}`).join('. ')}` : undefined}
+                onClick={hasMembers ? action : undefined} onKeyDown={hasMembers ? event => activate(event, action) : undefined}>
                 <title>{title}{adInfo} · {node.members.length} deals</title>
                 <rect x={x + 13} y={y - boxHeight / 2} width={isAd ? 252 : overview ? 106 : 136} height={boxHeight} rx="4" className="pipeline-analysis-label-bg" />
-                <rect x={x} y={node.y} width={13} height={Math.max(1, node.height)} rx="2" />
-                <text x={x + 19} y={isAd ? y + labelTop + 5 : y - (label.length > 1 ? 9 : 2)}>{label.map((line, lineIndex) =>
-                  <tspan key={lineIndex} x={x + 19} dy={lineIndex ? 13 : 0}>{line}</tspan>)}</text>
+                {hasMembers && <rect x={x} y={node.y} width={13} height={Math.max(1, node.height)} rx="2" />}
+                <text x={x + 19} y={trend ? y - (label.length > 1 ? 25 : 21) : isAd ? y + labelTop + 5 : y - (label.length > 1 ? 9 : 2)}>{label.map((line, lineIndex) =>
+                  <tspan key={lineIndex} x={x + 19} dy={lineIndex ? (trend ? 11 : 13) : 0}>{line}</tspan>)}</text>
                 {detail && <text x={x + 19} y={y + 12} className="pipeline-analysis-count">{detail}</text>}
-                <text x={x + 19} y={y + (isAd ? (detail ? 23 : 15) : label.length > 1 ? 16 : 12)} className="pipeline-analysis-count">{tracedCount ? `${number.format(tracedCount)} de ${number.format(node.members.length)}` : number.format(node.members.length)}{isAd ? ' deals' : ''}</text>
+                <text x={x + 19} y={trend ? y - (label.length > 1 ? 3 : 8) : y + (isAd ? (detail ? 23 : 15) : label.length > 1 ? 16 : 12)} className="pipeline-analysis-count">{countLabel}{isAd ? ' deals' : ''}</text>
+                {values && trend && <PipelineStageTrend x={x + 20} y={y} values={values} details={trend} />}
               </g>;
             }))}
           </svg>

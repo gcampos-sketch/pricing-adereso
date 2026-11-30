@@ -1,6 +1,7 @@
 import type { DealDTO } from './pulse-types';
 
 const TIME_ZONE = 'America/Coyhaique';
+const localMonth = new Intl.DateTimeFormat('en', {timeZone:TIME_ZONE,year:'numeric',month:'2-digit'});
 /** HubSpot close dates are calendar dates, even when transported as midnight UTC. */
 export function closeMonthKey(value: string): string | null {
   if (!value?.trim()) return null;
@@ -12,7 +13,7 @@ export function closeMonthKey(value: string): string | null {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}`;
 }
 export function currentMonthKey(now: number, offset = 0): string {
-  const parts = new Intl.DateTimeFormat('en', {timeZone:TIME_ZONE,year:'numeric',month:'2-digit'}).formatToParts(now);
+  const parts = localMonth.formatToParts(now);
   const year = Number(parts.find(p=>p.type==='year')!.value), month = Number(parts.find(p=>p.type==='month')!.value)-1;
   const target = new Date(Date.UTC(year,month+offset,1));
   return `${target.getUTCFullYear()}-${String(target.getUTCMonth()+1).padStart(2,'0')}`;

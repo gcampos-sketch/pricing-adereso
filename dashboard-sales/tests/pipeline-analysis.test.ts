@@ -1,3 +1,4 @@
+import { buildPipelineTrends, originTrendKey, pipelineTrendChange, sumPipelineTrends } from '../src/lib/pipeline-stage-trends';
 import { describe, expect, test } from 'bun:test';
 import { acquisitionOf } from '../src/lib/deal-segment';
 import { commercialCreationSourceGroup } from '../src/lib/loss-creation-source';
@@ -198,5 +199,51 @@ describe('pipeline overview', () => {
     expect(firstColumn.value(deal('2', { source, motion: acquisitionOf({ ...evidence, negocio_inbound: null }) }))).toBe('SDR sin clasificar');
     expect(firstColumn.value(deal('3', { source, motion: acquisitionOf({ ...evidence, dealtype: 'Upsell' }) }))).toBe('SDR sin clasificar');
     expect(firstColumn.value(deal('4', { source, motion: acquisitionOf({ ...evidence, negocio_inbound: 'true' }) }))).toBe('Inbound');
+  });
+});
+
+describe('pipeline stage trends', () => {
+  test('uses six closed Chilean months and native dates across creation cohorts', () => {
+    const now = Date.parse('2026-12-01T02:00:00Z'); // Still November in Coyhaique.
+    const older = deal('10', { createdAt: '2025-02-01T12:00:00Z', stage: '178228041', entries: {
+      '1025498163': '2026-05-01T02:00:00Z', // Still April in Coyhaique.
+      '1300101808': '2026-06-05T12:00:00Z',
+      '174677684': '2026-07-01T12:00:00Z',
+      '173990327': '2026-08-10T12:00:00Z',
+      '178228041': '2026-10-15T12:00:00Z',
+    } });
+    const sdr = deal('11', { createdAt: '2026-09-01T12:00:00Z', source: 'Prospección SDR', motion: 'Sin clasificar', entries: {
+      '1300101810': '2026-06-10T12:00:00Z',
+      '171385863': '2026-07-12T12:00:00Z',
+      '171385866': '2026-11-10T12:00:00Z',
+    } });
+    const report = buildPipelineTrends([older, older, sdr, deal('12', { stage: '174677684' })], now);
+    expect(report.months).toEqual(['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10']);
+    const inbound = sumPipelineTrends(report, scope => scope.motion === 'Inbound');
+    expect(inbound.get('Ganado (E6)')).toEqual([0, 0, 1, 0, 0, 0]);
+    expect(inbound.get('Servicio (E8)')).toEqual([0, 0, 0, 1, 0, 0]);
+    expect(inbound.get('Churn')).toEqual([0, 0, 0, 0, 0, 1]);
+    expect(inbound.has('Reunión agendada')).toBeFalse();
+    const all = sumPipelineTrends(report, () => true);
+    expect(all.get('Reunión concretada')).toEqual([0, 1, 0, 0, 0, 0]);
+    expect(all.get(originTrendKey('SDR sin clasificar'))).toEqual([0, 0, 0, 0, 1, 0]);
+    expect(all.has('Valorizado (E4)')).toBeFalse();
+  });
+
+  test('compares three-month totals and keeps percentages off a small or absent baseline', () => {
+    expect(pipelineTrendChange([3, 4, 3, 2, 6, 7])).toEqual({ first: 10, last: 15, fraction: .5, direction: 'up' });
+    expect(pipelineTrendChange([5, 4, 1, 0, 3, 0]).direction).toBe('down');
+    expect(pipelineTrendChange([10, 0, 10, 16, 1, 4]).direction).toBe('flat');
+    expect(pipelineTrendChange([0, 0, 1, 0, 0, 5]).fraction).toBeNull();
+    expect(pipelineTrendChange([0, 0, 0, 0, 0, 5]).direction).toBe('new');
+    expect(pipelineTrendChange([0, 0, 0, 0, 0, 0]).direction).toBe('none');
+  });
+
+  test('shows cards for stages with zero deals without adding bars or links', () => {
+    const graph = layoutPipelineFlow([deal('1')], pipelineColumns('all', 'overview'), true, true);
+    const stage = graph.columns[4]?.nodes.find(node => node.name === 'Ganado (E6)');
+    expect(stage).toMatchObject({ members: [], height: 0 });
+    expect(graph.links.some(link => link.source === stage || link.target === stage)).toBeFalse();
+    expect(graph.columns.at(-1)?.nodes.find(node => node.name === 'Churn')?.members).toEqual([]);
   });
 });

@@ -1,3 +1,4 @@
+import { buildPipelineTrends } from './pipeline-stage-trends';
 import { readPipelineCreativeCatalog } from './pipeline-creative-catalog.server';
 import { searchAll } from './customer-directory.server';
 import { acquisitionOf, segmentOf } from './deal-segment';
@@ -96,16 +97,8 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
   const cohort = scoped.filter(row => periods.includes(creationPeriod(row.properties['createdate'], now) ?? ''));
   const { links, contacts } = await readContactEvidence(cohort.map(row => row.id));
   const catalog = readPipelineCreativeCatalog(process.env['PIPELINE_CREATIVE_CATALOG_JSON']);
-  const deals = cohort.map(({ id, properties: p }): PipelineDeal => {
-    const associated = links.get(id);
-    const contactRead = Boolean(associated?.every(link => contacts.has(String(link.toObjectId))));
-    const linked = contactRead ? (associated ?? []).map(link => {
-      const contact = contacts.get(String(link.toObjectId))!;
-      return { ...contact, labels: link.associationTypes.flatMap(type => type.label ? [type.label] : []) };
-    }) : [];
+  const stageEvidence = ({ id, properties: p }: RawDeal) => {
     const motion = acquisitionOf(p);
-    const ad = motion === 'Inbound' ? trackedMetaAd(linked, p['createdate']) : null;
-    const creative = ad ? catalog.ads.get(ad.id) : undefined;
     const entries: PipelineDeal['entries'] = {};
     for (const stage of stageIds) {
       const date = p[`hs_v2_date_entered_${stage}`];
@@ -113,24 +106,40 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
     }
     const source = p['fuente_de_creacion']?.trim() ?? '';
     const industry = p['industria_deal']?.trim() ?? '';
+    return {
+      id, createdAt: p['createdate'] ?? '', entries, motion, segment: segmentOf(p), source,
+      industry: industryLabels.get(industry) || industry || 'Sin industria',
+    };
+  };
+  const trends = buildPipelineTrends(scoped.map(stageEvidence), now);
+  const deals = cohort.map(record => {
+    const { properties: p } = record;
+    const evidence = stageEvidence(record);
+    const { id, motion, source } = evidence;
+    const associated = links.get(id);
+    const contactRead = Boolean(associated?.every(link => contacts.has(String(link.toObjectId))));
+    const linked = contactRead ? (associated ?? []).map(link => {
+      const contact = contacts.get(String(link.toObjectId))!;
+      return { ...contact, labels: link.associationTypes.flatMap(type => type.label ? [type.label] : []) };
+    }) : [];
+    const ad = motion === 'Inbound' ? trackedMetaAd(linked, p['createdate']) : null;
+    const creative = ad ? catalog.ads.get(ad.id) : undefined;
     const type = p['dealtype']?.trim() ?? '';
     const traffic = p['hs_analytics_source'];
     const analyticsCampaign = traffic === 'PAID_SOCIAL' ? p['hs_analytics_source_data_2'] : traffic === 'PAID_SEARCH' ? p['hs_analytics_source_data_1'] : null;
     return {
-      id, name: p['dealname']?.trim() || `Deal ${id}`, stage: p['dealstage'] ?? '', commercial: p['pipeline'] === COMMERCIAL_PIPELINE,
-      createdAt: p['createdate'] ?? '', entries, motion, segment: segmentOf(p),
-      source, sourceLabel: sourceLabels.get(source) || source || 'Sin fuente',
-      industry: industryLabels.get(industry) || industry || 'Sin industria',
+      ...evidence, name: p['dealname']?.trim() || `Deal ${id}`, stage: p['dealstage'] ?? '', commercial: p['pipeline'] === COMMERCIAL_PIPELINE,
+      sourceLabel: sourceLabels.get(source) || source || 'Sin fuente',
       dealType: typeLabels.get(type) || type || 'Sin tipo',
       role: contactRead ? contactRole(linked) : 'Lectura pendiente',
       adId: ad?.id ?? null, ...(creative ? { creative } : {}),
       campaign: ad?.campaign || (analyticsCampaign ? `${analyticsCampaign} (fuente original)` : 'Sin campaña rastreada'),
       contactRead,
-    };
+    } satisfies PipelineDeal;
   });
-  return { readAt: readAt.toISOString(), creativeCatalogStatus: catalog.status, undated: scoped.filter(row => creationPeriod(row.properties['createdate'], now) === null).length, deals };
+  return { readAt: readAt.toISOString(), trends, creativeCatalogStatus: catalog.status, undated: scoped.filter(row => creationPeriod(row.properties['createdate'], now) === null).length, deals };
 }
 
 export function readPipelineAnalysis(scope: Scope) {
-  return getCached(`pipeline-analysis/v2:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
+  return getCached(`pipeline-analysis/v3:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
 }
