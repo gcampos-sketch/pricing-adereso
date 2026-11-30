@@ -15,11 +15,10 @@ test('invalid saved volume normalizes; unselected and existing channels are not 
  expect(quote(10000,{existing:true,chanNew:false}).monthly).toBe(0);
  expect(quote(10000,{existing:true,chanNew:true}).monthly).toBe(825);
 });
-test('the Volume step displays the independent X bag with priced choices and a custom quantity',()=>{
- const tile=html.slice(html.indexOf('function volumeTile('),html.indexOf('function customVolumeLabel('));
- const render=html.slice(html.indexOf('function renderXVolume('),html.indexOf('function updateXVolume('));
- const section={hidden:true,innerHTML:'',querySelector:()=>total,querySelectorAll:()=>[]};
- const total={innerHTML:''};
+test('the X volume grid includes the shared custom tile without a separate editor or total',()=>{
+ const tile=html.slice(html.indexOf('function volumeTile('),html.indexOf('function openCustomVolume('));
+ const render=html.slice(html.indexOf('const X_VOLUME_OPTIONS='),html.indexOf('function updateXVolume('));
+ const section={hidden:true,innerHTML:''};
  const state={communicationMode:'text',chan:{x:true},xVolume:12345};
  const draw=runInNewContext(formula+tile+render+'renderXVolume',{
    state,hasService:()=>true,document:{getElementById:()=>section},
@@ -27,9 +26,14 @@ test('the Volume step displays the independent X bag with priced choices and a c
  });
  draw();
  expect(section.hidden).toBe(false);
- for(const label of ['7.000','USD 600/mes','USD 675/mes','USD 825/mes','USD 1.200/mes','USD 0,075','min="7000"','value="12345"'])expect(section.innerHTML).toContain(label);
- expect(total.innerHTML).toContain('USD 1.000,88/mes');
- expect(total.innerHTML).toContain('12.345 mensajes de X');
+ for(const label of ['7.000','USD 600/mes','USD 675/mes','USD 825/mes','USD 1.200/mes','USD 0,075','12.345'])expect(section.innerHTML).toContain(label);
+ expect(section.innerHTML).toContain('<input hidden type="number" data-x-quantity min="7000"');
+ expect(section.innerHTML).toContain('value="12345"');
+ expect(section.innerHTML).not.toContain('data-x-quote');
+ state.xVolume=8000;
+ draw();
+ expect(section.innerHTML).toContain('Otra cantidad');
+ expect(section.innerHTML).toContain('data-x-pack="8000" aria-pressed="true"');
  state.chan.x=false;
  draw();
  expect(section.hidden).toBe(true);
