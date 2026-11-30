@@ -548,6 +548,11 @@
   .volume-box .custom-volume-hint{font-size:10px;line-height:1.15}
   .volume-box label{font-size:13px;color:var(--z400)}
   .volume-box>label input[type=number]{width:100%;margin-top:5px}
+  #xVolume{position:relative}
+  #xVolumeTitle{padding-inline-end:32px}
+  .volume-remove{position:absolute;inset-block-start:12px;inset-inline-end:12px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--z300);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+  .volume-remove:hover{background:rgba(255,255,255,.06);color:var(--brand)}
+  .volume-remove:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
   #xVolume .vtile .lbl{color:var(--z300);text-transform:none}
   #volumeWalletNote{margin:12px 0 0}
   .volume-quote-rate{display:block}
@@ -9922,6 +9927,7 @@ function renderXVolume(){
   const custom=customVolumeTile({unit:'mensajes de X',quantity:selectedCustomXVolume(),
     edit:'data-x-edit',input:'data-x-quantity',min:X_MSGS,placeholder:12000,id:'customXVolumeHint'});
   area.innerHTML=`<h4 id="xVolumeTitle" class="volume-title"><svg class="volume-title-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${CHAN_SVG.x}"/></svg>Canal X</h4>
+    <button type="button" class="volume-remove" data-x-remove aria-label="Quitar Canal X" title="Quitar Canal X">×</button>
     <p class="pl-desc">USD ${outboundRate(X_BAG_RATE)} por mensaje contratado sobre los ${outboundCount(X_MSGS)} incluidos.</p>
     <div class="vgrid" role="group" aria-label="Mensajes mensuales de X">${tiles.join('')}${custom}</div>`;
 }
@@ -11100,6 +11106,11 @@ document.getElementById('modgrid').addEventListener('click',e=>{
   }
   renderMods();renderAll();refreshFlow();
 });
+function setInboundChannel(key,enabled){
+  if(key==='whatsapp')state.whatsappChatEnabled=state.whatsapp=enabled;
+  else state.chan[key]=enabled;
+  renderMods();renderAll();refreshFlow();
+}
 document.getElementById('optWa').addEventListener('click',e=>{
   const mode=e.target.closest('[data-communication-mode]')?.dataset.communicationMode;
   if(mode){
@@ -11131,10 +11142,8 @@ document.getElementById('optWa').addEventListener('click',e=>{
     renderAll();refreshFlow();document.querySelector('[data-out="'+key+'"]')?.focus({preventScroll:true});return;
   }
   const b=e.target.closest('[data-chan]');if(!b)return;
-  const k=b.dataset.chan;
-  if(k==='whatsapp'){state.whatsappChatEnabled=state.whatsapp=!state.whatsapp;}
-  else{state.chan[k]=!state.chan[k];}
-  renderMods();renderAll();refreshFlow();
+  const key=b.dataset.chan;
+  setInboundChannel(key,key==='whatsapp'?!state.whatsapp:!state.chan[key]);
 });
 document.getElementById('optWa').addEventListener('change',e=>{
   const select=e.target.closest('select[data-call-attention]');if(!select)return;
@@ -11145,6 +11154,13 @@ document.getElementById('optWa').addEventListener('change',e=>{
 });
 const xVolumeArea=document.getElementById('xVolume');
 xVolumeArea.addEventListener('click',e=>{
+  if(e.target.closest('[data-x-remove]')){
+    setInboundChannel('x',false);
+    const next=document.querySelector('#volArea .volume-box:not([hidden]) button.vtile.sel')
+      ??document.querySelector('#optWa [data-chan="x"]');
+    next?.focus({preventScroll:true});
+    return;
+  }
   const edit=e.target.closest('[data-x-edit]');
   if(edit){openCustomVolume(edit,selectedCustomXVolume());return;}
   const button=e.target.closest('[data-x-pack]');
