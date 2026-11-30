@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { acquisitionOf } from '../src/lib/deal-segment';
+import { commercialCreationSourceGroup } from '../src/lib/loss-creation-source';
 import {
   contactRole, creationPeriod, currentOutcome, inboundAdCoverage, isProspectingCandidate, layoutPipelineFlow, meetingBooked, meetingHeld,
   pipelineColumns, serviceToChurn, trackedMetaAd, wasWon, type PipelineDeal,
@@ -158,5 +160,43 @@ describe('pipeline trace', () => {
     ]);
     expect(trace.links[0]!.width).toBe(shared.height / 2);
     expect(trace.links[0]!.y2).toBe(trace.links[1]!.y1);
+  });
+});
+
+describe('pipeline overview', () => {
+  test('uses the same milestones in each view and keeps E6, activation and current outcomes separate', () => {
+    const entered = '2026-01-05T12:00:00Z';
+    const churn = deal('1', { stage: '178228041', entries: {
+      '1025498163': entered, '1300101810': entered, '171385866': entered, '174677684': entered,
+      '1278792585': entered, '1086544542': entered, '173990327': entered,
+    } });
+    const lost = deal('2', { stage: '171385869', entries: { '171385866': entered } });
+    const lostInDevelopment = deal('3', { stage: '1372234925', entries: { '1086544542': entered } });
+    const inService = deal('4', { stage: '173990327', entries: { '171385869': entered } });
+    const columns = pipelineColumns('all', 'overview');
+    expect(pipelineColumns('Inbound', 'overview')).toBe(columns);
+    expect(pipelineColumns('Outbound', 'overview')).toBe(columns);
+    const graph = layoutPipelineFlow([churn, lost, lostInDevelopment, inService], columns, true);
+    expect(graph.columns.map(column => column.title)).toEqual([
+      'Origen / fuente', 'Reunión agendada', 'Reunión concretada', 'Valorizado (E4)',
+      'Ganado (E6)', 'Warning (E6.1)', 'Desarrollo (E6.2)', 'Servicio (E8)', 'Estado actual',
+    ]);
+    expect(graph.columns[4]?.nodes.find(node => node.name === 'Ganado (E6)')?.members.map(row => row.id)).toEqual(['1']);
+    expect(graph.columns[7]?.nodes.find(node => node.name === 'Servicio (E8)')?.members.map(row => row.id)).toEqual(['1', '4']);
+    expect(graph.columns[8]?.nodes.map(node => node.name).sort())
+      .toEqual(['Churn', 'Deal perdido', 'En servicio hoy', 'Perdido en desarrollo']);
+  });
+
+  test('groups recorded sources without treating unconfirmed SDR prospects as Outbound', () => {
+    expect(['KAM', 'KAM Adereso - Recuperación', 'Account Exec', 'AE Cassper', 'Customer Success', 'CS Cassper']
+      .map(commercialCreationSourceGroup)).toEqual(['KAM', 'KAM', 'AE', 'AE', 'CS', 'CS']);
+    expect(commercialCreationSourceGroup('Referido por KAM')).toBeUndefined();
+    const evidence = { fuente_de_creacion: 'Prospección SDR', negocio_inbound: 'false', dealtype: 'newbusiness' };
+    const source = evidence.fuente_de_creacion;
+    const firstColumn = pipelineColumns('all', 'overview')[0]!;
+    expect(firstColumn.value(deal('1', { source, motion: acquisitionOf(evidence) }))).toBe('Outbound');
+    expect(firstColumn.value(deal('2', { source, motion: acquisitionOf({ ...evidence, negocio_inbound: null }) }))).toBe('SDR sin clasificar');
+    expect(firstColumn.value(deal('3', { source, motion: acquisitionOf({ ...evidence, dealtype: 'Upsell' }) }))).toBe('SDR sin clasificar');
+    expect(firstColumn.value(deal('4', { source, motion: acquisitionOf({ ...evidence, negocio_inbound: 'true' }) }))).toBe('Inbound');
   });
 });

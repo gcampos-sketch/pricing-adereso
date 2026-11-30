@@ -22,6 +22,25 @@ const SOURCE_GROUPS: [string, (string | [string, string])[]][] = [
   ['Otras fuentes', ['Webinar', 'RRSS Orgánico', 'CX Day Colombia', 'Evento de MKT', 'Evento WBL (20/8)', ['Referal', 'Referral']]],
 ];
 
+type CommercialSourceGroup = 'AE' | 'KAM' | 'CS';
+const commercialSourceGroups = new Map<string, CommercialSourceGroup>([
+  ['Ejecutivos comerciales', 'AE'],
+  ['KAM', 'KAM'],
+  ['Customer Success', 'CS'],
+]);
+const commercialSourceByValue = new Map<string, CommercialSourceGroup>();
+for (const [group, options] of SOURCE_GROUPS) {
+  const team = commercialSourceGroups.get(group);
+  if (!team) continue;
+  for (const option of options) {
+    for (const value of typeof option === 'string' ? [option] : option) {
+      commercialSourceByValue.set(value, team);
+    }
+  }
+}
+
+export const commercialCreationSourceGroup = (source: string) => commercialSourceByValue.get(source.trim());
+
 export function lossCreationSources(deals: InsightDeal[]): LossCreationSourceOption[] {
   const available = new Set(deals.filter(deal => deal.status === 'lost').map(lossCreationSource));
   const ordered = SOURCE_GROUPS.flatMap(([group, options]) => options.map(option => {

@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { getPipelineAnalysis } from '@/lib/pipeline-analysis.functions';
 import {
-  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, isProspectingCandidate, layoutPipelineFlow, meetingBooked, meetingHeld, pipelineColumns,
-  reachedCommercial, serviceToChurn, wasInService, wasLost, wasWon,
+  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, layoutPipelineFlow, meetingBooked, meetingHeld, pipelineColumns,
+  reachedCommercial, reachedStage6, serviceToChurn, wasInService, wasLost, wasWon,
   type PipelineDeal, type PipelineReport, type RouteDetail, type StageId, type View,
 } from '@/lib/pipeline-analysis';
 import { layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace, type PipelineTrace } from '@/lib/pipeline-trace';
+import { commercialCreationSourceGroup } from '@/lib/loss-creation-source';
 import type { RoleFilter } from '@/lib/owner-roles';
 import { CopyDealLinksButton } from './CopyControls';
 import './PipelineAnalysis.css';
@@ -18,7 +19,7 @@ const number = new Intl.NumberFormat('es-CL');
 const percent = new Intl.NumberFormat('es-CL', { style: 'percent', maximumFractionDigits: 1 });
 const formatDate = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Coyhaique', dateStyle: 'medium', timeStyle: 'short' });
 const views = [['all', 'Todo el pipeline'], ['Inbound', 'Inbound'], ['Outbound', 'Outbound'], ['Sin clasificar', 'Sin clasificar']] as const;
-const routes = [['compact', 'Resumen compacto'], ['summary', 'Recorrido completo'], ['sdr', 'Detalle SDR'], ['sales', 'Detalle Comercial'], ['activation', 'Detalle activación']] as const;
+const routes = [['overview', 'Pipeline resumido'], ['compact', 'Anuncios y conversión'], ['summary', 'Recorrido completo'], ['sdr', 'Detalle SDR'], ['sales', 'Detalle Comercial'], ['activation', 'Detalle activación']] as const;
 
 type Drill = { title: string; deals: PipelineDeal[] };
 type Props = { owner: string; role: RoleFilter; periods: string[]; rangeLabel: string; refreshKey: string; segment?: string | undefined };
@@ -68,6 +69,12 @@ function splitAdLabel(label: string) {
   return [label.slice(0, split), tail.length > 36 ? `${tail.slice(0, 35)}…` : tail];
 }
 
+function splitOverviewLabel(label: string) {
+  if (label.length <= 16) return [label];
+  const split = label.lastIndexOf(' ', 16);
+  return split > 0 ? [label.slice(0, split), label.slice(split + 1)] : [label];
+}
+
 function adSubtitle(first: PipelineDeal | undefined) {
   if (!first?.adId) return '';
   return `${creativeFormat(first)} · ID …${first.adId.slice(-9)}`;
@@ -75,17 +82,17 @@ function adSubtitle(first: PipelineDeal | undefined) {
 
 function flowTone(name: string) {
   if (name.startsWith('Ganado y')) return 'mixed';
-  if (name === 'Ganado registrado' || name === 'Llegó a E8') return 'positive';
-  if (name === 'Pérdida registrada') return 'negative';
+  if (['Ganado registrado', 'Llegó a E8', 'Ganado (E6)', 'Servicio (E8)', 'En servicio hoy'].includes(name)) return 'positive';
+  if (['Pérdida registrada', 'Deal perdido', 'Perdido en desarrollo', 'Piloto perdido', 'Churn'].includes(name)) return 'negative';
   if (name === 'Sin cierre registrado' || name === 'E8 sin registro' || name === 'Sin registro' || name === 'Sin anuncio rastreado' || name === 'Lectura pendiente') return 'muted';
   return undefined;
 }
 
 export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: PipelineReport; rangeLabel: string; segment?: string | undefined }) {
   const [view, setView] = useState<View>('all');
-  const [includeProspecting, setIncludeProspecting] = useState(true);
   const [rankByRate, setRankByRate] = useState(false);
-  const [route, setRoute] = useState<RouteDetail>('summary');
+  const [route, setRoute] = useState<RouteDetail>('overview');
+  const [sourceGroup, setSourceGroup] = useState('');
   const [source, setSource] = useState<string | null>(null);
   const [industry, setIndustry] = useState<string | null>(null);
   const [breakdown, setBreakdown] = useState<Breakdown>('industry');
@@ -95,18 +102,22 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const [drill, setDrill] = useState<Drill | null>(null);
   const returnFocus = useRef<Element | null>(null);
   const graphHeading = useRef<HTMLHeadingElement>(null);
+  const overview = route === 'overview';
   const isInbound = view === 'Inbound';
-  const compact = isInbound && route === 'compact';
+  const inboundDetail = isInbound && !overview;
+  const compact = inboundDetail && route === 'compact';
   const [expanded, setExpanded] = useState(false);
   const [rankingDetail, setRankingDetail] = useState(false);
   const [rankMetric, setRankMetric] = useState<(typeof metrics)[number][0]>('Ganados');
 
   const population = useMemo(() => report.deals.filter(deal =>
-    (!segment || !segmentNames[segment] || deal.segment === segmentNames[segment]) && (view === 'all' || deal.motion === view || (view === 'Outbound' && includeProspecting && isProspectingCandidate(deal)))),
-  [report.deals, segment, view, includeProspecting]);
-  const sources = useMemo(() => [...new Map(population.map(deal => [deal.source, deal.sourceLabel])).entries()]
-    .sort((a, b) => a[1].localeCompare(b[1], 'es')), [population]);
-  const bySource = useMemo(() => population.filter(deal => source === null || deal.source === source), [population, source]);
+    (!segment || !segmentNames[segment] || deal.segment === segmentNames[segment]) && (view === 'all' || deal.motion === view)),
+  [report.deals, segment, view]);
+  const bySourceGroup = useMemo(() => population.filter(deal =>
+    !sourceGroup || commercialCreationSourceGroup(deal.source) === sourceGroup), [population, sourceGroup]);
+  const sources = useMemo(() => [...new Map(bySourceGroup.map(deal => [deal.source, deal.sourceLabel])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1], 'es')), [bySourceGroup]);
+  const bySource = useMemo(() => bySourceGroup.filter(deal => source === null || deal.source === source), [bySourceGroup, source]);
   const industries = useMemo(() => options(bySource, deal => deal.industry), [bySource]);
   const scoped = useMemo(() => bySource.filter(deal => industry === null || deal.industry === industry), [bySource, industry]);
   const coverage = useMemo(() => inboundAdCoverage(scoped), [scoped]);
@@ -114,7 +125,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const rankingDeals = adRanking ? coverage.tracked : scoped;
   const [groupLabel, groupBy] = breakdowns[breakdown];
   const deals = useMemo(() => scoped.filter(deal => focus === null || groupBy(deal) === focus), [scoped, focus, groupBy]);
-  const graph = useMemo(() => layoutPipelineFlow(deals, pipelineColumns(view, route), compact), [deals, view, route, compact]);
+  const graph = useMemo(() => layoutPipelineFlow(deals, pipelineColumns(view, route), overview || compact), [deals, view, route, overview, compact]);
   const traceIds = useMemo(() => pipelineTraceIds(paths), [paths]);
   const trace = useMemo(() => paths.length ? layoutPipelineTrace(graph, traceIds) : null, [graph, paths.length, traceIds]);
   const tracedDeals = deals.filter(deal => traceIds.has(deal.id));
@@ -144,9 +155,8 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   }
 
   const contactRead = deals.filter(deal => deal.contactRead).length;
-  const unconfirmed = deals.filter(isProspectingCandidate).length;
-  const firstWidth = isInbound ? 282 : 164;
-  const nextWidth = compact ? 180 : 164;
+  const firstWidth = overview ? 132 : isInbound ? 282 : 164;
+  const nextWidth = overview ? 132 : compact ? 180 : 164;
   const width = firstWidth + (graph.columns.length - 1) * nextWidth;
   const columnX = (index: number) => index === 0 ? 0 : firstWidth + (index - 1) * nextWidth;
   const activeLabel = focus && (buckets.find(row => row.key === focus)?.name ?? focus);
@@ -167,7 +177,11 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   const resetGroup = () => { clearRoute(); setExpanded(false); };
   const dismissRoute = () => { clearRoute(); if (isInbound) setRoute('compact'); };
   const focusGraph = () => requestAnimationFrame(() => graphHeading.current?.focus());
-  const routeControl = <label>Vista del recorrido<select value={route} onChange={event => setRoute(event.target.value as RouteDetail)}>
+  const routeControl = <label>Vista del recorrido<select value={route} onChange={event => {
+    const next = event.target.value as RouteDetail;
+    if (next === 'overview') clearRoute();
+    setRoute(next);
+  }}>
     {routes.filter(([key]) => isInbound || key !== 'compact').map(([key, label]) => <option key={key} value={key}>{label}</option>)}
   </select></label>;
 
@@ -226,32 +240,35 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
   </section>;
 
   const methodology = <details className="pipeline-analysis-methodology"><summary>Cómo se calculan las conversiones</summary>
-    <p>Se cuenta un deal por ID y el período usa su fecha de creación. Los porcentajes incluyen los deals abiertos en la base de cada fila.</p>
-    <p>Ganados cuenta cualquier etapa ganada registrada. Llegaron a E8 cuenta la etapa de inicio de servicio registrada. Un deal puede registrar un ganado histórico y una pérdida. Churn tras E8 requiere ambas fechas en ese orden y Churn como etapa actual.</p>
-    <p>En Inbound, el ID de Meta procede del primer enlace rastreado del contacto asociado antes o al crear el deal. Nombre y formato se cruzan por ID exacto. En Outbound, el rol usa las etiquetas del contacto asociado, con prioridad para los marcados como Key Contact.</p>
+    <p>Se cuenta un deal por ID y el período usa su fecha de creación.{!overview && ' Los porcentajes incluyen los deals abiertos en la base de cada fila.'}</p>
+    {overview ? <p>Ganado (E6) exige la etapa de firma registrada. Los hitos conservan el registro histórico disponible y los resultados de la última columna son estados actuales. El filtro Outbound exige Negocio Inbound = No, fuente Prospección SDR y tipo Oportunidad. KAM, AE y CS agrupan fuentes de creación del CRM.</p> : <p>Ganados cuenta cualquier etapa ganada registrada. Llegaron a E8 cuenta la etapa de inicio de servicio registrada. Un deal puede registrar un ganado histórico y una pérdida. Churn tras E8 requiere ambas fechas en ese orden y Churn como etapa actual.</p>}
+    {!overview && <p>En Inbound, el ID de Meta procede del primer enlace rastreado del contacto asociado antes o al crear el deal. Nombre y formato se cruzan por ID exacto. En Outbound, el rol usa las etiquetas del contacto asociado, con prioridad para los marcados como Key Contact.</p>}
   </details>;
   return <section className="pipeline-analysis" aria-label="Sankey de pipeline comercial">
     <div className="pipeline-analysis-controls">
       <div className="tabs" role="group" aria-label="Origen de adquisición">
         {views.map(([key, label]) => <button type="button" className="tab" key={key} aria-pressed={view === key} data-active={view === key}
-          onClick={() => { if (key === view) return; setView(key); setRoute(key === 'Inbound' ? 'compact' : 'summary'); setSource(null); setIndustry(null); setBreakdown(key === 'Inbound' ? 'ad' : 'industry'); setRankMetric(key === 'Inbound' ? 'Deals' : 'Ganados'); setRankByRate(false); resetGroup(); }}>{label}</button>)}
+          onClick={() => { if (key === view) return; setView(key); if (!overview) setRoute(key === 'Inbound' ? 'compact' : 'summary'); setSourceGroup(''); setSource(null); setIndustry(null); setBreakdown(key === 'Inbound' ? 'ad' : 'industry'); setRankMetric(key === 'Inbound' ? 'Deals' : 'Ganados'); setRankByRate(false); resetGroup(); }}>{label}</button>)}
       </div>
       <div className="pipeline-analysis-filters">
+        <label>Grupo de fuente<select value={sourceGroup} onChange={event => {
+          setSourceGroup(event.target.value); setSource(null); setIndustry(null); resetGroup();
+        }}><option value="">Todos los grupos</option>{['KAM', 'AE', 'CS'].map(group => <option key={group}>{group}</option>)}</select></label>
         <label>Fuente de creación<select value={source === null ? '' : `source:${source}`} onChange={event => {
           const value = event.target.value;
-          setSource(value ? value.slice(7) : null); setIndustry(null); resetGroup(); if (isInbound) setRoute('compact');
+          setSource(value ? value.slice(7) : null); setIndustry(null); resetGroup();
         }}><option value="">Todas las fuentes</option>{sources.map(([value, label]) => <option key={value} value={`source:${value}`}>{label}</option>)}</select></label>
-        <label>Industria<select value={industry ?? ''} onChange={event => { setIndustry(event.target.value || null); resetGroup(); if (isInbound) setRoute('compact'); }}>
+        <label>Industria<select value={industry ?? ''} onChange={event => { setIndustry(event.target.value || null); resetGroup(); }}>
           <option value="">Todas las industrias</option>{industries.map(value => <option key={value}>{value}</option>)}</select></label>
-        {!isInbound && routeControl}
+        {!inboundDetail && routeControl}
       </div>
     </div>
     <div className="pipeline-analysis-meta">
       <span>{rangeLabel} por fecha de creación · {number.format(isInbound ? scoped.length : deals.length)} deals · {formatDate.format(new Date(report.readAt))}</span>
 
-      {view === 'Inbound' && <a href={hubSpotAdsUrl} target="_blank" rel="noreferrer">Anuncios en HubSpot ↗</a>}
+      {inboundDetail && <a href={hubSpotAdsUrl} target="_blank" rel="noreferrer">Anuncios en HubSpot ↗</a>}
     </div>
-    {isInbound && <>
+    {inboundDetail && <>
       <dl className="pipeline-analysis-coverage" aria-label="Cobertura Inbound de la cohorte filtrada">
         <div><dt>Deals inbound</dt><dd>{number.format(scoped.length)}</dd></div>
         <div><dt>Con anuncio identificado</dt><dd>{number.format(coverage.tracked.length)}{scoped.length > 0 && <small>{percent.format(coverage.tracked.length / scoped.length)} del total</small>}</dd></div>
@@ -273,11 +290,9 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
       <button type="button" className="tab" onClick={event => open(`Ruta de ${activeLabel}`, deals, event.currentTarget)}>Ver deals de esta ruta</button>
       <button type="button" className="tab" onClick={dismissRoute}>Quitar filtro de ruta</button>
     </div>}
-    {view === 'Outbound' && <label className="pipeline-analysis-note">
-      <input type="checkbox" checked={includeProspecting} onChange={event => {
-        setIncludeProspecting(event.target.checked); setSource(null); setIndustry(null); resetGroup();
-      }} /> Incluir prospección SDR sin clasificar{unconfirmed > 0 && ` · ${number.format(unconfirmed)} deals en esta vista`}
-    </label>}
+    {overview && <p className="pipeline-analysis-note">
+      Cada columna muestra un hito registrado de la misma cohorte. «Sin registro» indica que ese paso no consta en HubSpot. La última columna muestra la etapa actual.
+    </p>}
     {deals.length > 0 ? <>
       <p className="pipeline-analysis-note">{addPath
         ? 'Selecciona una barra o un flujo para empezar otro recorrido.'
@@ -285,7 +300,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
           ? 'Selecciona otro punto del recorrido para acotarlo. Vuelve a pulsar un punto marcado para quitarlo.'
           : 'Selecciona una barra o un flujo para iluminar el recorrido de sus deals.'}</p>
       {trace && <div className="pipeline-analysis-route pipeline-analysis-trace-controls">
-        <strong role="status">{number.format(tracedDeals.length)} deals resaltados · {number.format(tracedDeals.filter(wasWon).length)} ganados · {number.format(tracedDeals.filter(wasInService).length)} llegaron a servicio</strong>
+        <strong role="status">{number.format(tracedDeals.length)} deals resaltados · {number.format(tracedDeals.filter(overview ? reachedStage6 : wasWon).length)} {overview ? 'ganados en E6' : 'ganados'} · {number.format(tracedDeals.filter(wasInService).length)} llegaron a servicio</strong>
         <div className="pipeline-analysis-trace-actions">
           <button type="button" className="tab" onClick={event => open('Deals del recorrido resaltado', tracedDeals, event.currentTarget)}>Ver deals de la traza</button>
           <button type="button" className="tab" aria-pressed={addPath} onClick={() => setAddPath(!addPath)}>{addPath ? 'Cancelar nuevo camino' : 'Añadir otro camino'}</button>
@@ -314,7 +329,7 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
               const title = `${start.name} → ${target.name}`;
               const action = () => traceLink(link);
               return <path key={key} className="pipeline-analysis-link" role="button" tabIndex={0}
-                data-tone={isInbound ? flowTone(target.name) ?? flowTone(start.name) : undefined}
+                data-tone={isInbound || overview ? flowTone(target.name) ?? flowTone(start.name) : undefined}
                 data-muted={!isInbound && (start.name === 'Sin registro' || target.name === 'Sin registro')}
                 aria-label={`${title} · ${members.length} deals`} aria-pressed={currentPath?.some(point => point.key === key) ?? false}
                 d={ribbon(link)}
@@ -329,42 +344,42 @@ export function PipelineAnalysisView({ report, rangeLabel, segment }: { report: 
               const y = node.y + node.height / 2;
               const title = `${column.title} · ${node.name}`;
               const isOrigin = index === 0;
-              const isAd = view === 'Inbound' && isOrigin;
+              const isAd = inboundDetail && isOrigin;
               const display = node.name.startsWith('Anuncio Meta ') ? node.name.slice('Anuncio Meta '.length) : node.name;
-              const label = isAd ? splitAdLabel(display) : [display.length > 21 ? `${display.slice(0, 20)}…` : display];
+              const label = isAd ? splitAdLabel(display) : overview ? splitOverviewLabel(display) : [display.length > 21 ? `${display.slice(0, 20)}…` : display];
               const first = node.members[0];
               const detail = isAd && first && node.key === adKey(first) ? adSubtitle(first) : '';
               const adId = isAd && detail ? first?.adId : null;
               const adInfo = adId && first ? ` · ${creativeFormat(first)} · ID ${adId}` : '';
               const labelTop = isAd ? -19 : -17;
-              const boxHeight = isAd ? 54 : 34;
+              const boxHeight = isAd ? 54 : overview ? 42 : 34;
               const key = JSON.stringify([column.title, node.key]);
               const tracedCount = trace?.counts.get(node);
               const action = () => selectTrace(key, node.name, node.members);
               return <g key={key} className="pipeline-analysis-node" role="button" tabIndex={0}
-                data-tone={isInbound ? flowTone(node.name) : undefined} data-muted={!isInbound && node.name === 'Sin registro'}
+                data-tone={isInbound || overview ? flowTone(node.name) : undefined} data-muted={!isInbound && node.name === 'Sin registro'}
                 data-outside-trace={tracedCount === 0} aria-pressed={currentPath?.some(point => point.key === key) ?? false}
                 aria-label={`${title}${adInfo} · ${node.members.length} deals${tracedCount ? ` · ${tracedCount} resaltados` : ''}`}
                 onClick={action} onKeyDown={event => activate(event, action)}>
                 <title>{title}{adInfo} · {node.members.length} deals</title>
-                <rect x={x + 13} y={y - boxHeight / 2} width={isAd ? 252 : 136} height={boxHeight} rx="4" className="pipeline-analysis-label-bg" />
+                <rect x={x + 13} y={y - boxHeight / 2} width={isAd ? 252 : overview ? 106 : 136} height={boxHeight} rx="4" className="pipeline-analysis-label-bg" />
                 <rect x={x} y={node.y} width={13} height={Math.max(1, node.height)} rx="2" />
-                <text x={x + 19} y={isAd ? y + labelTop + 5 : y - 2}>{label.map((line, lineIndex) =>
+                <text x={x + 19} y={isAd ? y + labelTop + 5 : y - (label.length > 1 ? 9 : 2)}>{label.map((line, lineIndex) =>
                   <tspan key={lineIndex} x={x + 19} dy={lineIndex ? 13 : 0}>{line}</tspan>)}</text>
                 {detail && <text x={x + 19} y={y + 12} className="pipeline-analysis-count">{detail}</text>}
-                <text x={x + 19} y={y + (isAd ? (detail ? 23 : 15) : 12)} className="pipeline-analysis-count">{tracedCount ? `${number.format(tracedCount)} de ${number.format(node.members.length)}` : number.format(node.members.length)}{isAd ? ' deals' : ''}</text>
+                <text x={x + 19} y={y + (isAd ? (detail ? 23 : 15) : label.length > 1 ? 16 : 12)} className="pipeline-analysis-count">{tracedCount ? `${number.format(tracedCount)} de ${number.format(node.members.length)}` : number.format(node.members.length)}{isAd ? ' deals' : ''}</text>
               </g>;
             }))}
           </svg>
         </div>
       </div>
       <p className="pipeline-analysis-note">
-        {!isInbound && contactRead < deals.length && `${number.format(deals.length - contactRead)} deals con lectura de contactos pendiente. `}
+        {!overview && !isInbound && contactRead < deals.length && `${number.format(deals.length - contactRead)} deals con lectura de contactos pendiente. `}
         {report.undated > 0 && `${number.format(report.undated)} deals fuera de la cohorte por fecha de creación ausente o inválida.`}
       </p>
     </> : <p className="empty-state">No hay deals para estos filtros.{report.undated > 0 && ` Hay ${report.undated} registros con fecha de creación sin verificar en el alcance seleccionado.`}</p>}
 
-    {!isInbound && ranking}
+    {!overview && !isInbound && ranking}
     {methodology}
 
     <Dialog open={Boolean(drill)} onOpenChange={open => { if (!open) setDrill(null); }}>
