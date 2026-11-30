@@ -141,11 +141,11 @@
 .pipeline-funnel-readout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; margin-block: 5px 8px; }
 .pipeline-funnel-card { display: grid; align-content: start; gap: 9px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .pipeline-funnel-pair { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(128px, .9fr); gap: 8px; }
-.pipeline-funnel-pair svg { display: block; width: 100%; height: 100%; }
+.pipeline-funnel-pair svg { display: block; width: 100%; }
 .pipeline-funnel-tier { transition: transform 190ms ease-out; }
 .pipeline-funnel-counts, .pipeline-diagnosis-findings { list-style: none; margin: 0; padding: 0; }
 .pipeline-funnel-counts button {
-  display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%; height: 32px;
+  display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%; height: var(--funnel-tier-height);
   font-size: .77rem; cursor: pointer; text-align: start;
 }
 .pipeline-funnel-counts button:hover:not(:disabled) span { text-decoration: underline; }

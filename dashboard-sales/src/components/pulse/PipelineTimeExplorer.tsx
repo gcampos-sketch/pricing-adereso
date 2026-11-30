@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type CohortDates, type CohortMode } from '@/lib/pipeline-cohorts';
 import { type diagnosePipelineCohort } from '@/lib/pipeline-cohort-diagnosis';
@@ -8,6 +8,7 @@ const dateFormat = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'sh
 const number = new Intl.NumberFormat('es-CL');
 const dayLabel = (day: string) => dateFormat.format(new Date(`${day}T12:00:00Z`));
 const dateLabel = (dates: CohortDates) => dates.start === dates.end ? dayLabel(dates.start) : `${dayLabel(dates.start)} – ${dayLabel(dates.end)}`;
+const tierHeight = 32;
 const modes = [['period', 'Período'], ['week', 'Semana'], ['day', 'Día']] as const;
 
 export type TimeControlProps = {
@@ -58,8 +59,8 @@ export function PipelineFunnelReadout({ tiers, timeControl, diagnosis, onOpen }:
       <h3 className="pulse-h2">Embudo 3D por hitos</h3>
       <p className="pipeline-analysis-note">Cada nivel cuenta deals de la cohorte con ese hito registrado. Algunos deals saltan etapas.</p>
       <PipelineTimeControl {...timeControl} />
-      <div className="pipeline-funnel-pair">
-        <svg viewBox={`0 0 240 ${tiers.length * 32}`} preserveAspectRatio="none" role="img" aria-label="Embudo proporcional a la cantidad de deals en cada etapa">
+      <div className="pipeline-funnel-pair" style={{ "--funnel-tier-height": `${tierHeight}px` } as CSSProperties}>
+        <svg viewBox={`0 0 240 ${tiers.length * tierHeight}`} height={tiers.length * tierHeight} preserveAspectRatio="none" role="img" aria-label="Embudo proporcional a la cantidad de deals en cada etapa">
           <defs>
             <linearGradient id={gradient}>
               <stop offset="0" stopColor="#464098" />
@@ -67,7 +68,7 @@ export function PipelineFunnelReadout({ tiers, timeControl, diagnosis, onOpen }:
               <stop offset="1" stopColor="#4f49a6" />
             </linearGradient>
           </defs>
-          {tiers.map(({ label, deals }, index) => <g key={label} transform={`translate(120 ${index * 32})`}>
+          {tiers.map(({ label, deals }, index) => <g key={label} transform={`translate(120 ${index * tierHeight})`}>
             <g className="pipeline-funnel-tier" style={{ transform: `scaleX(${deals.length / max})` }}>
               <path d="M-111 8 L-100 23 A100 6 0 0 0 100 23 L111 8 Z" fill={`url(#${gradient})`} />
               <ellipse cy="8" rx="111" ry="6" fill="#a49cf7" />
