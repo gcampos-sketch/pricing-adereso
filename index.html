@@ -545,6 +545,7 @@
   .volume-box .custom-volume-display .conv.empty{font-size:15px}
   .volume-box .vtile-in.editing{padding:6px}
   .volume-box .vtile-in input{width:100%;font-size:18px}
+  .volume-box .vtile-in input::placeholder{font-size:12px;color:var(--z400);opacity:1}
   .volume-box .custom-volume-hint{font-size:10px;line-height:1.15}
   .volume-box label{font-size:13px;color:var(--z400)}
   .volume-box>label input[type=number]{width:100%;margin-top:5px}
@@ -9848,11 +9849,17 @@ function customVolumeTile({unit,quantity,edit,input,min,placeholder,id}){
       <div class="lbl">${selected?'bolsa personalizada':'personalizar bolsa ✎'}</div>
     </button>
     <input hidden type="number" ${input} min="${min}" step="1" inputmode="numeric" enterkeyhint="done" value="${quantity??''}" placeholder="${placeholder}" aria-label="Otro volumen de ${unit} al mes" aria-describedby="${id}">
-    <span hidden class="custom-volume-hint" id="${id}">Presiona <kbd>Enter</kbd> para seleccionar</span>
+    <span hidden class="custom-volume-hint" id="${id}"><kbd>Enter</kbd> para confirmar</span>
   </div>`;
 }
 function openCustomVolume(button,value){
   const box=button.closest('.vtile-in'),input=box.querySelector('input');
+  const preset=box.parentElement.querySelector('button.vtile.sel');
+  if(preset){
+    preset.setAttribute('data-volume-previous','');
+    preset.classList.remove('sel');
+    preset.setAttribute('aria-pressed','false');
+  }
   button.hidden=true;input.hidden=false;input.value=value??'';
   box.classList.add('editing');box.querySelector('.custom-volume-hint').hidden=false;
   input.focus({preventScroll:true});input.select();
@@ -9861,6 +9868,12 @@ function closeCustomVolume(input){
   const box=input.closest('.vtile-in');
   input.hidden=true;box.classList.remove('editing');box.querySelector('.custom-volume-hint').hidden=true;
   box.querySelector('.custom-volume-display').hidden=false;
+  const preset=box.parentElement.querySelector('[data-volume-previous]');
+  if(preset){
+    preset.removeAttribute('data-volume-previous');
+    preset.classList.add('sel');
+    preset.setAttribute('aria-pressed','true');
+  }
 }
 function syncCustomVolumeTile(box,unit,quantity){
   const selected=quantity!=null,button=box.querySelector('.custom-volume-display');
