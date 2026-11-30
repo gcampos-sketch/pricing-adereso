@@ -1,3 +1,5 @@
+import { choosePipelineCohort, pipelineCohortDates, pipelineLocalDay, previousPipelineCohorts, scopePipelineCohort } from '../src/lib/pipeline-cohorts';
+import { diagnosePipelineCohort } from '../src/lib/pipeline-cohort-diagnosis';
 import { buildPipelineTrends, originTrendKey, pipelineTrendChange, sumPipelineTrends } from '../src/lib/pipeline-stage-trends';
 import { describe, expect, test } from 'bun:test';
 import { acquisitionOf } from '../src/lib/deal-segment';
@@ -245,5 +247,41 @@ describe('pipeline stage trends', () => {
     expect(stage).toMatchObject({ members: [], height: 0 });
     expect(graph.links.some(link => link.source === stage || link.target === stage)).toBeFalse();
     expect(graph.columns.at(-1)?.nodes.find(node => node.name === 'Churn')?.members).toEqual([]);
+  });
+});
+
+describe('pipeline time explorer', () => {
+  const readAt = '2026-11-30T14:00:00Z';
+
+  test('uses local creation dates and steps over real weeks without filling unselected quarters', () => {
+    expect(pipelineLocalDay('2026-10-01T02:59:59Z')).toBe('2026-09-30');
+    const windows = pipelineCohortDates(['2026-Q1', '2026-Q3', '2026-Q4'], readAt, 'week');
+    expect(windows.find(window => window.start === '2026-09-28')?.end).toBe('2026-10-04');
+    expect(windows.some(window => window.start.startsWith('2026-05'))).toBe(false);
+    expect(windows.at(-1)).toEqual({ start: '2026-11-30', end: '2026-11-30' });
+    expect(choosePipelineCohort(windows, '2026-05-12')).toBe(windows.findIndex(window => window.start === '2026-07-01'));
+    expect(scopePipelineCohort(['2026-09-28', '2026-10-04', '2026-10-05'], { start: '2026-09-28', end: '2026-10-04' }, day => day))
+      .toEqual(['2026-09-28', '2026-10-04']);
+    const days = pipelineCohortDates(['2026-Q4'], readAt, 'day');
+    const index = choosePipelineCohort(days, '2026-11-26');
+    expect(previousPipelineCohorts(days, index, readAt).map(window => window.start))
+      .toEqual(['2026-10-29', '2026-11-05', '2026-11-12', '2026-11-19']);
+    expect(previousPipelineCohorts(days, days.length - 1, readAt)).toEqual([]);
+  });
+
+  test('uses exact meeting membership, positive-amount closures and current development losses', () => {
+    const entered = '2026-01-09T12:00:00Z';
+    const rows = [
+      deal('1', { stage: '174677684', hasPositiveAmount: true, entries: { '1025498163': entered, '1300101810': entered } }),
+      deal('2', { stage: '1372234925', hasPositiveAmount: true, entries: { '1025498163': entered, '1086544542': entered } }),
+      deal('3', { stage: '1372234925', hasPositiveAmount: false, source: 'Customer Success' }),
+      deal('4', { stage: '171385863', entries: { '1300101810': entered } }),
+      deal('5', { stage: '178228041', hasPositiveAmount: true }),
+    ];
+    const diagnosis = diagnosePipelineCohort(rows, [10, 12, 11], 40);
+    expect(diagnosis.metrics.find(metric => metric.label === 'Concretadas')?.detail).toContain('1 concretadas de 2 agendadas');
+    expect(diagnosis.metrics.find(metric => metric.label === 'WR de cohorte')?.detail).toContain('1 ganados de 2 cerrados');
+    expect(diagnosis.findings.map(finding => finding.label)).toEqual(['Captación', 'Desarrollo']);
+    expect(diagnosePipelineCohort(rows, [], 1).findings).toEqual([]);
   });
 });
