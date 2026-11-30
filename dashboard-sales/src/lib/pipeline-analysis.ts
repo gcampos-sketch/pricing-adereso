@@ -1,6 +1,7 @@
 import { WON_STAGES } from './commercial-outcomes';
 import { currentMonthKey } from './deal-month-summary';
 import { isSdrProspectingSource } from './deal-segment';
+import { commercialCreationSourceGroup } from './loss-creation-source';
 import type { Props } from './hubspot.server';
 
 export const SDR_PIPELINE = '701738377';
@@ -41,7 +42,7 @@ export type View = 'all' | Motion;
 export const isProspectingCandidate = (deal: Pick<PipelineDeal, 'motion' | 'source'>) =>
   deal.motion === 'Sin clasificar' && isSdrProspectingSource(deal.source);
 
-export type RouteDetail = 'compact' | 'summary' | 'sdr' | 'sales' | 'activation';
+export type RouteDetail = 'overview' | 'compact' | 'summary' | 'sdr' | 'sales' | 'activation';
 
 export type CreativeMetadata = { name: string; format: string };
 export type PipelineDeal = {
@@ -109,6 +110,7 @@ export function contactRole(contacts: LinkedContact[]) {
 }
 
 export const hasStage = (deal: PipelineDeal, id: StageId) => deal.stage === id || Boolean(deal.entries[id]);
+export const reachedStage6 = (deal: PipelineDeal) => hasStage(deal, '174677684');
 export const wasWon = (deal: PipelineDeal) => [...WON_STAGES].some(id => hasStage(deal, id as StageId));
 export const wasLost = (deal: PipelineDeal) => hasStage(deal, '171385869') || hasStage(deal, '1372234925') || hasStage(deal, '213417520');
 export const wasInService = (deal: PipelineDeal) => hasStage(deal, '173990327');
@@ -146,13 +148,35 @@ const stageColumn = (id: StageId): FlowColumn => ({
 const labeledColumn = (title: string, test: (deal: PipelineDeal) => boolean): FlowColumn => ({
   title, value: deal => test(deal) ? title : 'Sin registro',
 });
+function overviewOrigin(deal: PipelineDeal) {
+  if (isProspectingCandidate(deal)) return 'SDR sin clasificar';
+  return commercialCreationSourceGroup(deal.source) ??
+    (deal.motion === 'Sin clasificar' ? (deal.source ? 'Otras fuentes' : 'Sin fuente') : deal.motion);
+}
+
+const overviewColumns: FlowColumn[] = [
+  { title: 'Origen / fuente', value: overviewOrigin },
+  labeledColumn('Reunión agendada', meetingBooked),
+  labeledColumn('Reunión concretada', meetingHeld),
+  labeledColumn('Valorizado (E4)', deal => hasStage(deal, '171385866')),
+  labeledColumn('Ganado (E6)', reachedStage6),
+  labeledColumn('Warning (E6.1)', deal => hasStage(deal, '1278792585')),
+  labeledColumn('Desarrollo (E6.2)', deal => hasStage(deal, '1086544542')),
+  labeledColumn('Servicio (E8)', wasInService),
+  { title: 'Estado actual', value: deal => {
+    if (deal.stage === '178228041') return 'Churn';
+    if (WON_STAGES.has(deal.stage) && deal.stage !== '173990327') return 'Activación pendiente';
+    return currentOutcome(deal);
+  } },
+];
+
 export function pipelineColumns(view: View, detail: RouteDetail): FlowColumn[] {
+  if (detail === 'overview') return overviewColumns;
   const industry = { title: 'Industria', value: (deal: PipelineDeal) => deal.industry, limit: 8 };
   const entry = view === 'Inbound'
     ? [{ title: 'Anuncio rastreado', value: adKey, label: adLabel, detail: creativeFormat, limit: 8 }, industry]
     : view === 'Outbound'
-      ? [industry, { title: 'Rol del contacto', value: (deal: PipelineDeal) => deal.role, limit: 8 },
-        { title: 'Clasificación', value: (deal: PipelineDeal) => isProspectingCandidate(deal) ? 'Prospección SDR sin clasificar' : deal.motion }]
+      ? [industry, { title: 'Rol del contacto', value: (deal: PipelineDeal) => deal.role, limit: 8 }]
       : [{ title: 'Origen', value: (deal: PipelineDeal) => deal.motion },
         { title: 'Fuente de creación', value: (deal: PipelineDeal) => deal.sourceLabel, limit: 8 }, industry];
   const result = { title: 'Resultado comercial', value: (deal: PipelineDeal) => {
@@ -204,7 +228,7 @@ export function layoutPipelineFlow(deals: PipelineDeal[], definitions: FlowColum
   });
   const area = compact ? 144 : 220;
   const scale = area / Math.max(deals.length, 1);
-  const gap = definitions.some(column => column.detail) ? 58 : 36;
+  const gap = definitions.some(column => column.detail) ? 58 : compact ? 44 : 36;
   const height = area + 64 + gap * Math.max(0, ...columns.map(column => column.nodes.length - 1));
   for (const column of columns) {
     let y = (height - area - gap * (column.nodes.length - 1)) / 2;
