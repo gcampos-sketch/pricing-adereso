@@ -1686,20 +1686,22 @@
   .cost-row dt{min-width:0;overflow-wrap:anywhere}
   .cost-row dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:550;white-space:nowrap;color:var(--z100)}
   .cost-row small{display:block;color:var(--z400);font-size:11px;margin-top:2px}
-  .summary-detail{padding:5px 0;font-size:12px}
-  .summary-detail>summary{width:fit-content;cursor:pointer;color:var(--z300)}
+  .summary-footer{margin-top:auto;padding-top:6px}
+  .summary-detail{border-top:1px solid var(--b-subtle);font-size:12px}
+  .summary-detail>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;list-style:none;cursor:pointer;font-weight:550;color:var(--z100)}
+  .summary-detail>summary::-webkit-details-marker{display:none}
   .summary-detail>summary:hover{color:var(--brand)}
-  .usage-overages{margin-top:5px;padding:0;border-top:1px solid var(--b-default)}
-  .usage-overages>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;list-style:none;font-weight:550;color:var(--z100)}
-  .usage-overages>summary::-webkit-details-marker{display:none}
-  .usage-overages>summary::after{content:"";flex:none;width:6px;height:6px;margin:0 4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
-  .usage-overages[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+  .summary-detail>summary::after{content:"";flex:none;width:6px;height:6px;margin:0 4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+  .summary-detail[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+  .summary-detail[open] .summary-show,.summary-detail:not([open]) .summary-hide{display:none}
+  .summary-detail-body{max-height:12rem;overflow:auto;scrollbar-gutter:stable;padding-inline-end:4px;border-bottom:1px solid var(--b-subtle)}
+  .summary-detail-body h4{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--z100)}
   .usage-overages .cost-row{row-gap:4px}
   .usage-overages .cost-row:has(.overage-status){grid-template-columns:minmax(0,1fr)}
   .usage-overages .overage-status{text-align:start;white-space:normal;color:var(--z300);font-weight:400}
   .cost-row .overage-breakdown{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 10px;white-space:normal;text-align:start;font-weight:400}
   .overage-breakdown small{margin:0}
-  .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+  .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding-top:8px}
   .summary-edit{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--z300)}
   .summary-edit :is(input,select){max-width:100%;padding:4px 7px;background:var(--surface);color:#fff;border:1px solid var(--b-default);border-radius:var(--r2);font:inherit}
   .summary-edit input{width:78px}
@@ -10398,10 +10400,10 @@ function usageOverageSummary(conversation,voicePools,email){
       ?row('email','Correo masivo',null,`Sobre ${outboundCount(email.quantity)} envíos al mes`)
       :row('email','Correo masivo','USD '+outboundRate(email.overage,7),'Por envío adicional'));
   }
-  return rows.length?`<details class="summary-detail usage-overages" data-summary-detail="overages">
-    <summary>Excedentes por uso</summary>
+  return rows.length?`<section class="usage-overages">
+    <h4>Excedentes por uso</h4>
     <dl class="summary-rows">${rows.join('')}</dl>
-  </details>`:'';
+  </section>`:'';
 }
 function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue}){
   const monthlyRows=[],onceRows=[],walletRows=[];
@@ -10492,18 +10494,21 @@ function pricingSummaryRows(rows){
   </div>`).join('')}</dl>`;
 }
 function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,details='',actions=''}){
-  const extra=rows.length>4?rows.slice(3):[];
-  const visible=extra.length?rows.slice(0,3):rows;
+  const visible=rows.slice(0,3);
+  const extra=rows.slice(3);
+  const breakdown=(extra.length?`<h4>Otros cargos</h4>${pricingSummaryRows(extra)}`:'')+details;
   return `<section class="rcard" data-cost-card="${key}">
     <h3><span data-i="${icon}" data-sz="18"></span>${title}</h3>
     <div class="summary-amount">${typeof total==='number'?`<strong>${outboundMoney(total)}</strong><span>${unit}</span>`:`<strong class="summary-status">${total}</strong>`}</div>
     ${subtitle?`<p class="summary-caption">${subtitle}</p>`:''}
     ${visible.length?pricingSummaryRows(visible):''}
-    ${extra.length?`<details class="summary-detail" data-summary-detail="${key}">
-      <summary>Ver ${extra.length} cargos más</summary>${pricingSummaryRows(extra)}
-    </details>`:''}
-    ${details}
-    ${actions?`<div class="summary-actions">${actions}</div>`:''}
+    ${breakdown||actions?`<div class="summary-footer">
+      ${breakdown?`<details class="summary-detail" data-summary-detail="${key}">
+        <summary><span class="summary-show">Ver detalle</span><span class="summary-hide">Ocultar detalle</span></summary>
+        <div class="summary-detail-body" tabindex="0" role="region" aria-label="Detalle · ${title}">${breakdown}</div>
+      </details>`:''}
+      ${actions?`<div class="summary-actions">${actions}</div>`:''}
+    </div>`:''}
   </section>`;
 }
 function renderSummary(){
@@ -10521,7 +10526,7 @@ function renderSummary(){
   }
 
   const summary=document.getElementById('sumCard');
-  const openDetails=new Set([...summary.querySelectorAll('details[open]')].map(el=>el.dataset.summaryDetail));
+  const openDetails=new Map([...summary.querySelectorAll('.summary-detail[open]')].map(el=>[el.dataset.summaryDetail,el.querySelector('.summary-detail-body').scrollTop]));
   const editLink=(destination,label)=>`<button type="button" class="pop-link" data-goto="${destination}">${label}</button>`;
   const overages=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
   const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,email);
@@ -10540,9 +10545,12 @@ function renderSummary(){
   const mensualCard=pricingSummaryCard({
     key:'monthly',title:state.existing?'Mensual adicional':'Mensual',icon:'coin',unit:'USD/mes',
     total:costs.monthlyRows.some(row=>row.value!=null)?costs.monthlyTotal:monthlyIncomplete?'Por definir':'Sin mensualidad',
-    subtitle:costs.monthlyRows.length?(monthlyWarnings.length?'Subtotal calculado':`Contrato a ${term().lbl}`):'',
+    subtitle:[
+      costs.monthlyRows.length?(monthlyWarnings.length?'Subtotal · hay valores pendientes':`Contrato a ${term().lbl}`):'',
+      state.upsell?.currency==='UF'?'Propuesta en UF · base USD':'',
+    ].filter(Boolean).join('<br>'),
     rows:costs.monthlyRows,actions:monthlyActions,
-    details:(monthlyWarnings.length?`<ul class="cost-pending" aria-label="Valores pendientes">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:'')+usage,
+    details:usage+(monthlyWarnings.length?`<h4>Valores pendientes</h4><ul class="cost-pending">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:''),
   });
 
   const walletActive=waActive();
@@ -10567,10 +10575,13 @@ function renderSummary(){
     total:oneTimeRows.length?costs.onceTotal:addonIssue&&(state.upsell?.spot||state.upsell?.licenses||state.hhCustom)?'Por definir':'Sin pago único',
     rows:oneTimeRows,actions:implementation?editLink('s3','Ver implementación'):oneTimeRows.length?editLink(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
   });
-  summary.innerHTML=`
-    ${state.upsell?.currency==='UF'?'<p class="summary-caption">Propuesta en UF · base de cálculo USD</p>':''}
-    <div class="result-cards">${mensualCard}${prepagoCard}${pagoCard}</div>`;
-  summary.querySelectorAll('details').forEach(el=>{el.open=openDetails.has(el.dataset.summaryDetail);});
+  summary.innerHTML=`<div class="result-cards">${mensualCard}${prepagoCard}${pagoCard}</div>`;
+  summary.querySelectorAll('.summary-detail').forEach(el=>{
+    const scrollTop=openDetails.get(el.dataset.summaryDetail);
+    if(scrollTop==null)return;
+    el.open=true;
+    el.querySelector('.summary-detail-body').scrollTop=scrollTop;
+  });
   paintIcons(summary);
 }
 
