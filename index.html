@@ -364,9 +364,12 @@
   .chan-grid-ex{animation:pmetaIn .35s var(--ease) both}
   /* chip de usuarios ilimitados en Desk (cliente nuevo) */
   .modcard .mod-users{margin-top:6px;display:inline-flex;align-items:center;gap:5px;height:19px;border-radius:999px;padding:0 9px;font-size:10px;font-weight:500;color:var(--z300);background:rgba(255,255,255,0.06);border:1px solid var(--b-default);white-space:nowrap}
-  .modcard .mod-includes{display:inline-flex;justify-content:center;align-items:center;gap:5px;max-width:100%;padding:3px 7px;border-radius:8px;border:1px solid var(--b-default);background:rgba(255,255,255,.035);color:var(--z300);font-size:10px;line-height:1.25}
-  .modcard.on .mod-includes{border-color:rgba(255,213,64,.35);background:rgba(255,213,64,.07);color:var(--brand)}
-  .mod-includes [data-i]{flex:none}
+  .modcard[data-mod="desk"] .mod-txt{max-width:100%}
+  .modcard[data-mod="desk"] .mod-desc{max-width:24ch;text-wrap:balance}
+  .modcard[data-mod="desk"] .mod-bag{white-space:normal;text-wrap:balance}
+  .modcard .mod-includes{display:grid;justify-items:center;gap:3px;width:100%;margin-top:auto;padding-top:8px;border-top:1px solid var(--b-default);color:var(--z400);font-size:10px;line-height:1.25}
+  .mod-includes b{color:var(--z300);font-size:11px;font-weight:600}
+  .modcard.on .mod-includes b{color:var(--brand)}
   .modcard .mod-users b{font-size:14px;line-height:1;font-weight:500;color:var(--brand)}
   .modcard.on .mod-users{color:#fff;border-color:rgba(255,213,64,0.4);background:rgba(255,213,64,0.08)}
   /* aviso flotante (glass) con barra de tiempo de 10 s */
@@ -9031,7 +9034,7 @@ function iaSetup(){return state.studio||botScope();}
 function hasService(){return state.desk||state.studio||botScope();}
 
 const MODULES=[
- {k:'desk',label:'Desk',desc:'Mesa de ayuda',bag:'Bolsa de conversaciones',bagTip:'Todo ticket entra a Desk: es la bolsa de conversaciones',icon:'msg',color:'#FFFFFF'},
+ {k:'desk',label:'Desk',desc:'Atención omnicanal, campañas y encuestas EPA',bag:'Bolsa de conversaciones',bagTip:'Todo ticket entra a Desk: es la bolsa de conversaciones',icon:'msg',color:'#FFFFFF'},
  {k:'studio',label:'Studio',desc:'Agents / Flow',bag:'Add-on · bolsa unificada',bagNew:'Add-on · bolsa unificada',bagTip:'Studio automatiza esa misma bolsa de conversaciones',icon:'robot',color:'#186EFA'},
  {k:'botOnly',label:'Desarrollo agente IA',desc:'Agente nuevo · USD 160/mes + setup',descNew:'Incluido con Studio',icon:'robot',color:'#186EFA'},
  {k:'improve',label:'Mejora del agente actual',desc:'Solo setup · sin mensualidad',icon:'tool',color:'#186EFA',existingOnly:true},
@@ -9665,7 +9668,7 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
     return `<button class="${cls}" data-mod="${m.k}" aria-pressed="${Boolean(state.upsell?upsellSelected(m.k):state[m.k])}" ${m.soon||m.locked?'aria-disabled="true"':''}>
       ${tag}${tick}
       <span class="mod-ico">${m.k==='x'?'<span class="x-glyph" aria-hidden="true">𝕏</span>':`<span data-i="${m.icon}" data-sz="26" style="color:${m.color}"></span>`}</span>
-      <span class="mod-txt"><span class="mod-label">${m.label}</span><span class="mod-desc">${m.k==='botOnly'?`${studioType()==='flow'?'Flow':'Agente'} nuevo · USD ${BOT_MANT*studioMultiplier()}/mes + setup`:((!state.existing&&m.descNew)?m.descNew:m.desc)}</span>${m.bag?'<span class="mod-bag" title="'+m.bagTip+'">'+((!state.existing&&m.bagNew)?m.bagNew:m.bag)+'</span>':''}</span>${m.k==='desk'&&!state.upsell?'<span class="mod-users" title="Usuarios ilimitados">Usuarios <b>∞</b></span><span class="mod-includes"><span data-i="check" data-sz="12" aria-hidden="true"></span>Incluye Engage y Experience</span>':''}${m.k==='studio'&&state.studio?(state.existing?modStudioType():modAgents()):''}${state.existing&&state[m.k]&&(m.k==='botOnly'||m.k==='improve')?modStudioType():''}${(m.k==='botOnly'&&state.existing&&state.botOnly)?modBots():''}
+      <span class="mod-txt"><span class="mod-label">${m.label}</span><span class="mod-desc">${m.k==='botOnly'?`${studioType()==='flow'?'Flow':'Agente'} nuevo · USD ${BOT_MANT*studioMultiplier()}/mes + setup`:((!state.existing&&m.descNew)?m.descNew:m.desc)}</span>${m.bag?'<span class="mod-bag" title="'+m.bagTip+'">'+((!state.existing&&m.bagNew)?m.bagNew:m.bag)+'</span>':''}</span>${m.k==='desk'&&!state.upsell?'<span class="mod-users" title="Usuarios ilimitados">Usuarios <b>∞</b></span><span class="mod-includes"><span>Incluye</span> <b>Engage + Experience</b></span>':''}${m.k==='studio'&&state.studio?(state.existing?modStudioType():modAgents()):''}${state.existing&&state[m.k]&&(m.k==='botOnly'||m.k==='improve')?modStudioType():''}${(m.k==='botOnly'&&state.existing&&state.botOnly)?modBots():''}
     </button>`;
   };
   grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys])=>`<section class="upsell-group"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}</div></section>`).join('')
