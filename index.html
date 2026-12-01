@@ -9538,7 +9538,7 @@ function metaEst(){const b=metaBase();return b==null?null:b*(1+metaFeeRate());}
 /* ---- module grid ---- */
 const UPSELL_GROUPS=[
   ['Licencias',['licenses'],'licencias'],
-  ['Bolsas',['calls','desk','studio','spot','x','email','gpt'],'bolsas'],
+  ['Bolsas',['desk','studio','spot','calls','x','email','gpt'],'bolsas'],
   ['Desarrollos',['agents','hhCustom'],'desarrollos'],
   ['Soporte',['support','dev'],'soporte'],
   ['Billeteras',['walletOnly'],'billeteras'],
@@ -9557,7 +9557,7 @@ const UPSELL_MODULES=Object.fromEntries([
   ...MODULES.filter(module=>['desk','studio','cassper','hhCustom','walletOnly'].includes(module.k)),
   {k:'licenses',label:'Licencias Desk adicionales',desc:'Recurrentes o spot',icon:'msg',color:'#fff'},
   {k:'gpt',label:'Bolsa GPT',desc:'Mensajes de IA al mes',icon:'cpu',color:'#186EFA'},
-  {k:'spot',label:'Bolsa spot',desc:'Conversaciones adicionales · pago único',icon:'bolt',color:'#FFD540'},
+  {k:'spot',label:'Bolsa spot Desk/Studio',desc:'Conversaciones adicionales · pago único',icon:'bolt',color:'#FFD540'},
   {k:'email',label:'Correo masivo',desc:'Bolsas de envíos por tramo',icon:'mail',color:'#FFD540'},
   {k:'calls',label:'Bolsa de llamadas',desc:'Minutos humanos o con IA · consumo aparte',icon:'phone',color:'#FFD540'},
   {k:'agents',label:'Agentes y bots',desc:'Agrega un agente o mejora el actual',icon:'robot',color:'#186EFA'},
@@ -9756,7 +9756,7 @@ function renderUpsellOptions(){
   currency.innerHTML=card('Moneda de la propuesta',options('currency',[['USD','USD'],['UF','UF']],'Moneda de la propuesta')+'<p class="pl-desc">Base de cálculo en USD.</p>');
   area.innerHTML=(upsellSelected('agents')?card('Agentes y bots',options('agentMode',[['new','Agente extra'],['improve','Mejora actual']],'Tipo de trabajo')+(state.improve?
       '<p class="pl-desc">Solo implementación · pago único.</p>':fields(upsellNumber('Cantidad de agentes','bots',botsN(),1))+'<p class="pl-desc">USD 160/mes por agente o bot + implementación.</p>')):'')+
-    (q.spot?card('Bolsa spot',options('spotDesk',[[true,'Desk'],[false,'Sin Desk']],'Bolsa Desk spot')+
+    (q.spot?card(UPSELL_MODULES.spot.label,options('spotDesk',[[true,'Desk'],[false,'Sin Desk']],'Bolsa Desk spot')+
       options('spotStudio',[[true,'Studio'],[false,'Sin Studio']],'Bolsa Studio spot')+
       fields(number('Conversaciones adicionales','spotQty'),number('Volumen mensual de referencia','spotBaseline',2000))):'')+
     (q.gpt?card('Bolsa GPT',fields(number('Mensajes al mes','gptQty'))+upsellPackFields('gpt','mensajes',1)):'')+
@@ -10720,7 +10720,7 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
     onceRows.push(row(state.improve?'Mejora del agente actual':iaSetup()?'Implementación':'Onboarding Desk',setupBase()));
     if(endpoints)onceRows.push(row('Endpoints adicionales',endpoints*EP_EXTRA,outboundCount(endpoints)+' × USD '+outboundMoney(EP_EXTRA)));
   }
-  if(state.spotQty>0&&spotUnit())onceRows.push(row('Bolsa spot',spotCost(),outboundCount(state.spotQty)+' conversaciones'));
+  if(state.spotQty>0&&spotUnit())onceRows.push(row(state.upsell?UPSELL_MODULES.spot.label:'Bolsa spot',spotCost(),outboundCount(state.spotQty)+' conversaciones'));
   let walletTotal=null,walletLabel='';
   const walletExisting=state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention());
   if(walletExisting)walletRows.push(row('Recarga nueva',0,'Usa el saldo existente'));
@@ -11755,7 +11755,7 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
   if(state.upsell){
     L.push('Moneda de la propuesta: '+state.upsell.currency+' · Base de cálculo: USD');
     upsellRows().forEach(row=>L.push(row.label+': '+usd2(row.value)+(row.once?' · pago único':'/mes')+(row.detail?' · '+row.detail:'')));
-    if(state.spotQty>0&&spotUnit())L.push('Bolsa spot: '+usd2(spotCost())+' · pago único');
+    if(state.spotQty>0&&spotUnit())L.push(UPSELL_MODULES.spot.label+': '+usd2(spotCost())+' · pago único');
   }
   if(hasService()){L.push('Servicio: '+selService());L.push('Volumen: '+selVol());L.push(state.existing?('Upsell mensual (cliente vigente): +'+usd(m)+'/mes'+(state.scope!=='bolsa'?' · incluye '+botsN()+' bot(s) nuevo(s) × USD '+upsellAgentRate():'')+(state.improve?' · mejora del agente actual: solo setup':'')):('Mensual (contrato a '+term().lbl+(state.prepay&&term().pre!=null?', pago anticipado':'')+'): '+usd(m)+'/mes'+(termAdj()?' · '+termTxt():'')));if(xCost()>0&&!state.upsell){L.push('Canal X — mensualidad: USD '+xMoney(xCost())+'/mes · bolsa propia de '+xVolume().toLocaleString('es-CL')+' mensajes/mes');L.push('Canal X — bolsa base: USD '+X_PRICE+'/mes por '+X_MSGS.toLocaleString('es-CL')+' mensajes');if(xBagAdded()>0)L.push('Canal X — ampliación contratada: '+xBagAdded().toLocaleString('es-CL')+' × USD '+X_BAG_RATE.toFixed(3)+' = USD '+xMoney(xBagAddedCost())+'/mes');}if(!state.upsell&&state.spotQty>0&&spotUnit())L.push('Bolsa spot (compra única): '+state.spotQty.toLocaleString('es-CL')+' conv × '+usd3(spotUnit().total)+' = '+usd(spotCost()));
     const xt=scopeBag()&&conversationTarget()?extraTicket():null;if(xt)L.push('Conversación extra fuera de bolsa: USD '+outboundRate(xt.total,6)+' c/u'+(xt.split?' (Desk '+outboundRate(xt.desk,6)+' + Studio '+outboundRate(xt.studio,6)+')':''));}
