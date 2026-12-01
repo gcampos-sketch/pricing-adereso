@@ -495,7 +495,8 @@
   .channel-mode b,.channel-mode small{display:block}
   .channel-mode b{font-family:var(--font-head);font-weight:600}
   .channel-mode small{margin-top:2px;color:var(--z400);font-size:11px;line-height:1.35}
-  .channel-mode:focus-visible,.channel-panel .chan:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .channel-mode:focus-visible{border-color:var(--brand);outline:2px solid var(--brand);outline-offset:-2px;box-shadow:none}
+  .channel-panel .chan:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .channel-panels{display:grid;gap:12px;margin-top:12px;align-items:start}
   .channel-panel{min-width:0;padding:clamp(11px,1.4vw,14px);background:var(--surface);border:1px solid var(--b-default);border-radius:var(--r4)}
   @container channel-options (min-width:660px){
