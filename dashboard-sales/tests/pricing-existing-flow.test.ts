@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
 function events(start:string,end:string,state:any){
  const handlers:Record<string,Function[]>={},calls:string[]=[];
  const node={addEventListener:(event:string,fn:Function)=>(handlers[event]??=[]).push(fn)};
- const ctx:any={state,MODULES:['desk','studio','botOnly','improve','engage'].map(k=>({k})),SETUP:{inteligente:{}},document:{getElementById:()=>node,addEventListener:node.addEventListener},hasExistingDesk:()=>state.hasDeskContracted!==false,deskToast:()=>{},paintIcons:()=>{},prefersReduced:true};
+ const ctx:any={state,MODULES:['desk','studio','botOnly','improve','engage'].map(k=>({k})),SETUP:{inteligente:{}},document:{getElementById:()=>node,querySelector:()=>null,addEventListener:node.addEventListener},hasExistingDesk:()=>state.hasDeskContracted!==false,deskToast:()=>{},paintIcons:()=>{},prefersReduced:true};
  for(const name of ['renderMods','renderAll','refreshFlow','renderCust','renderSummary','renderRoi','renderRail','renderOpts'])ctx[name]=()=>calls.push(name);
  runInNewContext(html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start))),ctx);
  return {calls,fire:(dataset:Record<string,string>,selector:string,event='click')=>handlers[event]?.forEach(fn=>fn({target:{checked:false,closest:(s:string)=>s===selector?{dataset}:null,matches:(s:string)=>s===selector},stopPropagation(){},preventDefault(){}}))};
@@ -24,12 +24,24 @@ test('changing channel mode refreshes wallet and navigation with the whole quote
  ui.fire({chanmode:'new'},'[data-chanmode]');expect(state.chanNew).toBe(true);expect(ui.calls).toEqual(['renderAll','refreshFlow']);
 });
 test('existing Desk status refreshes service prices, setup cards and all quote surfaces',()=>{
- const state={...initial(),engage:true,hasStudioContracted:true},ui=events("document.addEventListener('change',e=>{\n  const input=e.target;\n  let selector;", '/* Plazo de contrato:',state);
- ui.fire({},'[data-has-desk]','change');
+ const state={...initial(),engage:true,hasStudioContracted:true},ui=events("document.getElementById('existPanel').addEventListener('click'", '/* Plazo de contrato:',state);
+ ui.fire({contractProduct:'hasDeskContracted'},'[data-contract-product]');
  expect(state.hasDeskContracted).toBe(false);expect(state.engage).toBe(false);
- ui.fire({},'[data-has-studio]','change');
+ ui.fire({contractProduct:'hasStudioContracted'},'[data-contract-product]');
  expect(state.hasStudioContracted).toBe(false);
  expect(ui.calls).toEqual(['renderMods','renderAll','refreshFlow','renderMods','renderAll','refreshFlow']);
+});
+test('the confirmed contract determines which conversation bags qualify for a credit',()=>{
+ const run=setup({existing:true,upsell:{},contractConfirmed:true,hasDeskContracted:true,hasStudioContracted:false,vol:5000,
+  conversationPlans:{both:{profile:'desk',change:'keep',volume:2000}}});
+ expect(run('conversationPlan().profile')).toBe('desk');
+ expect(run('conversationQuote().delta')).toBe(359);
+ run.setState({hasStudioContracted:true});
+ expect(run('conversationPlan()')).toEqual({profile:'both'});
+ expect(run('conversationQuote().pending')).toContain('precio mensual');
+ run.setState({hasDeskContracted:false,hasStudioContracted:false});
+ expect(run('conversationPlan().profile')).toBe('new');
+ expect(run('conversationQuote().delta')).toBe(1058);
 });
 test('existing Desk integrations use the same setup, support and upsell basis as new customers',()=>{
  const run=setup({existing:true,studio:false,deskInteg:true,conversationPlans:{desk:{profile:'desk',pay:199}},vol:30000});

@@ -1651,6 +1651,9 @@
   .customer-option b,.customer-option small{display:block}
   .customer-option b{font:600 17px/1.25 var(--font-head)}
   .customer-option small{margin-top:3px;color:var(--z400);font-size:12px;line-height:1.35}
+  .contract-option>span:nth-child(2){flex:1;min-width:0}
+  .contract-option .contract-check{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--b-default);border-radius:50%;color:transparent}
+  .contract-option[aria-pressed="true"] .contract-check{border-color:var(--brand);color:var(--brand);background:rgba(255,213,64,.10)}
   @media(max-width:480px){.customer-options{grid-template-columns:1fr}.customer-option{min-height:64px;padding:10px 12px}}
   #mrail[hidden]{display:none}
   main:has(#custSeg:empty)>#s6{display:none}
@@ -8795,10 +8798,10 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       <section class="lvl hidden" id="s0" data-title="Hoy paga">
         <div class="level-head reveal">
           <div class="level-kicker">Nivel 2 · Contrato actual</div>
-          <h2>¿Qué tienes contratado hoy?</h2>
-          <p>Confirma tus servicios actuales para configurar la ampliación.</p>
+          <h2 id="contractTitle">¿Qué tiene contratado el cliente?</h2>
+          <p>Marca solo los productos que tiene contratados hoy. Si no tiene ninguno de estos, continúa sin marcar.</p>
         </div>
-        <div class="exist-panel" id="existPanel"></div>
+        <div class="customer-options" id="existPanel" role="group" aria-labelledby="contractTitle"></div>
         <div class="continue reveal"><button data-next="s1">Continuar a servicios <span data-i="down"></span></button></div>
       </section>
       <!-- 1 · MÓDULOS -->
@@ -9123,7 +9126,7 @@ const ADDITIONAL_MODULES=[
 ];
 const MODULES=[...CORE_MODULES,...ADDITIONAL_MODULES];
 
-const state={customerChosen:false,contractConfirmed:false,servicesConfirmed:false,upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:true,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:true,cassper:false,whatsapp:false,whatsappChatEnabled:true,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:null,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
+const state={customerChosen:false,contractConfirmed:false,servicesConfirmed:false,upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:false,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:true,cassper:false,whatsapp:false,whatsappChatEnabled:true,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:null,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
 const INITIAL_STATE=JSON.parse(JSON.stringify(state));
 /* Cada carga inicia una cotización nueva; retirar la antigua copia del navegador. */
 try{localStorage.removeItem('adereso_pricing_v1');}catch(e){}
@@ -9211,36 +9214,25 @@ function renderCust(){const el=document.getElementById('custSeg');if(!el)return;
     <button type="button" class="customer-option" data-cust="existing" aria-pressed="${state.customerChosen&&ex}"><span data-i="users" data-sz="18" aria-hidden="true"></span><span><b>Base instalada</b><small>Amplío o sumo servicios</small></span></button>`;
   paintIcons(el);
   const ep=document.getElementById('existPanel');if(!ep)return;
-  const xa=document.getElementById("exAgent");
-  if(!ex){ep.innerHTML="";ep.classList.remove("on");if(xa)xa.innerHTML="";return;}
-  ep.classList.add('on');
-  const sc=state.scope,opt=(k,ico,t,s)=>`<button class="seg-opt ${sc===k?'on':''}" data-scope="${k}"><span class="seg-ico" data-i="${ico}" data-sz="16"></span><span class="seg-txt"><b>${t}</b><small>${s}</small></span></button>`;
-  ep.innerHTML=`<label class="tpre" style="margin-top:12px"><input type="checkbox" data-has-desk ${state.hasDeskContracted!==false?'checked':''}> Ya tiene Desk contratado <small>Si no cotizas Desk, evita el recargo de Studio sin Desk.</small></label>
-    <label class="tpre" style="margin-top:8px"><input type="checkbox" data-has-studio ${state.hasStudioContracted?'checked':''}> Ya tiene Studio contratado <small>Habilita la bolsa de llamadas con IA.</small></label>`;
-  /* agentes nuevos + «también amplía su bolsa»: viven en Servicios, junto a la tarjeta Agente IA extra */
-  const xaFocus=xa&&document.activeElement&&xa.contains(document.activeElement)?document.activeElement.dataset.ex:null;
-  if(xa)xa.innerHTML="";if(false)xa.innerHTML=`
-      ${sc!=='bolsa'?`<div class="agent-box ex-agent"><span class="ab-ico" data-i="robot" data-sz="18"></span><div class="ab-txt"><b>Agentes IA nuevos</b><small>Aparte de su bolsa actual. Cada agente suma USD ${BOT_MANT*studioMultiplier()}/mes.</small></div>
-        <div class="ex-step"><button data-ex-step="-1" aria-label="Menos">−</button><input type="number" id="exBots" min="1" step="1" data-ex="bots" value="${botsN()}"><button data-ex-step="1" aria-label="Más">+</button></div></div>
-      <button class="tpre ex-also ${sc==='ambas'?'on':''}" type="button" data-scope="${sc==='ambas'?'bot':'ambas'}" aria-pressed="${sc==='ambas'}"><span class="tpre-ck">${sc==='ambas'?'✓':'+'}</span>También amplía su bolsa</button>`:''}
-    `;
-  paintIcons(ep);if(xa){paintIcons(xa);if(xaFocus){const f=xa.querySelector(`[data-ex="${xaFocus}"]`);if(f){f.focus();const v=f.value;f.value="";f.value=v;}}}
+  if(!ex){ep.replaceChildren();return;}
+  ep.innerHTML=[
+    ['hasDeskContracted','Desk','msg','Atención omnicanal y voz humana'],
+    ['hasStudioContracted','Studio','robot','Automatización y voz con IA']
+  ].map(([field,title,icon,desc])=>`<button type="button" class="customer-option contract-option" data-contract-product="${field}" aria-pressed="${!!state[field]}">
+    <span data-i="${icon}" data-sz="18" aria-hidden="true"></span><span><b>${title}</b><small>${desc}</small></span>
+    <span class="contract-check" data-i="check" data-sz="12" aria-hidden="true"></span>
+  </button>`).join('');
+  paintIcons(ep);
 }
-document.addEventListener('change',e=>{
-  const input=e.target;
-  let selector;
-  if(input.matches('[data-has-desk]')){
-    selector='[data-has-desk]';
-    state.hasDeskContracted=input.checked;
-    state.engage=state.desk||hasExistingDesk();
-  }else if(input.matches('[data-has-studio]')){
-    selector='[data-has-studio]';
-    state.hasStudioContracted=input.checked;
-  }else return;
+document.getElementById('existPanel').addEventListener('click',e=>{
+  const card=e.target.closest('[data-contract-product]');
+  if(!card)return;
+  const field=card.dataset.contractProduct;
+  state[field]=!state[field];
+  state.engage=state.desk||hasExistingDesk();
   if(state.upsell)syncUpsellCalls();
-  const restoreFocus=document.activeElement===input;
   renderMods();renderAll();refreshFlow();
-  if(restoreFocus)document.querySelector(selector)?.focus({preventScroll:true});
+  document.querySelector(`[data-contract-product="${field}"]`)?.focus({preventScroll:true});
 });
 /* Plazo de contrato: ajusta el mensual del servicio Adereso (recargo o descuento) */
 const TERMS={m3:{lbl:'3 meses',adj:0.40,pre:null,txt:'40% de recargo'},y1:{lbl:'1 año',adj:0,pre:0.06,txt:'Sin descuento'},y2:{lbl:'2 años',adj:-0.03,pre:0.11,txt:'3% de descuento'},y3:{lbl:'3 años',adj:-0.05,pre:0.16,txt:'5% de descuento'}};
@@ -9275,7 +9267,14 @@ function extraAgentsN(){return (!state.existing&&state.studio)?Math.max(0,Math.r
 function extraAgentsMant(){return BOT_MANT*extraAgentsN()*studioMultiplier();}
 const CONVERSATION_PRODUCTS={desk:'Desk',studio:'Studio',both:'Desk y Studio'};
 function conversationTarget(){return state.desk&&state.studio?'both':state.desk?'desk':state.studio?'studio':'';}
-function conversationPlan(){return state.conversationPlans[conversationTarget()]||{};}
+function conversationPlan(){
+  const target=conversationTarget(),plan=state.conversationPlans[target]||{};
+  if(!target||!state.upsell||!state.contractConfirmed)return plan;
+  const desk=target!=='studio'&&hasExistingDesk();
+  const studio=target!=='desk'&&state.hasStudioContracted;
+  const profile=desk?(studio?'both':'desk'):(studio?'studio':'new');
+  return plan.profile===profile?plan:{profile};
+}
 function partialConversationPlan(plan){return conversationTarget()==='both'&&(plan.profile==='desk'||plan.profile==='studio');}
 function effectiveConversationVolume(){
   const plan=state.existing?conversationPlan():{};
@@ -10080,8 +10079,8 @@ function renderConversationPlan(){
   const controls=(items,attr,selected,label)=>`<div class="out-packs" role="group" aria-label="${label}">${items.map(([key,text])=>`<button type="button" class="pill ${key===selected?'on':''}" ${attr}="${key}" aria-pressed="${key===selected}">${text}</button>`).join('')}</div>`;
   const showPay=plan.profile&&plan.profile!=='new'&&(!partial||plan.change==='increase');
   return `<div class="conversation-plan">
-    <b>¿Qué tienes contratado hoy para tus conversaciones?</b>
-    ${controls(choices,'data-conversation-profile',plan.profile,'Bolsa actual de conversaciones')}
+    ${state.upsell?`<p class="pl-desc">${product?'Bolsa actual de '+product:'Bolsa nueva'}. <button type="button" class="linkbtn" data-goto="s0">Revisar contrato actual</button></p>`:
+      `<b>¿Qué tienes contratado hoy para tus conversaciones?</b>${controls(choices,'data-conversation-profile',plan.profile,'Bolsa actual de conversaciones')}`}
     ${partial?`<b>Al sumar ${addition}, ¿quieres mantener o aumentar tus conversaciones mensuales?</b>
       ${controls([['keep','Mantener mi volumen'],['increase','Aumentar la bolsa']],'data-conversation-change',plan.change,'Cambio de volumen')}
       ${plan.change?conversationNumber('¿Cuántas conversaciones al mes tienes hoy?','volume',plan.volume,2000,1):''}`:''}
@@ -11483,7 +11482,7 @@ document.getElementById('volArea').addEventListener('click',e=>{
     return;
   }
   const basis=e.target.closest('[data-conversation-basis]');
-  if(basis){conversationPlan().basis=basis.dataset.conversationBasis;renderVol();renderRail();renderSummary();return;}
+  if(basis){state.conversationPlans[conversationTarget()]={...conversationPlan(),basis:basis.dataset.conversationBasis};renderVol();renderRail();renderSummary();return;}
   const edit=e.target.closest('[data-vol-edit]');
   if(edit){openCustomVolume(edit,state.volCustom||null);return;}
 
@@ -11506,7 +11505,7 @@ document.getElementById('volArea').addEventListener('click',e=>{
 document.getElementById('volArea').addEventListener('input',e=>{
   const field=e.target.closest('[data-conversation-value]');
   if(field){
-    conversationPlan()[field.dataset.conversationValue]=field.validity.valid?field.valueAsNumber:null;
+    state.conversationPlans[conversationTarget()]={...conversationPlan(),[field.dataset.conversationValue]:field.validity.valid?field.valueAsNumber:null};
     updateConversationStatus();renderRail();renderSummary();syncRoiVolume();
     return;
   }
