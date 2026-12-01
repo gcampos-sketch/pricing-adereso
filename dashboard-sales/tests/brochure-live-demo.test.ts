@@ -92,3 +92,16 @@ test('Desk scrubber seeks backwards and forwards, stays paused through hover and
  c.scrub.value='100';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('1');expect(c.scrubTime.textContent).toBe('0:07 / 1:11');c.hoverHandlers.pointerenter();expect(c.node.dataset.timelinePaused).toBe('true');expect(c.timers.size).toBe(0);
  c.media.matches=false;c.intersect(true);c.scrubPlayHandlers.click();expect(c.node.dataset.timelinePaused).toBeUndefined();expect(c.timers.size).toBe(1);
 });
+
+test('Analytics expands the existing context border and swaps surfaces only after their bounds match',()=>{
+ const c=setup(false,18,true),effects:any[]=[];
+ const animate=(target:string)=>(frames:any[],options:any)=>{const e={target,frames,options,cancel(){},play(){},pause(){}};effects.push(e);return e;};
+ const context={getBoundingClientRect:()=>({left:700,top:80,width:280,height:500}),children:[],animate:animate('context')};
+ const panel={getBoundingClientRect:()=>({left:24,top:80,width:956,height:750}),parentElement:{getBoundingClientRect:()=>({left:10,top:66})},children:[],querySelectorAll:()=>[],animate:animate('analytics')};
+ const original=c.node.querySelector;c.node.querySelector=(q:string)=>q==='.br-desk-assignment'?context:q==='.br-desk-analytics'?panel:original(q);
+ c.intersect(true);c.click('17');
+ const growth=effects.find(e=>e.target==='context'&&e.frames[0].width);
+ expect(growth.frames[0].left).toBe('690px');expect(growth.frames[0].width).toBe('280px');expect(growth.frames.at(-1).left).toBe('14px');expect(growth.frames.at(-1).width).toBe('956px');
+ const reveal=effects.find(e=>e.target==='analytics');expect(reveal.frames[0].visibility).toBe('hidden');expect(reveal.options.delay).toBe(growth.options.duration);expect(reveal.frames.at(-1).visibility).toBe('visible');
+ expect(effects.find(e=>e.target==='context'&&e.frames.at(-1).visibility==='hidden').options.delay).toBe(reveal.options.delay);
+});
