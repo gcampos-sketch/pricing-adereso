@@ -1653,6 +1653,7 @@
   .customer-option small{margin-top:3px;color:var(--z400);font-size:12px;line-height:1.35}
   @media(max-width:480px){.customer-options{grid-template-columns:1fr}.customer-option{min-height:64px;padding:10px 12px}}
   #mrail[hidden]{display:none}
+  main:has(#custSeg:empty)>#s6{display:none}
   /* panel cliente vigente (vidrio) */
   .exist-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1),opacity .3s var(--ease);margin-bottom:0}
   .exist-panel.on{grid-template-rows:1fr;opacity:1;margin:12px 0 18px}
@@ -8899,7 +8900,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 6 · ROI -->
-      <section class="lvl hidden" id="s6" data-title="ROI">
+      <section class="lvl" id="s6" data-title="ROI">
         <div class="level-head reveal">
           <div class="level-kicker roi-kick">ROI · Caso de negocio <button class="roi-share-ico" type="button" data-share-roi title="Compartir calculadora ROI" aria-label="Compartir calculadora ROI"><span data-i="link" data-sz="14"></span></button></div>
           <h2>Mídelo por lo que retorna. No por lo que cuesta.</h2>
@@ -12150,8 +12151,13 @@ document.getElementById('portalMain').addEventListener('click',e=>{
 
 /* reset + volver arriba */
 function resetAll(){
+  const {existing,customerChosen,upsell}=state;
   Object.assign(state,JSON.parse(JSON.stringify(INITIAL_STATE)));
-  renderMods();renderAll();refreshFlow();renderPortal();paintIcons();setActive('sCustomer');
+  state.customerChosen=customerChosen;state.existing=existing;
+  state.desk=!existing;state.studio=!existing;state.engage=state.desk||hasExistingDesk();
+  if(upsell)state.upsell=initialUpsell();
+  renderMods();renderAll();refreshFlow();renderPortal();paintIcons();
+  setActive(customerChosen?(existing?'s0':'s1'):'sCustomer');
   glideTo(0);
 }
 document.getElementById('resetBtn').addEventListener('click',resetAll);
