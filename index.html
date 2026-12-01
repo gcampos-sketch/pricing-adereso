@@ -11227,6 +11227,7 @@ document.getElementById('roiArea').addEventListener('input',e=>{
 /* nav */
 // Adding the downstream sections removes the previous bottom-of-page exception for Canales.
 let channelSelectionScrollY=null;
+let openedPricingStep=null;
 const KICK={s0:'Contrato actual',s1:'Servicios',sc:'Canales',s2:'Volumen',s3:'Implementación',s4:'Billetera Adereso–Meta',sp:'Plazo de contrato'};
 const NEXTLABEL={s1:'Continuar a servicios',sc:'Continuar a canales',s2:'Continuar al volumen',s3:'Continuar a implementación',s4:'Continuar a la billetera',sp:'Continuar al plazo del contrato',s5:'Ver resumen',s6:'Ver el retorno de la inversión',s7:'Ver el proceso comercial',s8:'Conocer el portal cliente'};
 function volumeVisible(){return !channelModePending()&&(conversationVolumeVisible()||xVolumeVisible()||voiceOutboundActive()||emailOutboundActive());}
@@ -11670,33 +11671,39 @@ document.getElementById('sumCard').addEventListener('input',e=>{
 });
 /* Scroll guiado más pausado que el nativo: duración según distancia, ease in-out, se corta si el usuario scrollea */
 let _glide=0;
-function glideTo(y,section,{keepChannelFocus=false}={}){
+function glideTo(y,section,{keepChannelFocus=false,focusStep=false}={}){
   if(!keepChannelFocus)channelSelectionScrollY=null;
   const from=window.scrollY,max=document.documentElement.scrollHeight-window.innerHeight;
   const to=Math.max(0,Math.min(max,y)),d=to-from;
+  const opening=focusStep?{id:section,scrollY:from}:null;
+  openedPricingStep=opening;
+  const scrollTo=top=>{
+    window.scrollTo({top,behavior:'instant'});
+    if(opening)opening.scrollY=window.scrollY;
+  };
+  const id=++_glide;
   if(section==='sc'&&max<=1&&from<=1){
-    ++_glide;
     channelSelectionScrollY=from;
     setActive('sc');
     return;
   }
-  if(prefersReduced||Math.abs(d)<2){window.scrollTo({top:to,behavior:'instant'});return;}
-  const dur=keepChannelFocus?650:Math.min(1700,Math.max(1000,Math.abs(d)*0.9)),t0=performance.now(),id=++_glide;
+  if(prefersReduced||Math.abs(d)<2){scrollTo(to);return;}
+  const dur=keepChannelFocus?650:Math.min(1700,Math.max(1000,Math.abs(d)*0.9)),t0=performance.now();
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
   const step=now=>{if(id!==_glide)return;const t=Math.min(1,(now-t0)/dur);
-    window.scrollTo({top:from+d*ease(t),behavior:'instant'});if(t<1)requestAnimationFrame(step);};
+    scrollTo(from+d*ease(t));if(t<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);
 }
 ['wheel','touchstart','keydown'].forEach(ev=>window.addEventListener(ev,()=>{_glide++;},{passive:true}));
-function goToPricingSection(id){
+function goToPricingSection(id,options){
   const el=document.getElementById(id);
-  if(el)glideTo(el.getBoundingClientRect().top+window.scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0),id);
+  if(el)glideTo(el.getBoundingClientRect().top+window.scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0),id,options);
 }
 function openPricingStep(id){
   setActive(id);
   const heading=document.querySelector('#'+id+' h2');
   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
-  goToPricingSection(id);
+  goToPricingSection(id,{focusStep:true});
 }
 document.body.addEventListener('click',e=>{
   const b=e.target.closest('[data-next],[data-goto]');if(!b)return;
@@ -11757,6 +11764,13 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
 const topbar=document.querySelector('.topbar');let _sc=false,_spy=false;
 function computeActive(){
   const secs=activeSections();if(!secs.length)return;
+  // El paso recién abierto sigue activo durante el desplazamiento guiado, incluso si no puede subir más.
+  if(openedPricingStep){
+    if(secs.includes(openedPricingStep.id)&&Math.abs(window.scrollY-openedPricingStep.scrollY)<=1){
+      setActive(openedPricingStep.id);return;
+    }
+    openedPricingStep=null;
+  }
   if(window.scrollY<=1&&channelSelectionScrollY===null){setActive(secs[0]);return;}
   const atBottom=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4;
   if(secs.includes('sc')&&channelModePending()&&window.scrollY>0&&atBottom){setActive('sc');return;}
@@ -12419,6 +12433,7 @@ function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';curView=v;curTool
   renderAppRail();
   if(v==='pricing'){
     _glide++;
+    openedPricingStep=null;
     channelSelectionScrollY=null;
     window.scrollTo({top:0,behavior:'instant'});
     setActive(activeSections()[0]);
