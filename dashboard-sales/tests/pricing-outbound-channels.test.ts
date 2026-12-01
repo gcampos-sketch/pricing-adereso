@@ -428,7 +428,7 @@ test('revealing downstream steps keeps Canales active until navigation leaves it
   const ctx = {
     window, document, state: { communicationMode: 'both' },
     activeSections: () => Object.keys(sections), channelModePending: () => false,
-    setActive: (id: string) => activated.push(id), channelSelectionScrollY: 172,
+    setActive: (id: string) => activated.push(id), channelSelectionScrollY: 172, openedPricingStep: null,
   };
   const compute = () => runInNewContext(source + 'computeActive();', ctx);
   compute();
