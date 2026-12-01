@@ -274,14 +274,14 @@ test('channel mode reveals the chosen groups in consistent direction and type or
   state.communicationMode = 'voice';
   pricing.renderOpts();
   expect(headings()).toEqual([
-    'Canales de entrada', 'Llamadas', 'Canales de salida', 'Llamadas',
+    'Canales de entrada', 'Texto', 'Llamadas', 'Canales de salida', 'Llamadas',
   ]);
   expect(channels.innerHTML).toContain('data-out="wacall"');
   expect(channels.innerHTML).toContain('data-out="sip"');
-  expect(channels.innerHTML).not.toContain('data-chan=');
+  expect(channels.innerHTML).toContain('data-chan="whatsapp"');
   expect(channels.innerHTML).not.toContain('data-out="correo"');
   expect([...channels.innerHTML.matchAll(/class="chan soon" disabled><span class="chan-status">En desarrollo<\/span>/g)]).toHaveLength(2);
-  expect(channels.innerHTML).not.toContain('channel-development');
+  expect(channels.innerHTML).toContain('channel-development');
 
   state.communicationMode = 'both';
   pricing.renderOpts();
