@@ -9208,7 +9208,7 @@ function applyReveal(area,sel){const first=!area.dataset.revealed;area.querySele
 const BOT_MANT=160;
 function renderCust(){const el=document.getElementById('custSeg');if(!el)return;const ex=state.existing;
   el.innerHTML=`<button type="button" class="customer-option" data-cust="new" aria-pressed="${state.customerChosen&&!ex}"><span data-i="gift" data-sz="18" aria-hidden="true"></span><span><b>Cliente nuevo</b><small>Primera contratación</small></span></button>
-    <button type="button" class="customer-option" data-cust="existing" aria-pressed="${state.customerChosen&&ex}"><span data-i="users" data-sz="18" aria-hidden="true"></span><span><b>Ya soy cliente</b><small>Amplío o sumo servicios</small></span></button>`;
+    <button type="button" class="customer-option" data-cust="existing" aria-pressed="${state.customerChosen&&ex}"><span data-i="users" data-sz="18" aria-hidden="true"></span><span><b>Base instalada</b><small>Amplío o sumo servicios</small></span></button>`;
   paintIcons(el);
   const ep=document.getElementById('existPanel');if(!ep)return;
   const xa=document.getElementById("exAgent");
