@@ -1235,19 +1235,11 @@
   .ss-ico svg{width:18px;height:18px}
   .ss-txt{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--z400);line-height:1.35}
   .ss-txt b{font-size:14px;color:#fff;font-weight:500}
-  /* fila que abre la bolsa spot: pregunta a la izquierda, acción a la derecha */
-  .spot-toggle{margin-top:14px;width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:1px solid var(--b-default);border-radius:var(--r3);padding:14px 18px;color:inherit;font:inherit;cursor:pointer;transition:border-color .2s var(--ease),background .2s var(--ease),border-radius .2s var(--ease)}
-  .spot-toggle:hover{border-color:rgba(255,213,64,0.45)}
-  .spot-toggle.open{border-color:var(--brand);border-bottom-left-radius:0;border-bottom-right-radius:0;background:linear-gradient(0deg,rgba(255,213,64,0.05),rgba(255,213,64,0.05)),var(--surface)}
-  .st-ico{flex:none;width:38px;height:38px;border-radius:var(--r2);display:grid;place-items:center;color:var(--brand);background:rgba(255,213,64,0.1);border:1px solid rgba(255,213,64,0.25)}
-  .st-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-  .st-txt b{font-size:14.5px;color:#fff;font-weight:500}
-  .st-txt small{font-size:12.5px;color:var(--z500);line-height:1.4}
-  .st-cta{flex:none;display:inline-flex;align-items:center;gap:9px;font-size:13.5px;font-weight:500;color:var(--brand);white-space:nowrap}
-  .spot-plus{width:22px;height:22px;border-radius:999px;border:1.5px solid var(--brand);display:grid;place-items:center;font-size:15px;line-height:1;transition:transform .3s var(--ease),background .2s var(--ease)}
-  .spot-toggle.open .spot-plus{transform:rotate(180deg);background:var(--brand);color:#000}
-  @media(max-width:600px){.spot-toggle{flex-wrap:wrap}.st-cta{width:100%;justify-content:flex-end}}
-  .spot-acc .spot{margin-top:0;border-top:0;border-style:solid;border-color:var(--brand);border-top-left-radius:0;border-top-right-radius:0}
+  .spot-toggle{margin-top:8px;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:34px;padding:6px 8px;text-align:left;background:transparent;border:0;border-radius:var(--r2);color:var(--z400);font:500 12.5px/1.4 var(--font-body);cursor:pointer}
+  .st-cta{display:inline-flex;align-items:center;gap:5px;color:var(--z300);white-space:nowrap}
+  .spot-toggle:is(:hover,:focus-visible,.open) .st-cta{color:var(--brand)}
+  .spot-plus{font-size:15px;line-height:1}
+  .spot-acc .spot{margin-top:4px}
   .spot-acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease),opacity .3s var(--ease);opacity:0}
   .spot-acc.open{grid-template-rows:1fr;opacity:1}
   .spot-acc-in{overflow:hidden;min-height:0}
@@ -10170,10 +10162,9 @@ document.getElementById('volArea').addEventListener('click',e=>{
 function spotBlock(){
   const u=spotUnit();if(!u)return '';
   const open=state.spotOpen||state.spotQty>0;
-  return `<button class="spot-toggle ${open?'open':''}" data-spot-toggle aria-expanded="${open}">
-    <span class="st-ico" data-i="bolt" data-sz="18"></span>
-    <span class="st-txt"><b>¿Tienes peaks de conversaciones en ciertas temporadas?</b><small>Cyber, Black Friday, fin de año… anticípate con una bolsa spot y paga menos que la conversación extra.</small></span>
-    <span class="st-cta"><span class="st-lbl">${open?'Quitar bolsa spot':'Activar bolsa spot'}</span><span class="spot-plus">${open?'−':'+'}</span></span>
+  return `<button type="button" class="spot-toggle ${open?'open':''}" data-spot-toggle aria-expanded="${open}" aria-controls="spotBox">
+    <span>Para picos de demanda</span>
+    <span class="st-cta"><span class="spot-plus" aria-hidden="true">${open?'−':'+'}</span><span class="st-lbl">${open?'Quitar bolsa spot':'Activar bolsa spot'}</span></span>
   </button>
   <div class="spot-acc ${open?'open':''}"><div class="spot-acc-in">
   <div class="spot ${state.spotQty>0?'sel':''}" id="spotBox">
