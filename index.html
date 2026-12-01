@@ -345,7 +345,6 @@
   .modgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   @media(min-width:560px){.modgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}}
   .modcard{position:relative;background:var(--surface);border:1px solid var(--b-default);border-radius:var(--r3);padding:14px 10px 13px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;transition:all .2s var(--ease);min-height:116px;justify-content:flex-start;padding-top:18px}
-  .modcard:not(.soon):not(.locked):hover{border-color:rgba(255,255,255,0.22)}
   .modcard .mod-ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;
     background:radial-gradient(120% 120% at 32% 22%,rgba(255,255,255,0.16),rgba(255,255,255,0.02) 62%),var(--elevated);
     border:1px solid var(--b-default);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);transition:filter .2s var(--ease)}
@@ -409,10 +408,13 @@
   .modcard .mod-bag{font-size:11px;color:var(--z600);line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .modcard.on .mod-bag{color:var(--z500)}
   .modcard .mod-tag{position:absolute;top:9px;left:9px;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--z600);border:1px solid var(--b-subtle);border-radius:var(--r6);padding:2px 7px}
-  .modcard .mtick{position:absolute;top:9px;right:9px;width:19px;height:19px;border-radius:999px;border:1px solid var(--b-default);display:grid;place-items:center;color:transparent;transition:all .2s var(--ease)}
+  .modcard .mtick{position:absolute;top:9px;right:9px;width:19px;height:19px;border-radius:50%;border:1px solid rgba(255,213,64,.38);background:rgba(255,213,64,.09);color:var(--brand);display:grid;place-items:center;pointer-events:none}
   .modcard.on{border-color:var(--brand);background:linear-gradient(0deg,rgba(255,213,64,0.05),rgba(255,213,64,0.05)),var(--surface)}
+  @media(hover:hover){
+    .modcard.off:hover{background-color:color-mix(in srgb,var(--surface),white 4%)}
+    .modcard.on:not(.locked):hover{background-color:color-mix(in srgb,var(--surface),var(--brand) 3%)}
+  }
   .modcard.on .mod-label{color:var(--brand)}
-  .modcard.on .mtick{background:var(--brand);border-color:var(--brand);color:#000}
   .modcard.off .mod-ico{filter:grayscale(1) opacity(.45)}
   .modcard.off .mod-label{color:var(--z500)}
   .modcard.locked{cursor:default;border-color:var(--brand)}
@@ -9688,13 +9690,14 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
   const grid=document.getElementById('modgrid');
   grid.classList.toggle('upsell-catalog',!!state.upsell);
   const card=m=>{
+    const selected=Boolean(state.upsell?upsellSelected(m.k):state[m.k]);
     let cls='modcard';
     if(m.locked)cls+=' on locked';
     else if(m.soon)cls+=' soon';
-    else cls+=(state.upsell?upsellSelected(m.k):state[m.k])?' on':' off';
+    else cls+=selected?' on':' off';
     const tag=m.locked?'<span class="mod-tag">Base</span>':(m.soon?'<span class="mod-tag">A medida</span>':'');
-    const tick='';
-    return `<button class="${cls}" data-mod="${m.k}" aria-pressed="${Boolean(state.upsell?upsellSelected(m.k):state[m.k])}" ${m.soon||m.locked?'aria-disabled="true"':''}>
+    const tick=selected&&!m.locked&&!m.soon?'<span class="mtick" data-i="check" data-sz="12" aria-hidden="true"></span>':'';
+    return `<button class="${cls}" data-mod="${m.k}" aria-pressed="${selected}" ${m.soon||m.locked?'aria-disabled="true"':''}>
       ${tag}${tick}
       <span class="mod-ico">${m.k==='x'?'<span class="x-glyph" aria-hidden="true">𝕏</span>':`<span data-i="${m.icon}" data-sz="26" style="color:${m.color}"></span>`}</span>
       <span class="mod-txt"><span class="mod-label">${m.label}</span><span class="mod-desc">${m.k==='botOnly'?`${studioType()==='flow'?'Flow':'Agente'} nuevo · USD ${BOT_MANT*studioMultiplier()}/mes + setup`:((!state.existing&&m.descNew)?m.descNew:m.desc)}</span>${m.bag?'<span class="mod-bag" title="'+m.bagTip+'">'+((!state.existing&&m.bagNew)?m.bagNew:m.bag)+'</span>':''}</span>
