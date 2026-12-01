@@ -378,7 +378,7 @@ test('the quote reveals downstream steps after choosing a channel mode', () => {
   const navigation = hub.slice(hub.indexOf('function volumeVisible()'), hub.indexOf('function buildNav('));
   const flow = runInNewContext(source + xPricing + navigation + ';({ activeSections, volumeVisible })', {
     state,
-    SECTIONS: ['s0', 's1', 'sc', 's2', 's4', 's3', 'sp', 's5', 's6', 's7', 's8'],
+    SECTIONS: ['sCustomer', 's0', 's1', 'sc', 's2', 's4', 's3', 'sp', 's5', 's6', 's7', 's8'],
     hasService: () => state.desk || state.studio,
     hasExistingDesk: () => state.existing && state.hasDeskContracted,
     conversationTarget: () => state.desk ? 'desk' : state.studio ? 'studio' : '',
@@ -388,7 +388,11 @@ test('the quote reveals downstream steps after choosing a channel mode', () => {
   });
 
   state.communicationMode = '';
-  expect(flow.activeSections()).toEqual(['s1', 'sc']);
+  expect(flow.activeSections()).toEqual(['sCustomer']);
+  state.customerChosen = true;
+  expect(flow.activeSections()).toEqual(['sCustomer', 's1']);
+  state.servicesConfirmed = true;
+  expect(flow.activeSections()).toEqual(['sCustomer', 's1', 'sc']);
   expect(flow.volumeVisible()).toBe(false);
   for (const mode of ['text', 'voice', 'both']) {
     state.communicationMode = mode;
@@ -397,7 +401,9 @@ test('the quote reveals downstream steps after choosing a channel mode', () => {
   }
 
   Object.assign(state, { communicationMode: '', existing: true, desk: false, studio: false });
-  expect(flow.activeSections()).toEqual(['s0', 's1', 'sc']);
+  expect(flow.activeSections()).toEqual(['sCustomer', 's0']);
+  state.contractConfirmed = true;
+  expect(flow.activeSections()).toEqual(['sCustomer', 's1', 'sc']);
   state.walletOnly = true;
   expect(flow.activeSections()).toContain('s4');
   expect(flow.activeSections()).not.toContain('s2');
