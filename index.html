@@ -10033,7 +10033,7 @@ function renderVol(){
   const prompt=plan?`<p class="pl-desc">${plan.profile==='new'?'Elige las conversaciones mensuales a contratar.':'Elige el nuevo volumen mensual de conversaciones.'}</p>`:'';
   const studioNote=includeSpot&&state.studio&&studioMultiplier()>1
     ?'<div class="note warn"><span data-i="info"></span><div><b>Studio sin Desk:</b> se aplica un recargo sobre la bolsa.</div></div>':'';
-  area.innerHTML=`<h4 id="conversationVolumeTitle" class="volume-title"><span class="volume-title-icon" data-i="msg" data-sz="18" aria-hidden="true"></span>Conversaciones</h4>
+  area.innerHTML=`<h4 id="conversationVolumeTitle" class="volume-title"><span class="volume-title-icon" data-i="msg" data-sz="18" aria-hidden="true"></span>Bolsa de conversaciones</h4>
     <p class="pl-desc">${CONVERSATION_PRODUCTS[product]}</p>
     ${plan?renderConversationPlan():''}
     ${showGrid?prompt+(state.upsell&&product==='both'?`<label class="tpre"><input type="checkbox" data-upsell-split ${state.upsell.splitVolumes?'checked':''}> Separar volúmenes de Desk y Studio</label>`:'')+
