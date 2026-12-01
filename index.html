@@ -450,7 +450,11 @@
   .upsell-inputs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
   .upsell-inputs input,.upsell-inputs select{width:100%;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--surface);color:#fff;padding:8px}
   .upsell-options .out-packs{margin-bottom:6px}
-  .upsell-call-picker{margin-top:12px}
+  .upsell-voice .modcard,.upsell-call-picker{grid-column:1/-1}
+  @container upsell-catalog (min-width:660px){
+    .upsell-voice .modcard{grid-column:auto}
+    .upsell-call-picker{grid-column:span 3;align-self:center;margin-inline-start:6px}
+  }
   .upsell-call-picker legend{margin-bottom:5px;color:var(--z300);font-size:12px}
   .upsell-call-picker fieldset{border:0;min-width:0}
   .upsell-call-picker .call-choice{flex:none;padding-inline:11px}
@@ -9475,10 +9479,9 @@ function metaEst(){const b=metaBase();return b==null?null:b*(1+metaFeeRate());}
 
 /* ---- module grid ---- */
 const UPSELL_GROUPS=[
-  ['Bolsas y licencias',['desk','licenses','studio','gpt','cassper','spot','email','calls']],
-  ['Agentes e implementaciones',['agents','hhCustom']],
-  ['Soporte',['support','dev']],
-  ['Canales',['x','walletOnly']]
+  ['Voz',['calls']],
+  ['Texto',['desk','studio','spot','licenses','email','x']],
+  ['Otros módulos',['cassper','gpt','agents','hhCustom','support','dev','walletOnly']]
 ];
 const UPSELL_MODULES=Object.fromEntries([
   ...MODULES.filter(module=>['desk','studio','cassper','hhCustom','walletOnly'].includes(module.k)),
@@ -9739,7 +9742,10 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
       ${state.existing&&state[m.k]&&(m.k==='botOnly'||m.k==='improve')?modStudioType():''}${(m.k==='botOnly'&&state.existing&&state.botOnly)?modBots():''}
     </button>`;
   };
-  grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys])=>`<section class="upsell-group"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}</div>${keys.includes('calls')?upsellCallPicker():''}</section>`).join('')
+  grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys])=>{
+    const voice=keys.includes('calls');
+    return `<section class="upsell-group${voice?' upsell-voice':''}"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${voice?upsellCallPicker():''}</div></section>`;
+  }).join('')
     :`<div class="mod-pair">${CORE_MODULES.map(card).join('')}</div>${ADDITIONAL_MODULES.filter(m=>(!m.existingOnly||state.existing)&&(state.existing||m.k!=='botOnly')).map(card).join('')}`;
   document.querySelector('#s1 h2').textContent=state.upsell?'¿Qué quieres ampliar o agregar?':'Selecciona los servicios a cotizar';
   renderUpsellOptions();
