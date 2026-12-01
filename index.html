@@ -445,20 +445,30 @@
   .upsell-group-toggle::after{content:"";width:7px;height:7px;flex:none;margin-inline:4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
   .upsell-group-toggle[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
   .upsell-group+.upsell-group{padding-top:16px;border-top:1px solid var(--b-subtle)}
-  .upsell-group .modgrid{margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .upsell-group .modgrid{margin-top:8px;grid-template-columns:repeat(var(--upsell-columns,2),minmax(0,168px));gap:12px}
   .upsell-group .modgrid[hidden]{display:none}
-  @container upsell-catalog (min-width:660px){.upsell-group .modgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-  .upsell-group .modcard{width:100%;min-height:116px}
+  .upsell-group .modcard{align-self:start;width:100%;min-height:172px;min-width:0;padding:14px 10px;gap:9px}
+  .upsell-group .mod-ico{width:44px;height:44px;border-radius:var(--r2);flex:none}
+  .upsell-group .mod-desc{text-wrap:pretty;overflow-wrap:anywhere}
+  @container upsell-catalog (max-width:285px){
+    .upsell-group .modcard{padding:12px 6px;gap:8px}
+    .upsell-group .mod-ico{width:36px;height:36px}
+    .upsell-group .mod-label{font-size:13px;overflow-wrap:anywhere}
+    .upsell-group .mod-desc{text-wrap:wrap}
+  }
+  @container upsell-catalog (min-width:420px){.upsell-group .modgrid{--upsell-columns:3}}
+  @container upsell-catalog (min-width:570px){.upsell-group .modgrid{--upsell-columns:4}}
+  @container upsell-catalog (min-width:720px){.upsell-group .modgrid{--upsell-columns:5}}
+  @container upsell-catalog (min-width:910px){.upsell-group .modgrid{--upsell-columns:6}}
   .upsell-options{display:grid;gap:12px;margin-top:14px}
   .upsell-options .conversation-plan{margin:0}
   .upsell-options label,.upsell-inputs label{display:grid;gap:5px;font-size:12px;color:var(--z300)}
   .upsell-inputs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
   .upsell-inputs input,.upsell-inputs select{width:100%;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--surface);color:#fff;padding:8px}
   .upsell-options .out-packs{margin-bottom:6px}
-  :is(.upsell-voice,.upsell-licenses) .modcard,:is(.upsell-call-picker,.upsell-license-picker,.upsell-email-picker){grid-column:1/-1}
-  @container upsell-catalog (min-width:660px){
-    :is(.upsell-voice,.upsell-licenses) .modcard{grid-column:auto}
-    :is(.upsell-call-picker,.upsell-license-picker,.upsell-email-picker){grid-column:span 3;align-self:center;margin-inline-start:6px}
+  :is(.upsell-call-picker,.upsell-license-picker,.upsell-email-picker){grid-column:1/-1}
+  @container upsell-catalog (min-width:570px){
+    :is(.upsell-call-picker,.upsell-license-picker){grid-column:2/-1;align-self:center}
   }
   .upsell-call-picker legend{margin-bottom:5px;color:var(--z300);font-size:12px}
   .upsell-call-picker fieldset{border:0;min-width:0}
@@ -9824,7 +9834,7 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
     const voice=keys.includes('calls');
     const licenses=keys.includes('licenses');
     const open=!upsellCollapsedGroups.has(id);
-    return `<section class="upsell-group${voice?' upsell-voice':licenses?' upsell-licenses':''}">
+    return `<section class="upsell-group">
       <h3><button type="button" class="upsell-group-toggle" data-upsell-fold="${id}" aria-expanded="${open}" aria-controls="upsell-group-${id}">${title}</button></h3>
       <div class="modgrid" id="upsell-group-${id}"${open?'':' hidden'}>${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${voice?upsellCallPicker():licenses?upsellLicensePicker():keys.includes('email')?upsellEmailPicker():''}</div>
     </section>`;
