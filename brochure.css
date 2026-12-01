@@ -969,3 +969,9 @@
 .br-inframe-transport:hover input::-moz-range-thumb,.br-inframe-transport input:focus-visible::-moz-range-thumb{opacity:1}
 .br-inframe-transport input:focus-visible{outline:2px solid #dae5df;outline-offset:6px}
 .br-pdf-export .br-inframe-transport{display:none!important}
+/* A quiet thinking shimmer, contained within each fixed percentage. */
+.br-needs-list .br-need-bar i{position:relative;overflow:hidden;border-radius:inherit}
+.br-needs-list .br-need-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff 50%,transparent 70%);opacity:0;transform:translateX(-100%);animation:br-need-thinking 7s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes br-need-thinking{0%,18%{transform:translateX(-100%);opacity:0}30%{opacity:.13}64%{opacity:.13}78%,100%{transform:translateX(100%);opacity:0}}
+.br-pdf-export .br-needs-list .br-need-bar i::after{display:none}
+@media(prefers-reduced-motion:reduce){.br-needs-list .br-need-bar i::after{animation:none;display:none}}
