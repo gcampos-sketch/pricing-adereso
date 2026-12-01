@@ -319,6 +319,25 @@
 
   /* ---- layout ---- */
   .wrap{max-width:920px;margin:0 auto;padding:20px 24px 40px;display:block}
+  @media screen and (min-width:720px){
+    body.has-chapter-index:has(#secnav)>.wrap{
+      max-width:1320px;
+      margin-left:max(0px,calc((100% - 46px - 1320px)/2));
+      margin-right:46px;
+    }
+    body:has(#secnav)>.chapter-index{
+      right:12px;width:28px;
+      --chapter-step:clamp(26px,calc(58vh / var(--chapter-count,8)),36px);
+    }
+    body:has(#secnav)>.chapter-index .chapter-label{
+      position:absolute;right:calc(100% + 8px);width:max-content;max-width:180px;
+      padding:6px 10px;border:1px solid var(--b-default);border-radius:7px;
+      background:var(--surface);pointer-events:none;opacity:0;visibility:hidden;
+    }
+    body:has(#secnav)>.chapter-index .chapter-item:is(:hover,:focus-visible) .chapter-label{
+      opacity:1;visibility:visible;
+    }
+  }
 
   /* cada nivel en su propio cuadro, sutil: vidrio muy tenue, borde fino y la sombra justa para despegarlo del fondo */
   section.lvl{scroll-margin-top:28px;position:relative;margin:0 0 18px;padding:26px 28px 22px;border:1px solid rgba(255,255,255,0.06);border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,0.035),rgba(255,255,255,0.012));box-shadow:0 1px 0 rgba(255,255,255,0.04) inset,0 18px 40px -28px rgba(0,0,0,0.6);transition:opacity .4s var(--ease),filter .4s var(--ease),border-color .4s var(--ease),background .4s var(--ease)}
