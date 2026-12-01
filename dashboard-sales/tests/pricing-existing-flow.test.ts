@@ -160,5 +160,5 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  const spotCosts=costSummary();
  expect(spotCosts.monthlyTotal).toBe(1030);
  expect(spotCosts.onceTotal).toBe(99);
- expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Spot',value:29,detail:'10.000 envíos'});
+ expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Setup',value:29,detail:'10.000 envíos'});
 });
