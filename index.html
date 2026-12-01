@@ -1850,6 +1850,11 @@
   .modal-x{width:34px;height:34px;border-radius:999px;border:1px solid var(--b-default);display:grid;place-items:center;color:var(--z400);flex:none;font-size:15px}
   .modal-x:hover{background:rgba(255,255,255,0.05);color:#fff}
   .modal-body{padding:16px 24px 24px;font-size:14px;color:var(--z300);line-height:1.55}
+  .inbound-warning{margin:auto;width:min(420px,calc(100% - 32px));padding:22px;border:1px solid rgba(255,213,64,.42);border-radius:var(--r4);background:var(--surface);color:var(--z300);box-shadow:var(--e2)}
+  .inbound-warning::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+  .inbound-warning h3{margin-bottom:8px;font:500 20px/1.25 var(--font-head);color:var(--brand)}
+  .inbound-warning p{font-size:14px;line-height:1.5}
+  .inbound-warning form{display:flex;justify-content:flex-end;margin-top:16px}
   .mrow{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--b-subtle)}
   .mrow:last-child{border-bottom:none}
   .mrow .mn{width:30px;height:30px;border-radius:8px;background:var(--brand);color:#000;font-family:var(--font-head);font-weight:500;display:grid;place-items:center;flex:none;font-size:13px}
@@ -8956,6 +8961,12 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
     </div>
   </div>
 
+  <dialog class="inbound-warning" id="inboundWarning" role="alertdialog" aria-labelledby="inboundWarningTitle" aria-describedby="inboundWarningMessage">
+    <h3 id="inboundWarningTitle">Mantén un canal de entrada</h3>
+    <p id="inboundWarningMessage">Para ser cliente nuevo, debes seleccionar al menos un canal de texto de entrada para armar la bolsa de conversaciones del plan base.</p>
+    <form method="dialog"><button class="btn btn-primary" autofocus>Entendido</button></form>
+  </dialog>
+
   <button class="topbtn" id="topBtn" aria-label="Volver arriba"><span data-i="up" data-sz="20"></span></button>
   <div class="endcap" id="endCap" aria-hidden="true">
     <div class="endcap-txt"><b>Llegaste al final.</b><span>Lo que sigue lo construimos juntos.</span></div>
@@ -9288,7 +9299,7 @@ function xBagAdded(){return xVolume()-X_MSGS;}
 function xBagAddedCost(quantity=xVolume()){return Math.round((quantity-X_MSGS)*Math.round(X_BAG_RATE*1000)/10)/100;}
 function xBagCost(quantity=xVolume()){return X_PRICE+xBagAddedCost(quantity);}
 function xMoney(n){return n.toLocaleString('es-CL',{minimumFractionDigits:0,maximumFractionDigits:2});}
-function xVolumeVisible(){return !state.upsell&&!!state.communicationMode&&state.communicationMode!=='voice'&&hasService()&&!!state.chan.x&&(!state.existing||state.chanNew);}
+function xVolumeVisible(){return !state.upsell&&!!state.communicationMode&&(state.communicationMode!=='voice'||requiresInboundText())&&hasService()&&!!state.chan.x&&(!state.existing||state.chanNew);}
 function xCost(){if(state.upsell)return state.chan.x?(upsellPack('x',xBagCost(),xVolume(),xBagCost,X_MSGS).monthly??0):0;return (hasService()&&state.chan.x&&(!state.existing||state.chanNew))?xBagCost():0;}
 /* Agentes a implementar: cada uno elige su plan de HH (el 1° usa el selector principal) y suma USD 160/mes de mantención */
 function agentsN(){if(!iaSetup())return 0;if(state.existing)return (state.scope!=='bolsa'?botsN():0)+improveN();return 1+extraAgentsN();}
@@ -9406,6 +9417,7 @@ function outboundPackSuggestion(pack,tiers,priceAt){
     .sort((a,b)=>a.monthly-b.monthly||a.quantity-b.quantity)[0]||null;
 }
 function channelsAvailable(){if(state.upsell)return false;return hasService()||(state.existing&&(state.engage||hasExistingDesk()||state.hasStudioContracted));}
+function requiresInboundText(){return !state.existing&&hasService();}
 function channelModePending(){
   if(state.communicationMode||!channelsAvailable())return false;
   return hasService()||state.engage||!(state.walletOnly||state.hhCustom||state.cassper);
@@ -9905,6 +9917,7 @@ function renderOpts(openCall=''){
       ${priceBadge(c.k==='x'?'Bolsa mensual':c.paid?'Pago / mensaje':'Gratis',c.paid)}${logo(c)}</button>`;};
   const mode=state.communicationMode;
   const showText=mode==='text'||mode==='both',showVoice=mode==='voice'||mode==='both';
+  const showInboundText=showText||requiresInboundText();
   const sip={k:'sip',icon:'voip',label:'Llamada SIP',color:'var(--brand)'};
   const call={k:'wacall',label:'WhatsApp Call',color:'#25D366'};
   const group=(title,gridClass,tiles,note='')=>`<div class="channel-group"><h4>${title}</h4><div class="chan-grid ${gridClass}">${tiles}</div>${note}</div>`;
@@ -9913,7 +9926,7 @@ function renderOpts(openCall=''){
   const ex=state.existing,showGrid=hasService()&&(!ex||state.chanNew);
   let html=`<div class="channel-modes ${mode?'':'is-first'}" role="group" aria-labelledby="channel-mode-title">${COMMUNICATION_MODES.map(({key,label,hint,icon})=>`
     <button type="button" class="channel-mode" data-communication-mode="${key}" aria-pressed="${mode===key}">
-      <span data-i="${icon}" data-sz="17"></span><span><b>${label}</b><small>${hint}</small></span>
+      <span data-i="${icon}" data-sz="17"></span><span><b>${label}</b><small>${key==='voice'&&requiresInboundText()?'Llamadas salientes y canal de entrada':hint}</small></span>
     </button>`).join('')}</div>`;
   if(!mode){el.innerHTML=html;paintIcons(el);return;}
   if(ex&&hasService()&&showText)html+=`<div class="seg chan-mode ${state.chanNew?'right':''}">
@@ -9926,7 +9939,7 @@ function renderOpts(openCall=''){
     const isAdjacent=({k})=>k==='google_play'||k==='linkedin';
     const inboundTiles=visibleChannels.filter(c=>!isAdjacent(c)).map(inChip).join('')+
       `<div class="channel-adjacent">${visibleChannels.filter(isAdjacent).map(inChip).join('')}</div>`;
-    const text=showText?group('Texto',`in-grid${ex?' chan-grid-ex':''}`,inboundTiles,
+    const text=showInboundText?group('Texto',`in-grid${ex?' chan-grid-ex':''}`,inboundTiles,
       `<p class="out-note"><b>Correo:</b> recibe y responde mensajes sin cargo por correo. También puedes iniciar un correo individual desde Desk de forma manual, sin cargo por envío.</p>`):'';
     const calls=showVoice?group('Llamadas','channel-pair',unavailable(call)+unavailable(sip)):'';
     inbound=panel('channels-inbound','Canales de entrada','arrow-down-left','Dónde recibirás las consultas.',text+calls);
@@ -9968,7 +9981,7 @@ function renderOpts(openCall=''){
     'Las plantillas de WhatsApp y el correo masivo se habilitan con Engage, incluido en <button type="button" class="linkbtn" data-goto="s1">Desk</button>.';
   const outbound=panel('channels-outbound','Canales de salida','arrow-up-right',description,outboundText+outboundCalls);
   html+=`<div class="channel-panels">${inbound}${outbound}</div>`;
-  if(inbound&&showText){
+  if(inbound&&showInboundText){
     const inDevelopment=CHANNELS.filter(c=>c.soon).map(c=>c.label).join(' · ');
     html+=`<p class="channel-development out-note"><strong>En desarrollo</strong><span>${inDevelopment}</span></p>`;
   }
@@ -11288,15 +11301,26 @@ document.getElementById('modgrid').addEventListener('click',e=>{
     state.engage=state.desk||hasExistingDesk();
   }
   if(k==='studio'&&state.studio&&!SETUP[state.setup])state.setup='inteligente';
-  if(state.communicationMode==='text'||state.communicationMode==='both'){
+  if(state.communicationMode&&(state.communicationMode!=='voice'||requiresInboundText())){
     if(k==='desk'||k==='studio')state.whatsapp=hasService()&&state.whatsappChatEnabled;
   }
   renderMods();renderAll();refreshFlow();
 });
+let inboundWarningTimer;
 function setInboundChannel(key,enabled){
+  if(!enabled&&requiresInboundText()&&!CHANNELS.some(c=>!c.soon&&c.k!==key&&(c.k==='whatsapp'?state.whatsapp:state.chan[c.k]))){
+    const warning=document.getElementById('inboundWarning');
+    if(!warning.open){
+      warning.showModal();
+      clearTimeout(inboundWarningTimer);
+      inboundWarningTimer=setTimeout(()=>warning.close(),5000);
+    }
+    return false;
+  }
   if(key==='whatsapp')state.whatsappChatEnabled=state.whatsapp=enabled;
   else state.chan[key]=enabled;
   renderMods();renderAll();refreshFlow();
+  return true;
 }
 function focusChannelOptions(mode){
   const option=document.querySelector('[data-communication-mode="'+mode+'"]');
@@ -11325,13 +11349,14 @@ document.getElementById('optWa').addEventListener('click',e=>{
     channelSelectionScrollY=window.scrollY;
     _glide++;
     state.communicationMode=mode;
-    state.whatsapp=mode!=='voice'&&hasService()&&state.whatsappChatEnabled;
+    const requiresText=requiresInboundText();
+    state.whatsapp=(mode!=='voice'||requiresText)&&hasService()&&state.whatsappChatEnabled;
     if(mode==='text'){
       state.out.wacall=false;
       state.out.sip=false;
     }
     if(mode==='voice'){
-      state.chan={};
+      if(!requiresText)state.chan={};
       state.out.whatsapp=false;
       state.out.correo=false;
     }
@@ -11378,7 +11403,7 @@ document.getElementById('optWa').addEventListener('keydown',e=>{
 const xVolumeArea=document.getElementById('xVolume');
 xVolumeArea.addEventListener('click',e=>{
   if(e.target.closest('[data-x-remove]')){
-    setInboundChannel('x',false);
+    if(!setInboundChannel('x',false))return;
     const next=document.querySelector('#volArea .volume-box:not([hidden]) button.vtile.sel')
       ??document.querySelector('#optWa [data-chan="x"]');
     next?.focus({preventScroll:true});
