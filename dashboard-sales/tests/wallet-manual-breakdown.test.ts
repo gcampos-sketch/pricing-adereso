@@ -11,7 +11,7 @@ function calculator(existing:boolean,fee:number|null=10,wallet='recurrente'){
  const elements: Record<string,unknown>={waMix:split,waEstimate:detail,waAmt:amount};
  const sandbox=createContext({state,document:{querySelector:()=>null,getElementById:(id:string)=>elements[id]??null},renderRail(){},renderSummary(){}});
  runInContext(source.rates+source.formulas+source.calculator,sandbox);
- return {state,amount,split,detail,estimate,render:()=>runInContext('renderWaLive()',sandbox),useEstimate:()=>runInContext('waLoad(true)',sandbox)};
+ return {state,amount,split,detail,estimate,render:()=>runInContext('renderWaLive()',sandbox),load:()=>runInContext('waLoad()',sandbox)};
 }
 for(const existing of [false,true]){
  test(`${existing?'existing':'new'} client: manual recharge shows the Meta balance and fee without inventing quantities`,()=>{
@@ -21,24 +21,29 @@ for(const existing of [false,true]){
   expect(c.estimate.innerHTML).toBe('');
   expect(c.state.wa.service+c.state.wa.marketing+c.state.wa.utility+c.state.wa.authentication+c.state.wa.minutes).toBe(0);
  });
- test(`${existing?'existing':'new'} client: quantity estimate stays separate and explicit application replaces the manual amount`,()=>{
+ test(`${existing?'existing':'new'} client: consumption costs appear in the detail without a second recharge amount`,()=>{
   const c=calculator(existing);c.render();
   const manualSplit=c.split.innerHTML;
   c.state.wa.service=10000;c.render();
   expect(c.split.innerHTML).toBe(manualSplit);
   expect(c.detail.hidden).toBe(false);
   expect(c.detail.open).toBe(false);
-  expect(c.estimate.innerHTML).toContain('Recarga sugerida');
-  expect(c.estimate.innerHTML).toContain('$198,00');
-  expect(c.estimate.innerHTML).toContain('data-wa-use');
+  expect(c.estimate.innerHTML).toContain('Service <small>10.000 msj</small>');
+  expect(c.estimate.innerHTML).toContain('$180,00');
+  expect(c.estimate.innerHTML).not.toMatch(/Plantillas|Llamadas|Fee Adereso|recarga|\$198,00/i);
   expect(c.amount.value).toBe('500');
   c.detail.open=true;
-  c.useEstimate();
+  c.state.wa.marketing=1000;c.state.wa.minutes=2000;c.load();
+  expect(c.amount.value).toBe('500');
+  expect(c.detail.open).toBe(true);
+  expect(c.estimate.innerHTML).toContain('Plantillas <small>1.000 msj</small>');
+  expect(c.estimate.innerHTML).toContain('Llamadas <small>2.000 min</small>');
+  c.state.wa.amount=0;c.state.wa.amountSource='estimate';
+  c.state.wa.marketing=0;c.state.wa.minutes=0;c.load();
   expect(c.amount.value).toBe('198,00');
   expect(c.split.innerHTML).toContain('$180,00');
   expect(c.split.innerHTML).toContain('$18,00');
   expect(c.detail.open).toBe(true);
-  expect(c.estimate.innerHTML).not.toContain('data-wa-use');
  });
 }
 test('manual detail follows the effective standard or custom fee and preserves an explicit zero',()=>{

@@ -36,7 +36,7 @@ for(const existing of [false,true]){
 for(const existing of [false,true]){
  const t=setup();t.run(`state.existing=${existing};state.wa.amount=500;state.wa.amountSource='manual';state.wa.marketing=100`);
  t.amount.value=500;t.run('flyToWallet(source)');t.flushTimers();t.finish();assert.equal(t.amount.value,500,'simulation preserves manual recharge');
- t.run('waLoad(true)');assert.equal(parsedAmount(t.amount.value),9.78,'explicit use applies suggested cents');assert.equal(t.run('walletIsEstimate()'),true);
+ t.run('state.wa.amount=0;state.wa.amountSource="estimate";waLoad()');assert.equal(parsedAmount(t.amount.value),9.78,'clearing the manual amount restores the estimated cents');assert.equal(t.run('walletIsEstimate()'),true);
  t.run('state.wa.amount=0;state.wa.amountSource="manual";waLoad()');assert.equal(t.run('walletAmount()'),0,'manual zero is preserved');
  t.run('state.wa.amount=321;delete state.wa.amountSource;waLoad()');assert.equal(t.run('state.wa.amount'),321,'legacy positive amounts remain manual');
 }
