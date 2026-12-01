@@ -1660,6 +1660,10 @@
   .customer-option b{font:600 17px/1.25 var(--font-head)}
   .customer-option small{margin-top:3px;color:var(--z400);font-size:12px;line-height:1.35}
   @media(max-width:480px){.customer-options{grid-template-columns:1fr}.customer-option{min-height:64px;padding:10px 12px}}
+  #custSeg:not(.compact) .customer-option{min-height:132px;padding:18px;gap:14px}
+  #custSeg:not(.compact) .customer-option>span:first-child{width:44px;height:44px}
+  #custSeg:not(.compact) .customer-option b{font-size:19px}
+  @media(max-width:480px){#custSeg:not(.compact) .customer-option{min-height:104px}}
   .contract-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:492px}
   .contract-option{position:relative;flex-direction:column;justify-content:center;gap:10px;min-height:120px;padding:12px 6px;text-align:center}
   .contract-option .contract-check{position:absolute;top:9px;right:9px;display:none;place-items:center;width:18px;height:18px;border:1px solid var(--brand);border-radius:50%;color:var(--brand)}
@@ -9220,6 +9224,7 @@ function applyReveal(area,sel){const first=!area.dataset.revealed;area.querySele
 /* Comparación de totales: la mensualidad actual incluye soporte; se descuenta una sola vez. */
 const BOT_MANT=160;
 function renderCust(){const el=document.getElementById('custSeg');if(!el)return;const ex=state.existing;
+  el.classList.toggle('compact',state.customerChosen);
   el.innerHTML=`<button type="button" class="customer-option" data-cust="new" aria-pressed="${state.customerChosen&&!ex}"><span data-i="gift" data-sz="18" aria-hidden="true"></span><span><b>Cliente nuevo</b><small>Primera contratación</small></span></button>
     <button type="button" class="customer-option" data-cust="existing" aria-pressed="${state.customerChosen&&ex}"><span data-i="users" data-sz="18" aria-hidden="true"></span><span><b>Base instalada</b><small>Amplío o sumo servicios</small></span></button>`;
   paintIcons(el);
