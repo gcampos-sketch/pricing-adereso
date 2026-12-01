@@ -382,9 +382,16 @@ function createLiveDemo(node){
  function animateAnalytics(origin){
   const panel=node.querySelector('.br-desk-analytics');if(!panel||reduce.matches)return;
   const target=panel.getBoundingClientRect?.(),parent=panel.parentElement?.getBoundingClientRect?.(),insetX=target&&parent?target.left-parent.left:14,insetY=target&&parent?target.top-parent.top:14,expansion=1050;
-  // Grow the context panel into the dashboard; chart drawing waits for this surface.
-  const openingFrames=origin?.width&&target?.width?[{left:(origin.left-target.left+insetX)+'px',top:(origin.top-target.top+insetY)+'px',width:origin.width+'px',height:origin.height+'px',boxSizing:'border-box',borderRadius:'12px'},{left:insetX+'px',top:insetY+'px',width:target.width+'px',height:target.height+'px',boxSizing:'border-box',borderRadius:'12px'}]:[{clipPath:'inset(0 0 0 68% round 12px)'},{clipPath:'inset(0 0 0 0 round 12px)'}];
-  const opening=panel.animate(openingFrames,{duration:expansion,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});particles.add(opening);
+  // Expand the actual context surface, carrying its own border into Analytics.
+  const context=node.querySelector('.br-desk-assignment'),canGrow=origin?.width&&target?.width&&context?.animate;
+  if(canGrow){
+   const sourceStyle=typeof getComputedStyle==='function'?getComputedStyle(context):null,targetStyle=typeof getComputedStyle==='function'?getComputedStyle(panel):null;
+   const geometry={position:'absolute',right:'auto',bottom:'auto',margin:'0',boxSizing:'border-box',zIndex:31,filter:'none',opacity:1,outline:'none'};
+   particles.add(context.animate([{...geometry,left:(origin.left-target.left+insetX)+'px',top:(origin.top-target.top+insetY)+'px',width:origin.width+'px',height:origin.height+'px',borderRadius:sourceStyle?.borderRadius||'12px',borderColor:sourceStyle?.borderColor||'#8cbb9f38',backgroundColor:sourceStyle?.backgroundColor||'#101410',boxShadow:'0 0 0 #0000'},{...geometry,left:insetX+'px',top:insetY+'px',width:target.width+'px',height:target.height+'px',borderRadius:targetStyle?.borderRadius||'12px',borderColor:targetStyle?.borderColor||'#8cbb9f38',backgroundColor:targetStyle?.backgroundColor||'#101410',boxShadow:'0 12px 40px #0006'}],{duration:expansion,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'}));
+   for(const content of Array.from(context.children||[]))if(content.animate)particles.add(content.animate([{visibility:'hidden'},{visibility:'hidden'}],{duration:expansion,fill:'both'}));
+   particles.add(context.animate([{visibility:'visible'},{visibility:'hidden'}],{duration:1,delay:expansion,fill:'both'}));
+   particles.add(panel.animate([{visibility:'hidden'},{visibility:'visible'}],{duration:1,delay:expansion,fill:'both'}));
+  }else particles.add(panel.animate([{clipPath:'inset(0 0 0 68% round 12px)'},{clipPath:'inset(0 0 0 0 round 12px)'}],{duration:expansion,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'}));
   for(const content of Array.from(panel.children||[])){if(content.animate)particles.add(content.animate([{visibility:'hidden'},{visibility:'visible'}],{duration:1,delay:expansion,fill:'both'}));}
   const curves=Array.from(panel.querySelectorAll('.br-da-curve')),curvesEnd=1250+Math.max(0,curves.length-1)*160+2200,queuesStart=curvesEnd+350;
   curves.forEach((line,i)=>particles.add(line.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:2200,delay:1250+i*160,easing:'cubic-bezier(.25,.1,.25,1)',fill:'both'})));
