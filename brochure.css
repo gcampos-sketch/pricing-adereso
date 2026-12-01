@@ -978,3 +978,17 @@
 
 /* Keep the Desk walkthrough compact; its scene already explains each step. */
 .br-desk-intake-demo>.br-demo-caption{display:none}
+
+/* Studio: explicitly reassign the same ticket before moving it to the human queue. */
+.br-shopping-v2 .br-studio-human-queue>header>b>small{display:block;font-size:.8em;font-weight:400;margin-top:3px}
+.br-shopping-v2[data-demo-step="9"] [data-studio-ai-card],.br-shopping-v2[data-demo-step="10"] [data-studio-human-card]{border-color:#a6ccaf;box-shadow:0 0 0 1px #a6ccaf30,0 9px 20px #0003}
+.br-shopping-v2[data-studio-reassigning="true"] [data-studio-ticket-owner]{position:relative;z-index:26;overflow:visible}
+.br-studio-reassign-card{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;gap:12px;min-width:225px;padding:19px 21px;border:1px solid #a6ccaf55;border-radius:14px;background:#1c2827;box-shadow:0 14px 40px #0008;text-align:left;color:#e3eee8}
+.br-studio-reassign-card>small{font-size:8px;letter-spacing:.1em;color:#a8bdb5}
+.br-studio-reassign-card>span{display:flex;align-items:center;gap:10px;font-size:11px;white-space:nowrap}
+.br-studio-reassign-card i{font-style:normal;color:#9dbaa9}
+.br-shopping-v2[data-studio-reassigning="true"] :is(.br-ticket-thread,.br-ticket-properties,.br-studio-human-queue,.br-studio-seed){filter:blur(2px);opacity:.65}
+.br-shopping-v2[data-studio-reassigning="true"] .br-studio-ai-queue{position:relative;z-index:25}
+@media(prefers-reduced-motion:reduce){.br-studio-reassign-card{box-shadow:none}}
+
+.br-shopping-v2[data-studio-reassigning="true"] .br-studio-ai-queue,.br-shopping-v2[data-studio-reassigning="true"] [data-studio-ai-card]{overflow:visible!important}
