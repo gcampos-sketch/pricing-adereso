@@ -144,7 +144,7 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
    studioOnlyBag:()=> 'agent',studioType:()=> 'agent',studioMultiplier:()=>1,
    CONVERSATION_PRODUCTS:{both:'Desk y Studio'},newBotsMant:()=>0,
    emailOutboundActive:()=>true,upsellEmail:()=>emailQuote,
-   implVisible:()=>false,waActive:()=>true,walletSplit:()=>({total:500,meta:454.54545,fee:45.45455}),
+   implVisible:()=>false,waActive:()=>true,walletAmount:()=>500,
    walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,outboundCount:(n:number)=>n.toLocaleString('es-CL'),outboundMoney:String,
  });
  const costs=costSummary();
@@ -154,7 +154,7 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  expect(costs.monthlyTotal).toBe(1055);
  expect(costs.onceTotal).toBe(70);
  expect(costs.walletTotal).toBe(500);
- expect(costs.walletRows.map(({value}: {value:number})=>value)).toEqual([454.55,45.45]);
+ expect(costs.walletRows).toEqual([]);
  expect(costs.pending).toEqual(['Tarifa de telefonía SIP por confirmar según la configuración.']);
  emailQuote={monthly:0,credit:null,once:29};
  const spotCosts=costSummary();
