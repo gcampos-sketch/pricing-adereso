@@ -320,7 +320,7 @@ function createLiveDemo(node){
     const executives=['Tomás','Paula','Diego','Valeria','Pedro','Carla','Andrés',executive];
     const deptReel=makeReel('DEPARTAMENTO',departments,'br-owner-department'),userReel=makeReel('EJECUTIVO',executives,'br-owner-executive');chip.replaceChildren(label,selector);
     node.dataset.assignmentActive=String(index);to.classList.add('is-assigning-ticket');chip.classList.add('is-assigning');status.textContent='Asignemos este ticket a tu equipo.';
-    const spin=(reel,delay,duration)=>{const start=12-reel.count*12;const effect=reel.track.animate([{transform:'translateY('+start+'px)'},{transform:'translateY(13.5px)',offset:.9},{transform:'translateY(12px)'}],{duration,delay,easing:'cubic-bezier(.2,.55,.22,1)',fill:'both'});particles.add(effect);return effect;};
+    const spin=(reel,delay,duration)=>{const end=12-reel.count*12;const effect=reel.track.animate([{transform:'translateY(12px)'},{transform:'translateY('+(end-1.5)+'px)',offset:.9},{transform:'translateY('+end+'px)'}],{duration,delay,easing:'cubic-bezier(.2,.55,.22,1)',fill:'both'});particles.add(effect);return effect;};
     const deptSpin=spin(deptReel,1800,2500),userSpin=spin(userReel,4700,2700);
     deptSpin.finished.then(()=>{particles.delete(deptSpin);deptReel.field.classList.add('is-selected');status.textContent=department+' seleccionado. Ahora elegimos al ejecutivo.';},()=>{});
     userSpin.finished.then(()=>{particles.delete(userSpin);userReel.field.classList.add('is-selected');chip.classList.add('is-assignment-chosen');status.textContent=owner+' · Asignación confirmada.';},()=>{});
