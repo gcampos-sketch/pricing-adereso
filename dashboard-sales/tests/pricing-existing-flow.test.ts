@@ -127,7 +127,8 @@ test('SSPP pack references reject non-increasing upgrades and cap the product cr
 
 test('summary totals preserve contract credits and keep the Meta recharge separate',()=>{
  const source=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingSummaryRows('));
- const costs=runInNewContext(source+`
+ let emailQuote:{monthly:number;credit:number|null;once?:number}={monthly:25,credit:4};
+ const costSummary=()=>runInNewContext(source+`
    pricingCostBreakdown({
      conversations:{credit:558,deskVolume:5000,studioVolume:10000},
      voicePools:[{label:'Voz humana',pack:{quantity:2000},additional:60}],
@@ -142,10 +143,11 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
    priceForVolume:(quantity:number,product:string)=> product==='desk'&&quantity===5000?399:969,
    studioOnlyBag:()=> 'agent',studioType:()=> 'agent',studioMultiplier:()=>1,
    CONVERSATION_PRODUCTS:{both:'Desk y Studio'},newBotsMant:()=>0,
-   emailOutboundActive:()=>true,upsellEmail:()=>({monthly:25,credit:4}),
+   emailOutboundActive:()=>true,upsellEmail:()=>emailQuote,
    implVisible:()=>false,waActive:()=>true,walletSplit:()=>({total:500,meta:454.54545,fee:45.45455}),
-   walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,outboundCount:String,outboundMoney:String,
+   walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,outboundCount:(n:number)=>n.toLocaleString('es-CL'),outboundMoney:String,
  });
+ const costs=costSummary();
  expect(costs.monthlyRows.map(({label}: {label:string})=>label)).toEqual([
    'Bolsa Desk','Bolsa Studio · Agent','Soporte Studio','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
  ]);
@@ -154,4 +156,9 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  expect(costs.walletTotal).toBe(500);
  expect(costs.walletRows.map(({value}: {value:number})=>value)).toEqual([454.55,45.45]);
  expect(costs.pending).toEqual(['Tarifa de telefonía SIP por confirmar según la configuración.']);
+ emailQuote={monthly:0,credit:null,once:29};
+ const spotCosts=costSummary();
+ expect(spotCosts.monthlyTotal).toBe(1030);
+ expect(spotCosts.onceTotal).toBe(99);
+ expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Spot',value:29,detail:'10.000 envíos'});
 });

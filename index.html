@@ -9617,6 +9617,7 @@ function upsellPack(key,full,quantity,previousPrice,minimum=1){
 function upsellEmail(){
   const pack=selectedEmailPack();
   if(pack?.quantity===EMAIL_FREE_QUANTITY)return {monthly:0,credit:null};
+  if(pack&&state.upsell.emailOffering==='spot')return {monthly:0,once:pack.monthly,credit:null};
   return pack?upsellPack('email',pack.monthly,pack.quantity,q=>emailOutboundPack(q)?.monthly,EMAIL_FREE_QUANTITY):null;
 }
 function upsellAgentRate(){return BOT_MANT*(state.upsell?1:studioMultiplier());}
@@ -9682,11 +9683,11 @@ function upsellOptions(items,selected,attribute,label){
 function upsellEmailPicker(){
   const pack=selectedEmailPack();
   if(!pack)return '';
-  const free=pack.quantity===EMAIL_FREE_QUANTITY;
+  const free=pack.quantity===EMAIL_FREE_QUANTITY,mode=free?'free':state.upsell.emailOffering==='spot'?'spot':'paid';
   return `<section class="conversation-plan upsell-email-picker" aria-labelledby="upsellEmailTitle">
     <h4 class="volume-title" id="upsellEmailTitle">Modalidad de correo masivo</h4>
-    ${upsellOptions([['free','1.000 gratis / mes'],['paid','Bolsa mensual']],free?'free':'paid','data-upsell-choice="emailOffering" data-choice','Modalidad de correo masivo')}
-    ${free?'<p class="pl-desc">Para superar los 1.000 envíos al mes, elige una bolsa mensual.</p>':'<button type="button" class="linkbtn" data-goto="s2">Elegir tramo de envíos</button>'}
+    ${upsellOptions([['free','1.000 gratis / mes'],['paid','Bolsa mensual'],['spot','Spot · Pago único']],mode,'data-upsell-choice="emailOffering" data-choice','Modalidad de correo masivo')}
+    ${free?'<p class="pl-desc">Para superar los 1.000 envíos al mes, elige una bolsa mensual o spot.</p>':'<button type="button" class="linkbtn" data-goto="s2">Elegir tramo de envíos</button>'}
   </section>`;
 }
 function upsellCallPicker(){
@@ -9763,6 +9764,7 @@ document.getElementById('s1').addEventListener('click',event=>{
   const key=input.dataset.upsellChoice,value=input.dataset.choice,q=state.upsell;
   if(key==='emailOffering'){
     if(state.emailQuantity>EMAIL_FREE_QUANTITY)q.emailPaidQuantity=state.emailQuantity;
+    q.emailOffering=value;
     state.emailQuantity=value==='free'?EMAIL_FREE_QUANTITY:q.emailPaidQuantity??EMAIL_PACKS[0][0];
   }else q[key]=value==='true'?true:value==='false'?false:value;
   if(key==='agentMode'){
@@ -10203,7 +10205,9 @@ function renderOutboundQuote(key){
   if(!pack){target.textContent=voice?'Ingresa una cantidad entera desde '+outboundCount(MIN_VOICE_MINUTES)+' minutos.':'Selecciona un tramo de correo masivo.';return;}
   if(!voice){
     const upsell=state.upsell?upsellEmail():null;
-    target.innerHTML=`<strong>${upsell?.pending?upsell.pending:'USD '+outboundMoney(upsell?.monthly??pack.monthly)+' / mes'}</strong>
+    const spot=upsell?.once!=null;
+    const price=outboundMoney(spot?upsell.once:upsell?.monthly??pack.monthly);
+    target.innerHTML=`<strong>${upsell?.pending?upsell.pending:'USD '+price+(spot?' · pago único':' / mes')}</strong>
       <span class="volume-quote-rate">Sobre ${outboundCount(pack.quantity)} envíos · ${emailOverageText(pack)}</span>`;
     return;
   }
@@ -10235,9 +10239,10 @@ function renderOutboundVolume(){
     </section>`).join('');
   const emailTiers=[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS];
   const freeUpsell=state.upsell&&email?.quantity===EMAIL_FREE_QUANTITY;
+  const emailSpot=state.upsell?.emailOffering==='spot';
   emailArea.innerHTML=showEmail?`<h4 id="volume-email" class="volume-title"><span class="volume-title-icon" data-i="mail" data-sz="18" aria-hidden="true"></span>Correo masivo</h4>
-      <p class="pl-desc">${freeUpsell?'1.000 envíos gratis al mes.':'Envíos mensuales por tramo.'}</p>
-      ${state.upsell&&!freeUpsell?upsellPackFields('email','envíos',EMAIL_FREE_QUANTITY,emailTiers):''}
+      <p class="pl-desc">${freeUpsell?'1.000 envíos gratis al mes.':emailSpot?'Envíos por tramo · pago único.':'Envíos mensuales por tramo.'}</p>
+      ${state.upsell&&!freeUpsell&&!emailSpot?upsellPackFields('email','envíos',EMAIL_FREE_QUANTITY,emailTiers):''}
       ${freeUpsell?'':outboundVolumeGrid('email','envíos',state.upsell?EMAIL_PACKS:emailTiers,email?.quantity)}
       <div class="out-quote" data-out-quote="email" aria-live="polite"></div>`:'';
   paintIcons(calls);paintIcons(emailArea);
@@ -10607,7 +10612,7 @@ function renderRail(){
     ${pending?'':`<div class="rstat"><div class="rl">WhatsApp</div><div class="rv rtxt">${selWa()}</div></div>`}
     ${selectedVoicePools().map(({label,pack})=>`<div class="rstat"><div class="rl">${label}</div><div class="rv rtxt">${pack?outboundCount(pack.quantity)+' min/mes':'Por definir'}</div></div>`).join('')}
     ${sipOutboundActive()?`<div class="rstat"><div class="rl">SIP saliente</div><div class="rv rtxt">Precio por confirmar</div></div>`:''}
-    ${emailOutboundActive()?`<div class="rstat"><div class="rl">Correo masivo</div><div class="rv rtxt">${email?.quantity===EMAIL_FREE_QUANTITY?'Free · 1.000/mes':email?outboundCount(email.quantity)+' envíos/mes':'Bolsa por definir'}</div></div>`:''}
+    ${emailOutboundActive()?`<div class="rstat"><div class="rl">Correo masivo</div><div class="rv rtxt">${email?.quantity===EMAIL_FREE_QUANTITY?'Free · 1.000/mes':email?outboundCount(email.quantity)+(state.upsell?.emailOffering==='spot'?' envíos · spot':' envíos/mes'):'Bolsa por definir'}</div></div>`:''}
     <div class="rstat"><div class="rl">Cassper</div><div class="rv rtxt">${selCassper()}</div></div>`;
   const rc=document.getElementById('railCard');
   if(rc){rc.innerHTML=`<h4>Tu selección</h4>${rec}
@@ -10705,8 +10710,10 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   });
   if(emailOutboundActive()){
     const priced=state.upsell?upsellEmail():null;
-    const detail=email?outboundCount(email.quantity)+' envíos/mes':'';
-    monthlyRows.push(row('Correo masivo',priced?priced.monthly:email?.monthly,detail+(priced?.credit>0?' · crédito USD '+outboundMoney(priced.credit):'')));
+    const spot=priced?.once!=null;
+    const detail=email?outboundCount(email.quantity)+(spot?' envíos':' envíos/mes'):'';
+    if(spot)onceRows.push(row('Correo masivo · Spot',priced.once,detail));
+    else monthlyRows.push(row('Correo masivo',priced?priced.monthly:email?.monthly,detail+(priced?.credit>0?' · crédito USD '+outboundMoney(priced.credit):'')));
   }
   if(implVisible()){
     const endpoints=epExtraN();
@@ -10781,7 +10788,8 @@ function renderSummary(){
   const openDetails=new Map([...summary.querySelectorAll('.summary-detail[open]')].map(el=>[el.dataset.summaryDetail,el.querySelector('.summary-detail-body').scrollTop]));
   const editButton=(destination,label)=>`<button type="button" class="summary-card-edit" data-goto="${destination}" aria-label="${label}" title="${label}"><span data-i="edit" data-sz="16" aria-hidden="true"></span></button>`;
   const overages=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
-  const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,email,selectedXOverageRate());
+  const emailSpot=state.upsell?.emailOffering==='spot';
+  const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,emailSpot?null:email,selectedXOverageRate());
   const volume=conversationVolumeVisible()||voicePools.length||emailOutboundActive()||xVolumeVisible();
   const monthlyIncomplete=conversationIncomplete||voiceIncomplete||!!addonIssue;
   const monthlyWarnings=[
@@ -10824,7 +10832,7 @@ function renderSummary(){
   const pagoCard=pricingSummaryCard({
     key:'one-time',title:'Pago único',icon:'bill',unit:'USD',
     total:oneTimeRows.length?costs.onceTotal:addonIssue&&(state.upsell?.spot||state.upsell?.licenses||state.hhCustom)?'Por definir':'Sin pago único',
-    rows:oneTimeRows,edit:implementation?editButton('s3','Editar implementación'):oneTimeRows.length?editButton(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
+    rows:oneTimeRows,details:emailSpot?usageOverageSummary(null,[],email,null):'',edit:implementation?editButton('s3','Editar implementación'):oneTimeRows.length?editButton(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
   });
   summary.innerHTML=`<div class="result-cards">${mensualCard}${prepagoCard}${pagoCard}</div>`;
   summary.querySelectorAll('.summary-detail').forEach(el=>{
@@ -11761,8 +11769,11 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
   const sip=sipOutboundActive();
   if(voiceCallAttention())L.push('WhatsApp Call saliente · '+CALL_ATTENTION_LABELS[voiceCallAttention()]+': consumo Meta en la billetera.');
   if(sip)L.push('Llamada SIP saliente · '+CALL_ATTENTION_LABELS[voiceCallAttention('sip')]+': precio por confirmar según la configuración de telefonía.');
-  if(emailOutboundActive())L.push('Correo masivo: '+(email
-    ?(email.quantity===EMAIL_FREE_QUANTITY?'Free · hasta ':'')+outboundCount(email.quantity)+' envíos/mes · USD '+outboundMoney(state.upsell?upsellEmail().monthly:email.monthly)+'/mes · Excedente: '+emailOverageText(email)
+  const emailQuote=state.upsell?upsellEmail():null;
+  const emailSpot=emailQuote?.once!=null;
+  if(emailOutboundActive())L.push((emailSpot?'Correo masivo · Spot: ':'Correo masivo: ')+(email
+    ?(email.quantity===EMAIL_FREE_QUANTITY?'Free · hasta ':'')+outboundCount(email.quantity)+(emailSpot?' envíos':' envíos/mes')
+      +' · USD '+outboundMoney(emailSpot?emailQuote.once:emailQuote?.monthly??email.monthly)+(emailSpot?' · pago único':'/mes')+' · Excedente: '+emailOverageText(email)
     :'volumen por definir'));
   if(state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention()))L.push('Billetera Adereso–Meta: usa saldo existente.');
   if(iaSetup())L.push((state.upsell&&state.improve?'Mejora del agente actual: ':'Implementación: ')+impl+' (pago único)');
@@ -11774,7 +11785,7 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
   else{
     const recurring=roiDefaultCost();
     if(state.upsell){
-      const once=s+spotCost()+upsellRows().filter(row=>row.once).reduce((sum,row)=>sum+row.value,0);
+      const once=s+spotCost()+(emailQuote?.once??0)+upsellRows().filter(row=>row.once).reduce((sum,row)=>sum+row.value,0);
       L.push('Mensualidad adicional Adereso: '+usd2(recurring),'Pagos únicos Adereso: '+usd2(once),'Valor servicios Adereso a 12 meses: '+usd2(recurring*12+once));
     }else{
       const once=s+spotCost();
