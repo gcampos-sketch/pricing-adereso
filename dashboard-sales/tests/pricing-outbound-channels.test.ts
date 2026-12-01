@@ -182,7 +182,7 @@ test('WhatsApp and SIP show the matching voice choices and keep selections indep
 
 test('existing customers can add outbound packs using contracted Desk and Studio', () => {
   const { state, pricing, channels } = calculator();
-  Object.assign(state, { existing: true, desk: false, studio: false, engage: true });
+  Object.assign(state, { existing: true, desk: false, studio: false, engage: true, hasDeskContracted: true });
   pricing.renderOpts();
   expect(channels.innerHTML).toContain('WhatsApp Call');
   expect(channels.innerHTML).toContain('Correo masivo');
@@ -400,7 +400,7 @@ test('the quote reveals downstream steps after choosing a channel mode', () => {
     expect(flow.activeSections()).toContain('s5');
   }
 
-  Object.assign(state, { communicationMode: '', existing: true, desk: false, studio: false });
+  Object.assign(state, { communicationMode: '', existing: true, desk: false, studio: false, hasDeskContracted: true });
   expect(flow.activeSections()).toEqual(['sCustomer', 's0']);
   state.contractConfirmed = true;
   expect(flow.activeSections()).toEqual(['sCustomer', 's1', 'sc']);
