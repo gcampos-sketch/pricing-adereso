@@ -450,10 +450,10 @@
   .upsell-inputs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
   .upsell-inputs input,.upsell-inputs select{width:100%;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--surface);color:#fff;padding:8px}
   .upsell-options .out-packs{margin-bottom:6px}
-  .upsell-voice .modcard,.upsell-call-picker{grid-column:1/-1}
+  :is(.upsell-voice,.upsell-licenses) .modcard,:is(.upsell-call-picker,.upsell-license-picker){grid-column:1/-1}
   @container upsell-catalog (min-width:660px){
-    .upsell-voice .modcard{grid-column:auto}
-    .upsell-call-picker{grid-column:span 3;align-self:center;margin-inline-start:6px}
+    :is(.upsell-voice,.upsell-licenses) .modcard{grid-column:auto}
+    :is(.upsell-call-picker,.upsell-license-picker){grid-column:span 3;align-self:center;margin-inline-start:6px}
   }
   .upsell-call-picker legend{margin-bottom:5px;color:var(--z300);font-size:12px}
   .upsell-call-picker fieldset{border:0;min-width:0}
@@ -9596,7 +9596,8 @@ function upsellRows(){
     if(positiveInteger(quantity)&&validUsd(price,.01))add(label,quantity*price,once,quantity+' × '+usd2(price));
   }
   if(q.licenses&&q.licenseMode){
-    license('Licencias Desk adicionales',q.licenseQty,q.licenseUsd,q.licenseMode==='spot');
+    const spot=q.licenseMode==='spot';
+    license('Licencias Desk adicionales · '+(spot?'spot':'recurrentes'),q.licenseQty,q.licenseUsd,spot);
     if(q.licenseMode==='recurring'&&q.licenseSpot==='yes')license('Licencias Desk spot',q.licenseSpotQty,q.licenseSpotUsd,true);
   }
   if(q.support)add('Soporte 24/7 on call',600);
@@ -9635,6 +9636,26 @@ function upsellCallPicker(){
 function upsellNumber(label,field,value,min,step=1){
   return `<label>${label}<input type="number" min="${min}" step="${step}" data-upsell-number="${field}" value="${value??''}"></label>`;
 }
+function upsellLicensePicker(){
+  const q=state.upsell;
+  if(!q.licenses)return '';
+  const recurring=q.licenseMode==='recurring';
+  const options=(key,items,label)=>upsellOptions(items,q[key],`data-upsell-choice="${key}" data-choice`,label);
+  return `<section class="conversation-plan upsell-license-picker" aria-labelledby="upsellLicenseTitle">
+    <h4 class="volume-title" id="upsellLicenseTitle">Modalidad de licencias</h4>
+    ${options('licenseMode',[['recurring','Recurrente'],['spot','Spot']],'Modalidad de licencias')}
+    <p class="pl-desc">Recurrente se suma al mensual. Spot se cobra como pago único.</p>
+    ${q.licenseMode?`<div class="upsell-inputs">
+      ${upsellNumber('Cantidad de licencias','licenseQty',q.licenseQty,1)}
+      ${upsellNumber(recurring?'Precio mensual por licencia (USD)':'Precio por licencia (USD)','licenseUsd',q.licenseUsd,.01,.01)}
+    </div>`:''}
+    ${recurring?options('licenseSpot',[['no','Solo recurrentes'],['yes','Agregar licencias spot']],'Licencias spot adicionales'):''}
+    ${recurring&&q.licenseSpot==='yes'?`<div class="upsell-inputs">
+      ${upsellNumber('Cantidad spot','licenseSpotQty',q.licenseSpotQty,1)}
+      ${upsellNumber('Precio spot por licencia (USD)','licenseSpotUsd',q.licenseSpotUsd,.01,.01)}
+    </div>`:''}
+  </section>`;
+}
 function upsellPackFields(key,unit,minimum,tiers){
   const plan=state.upsell.plans[key]||{};
   const control=(items,selected,keyPart,label)=>upsellOptions(items,selected,`data-upsell-pack="${key}" data-pack-${keyPart}`,label);
@@ -9655,10 +9676,6 @@ function renderUpsellOptions(){
   currency.innerHTML=card('Moneda de la propuesta',options('currency',[['USD','USD'],['UF','UF']],'Moneda de la propuesta')+'<p class="pl-desc">Base de cálculo en USD.</p>');
   area.innerHTML=(upsellSelected('agents')?card('Agentes y bots',options('agentMode',[['new','Agente extra'],['improve','Mejora actual']],'Tipo de trabajo')+(state.improve?
       '<p class="pl-desc">Solo implementación · pago único.</p>':fields(upsellNumber('Cantidad de agentes','bots',botsN(),1))+'<p class="pl-desc">USD 160/mes por agente o bot + implementación.</p>')):'')+
-    (q.licenses?card('Licencias Desk adicionales',options('licenseMode',[['recurring','Recurrente'],['spot','Spot']],'Modalidad de licencias')+
-      (q.licenseMode?fields(number('Cantidad de licencias','licenseQty'),number('Precio acordado por licencia (USD)','licenseUsd',.01,.01)):'')+
-      (q.licenseMode==='recurring'?options('licenseSpot',[['no','Solo recurrentes'],['yes','Agregar licencias spot']],'Licencias spot adicionales')+
-      (q.licenseSpot==='yes'?fields(number('Cantidad spot','licenseSpotQty'),number('Precio spot por licencia (USD)','licenseSpotUsd',.01,.01)):''):'')):'')+
     (q.spot?card('Bolsa spot',options('spotDesk',[[true,'Desk'],[false,'Sin Desk']],'Bolsa Desk spot')+
       options('spotStudio',[[true,'Studio'],[false,'Sin Studio']],'Bolsa Studio spot')+
       fields(number('Conversaciones adicionales','spotQty'),number('Volumen mensual de referencia','spotBaseline',2000))):'')+
@@ -9705,6 +9722,7 @@ document.getElementById('conversationVolume').addEventListener('change',event=>{
   renderVol();renderRail();renderSummary();
   document.querySelector('[data-upsell-split]')?.focus({preventScroll:true});
 });
+document.getElementById('modgrid').addEventListener('input',updateUpsellNumber);
 for(const id of ['upsellOptions','volArea']){
   const area=document.getElementById(id);
   area.addEventListener('input',updateUpsellNumber);
@@ -9745,7 +9763,8 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
   };
   grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys])=>{
     const voice=keys.includes('calls');
-    return `<section class="upsell-group${voice?' upsell-voice':''}"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${voice?upsellCallPicker():''}</div></section>`;
+    const licenses=keys.includes('licenses');
+    return `<section class="upsell-group${voice?' upsell-voice':licenses?' upsell-licenses':''}"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${voice?upsellCallPicker():licenses?upsellLicensePicker():''}</div></section>`;
   }).join('')
     :`<div class="mod-pair">${CORE_MODULES.map(card).join('')}</div>${ADDITIONAL_MODULES.filter(m=>(!m.existingOnly||state.existing)&&(state.existing||m.k!=='botOnly')).map(card).join('')}`;
   document.querySelector('#s1 h2').textContent=state.upsell?'¿Qué quieres ampliar o agregar?':'Selecciona los servicios a cotizar';
