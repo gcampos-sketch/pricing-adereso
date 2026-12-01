@@ -97,3 +97,17 @@
   .onboarding-money { grid-column: 2 / 4; grid-row: 2 / 4; }
   .onboarding-chevron { grid-column: 3; grid-row: 1; }
 }
+
+.rollout-summary { display: flex; gap: 4px 18px; flex-wrap: wrap; padding: 10px 0 2px; }
+.rollout-summary span { color: var(--muted); font-size: 12px; }
+.rollout-summary strong { margin-left: 3px; color: var(--foreground); font-weight: 650; }
+.onboarding-dialog [data-risk="true"], .rollout-summary [data-risk="true"] strong { color: var(--danger); }
+.rollout-path { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; margin: 0 0 15px; padding: 0; }
+.rollout-path li { display: grid; min-width: 100px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; }
+.rollout-path li[aria-current="step"] { border-color: #84c9f4; }
+.rollout-path li[data-planned] { border-style: dashed; }
+.rollout-path small { color: var(--muted); font-size: 11px; }
+.rollout-path strong { font-size: 12px; font-weight: 600; }
+.rollout-process { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+.rollout-process a { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+.rollout-process svg { display: inline-block; vertical-align: middle; }

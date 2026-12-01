@@ -7,7 +7,7 @@ export const getOnboardingDeals = createServerFn({ method: "POST" })
   .inputValidator((input: { ids: string[]; mode: OnboardingMode }) => {
     if (!Array.isArray(input?.ids) || !input.ids.length || input.ids.length > 50
       || input.ids.some(id => typeof id !== "string" || !/^\d+$/.test(id))
-      || (input.mode !== "kickoff" && input.mode !== "warning")) {
+      || (input.mode !== "kickoff" && input.mode !== "warning" && input.mode !== "rollout")) {
       throw Error("Selección de negocios inválida");
     }
     return { ids: [...new Set(input.ids)], mode: input.mode };

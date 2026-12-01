@@ -138,3 +138,22 @@ test('overdue calendar advances even when the last CRM snapshot predates midnigh
   expect(buildExecutiveStrip([row], { yes: [], no: [] }, snapshot).openPipe.overdue).toEqual([]);
   expect(ids(buildExecutiveStrip([row], { yes: [], no: [] }, snapshot, undefined, nextDay).openPipe.overdue)).toEqual(['midnight']);
 });
+
+test('Marcha blanca appears as its own pending stage, including zero amounts and respecting scope', () => {
+  const rows = [
+    journey('e7-counted', '171385868', '2026-10-10'),
+    journey('e7-zero', '171385868', '2026-10-10', { amountValue: 0 }),
+    journey('development', '1086544542', '2026-10-10'),
+    journey('pilot', '213244763', '2026-10-10'),
+    journey('live', '173990327', '2026-10-10'),
+  ];
+  const get = (input: StageJourney[], owner = 'team') =>
+    buildExecutiveStrip(input, { yes: [], no: [] }, now, { owner, role: 'all', matchesType: () => true }).wonJourney;
+  const result = get([...rows, rows[0]!]);
+  expect(ids(result.stages.find(stage => stage.key === 'e7')!.deals)).toEqual(['e7-counted', 'e7-zero']);
+  expect(ids(result.stages.find(stage => stage.key === 'e62')!.deals)).toEqual(['development', 'pilot']);
+  expect(ids(result.pending).sort()).toEqual(['development', 'e7-counted', 'e7-zero', 'pilot']);
+  expect(result.total).toBe(5);
+  expect(get(rows, 'different').stages.filter(stage => stage.deals.length)).toEqual([]);
+  expect(get(rows.slice(2)).stages.filter(stage => stage.deals.length).map(stage => stage.key)).toEqual(['e62', 'e8']);
+});

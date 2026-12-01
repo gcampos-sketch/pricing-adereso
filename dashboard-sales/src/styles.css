@@ -5456,6 +5456,7 @@ body[data-report-navigation="collapsed"] { --report-sidebar-width: 52px; }
 .won-bar [data-tone="warn"] { background: var(--warning) !important; }
 .won-bar [data-tone="bad"] { background: var(--danger) !important; }
 .won-bar [data-tone="brand"] { background: var(--brand) !important; }
+.won-bar [data-tone="rollout"] { background: #84c9f4 !important; }
 .won-bar [data-tone="ok"] { background: var(--success) !important; }
 .ex-chips { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .ex-chips i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; }
@@ -5463,6 +5464,7 @@ body[data-report-navigation="collapsed"] { --report-sidebar-width: 52px; }
 .ex-chips i[data-tone="warn"]::before { background: var(--warning); }
 .ex-chips i[data-tone="bad"]::before { background: var(--danger); }
 .ex-chips i[data-tone="brand"]::before { background: var(--brand); }
+.ex-chips i[data-tone="rollout"]::before { background: #84c9f4; }
 .ex-chips i[data-tone="ok"]::before { background: var(--success); }
 .ex-chip { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--muted); background: none; cursor: pointer; }
 .ex-chip:hover { color: var(--foreground); border-color: var(--border); }
