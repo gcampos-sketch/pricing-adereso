@@ -591,7 +591,7 @@
 .br-desk-intake-demo .br-owner-field>small{line-height:8px;font-size:4px;letter-spacing:.08em}
 .br-desk-intake-demo .br-owner-field .br-owner-reel{height:36px;perspective:90px;mask-image:linear-gradient(transparent,#0003 12%,#000 38%,#000 62%,#0003 88%,transparent)}
 .br-desk-intake-demo .br-owner-reel:before{content:'';position:absolute;inset:12px 0;border-radius:3px;background:none;box-shadow:none;border-top:1px solid #d9f1e71a;border-bottom:1px solid #d9f1e71a;pointer-events:none;z-index:0}
-.br-desk-intake-demo .br-owner-field .br-owner-reel-track{position:relative;z-index:1;display:flex;flex-direction:column-reverse;transform:translateY(12px)}
+.br-desk-intake-demo .br-owner-field .br-owner-reel-track{position:relative;z-index:1;display:flex;flex-direction:column;transform:translateY(12px)}
 .br-desk-intake-demo .br-owner-field .br-owner-reel-track>span{flex:0 0 12px;height:12px;line-height:12px;font-size:6.5px;font-weight:500;text-align:center}
 .br-desk-intake-demo .br-owner-field.is-selected{background:#41634d66;box-shadow:inset 0 0 0 1px #b6dbc23d}
 
