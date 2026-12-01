@@ -1651,10 +1651,12 @@
   .customer-option b,.customer-option small{display:block}
   .customer-option b{font:600 17px/1.25 var(--font-head)}
   .customer-option small{margin-top:3px;color:var(--z400);font-size:12px;line-height:1.35}
-  .contract-option>span:nth-child(2){flex:1;min-width:0}
-  .contract-option .contract-check{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--b-default);border-radius:50%;color:transparent}
-  .contract-option[aria-pressed="true"] .contract-check{border-color:var(--brand);color:var(--brand);background:rgba(255,213,64,.10)}
   @media(max-width:480px){.customer-options{grid-template-columns:1fr}.customer-option{min-height:64px;padding:10px 12px}}
+  .contract-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:492px}
+  .contract-option{position:relative;flex-direction:column;justify-content:center;gap:10px;min-height:120px;padding:12px 6px;text-align:center}
+  .contract-option .contract-check{position:absolute;top:9px;right:9px;display:none;place-items:center;width:18px;height:18px;border:1px solid var(--brand);border-radius:50%;color:var(--brand)}
+  .contract-option[aria-pressed="true"] .contract-check{display:grid}
+  @media(max-width:480px){.contract-options{gap:8px}.contract-option{min-height:98px}.contract-option b{font-size:14px}.contract-option .contract-check{top:5px;right:5px}}
   #mrail[hidden]{display:none}
   main:has(#custSeg:empty)>#s6{display:none}
   /* panel cliente vigente (vidrio) */
@@ -8795,14 +8797,13 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
         <div class="customer-options" id="custSeg" role="group" aria-labelledby="customerTitle"></div>
       </section>
       <!-- CONTRATO ACTUAL (solo cliente vigente) -->
-      <section class="lvl hidden" id="s0" data-title="Hoy paga">
+      <section class="lvl hidden" id="s0" data-title="Contrato actual">
         <div class="level-head reveal">
           <div class="level-kicker">Nivel 2 · Contrato actual</div>
           <h2 id="contractTitle">¿Qué tiene contratado el cliente?</h2>
-          <p>Marca solo los productos que tiene contratados hoy. Si no tiene ninguno de estos, continúa sin marcar.</p>
+          <p>Elige qué tiene contratado hoy para continuar a Servicios.</p>
         </div>
-        <div class="customer-options" id="existPanel" role="group" aria-labelledby="contractTitle"></div>
-        <div class="continue reveal"><button data-next="s1">Continuar a servicios <span data-i="down"></span></button></div>
+        <div class="contract-options" id="existPanel" role="group" aria-labelledby="contractTitle"></div>
       </section>
       <!-- 1 · MÓDULOS -->
       <section class="lvl hidden" id="s1" data-title="Servicios">
@@ -9216,23 +9217,31 @@ function renderCust(){const el=document.getElementById('custSeg');if(!el)return;
   const ep=document.getElementById('existPanel');if(!ep)return;
   if(!ex){ep.replaceChildren();return;}
   ep.innerHTML=[
-    ['hasDeskContracted','Desk','msg','Atención omnicanal y voz humana'],
-    ['hasStudioContracted','Studio','robot','Automatización y voz con IA']
-  ].map(([field,title,icon,desc])=>`<button type="button" class="customer-option contract-option" data-contract-product="${field}" aria-pressed="${!!state[field]}">
-    <span data-i="${icon}" data-sz="18" aria-hidden="true"></span><span><b>${title}</b><small>${desc}</small></span>
+    ['desk','Solo Desk','msg'],
+    ['studio','Solo Studio','robot'],
+    ['both','Ambos','layers']
+  ].map(([choice,title,icon])=>`<button type="button" class="customer-option contract-option" data-contract="${choice}" aria-pressed="${state.contractConfirmed&&choice===currentContract()}">
+    <span data-i="${icon}" data-sz="18" aria-hidden="true"></span><b>${title}</b>
     <span class="contract-check" data-i="check" data-sz="12" aria-hidden="true"></span>
   </button>`).join('');
   paintIcons(ep);
 }
+function currentContract(){
+  if(state.hasDeskContracted&&state.hasStudioContracted)return 'both';
+  if(state.hasDeskContracted)return 'desk';
+  if(state.hasStudioContracted)return 'studio';
+  return '';
+}
 document.getElementById('existPanel').addEventListener('click',e=>{
-  const card=e.target.closest('[data-contract-product]');
-  if(!card)return;
-  const field=card.dataset.contractProduct;
-  state[field]=!state[field];
+  const choice=e.target.closest('[data-contract]')?.dataset.contract;
+  if(!choice)return;
+  state.hasDeskContracted=choice==='desk'||choice==='both';
+  state.hasStudioContracted=choice==='studio'||choice==='both';
+  state.contractConfirmed=true;
   state.engage=state.desk||hasExistingDesk();
   if(state.upsell)syncUpsellCalls();
   renderMods();renderAll();refreshFlow();
-  document.querySelector(`[data-contract-product="${field}"]`)?.focus({preventScroll:true});
+  openPricingStep('s1');
 });
 /* Plazo de contrato: ajusta el mensual del servicio Adereso (recargo o descuento) */
 const TERMS={m3:{lbl:'3 meses',adj:0.40,pre:null,txt:'40% de recargo'},y1:{lbl:'1 año',adj:0,pre:0.06,txt:'Sin descuento'},y2:{lbl:'2 años',adj:-0.03,pre:0.11,txt:'3% de descuento'},y3:{lbl:'3 años',adj:-0.05,pre:0.16,txt:'5% de descuento'}};
@@ -11707,9 +11716,6 @@ function openPricingStep(id){
 }
 document.body.addEventListener('click',e=>{
   const b=e.target.closest('[data-next],[data-goto]');if(!b)return;
-  if(b.dataset.next&&b.closest('#s0')&&!state.contractConfirmed){
-    state.contractConfirmed=true;refreshFlow();openPricingStep('s1');return;
-  }
   if(b.dataset.next&&b.closest('#s1')&&!state.existing&&!state.servicesConfirmed){
     state.servicesConfirmed=true;refreshFlow();openPricingStep(nextVisibleFrom('sc'));return;
   }
@@ -12181,6 +12187,7 @@ document.getElementById('custSeg')?.addEventListener('click',e=>{const b=e.targe
   if(state.customerChosen&&ex===state.existing){openPricingStep(ex?'s0':'s1');return;}
   state.customerChosen=true;state.contractConfirmed=false;state.servicesConfirmed=false;state.existing=ex;
   state.upsell=ex?initialUpsell():null;
+  state.hasDeskContracted=false;state.hasStudioContracted=false;
   channelSelectionScrollY=null;
   /* cliente nuevo parte con Desk + Studio; cliente vigente parte de cero para que el KAM elija */
   state.desk=!ex;state.studio=!ex;state.engage=state.desk||hasExistingDesk();state.cassper=false;state.whatsapp=false;state.whatsappChatEnabled=INITIAL_STATE.whatsappChatEnabled;state.walletOnly=false;state.hhCustom=false;state.scope='bolsa';state.bots=1;state.improve=false;state.chanNew=false;state.extraAgents=0;state.deskInteg=false;state.wa.fee=null;
