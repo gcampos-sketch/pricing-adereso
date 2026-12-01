@@ -1643,8 +1643,16 @@
   /* setup segmented toggle */
   /* toggle compacto Acompañada / Rápida con indicador deslizante */
   .seg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;gap:0;padding:4px;margin-bottom:20px;background:var(--surface);border:1px solid var(--b-default);border-radius:999px;max-width:100%}
-  .cust-row{margin:4px 0 26px}
-  .cust-row .seg{margin-bottom:0}
+  .customer-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:720px}
+  .customer-option{display:flex;align-items:center;gap:12px;min-height:84px;padding:14px;text-align:left;background:var(--surface);border:1px solid var(--b-default);border-radius:var(--r3);color:var(--z300);font:inherit;cursor:pointer}
+  .customer-option:hover,.customer-option[aria-pressed="true"]{border-color:var(--brand);background:rgba(255,213,64,.08);color:var(--brand)}
+  .customer-option:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  .customer-option>span:first-child{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r2);background:rgba(255,213,64,.09);color:var(--brand)}
+  .customer-option b,.customer-option small{display:block}
+  .customer-option b{font:600 17px/1.25 var(--font-head)}
+  .customer-option small{margin-top:3px;color:var(--z400);font-size:12px;line-height:1.35}
+  @media(max-width:480px){.customer-options{grid-template-columns:1fr}.customer-option{min-height:64px;padding:10px 12px}}
+  #mrail[hidden]{display:none}
   /* panel cliente vigente (vidrio) */
   .exist-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1),opacity .3s var(--ease);margin-bottom:0}
   .exist-panel.on{grid-template-rows:1fr;opacity:1;margin:12px 0 18px}
@@ -8775,11 +8783,17 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       <div class="hero reveal"><div class="tool-brand"><img class="adereso-wordmark" src="logoadereso.webp" width="566" height="113" alt="Adereso"></div>
         <h1>Pricing basado en conversaciones.<br><span class="hero-accent">No en usuarios.</span></h1>
       </div>
-      <div class="cust-row reveal"><div class="seg" id="custSeg"></div></div>
-      <!-- 0 · LO QUE PAGA HOY (solo cliente vigente) -->
+      <section class="lvl" id="sCustomer" data-title="Tipo de cliente">
+        <div class="level-head">
+          <div class="level-kicker">Nivel 1 · Tipo de cliente</div>
+          <h2 id="customerTitle">¿Ya eres cliente de Adereso?</h2>
+        </div>
+        <div class="customer-options" id="custSeg" role="group" aria-labelledby="customerTitle"></div>
+      </section>
+      <!-- CONTRATO ACTUAL (solo cliente vigente) -->
       <section class="lvl hidden" id="s0" data-title="Hoy paga">
         <div class="level-head reveal">
-          <div class="level-kicker">Nivel 0 · Contrato actual</div>
+          <div class="level-kicker">Nivel 2 · Contrato actual</div>
           <h2>¿Qué tienes contratado hoy?</h2>
           <p>Confirma tus servicios actuales para configurar la ampliación.</p>
         </div>
@@ -8787,7 +8801,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
         <div class="continue reveal"><button data-next="s1">Continuar a servicios <span data-i="down"></span></button></div>
       </section>
       <!-- 1 · MÓDULOS -->
-      <section class="lvl" id="s1" data-title="Servicios">
+      <section class="lvl hidden" id="s1" data-title="Servicios">
         <div class="level-head reveal">
           <div class="level-kicker">Nivel 1 · Servicios</div>
           <h2>Selecciona los servicios a cotizar</h2>
@@ -8803,7 +8817,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 2 · CANALES -->
-      <section class="lvl" id="sc" data-title="Canales">
+      <section class="lvl hidden" id="sc" data-title="Canales">
         <div class="level-head reveal">
           <div class="level-kicker">Nivel 2 · Canales</div>
           <h2 id="channel-mode-title">¿Texto, voz o ambos?</h2>
@@ -8839,7 +8853,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 4 · WHATSAPP -->
-      <section class="lvl" id="s4" data-title="Billetera">
+      <section class="lvl hidden" id="s4" data-title="Billetera">
         <div class="level-head reveal">
           <div class="level-kicker">Nivel 4 · Billetera Adereso–Meta</div>
           <h2>Billetera Adereso–Meta</h2>
@@ -8851,7 +8865,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 3 · IMPLEMENTACIÓN -->
-      <section class="lvl" id="s3" data-title="Implementación">
+      <section class="lvl hidden" id="s3" data-title="Implementación">
         <div class="level-head reveal">
           <div class="level-kicker">Nivel 3 · Implementación</div>
           <h2 id="s3title">¿Cómo implementamos el agente?</h2>
@@ -8861,7 +8875,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- PLAZO DE CONTRATO -->
-      <section class="lvl" id="sp" data-title="Plazo">
+      <section class="lvl hidden" id="sp" data-title="Plazo">
         <div class="level-head reveal">
           <div class="level-kicker">Plazo de contrato</div>
           <h2>Plazo del contrato</h2>
@@ -8873,7 +8887,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 5 · RESUMEN -->
-      <section class="lvl" id="s5" data-title="Resumen">
+      <section class="lvl hidden" id="s5" data-title="Resumen">
         <div class="level-head reveal">
           <div class="level-kicker">Resumen</div>
           <h2>Resumen de la inversión</h2>
@@ -8885,7 +8899,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 6 · ROI -->
-      <section class="lvl" id="s6" data-title="ROI">
+      <section class="lvl hidden" id="s6" data-title="ROI">
         <div class="level-head reveal">
           <div class="level-kicker roi-kick">ROI · Caso de negocio <button class="roi-share-ico" type="button" data-share-roi title="Compartir calculadora ROI" aria-label="Compartir calculadora ROI"><span data-i="link" data-sz="14"></span></button></div>
           <h2>Mídelo por lo que retorna. No por lo que cuesta.</h2>
@@ -8896,7 +8910,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 7 · PROCESO COMERCIAL -->
-      <section class="lvl" id="s7" data-title="Proceso">
+      <section class="lvl hidden" id="s7" data-title="Proceso">
         <div class="level-head reveal">
           <div class="level-kicker">Proceso comercial</div>
           <h2>Del sí al valor, paso a paso</h2>
@@ -8917,7 +8931,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       </section>
 
       <!-- 8 · PORTAL CLIENTE -->
-      <section class="lvl" id="s8" data-title="Portal">
+      <section class="lvl hidden" id="s8" data-title="Portal">
         <div class="level-head reveal">
           <div class="level-kicker">Portal clientes</div>
           <h2>Al firmar, accedes directo a tu portal.</h2>
@@ -9108,7 +9122,7 @@ const ADDITIONAL_MODULES=[
 ];
 const MODULES=[...CORE_MODULES,...ADDITIONAL_MODULES];
 
-const state={upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:true,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:true,cassper:false,whatsapp:false,whatsappChatEnabled:true,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:null,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
+const state={customerChosen:false,contractConfirmed:false,servicesConfirmed:false,upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:true,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:true,cassper:false,whatsapp:false,whatsappChatEnabled:true,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:null,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
 const INITIAL_STATE=JSON.parse(JSON.stringify(state));
 /* Cada carga inicia una cotización nueva; retirar la antigua copia del navegador. */
 try{localStorage.removeItem('adereso_pricing_v1');}catch(e){}
@@ -9179,7 +9193,7 @@ const CHAN_SVG={
  gmb:'M4 4h16l1.5 5a2.6 2.6 0 0 1-4.9 1.4A2.6 2.6 0 0 1 12 10.4a2.6 2.6 0 0 1-4.6 0A2.6 2.6 0 0 1 2.5 9L4 4zm1 8.6c.9.3 1.9.3 2.8-.1.8.4 1.7.6 2.6.5.5 0 1-.2 1.6-.4.9.5 2 .6 3 .3.5.2 1 .3 1.6.3.5 0 1 0 1.4-.2V20H5v-7.4zm8.5 2.4v1.2h1.8c-.2.6-.7 1-1.5 1a1.6 1.6 0 1 1 1-2.9l.9-.9a2.9 2.9 0 1 0-1.9 5.1c1.6 0 2.8-1.1 2.8-2.8l-.1-.7h-3z',
  meli:'M12 5C6.5 5 2 8.1 2 12s4.5 7 10 7 10-3.1 10-7-4.5-7-10-7zm-5.6 5.2 2.4-1.3c.6-.3 1.3-.3 1.9 0l1.5.8 1.6-.8c.6-.3 1.3-.3 1.9 0l2.3 1.3-.7 1.2-2.3-1.3h-.6l-3.3 1.8c-.3.2-.3.5 0 .7.3.1.6.1.9 0l1.7-.9 3.6 2.6-.6.9-.5-.4-.6.8-.6-.4-.6.7-.7-.5-.6.6-.9-.6c-.2-.1-.3-.4-.2-.6l-.3-.2-.5.6-.8-.5-.5.5-.8-.5-.5.4-.9-.6.4-.6-1-.7.5-.8 1.8 1.2.5-.6-2.3-1.6.2-1.3z'
 };
-const SECTIONS=['s0','s1','sc','s2','s4','s3','sp','s5','s6','s7','s8'];
+const SECTIONS=['sCustomer','s0','s1','sc','s2','s4','s3','sp','s5','s6','s7','s8'];
 const usd=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 const usd2=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 
@@ -9192,9 +9206,8 @@ function applyReveal(area,sel){const first=!area.dataset.revealed;area.querySele
 /* Comparación de totales: la mensualidad actual incluye soporte; se descuenta una sola vez. */
 const BOT_MANT=160;
 function renderCust(){const el=document.getElementById('custSeg');if(!el)return;const ex=state.existing;
-  el.classList.add('seg');el.classList.toggle('right',ex);
-  el.innerHTML=`<button class="seg-opt ${!ex?'on':''}" data-cust="new"><span class="seg-ico" data-i="gift" data-sz="16"></span><span class="seg-txt"><b>Cliente nuevo</b><small>Primera contratación</small></span></button>
-    <button class="seg-opt ${ex?'on':''}" data-cust="existing"><span class="seg-ico" data-i="users" data-sz="16"></span><span class="seg-txt"><b>Ya soy cliente</b><small>Amplío o sumo servicios</small></span></button>`;
+  el.innerHTML=`<button type="button" class="customer-option" data-cust="new" aria-pressed="${state.customerChosen&&!ex}"><span data-i="gift" data-sz="18" aria-hidden="true"></span><span><b>Cliente nuevo</b><small>Primera contratación</small></span></button>
+    <button type="button" class="customer-option" data-cust="existing" aria-pressed="${state.customerChosen&&ex}"><span data-i="users" data-sz="18" aria-hidden="true"></span><span><b>Ya soy cliente</b><small>Amplío o sumo servicios</small></span></button>`;
   paintIcons(el);
   const ep=document.getElementById('existPanel');if(!ep)return;
   const xa=document.getElementById("exAgent");
@@ -11218,19 +11231,25 @@ const KICK={s0:'Contrato actual',s1:'Servicios',sc:'Canales',s2:'Volumen',s3:'Im
 const NEXTLABEL={s1:'Continuar a servicios',sc:'Continuar a canales',s2:'Continuar al volumen',s3:'Continuar a implementación',s4:'Continuar a la billetera',sp:'Continuar al plazo del contrato',s5:'Ver resumen',s6:'Ver el retorno de la inversión',s7:'Ver el proceso comercial',s8:'Conocer el portal cliente'};
 function volumeVisible(){return !channelModePending()&&(conversationVolumeVisible()||xVolumeVisible()||voiceOutboundActive()||emailOutboundActive());}
 function activeSections(){
-  if(channelModePending())return state.existing?['s0','s1','sc']:['s1','sc'];
+  if(!state.customerChosen)return ['sCustomer'];
+  if(state.existing&&!state.contractConfirmed)return ['sCustomer','s0'];
+  if(!state.existing&&!state.servicesConfirmed)return ['sCustomer','s1'];
+  if(state.upsell&&!UPSELL_GROUPS.some(([,keys])=>keys.some(upsellSelected)))return ['sCustomer','s0','s1'];
+  if(channelModePending())return ['sCustomer','s1','sc'];
   return SECTIONS.filter(id=>id!=='sp'&&(id!=='s0'||state.existing)&&(id!=='sc'||channelsAvailable())&&(id!=='s2'||volumeVisible())&&(id!=='s3'||implVisible())&&(id!=='s4'||waActive()));
 }
 function buildNav(secs){
-  document.getElementById('secnav').innerHTML=secs.map((id,i)=>{const t=document.getElementById(id).dataset.title;return `<button class="snav" data-goto="${id}" title="${t}"><span class="num">${i+(state.existing?0:1)}</span><span class="snav-t">${t}</span></button>`;}).join('');
+  document.getElementById('secnav').innerHTML=secs.map((id,i)=>{const t=document.getElementById(id).dataset.title;return `<button class="snav" data-goto="${id}" title="${t}"><span class="num">${i+1}</span><span class="snav-t">${t}</span></button>`;}).join('');
 }
 function refreshFlow(){
   const secs=activeSections();
   SECTIONS.forEach(id=>document.getElementById(id).classList.toggle('hidden',!secs.includes(id)));
   document.querySelector('#sc .continue').hidden=channelModePending();
+  document.querySelector('#s1 .continue').hidden=state.existing&&!secs.includes('s5');
+  document.getElementById('mrail').hidden=!secs.includes('sc')&&!secs.includes('s5');
   buildNav(secs);
-  secs.forEach((id,i)=>{const sec=document.getElementById(id);const k=sec.querySelector('.level-kicker');if(k&&KICK[id])k.textContent='Nivel '+(i+(state.existing?0:1))+' · '+KICK[id];
-    const btn=sec.querySelector('.continue button');const nx=secs[i+1];if(btn&&nx){btn.dataset.next=nx;btn.innerHTML=(NEXTLABEL[nx]||'Continuar')+' <span data-i="down"></span>';paintIcons(btn);}});
+  secs.forEach((id,i)=>{const sec=document.getElementById(id);const k=sec.querySelector('.level-kicker');if(k&&KICK[id])k.textContent='Nivel '+(i+1)+' · '+KICK[id];
+    const btn=sec.querySelector('.continue button');const nx=secs[i+1]??(id==='s1'&&!state.existing&&!state.servicesConfirmed?'sc':null);if(btn&&nx){btn.dataset.next=nx;btn.innerHTML=(NEXTLABEL[nx]||'Continuar')+' <span data-i="down"></span>';paintIcons(btn);}});
   /* al cambiar opciones cambian las alturas: recalcula qué nivel está enfocado para no dejar difuminado el que estás viendo */
   requestAnimationFrame(()=>{if(typeof computeActive==='function'&&document.getElementById('s1')?.offsetParent!==null)computeActive();snQueue();});
 }
@@ -11265,7 +11284,7 @@ function snFlow(){_snRaf=0;
     el.style.setProperty('--f',f.toFixed(3));el.classList.toggle('lit',f>0);el.classList.toggle('half',f>=.6);});}
 function snQueue(){if(!_snRaf)_snRaf=requestAnimationFrame(snFlow);}
 window.addEventListener('scroll',snQueue,{passive:true});window.addEventListener('resize',snQueue);
-function nextVisibleFrom(id){const secs=activeSections();if(secs.includes(id))return id;const all=SECTIONS.indexOf(id);for(let j=all+1;j<SECTIONS.length;j++){if(secs.includes(SECTIONS[j]))return SECTIONS[j];}return channelModePending()?'sc':'s5';}
+function nextVisibleFrom(id){const secs=activeSections();if(secs.includes(id))return id;const all=SECTIONS.indexOf(id);for(let j=all+1;j<SECTIONS.length;j++){if(secs.includes(SECTIONS[j]))return SECTIONS[j];}return secs.at(-1);}
 
 /* events */
 document.getElementById('modgrid').addEventListener('click',e=>{
@@ -11669,7 +11688,26 @@ function glideTo(y,section,{keepChannelFocus=false}={}){
   requestAnimationFrame(step);
 }
 ['wheel','touchstart','keydown'].forEach(ev=>window.addEventListener(ev,()=>{_glide++;},{passive:true}));
-document.body.addEventListener('click',e=>{const b=e.target.closest('[data-next],[data-goto]');if(!b)return;const id=nextVisibleFrom(b.dataset.next||b.dataset.goto);const el=document.getElementById(id);if(el)glideTo(el.getBoundingClientRect().top+window.scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0),id);});
+function goToPricingSection(id){
+  const el=document.getElementById(id);
+  if(el)glideTo(el.getBoundingClientRect().top+window.scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0),id);
+}
+function openPricingStep(id){
+  setActive(id);
+  const heading=document.querySelector('#'+id+' h2');
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+  goToPricingSection(id);
+}
+document.body.addEventListener('click',e=>{
+  const b=e.target.closest('[data-next],[data-goto]');if(!b)return;
+  if(b.dataset.next&&b.closest('#s0')&&!state.contractConfirmed){
+    state.contractConfirmed=true;refreshFlow();openPricingStep('s1');return;
+  }
+  if(b.dataset.next&&b.closest('#s1')&&!state.existing&&!state.servicesConfirmed){
+    state.servicesConfirmed=true;refreshFlow();openPricingStep(nextVisibleFrom('sc'));return;
+  }
+  goToPricingSection(nextVisibleFrom(b.dataset.next||b.dataset.goto));
+});
 
 document.getElementById('copyBtn')?.addEventListener('click',()=>{
   const voicePools=selectedVoicePools(),conversations=conversationQuote();
@@ -11721,12 +11759,12 @@ function computeActive(){
   const secs=activeSections();if(!secs.length)return;
   if(window.scrollY<=1&&channelSelectionScrollY===null){setActive(secs[0]);return;}
   const atBottom=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4;
-  if(channelModePending()&&window.scrollY>0&&atBottom){setActive('sc');return;}
+  if(secs.includes('sc')&&channelModePending()&&window.scrollY>0&&atBottom){setActive('sc');return;}
   const channelsIndex=secs.indexOf('sc');
   if(channelSelectionScrollY!==null&&(channelsIndex<0||window.scrollY<channelSelectionScrollY-1)){
     channelSelectionScrollY=null;
   }
-  /* arriba del todo manda la primera sección (Nivel 0 para cliente vigente), aunque la siguiente quede más al centro */
+  /* arriba del todo manda la primera sección, aunque la siguiente quede más al centro */
   if(channelSelectionScrollY===null){const f=document.getElementById(secs[0]);if(f&&f.getBoundingClientRect().bottom>window.innerHeight*0.42){setActive(secs[0]);return;}}
   /* la siguiente sección se enfoca recién cuando su borde superior sube al 38% de la pantalla:
      así lo que estás mirando no se difumina apenas asoma la próxima por abajo */
@@ -12112,28 +12150,25 @@ document.getElementById('portalMain').addEventListener('click',e=>{
 
 /* reset + volver arriba */
 function resetAll(){
-  const existing=state.existing,catalog=state.upsell;
   Object.assign(state,JSON.parse(JSON.stringify(INITIAL_STATE)));
-  state.existing=existing;state.desk=!existing;state.studio=!existing;state.engage=state.desk||hasExistingDesk();
-  if(catalog)state.upsell=initialUpsell();
-  renderMods();renderAll();refreshFlow();renderPortal();paintIcons();setActive(existing?'s0':'s1');
+  renderMods();renderAll();refreshFlow();renderPortal();paintIcons();setActive('sCustomer');
   glideTo(0);
 }
 document.getElementById('resetBtn').addEventListener('click',resetAll);
 document.getElementById('topBtn').addEventListener('click',()=>glideTo(0));
 
 /* init */
-document.getElementById('custSeg')?.addEventListener('click',e=>{const b=e.target.closest('[data-cust]');if(!b)return;const ex=b.dataset.cust==='existing';if(ex===state.existing)return;state.existing=ex;
+document.getElementById('custSeg')?.addEventListener('click',e=>{const b=e.target.closest('[data-cust]');if(!b)return;const ex=b.dataset.cust==='existing';
+  if(state.customerChosen&&ex===state.existing){openPricingStep(ex?'s0':'s1');return;}
+  state.customerChosen=true;state.contractConfirmed=false;state.servicesConfirmed=false;state.existing=ex;
   state.upsell=ex?initialUpsell():null;
   channelSelectionScrollY=null;
-  /* desplazamiento líquido del indicador: se estira hacia el destino y se asienta */
-  const sg=document.getElementById('custSeg');if(sg&&!prefersReduced){sg.classList.remove('go-r','go-l');void sg.offsetWidth;sg.classList.add(ex?'go-r':'go-l');sg.classList.toggle('right',ex);}
   /* cliente nuevo parte con Desk + Studio; cliente vigente parte de cero para que el KAM elija */
   state.desk=!ex;state.studio=!ex;state.engage=state.desk||hasExistingDesk();state.cassper=false;state.whatsapp=false;state.whatsappChatEnabled=INITIAL_STATE.whatsappChatEnabled;state.walletOnly=false;state.hhCustom=false;state.scope='bolsa';state.bots=1;state.improve=false;state.chanNew=false;state.extraAgents=0;state.deskInteg=false;state.wa.fee=null;
   state.conversationPlans={};state.voiceUpgrades={};state.spotQty=0;state.spotOpen=false;state.xVolume=X_MSGS;
   state.chan={...INITIAL_STATE.chan};state.out={...INITIAL_STATE.out};state.communicationMode=INITIAL_STATE.communicationMode;state.callAttention=INITIAL_STATE.callAttention;state.sipCallAttention=INITIAL_STATE.sipCallAttention;state.humanVoiceMinutes=INITIAL_STATE.humanVoiceMinutes;state.voiceMinutes=INITIAL_STATE.voiceMinutes;state.emailQuantity=INITIAL_STATE.emailQuantity;
   if(!state.roiCostTouched)state.roiCost=null;renderMods();renderAll();refreshFlow();
-  state.existing?setActive('s0'):computeActive();});
+  openPricingStep(ex?'s0':'s1');});
 /* panel de cliente vigente: alcance y bots nuevos */
 function exRefresh(){if(!state.roiCostTouched)state.roiCost=null;renderMods();renderOpts();renderVol();renderSetup();renderWa();renderTerm();renderRail();renderSummary();renderRoi();refreshFlow();}
 ['existPanel','exAgent'].forEach(id=>document.getElementById(id)?.addEventListener('click',e=>{
@@ -12149,7 +12184,7 @@ function exRefresh(){if(!state.roiCostTouched)state.roiCost=null;renderMods();re
   state.bots=Math.max(1,Math.round(+f.value||1));exRefresh();
 }));
 document.getElementById('hhFoot')?.addEventListener('input',e=>{const f=e.target.closest('[data-hh]');if(!f)return;state.hhQty=Math.max(0,Math.round(+f.value||0));renderRail();renderSummary();});
-renderMods();renderAll();refreshFlow();paintIcons();setActive('s1');observeReveals();renderPortal();
+renderMods();renderAll();refreshFlow();paintIcons();setActive('sCustomer');observeReveals();renderPortal();
 /* Proceso comercial: cascada de iluminación izq→der al entrar en vista */
 (function(){const pt=document.querySelector('.proc-track');if(!pt)return;if(prefersReduced){pt.classList.add('lit');return;}
   const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){pt.classList.remove('lit');void pt.offsetWidth;pt.classList.add('lit');}else{pt.classList.remove('lit');}});},{threshold:0.35});
