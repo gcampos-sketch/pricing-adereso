@@ -483,7 +483,11 @@
     .channel-panels:has(> .channel-panel + .channel-panel){
       grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;row-gap:0
     }
-    .channel-panels:has(> .channel-panel + .channel-panel):has(.in-grid){grid-template-columns:minmax(0,1fr) 246px}
+    /* Amplía Salida cuando caben cinco tarjetas de Entrada con su separación. */
+    .channel-panels:has(> .channel-panel + .channel-panel):has(.in-grid){
+      grid-template-columns:minmax(0,1fr) clamp(246px,100% - 574px,312px)
+    }
+    .channel-panels:has(.in-grid) .channel-panel[aria-labelledby="channels-outbound"] .channel-pair{justify-content:space-evenly}
     .channel-panels:has(> .channel-panel + .channel-panel) > .channel-panel{
       display:grid;grid-template-rows:subgrid;grid-row:span 2
     }
@@ -500,8 +504,13 @@
   .channel-group h4{margin:0 0 7px;color:var(--z400);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
   .channel-group .out-note{margin:8px 0 0}
   .channel-panel .chan-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,94px),1fr))}
+  .channel-adjacent{display:contents}
+  @container channel-options (min-width:220px){
+    .channel-adjacent{display:grid;grid-column:span 2;grid-template-columns:subgrid}
+  }
   @container channel-options (min-width:660px){
     .channel-panel .chan-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,100px),100px))}
+    .channel-panel .in-grid{max-width:532px}
   }
   .channel-panel .chan{min-width:0;height:112px;padding:20px 5px 6px;gap:5px;justify-content:center;text-align:center}
   .channel-panel .chan.call-channel{gap:4px}
@@ -9105,11 +9114,11 @@ const CHANNELS=[
  {k:'instagram',label:'Instagram',color:'#E1306C'},
  {k:'facebook',label:'Facebook',color:'#1877F2'},
  {k:'correo',label:'Correo',color:'#FFD540'},
- {k:'linkedin',label:'LinkedIn',color:'#0A66C2'},
  {k:'x',label:'X',color:'#FFFFFF',paid:true},
  {k:'tiktok',label:'TikTok',color:'#FFFFFF'},
  {k:'app_store',label:'App Store',color:'#2998FF'},
  {k:'google_play',label:'Google Play',color:'#34A853'},
+ {k:'linkedin',label:'LinkedIn',color:'#0A66C2'},
  {k:'gmb',label:'Google My Business',color:'#4285F4',soon:true},
  {k:'meli',label:'Mercado Libre',color:'#FFE600',soon:true}
 ];
@@ -9834,7 +9843,11 @@ function renderOpts(openCall=''){
     </div>`;
   let inbound='';
   if(showGrid){
-    const text=showText?group('Texto',`in-grid${ex?' chan-grid-ex':''}`,CHANNELS.filter(c=>!c.soon).map(inChip).join(''),
+    const visibleChannels=CHANNELS.filter(c=>!c.soon);
+    const isAdjacent=({k})=>k==='google_play'||k==='linkedin';
+    const inboundTiles=visibleChannels.filter(c=>!isAdjacent(c)).map(inChip).join('')+
+      `<div class="channel-adjacent">${visibleChannels.filter(isAdjacent).map(inChip).join('')}</div>`;
+    const text=showText?group('Texto',`in-grid${ex?' chan-grid-ex':''}`,inboundTiles,
       `<p class="out-note"><b>Correo:</b> recibe y responde mensajes sin cargo por correo. También puedes iniciar un correo individual desde Desk de forma manual, sin cargo por envío.</p>`):'';
     const calls=showVoice?group('Llamadas','channel-pair',unavailable(call)+unavailable(sip)):'';
     inbound=panel('channels-inbound','Canales de entrada','arrow-down-left','Dónde recibirás las consultas.',text+calls);
@@ -9870,7 +9883,7 @@ function renderOpts(openCall=''){
     outChip({...call,tag:'Pago / minuto'})+outChip({...sip,tag:'Telefonía'}),
     callPicker+(voiceOutboundActive()?`<p class="out-note">${ai?'Voz humana con Desk e IA con Studio. Ambos canales comparten las bolsas por tipo de voz.':'Los canales comparten una bolsa de llamadas humanas de Desk.'}</p>`:'')+
     (sipOutboundActive()?'<p class="out-note">Telefonía SIP: precio a confirmar según la configuración.</p>':'')):'';
-  const description=state.engage||!showText?'Elige los canales desde los que iniciarás el contacto.':
+  const description=state.engage||!showText?'Desde aquí inicias el contacto.':
     'Las plantillas de WhatsApp y el correo masivo se habilitan con Engage, incluido en <button type="button" class="linkbtn" data-goto="s1">Desk</button>.';
   const outbound=panel('channels-outbound','Canales de salida','arrow-up-right',description,outboundText+outboundCalls);
   html+=`<div class="channel-panels">${inbound}${outbound}</div>`;
