@@ -9,6 +9,8 @@ function events(start:string,end:string,state:any){
  const ctx:any={state,MODULES:['desk','studio','botOnly','improve','engage'].map(k=>({k})),SETUP:{inteligente:{}},document:{getElementById:()=>node,querySelector:()=>null,addEventListener:node.addEventListener},hasExistingDesk:()=>state.hasDeskContracted!==false,deskToast:()=>{},paintIcons:()=>{},prefersReduced:true};
  for(const name of ['renderMods','renderAll','refreshFlow','renderCust','renderSummary','renderRoi','renderRail','renderOpts'])ctx[name]=()=>calls.push(name);
  runInNewContext(html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start))),ctx);
+ ctx.openPricingStep=(id:string)=>calls.push('open:'+id);
+ ctx.syncUpsellCalls=()=>calls.push('syncUpsellCalls');
  return {calls,fire:(dataset:Record<string,string>,selector:string,event='click')=>handlers[event]?.forEach(fn=>fn({target:{checked:false,closest:(s:string)=>s===selector?{dataset}:null,matches:(s:string)=>s===selector},stopPropagation(){},preventDefault(){}}))};
 }
 const initial=()=>({existing:true,desk:false,studio:false,scope:'bolsa',setup:'inteligente',chanNew:false,hasDeskContracted:true,out:{correo:true},roiCostTouched:false});
@@ -23,13 +25,15 @@ test('changing channel mode refreshes wallet and navigation with the whole quote
  const state=initial(),ui=events("document.getElementById('optWa').addEventListener", "document.getElementById('volArea').addEventListener",state);
  ui.fire({chanmode:'new'},'[data-chanmode]');expect(state.chanNew).toBe(true);expect(ui.calls).toEqual(['renderAll','refreshFlow']);
 });
-test('existing Desk status refreshes service prices, setup cards and all quote surfaces',()=>{
- const state={...initial(),engage:true,hasStudioContracted:true},ui=events("document.getElementById('existPanel').addEventListener('click'", '/* Plazo de contrato:',state);
- ui.fire({contractProduct:'hasDeskContracted'},'[data-contract-product]');
- expect(state.hasDeskContracted).toBe(false);expect(state.engage).toBe(false);
- ui.fire({contractProduct:'hasStudioContracted'},'[data-contract-product]');
- expect(state.hasStudioContracted).toBe(false);
- expect(ui.calls).toEqual(['renderMods','renderAll','refreshFlow','renderMods','renderAll','refreshFlow']);
+test('each contract card replaces the prior choice and opens Services with updated pricing',()=>{
+ const state={...initial(),engage:false,hasStudioContracted:false,contractConfirmed:false,upsell:{}};
+ const ui=events("document.getElementById('existPanel').addEventListener('click'", '/* Plazo de contrato:',state);
+ for(const [choice,desk,studio] of [['both',true,true],['studio',false,true],['desk',true,false]] as const){
+  ui.calls.length=0;
+  ui.fire({contract:choice},'[data-contract]');
+  expect(state).toMatchObject({hasDeskContracted:desk,hasStudioContracted:studio,contractConfirmed:true,engage:desk});
+  expect(ui.calls).toEqual(['syncUpsellCalls','renderMods','renderAll','refreshFlow','open:s1']);
+ }
 });
 test('the confirmed contract determines which conversation bags qualify for a credit',()=>{
  const run=setup({existing:true,upsell:{},contractConfirmed:true,hasDeskContracted:true,hasStudioContracted:false,vol:5000,
