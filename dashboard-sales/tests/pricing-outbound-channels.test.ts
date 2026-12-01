@@ -245,7 +245,8 @@ test('a voice upgrade credits only the selected voice pack, even when both are q
 
 test('channel mode reveals the chosen groups in consistent direction and type order', () => {
   const { state, pricing, channels } = calculator();
-  const headings = () => [...channels.innerHTML.matchAll(/<h[34][^>]*>([^<]+)<\/h[34]>/g)].map(([, title]) => title);
+  const headings = () => [...channels.innerHTML.matchAll(/<h[34][^>]*>(.*?)<\/h[34]>/g)]
+    .map(([, content]) => content.replace(/<[^>]*>/g, '').trim());
   state.engage = true;
   state.communicationMode = runInNewContext(initialPricingState + ';INITIAL_STATE.communicationMode');
   pricing.renderOpts();
@@ -255,6 +256,8 @@ test('channel mode reveals the chosen groups in consistent direction and type or
   state.communicationMode = 'text';
   pricing.renderOpts();
   expect(headings()).toEqual(['Canales de entrada', 'Texto', 'Canales de salida', 'Texto']);
+  expect(channels.innerHTML).toMatch(/id="channels-inbound"[^>]*><span data-i="arrow-down-left"[^>]*aria-hidden="true"/);
+  expect(channels.innerHTML).toMatch(/id="channels-outbound"[^>]*><span data-i="arrow-up-right"[^>]*aria-hidden="true"/);
   expect(channels.innerHTML).toContain('data-out="correo"');
   expect(channels.innerHTML).not.toMatch(/data-out="(?:sip|wacall)"/);
   expect(channels.innerHTML).toContain('</section></div><p class="channel-development out-note"><strong>En desarrollo</strong><span>Google My Business · Mercado Libre</span>');
