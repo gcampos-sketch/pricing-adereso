@@ -468,7 +468,7 @@
   .upsell-options .out-packs{margin-bottom:6px}
   :is(.upsell-call-picker,.upsell-license-picker,.upsell-email-picker){grid-column:1/-1}
   @container upsell-catalog (min-width:570px){
-    :is(.upsell-call-picker,.upsell-license-picker){grid-column:2/-1;align-self:center}
+    .upsell-license-picker{grid-column:2/-1;align-self:center}
   }
   .upsell-call-picker legend{margin-bottom:5px;color:var(--z300);font-size:12px}
   .upsell-call-picker fieldset{border:0;min-width:0}
@@ -9528,16 +9528,21 @@ function metaEst(){const b=metaBase();return b==null?null:b*(1+metaFeeRate());}
 
 /* ---- module grid ---- */
 const UPSELL_GROUPS=[
-  ['Voz',['calls'],'voz'],
-  ['Texto',['desk','studio','spot','x','email'],'texto'],
   ['Licencias',['licenses'],'licencias'],
-  ['Otros módulos',['cassper','gpt','agents','hhCustom','support','dev','walletOnly'],'otros']
+  ['Bolsas',['calls','desk','studio','spot','x','email','gpt'],'bolsas'],
+  ['Desarrollos',['agents','hhCustom'],'desarrollos'],
+  ['Soporte',['support','dev'],'soporte'],
+  ['Billeteras',['walletOnly'],'billeteras'],
+  ['Otros módulos',['cassper'],'otros']
 ];
 const UPSELL_FOLD_KEY='adereso_pricing_upsell_fold_v1';
 const upsellCollapsedGroups=new Set();
 try{
   const saved=JSON.parse(sessionStorage.getItem(UPSELL_FOLD_KEY)||'[]');
-  if(Array.isArray(saved))for(const [,,id] of UPSELL_GROUPS)if(saved.includes(id))upsellCollapsedGroups.add(id);
+  if(Array.isArray(saved)){
+    for(const [,,id] of UPSELL_GROUPS)if(saved.includes(id))upsellCollapsedGroups.add(id);
+    if(saved.includes('voz')&&saved.includes('texto'))upsellCollapsedGroups.add('bolsas');
+  }
 }catch{}
 const UPSELL_MODULES=Object.fromEntries([
   ...MODULES.filter(module=>['desk','studio','cassper','hhCustom','walletOnly'].includes(module.k)),
@@ -9831,12 +9836,15 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
     </button>`;
   };
   grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys,id])=>{
-    const voice=keys.includes('calls');
-    const licenses=keys.includes('licenses');
+    const pickers=[
+      keys.includes('calls')?upsellCallPicker():'',
+      keys.includes('email')?upsellEmailPicker():'',
+      keys.includes('licenses')?upsellLicensePicker():''
+    ].join('');
     const open=!upsellCollapsedGroups.has(id);
     return `<section class="upsell-group">
       <h3><button type="button" class="upsell-group-toggle" data-upsell-fold="${id}" aria-expanded="${open}" aria-controls="upsell-group-${id}">${title}</button></h3>
-      <div class="modgrid" id="upsell-group-${id}"${open?'':' hidden'}>${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${voice?upsellCallPicker():licenses?upsellLicensePicker():keys.includes('email')?upsellEmailPicker():''}</div>
+      <div class="modgrid" id="upsell-group-${id}"${open?'':' hidden'}>${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${pickers}</div>
     </section>`;
   }).join('')
     :`<div class="mod-pair">${CORE_MODULES.map(card).join('')}</div>${ADDITIONAL_MODULES.filter(m=>(!m.existingOnly||state.existing)&&(state.existing||m.k!=='botOnly')).map(card).join('')}`;
