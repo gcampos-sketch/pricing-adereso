@@ -451,6 +451,9 @@
   .upsell-group .modcard{align-self:start;width:100%;min-height:172px;min-width:0;padding:14px 10px;gap:9px}
   .upsell-group .mod-ico{width:44px;height:44px;border-radius:var(--r2);flex:none}
   .upsell-group .mod-desc{text-wrap:pretty;overflow-wrap:anywhere}
+  .upsell-group :is([data-mod="desk"],[data-mod="studio"]){gap:5px}
+  .upsell-group [data-mod="studio"] .mod-desc{text-wrap:wrap}
+  .upsell-group [data-mod="studio"] .mod-st{margin:auto 0 0}
   @container upsell-catalog (max-width:285px){
     .upsell-group .modcard{padding:12px 6px;gap:8px}
     .upsell-group .mod-ico{width:36px;height:36px}
@@ -9565,8 +9568,8 @@ const UPSELL_MODULES=Object.fromEntries([
   {k:'dev',label:'Dev dedicado',desc:'USD 3.000/mes por dev',icon:'tool',color:'#fff'},
   {k:'x',label:'Bolsa X',desc:'Mensajes de X en una bolsa independiente',icon:'msg',color:'#fff'}
 ].map(module=>[module.k,module]));
-Object.assign(UPSELL_MODULES.desk={...UPSELL_MODULES.desk},{label:'Bolsa Desk',desc:'Conversaciones de atención del nuevo plan',bag:null});
-Object.assign(UPSELL_MODULES.studio={...UPSELL_MODULES.studio},{label:'Bolsa Studio',desc:'Conversaciones automatizadas · Agent o Flow',bag:null});
+Object.assign(UPSELL_MODULES.desk={...UPSELL_MODULES.desk},{label:'Bolsa Desk',desc:'Aumento de conversaciones base',bag:null});
+Object.assign(UPSELL_MODULES.studio={...UPSELL_MODULES.studio},{label:'Bolsa Studio',desc:'Aumento conversaciones automatizadas',bag:null});
 UPSELL_MODULES.hhCustom={...UPSELL_MODULES.hhCustom,label:'Desarrollo a medida',desc:'Automatizaciones e integraciones fuera del alcance estándar'};
 UPSELL_MODULES.walletOnly={...UPSELL_MODULES.walletOnly,desc:'Saldo para chat, plantillas y llamadas de WhatsApp'};
 
