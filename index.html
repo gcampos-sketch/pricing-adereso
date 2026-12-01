@@ -11148,10 +11148,21 @@ function setInboundChannel(key,enabled){
   else state.chan[key]=enabled;
   renderMods();renderAll();refreshFlow();
 }
+function focusChannelOptions(mode){
+  const option=document.querySelector('[data-communication-mode="'+mode+'"]');
+  if(!option)return;
+  option.focus({preventScroll:true});
+  if(prefersReduced)return;
+  const clearance=Math.max(76,Math.min(104,window.innerHeight*.12));
+  const distance=Math.min(200,option.getBoundingClientRect().top-clearance);
+  if(distance<2)return;
+  channelSelectionScrollY=window.scrollY;
+  glideTo(window.scrollY+distance,'sc',{keepChannelFocus:true});
+}
 document.getElementById('optWa').addEventListener('click',e=>{
   const mode=e.target.closest('[data-communication-mode]')?.dataset.communicationMode;
   if(mode){
-    if(mode===state.communicationMode)return;
+    if(mode===state.communicationMode){focusChannelOptions(mode);return;}
     channelSelectionScrollY=window.scrollY;
     _glide++;
     state.communicationMode=mode;
@@ -11167,8 +11178,8 @@ document.getElementById('optWa').addEventListener('click',e=>{
     }
     if(!walletManual())state.wa.amount=Math.round((metaEst()||0)*100)/100;
     renderAll();refreshFlow();
-    document.querySelector('[data-communication-mode="'+mode+'"]')?.focus({preventScroll:true});
     if(window.scrollY!==channelSelectionScrollY)window.scrollTo({top:channelSelectionScrollY,behavior:'instant'});
+    focusChannelOptions(mode);
     return;
   }
   const cm=e.target.closest('[data-chanmode]');if(cm){state.chanNew=cm.dataset.chanmode==='new';renderAll();refreshFlow();return;}
@@ -11398,8 +11409,8 @@ document.getElementById('sumCard').addEventListener('input',e=>{
 });
 /* Scroll guiado más pausado que el nativo: duración según distancia, ease in-out, se corta si el usuario scrollea */
 let _glide=0;
-function glideTo(y,section){
-  channelSelectionScrollY=null;
+function glideTo(y,section,{keepChannelFocus=false}={}){
+  if(!keepChannelFocus)channelSelectionScrollY=null;
   const from=window.scrollY,max=document.documentElement.scrollHeight-window.innerHeight;
   const to=Math.max(0,Math.min(max,y)),d=to-from;
   if(section==='sc'&&max<=1&&from<=1){
@@ -11409,7 +11420,7 @@ function glideTo(y,section){
     return;
   }
   if(prefersReduced||Math.abs(d)<2){window.scrollTo({top:to,behavior:'instant'});return;}
-  const dur=Math.min(1700,Math.max(1000,Math.abs(d)*0.9)),t0=performance.now(),id=++_glide;
+  const dur=keepChannelFocus?650:Math.min(1700,Math.max(1000,Math.abs(d)*0.9)),t0=performance.now(),id=++_glide;
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
   const step=now=>{if(id!==_glide)return;const t=Math.min(1,(now-t0)/dur);
     window.scrollTo({top:from+d*ease(t),behavior:'instant'});if(t<1)requestAnimationFrame(step);};
