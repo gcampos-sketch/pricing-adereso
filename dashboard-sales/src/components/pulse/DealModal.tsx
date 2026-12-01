@@ -569,14 +569,16 @@ const LOST_SOURCES = [
 ];
 
 /** Popup de cierre perdido: replica el formulario de HubSpot y mueve uno o varios deals. */
-function LostDialog({
+export function LostDialog({
   deals,
   onClose,
   onDone,
+  fromWarning = false,
 }: {
   deals: DealDTO[];
   onClose: () => void;
   onDone: (ids: string[]) => void;
+  fromWarning?: boolean;
 }) {
   const many = deals.length > 1;
   const first = deals[0]!;
@@ -586,7 +588,7 @@ function LostDialog({
     !many && first.adobo?.waba === "yes" ? "Sí" : !many && first.adobo?.waba === "no" ? "No" : "",
   );
   const [recontact, setRecontact] = useState("");
-  const [amount, setAmount] = useState(!many && first.amountValue > 0 ? String(Math.round(first.amountValue)) : "");
+  const [amount, setAmount] = useState(!fromWarning && !many && first.amountValue > 0 ? String(Math.round(first.amountValue)) : "");
   const [industry, setIndustry] = useState("");
   const [country, setCountry] = useState(many ? "" : (first.country ?? ""));
   const [departments, setDepartments] = useState<string[]>([]);
@@ -603,7 +605,7 @@ function LostDialog({
     : departments[0] ?? "Selecciona…";
 
   const save = async () => {
-    if (!ready) return;
+    if (!ready || state === "saving" || state === "ok") return;
     setState("saving");
     setError("");
     try {
@@ -611,6 +613,7 @@ function LostDialog({
         await markDealLostFn({
           data: {
             id: deal.id,
+            fromWarning,
             reason: reason.trim(),
             mainReason,
             waba,
@@ -647,10 +650,11 @@ function LostDialog({
       className="modal-backdrop"
       style={{ zIndex: 92 }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && state !== "saving") onClose();
       }}
     >
-      <section className="modal note-modal" role="dialog" aria-modal="true" aria-label={`Cerrar perdido ${first.name}`}>
+      <section className="modal note-modal" role="dialog" aria-modal="true" aria-label={`Cerrar perdido ${first.name}`}
+        onKeyDown={event => { if (fromWarning && event.key === "Escape" && state !== "saving") { event.stopPropagation(); onClose(); } }}>
         <div className="modal-head">
           <div style={{ flex: 1, minWidth: 0 }}>
             <h3 className="pulse-h3">{many ? `Marcar ${deals.length} deals como perdidos` : "Marcar como Deal perdido"}</h3>
@@ -659,7 +663,7 @@ function LostDialog({
             </p>
 
           </div>
-          <button className="modal-close" type="button" onClick={onClose} aria-label="Cerrar">
+          <button className="modal-close" type="button" disabled={state === "saving"} onClick={onClose} aria-label="Cerrar">
             ×
           </button>
         </div>
@@ -793,14 +797,14 @@ function LostDialog({
           )}
           {state === "error" ? <p style={{ color: "var(--bad)", fontSize: 13 }}>{error}</p> : null}
           <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-            <button className="copy-btn" type="button" onClick={onClose}>
+            <button className="copy-btn" type="button" disabled={state === "saving"} onClick={onClose}>
               Cancelar
             </button>
             <button
               className="copy-btn"
               type="button"
               data-state={state === "ok" ? "ok" : "idle"}
-              disabled={state === "saving" || !ready}
+              disabled={state === "saving" || state === "ok" || !ready}
               onClick={save}
             >
               {state === "saving" ? "Guardando…" : state === "ok" ? "¡Deal perdido!" : "Mandar a Deal perdido"}

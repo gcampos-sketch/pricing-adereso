@@ -2,7 +2,7 @@ import { readCustomerCompanyLinks } from "./customer-directory.server";
 import { gateway, type RawDeal } from "./hubspot.server";
 
 /** Match the primary company, or the only associated company when there is no primary. */
-export async function readLossCompanySizes(dealIds: string[]) {
+export async function readPrimaryDealCompanies(dealIds: string[]) {
   const companiesByDeal = new Map<string, string>();
   for (let offset = 0; offset < dealIds.length; offset += 50) {
     const batch = dealIds.slice(offset, offset + 50);
@@ -37,6 +37,11 @@ export async function readLossCompanySizes(dealIds: string[]) {
       if (ids.some(id => !checked.has(id))) throw new Error("Faltan asociaciones de empresa");
     }));
   }
+  return companiesByDeal;
+}
+
+export async function readLossCompanySizes(dealIds: string[]) {
+  const companiesByDeal = await readPrimaryDealCompanies(dealIds);
   const companyIds = [...new Set(companiesByDeal.values())];
   const sizes = new Map<string, string>();
   for (let offset = 0; offset < companyIds.length; offset += 100) {

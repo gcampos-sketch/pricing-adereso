@@ -232,6 +232,7 @@ export const markDealLostFn = createServerFn({ method: "POST" })
   .middleware([requireMfa])
   .inputValidator((input: {
     id: string;
+    fromWarning?: boolean;
     reason: string;
     mainReason: string;
     waba: string;
@@ -252,7 +253,7 @@ export const markDealLostFn = createServerFn({ method: "POST" })
     const departments = (Array.isArray(input.departments) ? input.departments : [])
       .map((item) => String(item ?? "").trim())
       .filter(Boolean);
-    if (!id) throw new Error("Falta el deal");
+    if (!/^\d+$/.test(id)) throw new Error("Falta el deal");
     if (!reason) throw new Error("Escribe el motivo de cierre perdido");
     if (!mainReason) throw new Error("Elige el motivo principal de cierre perdido");
     if (!waba) throw new Error("Indica si tiene WhatsApp B. API");
@@ -264,6 +265,7 @@ export const markDealLostFn = createServerFn({ method: "POST" })
     const amount = typeof input.amount === "number" && Number.isFinite(input.amount) ? input.amount : null;
     return {
       id,
+      fromWarning: input.fromWarning === true,
       reason: reason.slice(0, 4000),
       mainReason,
       waba,

@@ -1,4 +1,5 @@
-import { gateway, HubSpotRequestError, invalidateCache } from "./hubspot.server";
+import { COMMERCIAL_PIPELINE, gateway, HubSpotRequestError, invalidateCache, type RawDeal } from "./hubspot.server";
+import { WARNING_STAGE } from "./warning-deals";
 
 export type DealFieldUpdate = {
   id: string;
@@ -54,6 +55,7 @@ export const LOST_STAGE_ID = "171385869";
 
 export type LostForm = {
   id: string;
+  fromWarning?: boolean;
   /** Motivo de cierres perdidos (texto libre) */
   reason: string;
   /** Motivo principal de cierre perdido (lista de opciones) */
@@ -103,8 +105,15 @@ export async function markDealLost(form: LostForm) {
     properties["amount"] = String(form.amount);
   }
 
+  const path = `/crm/v3/objects/deals/${form.id}`;
+  if (form.fromWarning) {
+    const current = await gateway<RawDeal>(path + "?properties=pipeline,dealstage");
+    if (current.properties["pipeline"] !== COMMERCIAL_PIPELINE || current.properties["dealstage"] !== WARNING_STAGE) {
+      throw new Error("El deal ya no está en Warning del pipeline comercial. Actualiza la lista.");
+    }
+  }
   try {
-    await gateway(`/crm/v3/objects/deals/${form.id}`, {
+    await gateway(path, {
       method: "PATCH",
       body: JSON.stringify({ properties }),
     });
@@ -120,5 +129,12 @@ export async function markDealLost(form: LostForm) {
 
   invalidateCache("commercial-deals");
   invalidateCache("deals:");
+  if (form.fromWarning) {
+    const saved = await gateway<RawDeal>(path + "?properties=pipeline,dealstage,closed_lost_reason");
+    if (saved.properties["pipeline"] !== COMMERCIAL_PIPELINE || saved.properties["dealstage"] !== LOST_STAGE_ID
+      || saved.properties["closed_lost_reason"] !== form.reason) {
+      throw new Error("No se pudo verificar el cierre en HubSpot. Actualiza la lista antes de volver a intentarlo.");
+    }
+  }
   return { ok: true };
 }

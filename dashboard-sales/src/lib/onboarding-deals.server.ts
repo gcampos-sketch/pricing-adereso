@@ -1,0 +1,156 @@
+import { load } from "cheerio";
+import { COMMERCIAL_PIPELINE, gateway, getCached, getPropertyOptionLabels, type RawDeal } from "./hubspot.server";
+import { readDealActivityLinks } from "./deal-activity-associations.server";
+import { readPrimaryDealCompanies } from "./loss-company-size.server";
+import type { LossHistoryVersion } from "./loss-prior-score";
+import { STAGE_FULL_LABELS } from "./pulse.server";
+import { calendarDate } from "./service-overview";
+import { PRE_KICKOFF_STAGE, warningTimeline, WARNING_STAGE } from "./warning-deals";
+import {
+  fiscalStatus, isCredentialsEmail, onboardingNoteType, onboardKind, shouldActOnGhosting, stageFor,
+  type OnboardingDeal, type OnboardingMode, type OnboardingSignal,
+} from "./onboarding-deals";
+
+type DealWithHistory = RawDeal & { propertiesWithHistory?: { dealstage?: LossHistoryVersion[] } };
+type Batch<T> = { results?: T[]; status?: string; errors?: unknown[]; numErrors?: number };
+const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
+const optionFields = [
+  "pm", "productos_a_contratar", "motivo_deal_warning", "status_cobranza_otf_setup",
+  "estado_setup_en_control_financiero", "alerta_finanazas_negocio", "dealtype",
+] as const;
+const activityFields = {
+  emails: ["hs_email_subject", "hs_email_status", "hs_email_direction"],
+  notes: ["hs_note_body"],
+};
+const valuesOf = (raw?: string | null) => [...new Set((raw ?? "").split(";").map(value => value.trim()).filter(Boolean))];
+const moneyOf = (raw?: string | null) => raw?.trim() && Number.isFinite(Number(raw)) ? Number(raw) : null;
+
+async function batch<T extends RawDeal>(type: string, ids: string[], properties: readonly string[], history?: string[]) {
+  const result = await gateway<Batch<T>>(`/crm/v3/objects/${type}/batch/read`, {
+    method: "POST",
+    body: JSON.stringify({ inputs: ids.map(id => ({ id })), properties, ...(history ? { propertiesWithHistory: history } : {}) }),
+  });
+  if (result.status && result.status !== "COMPLETE") throw new Error("Lectura incompleta de HubSpot");
+  const allowed = new Set(ids);
+  const rows = new Map<string, T>();
+  for (const row of result.results ?? []) {
+    if (!allowed.has(row.id) || rows.has(row.id) || !row.properties) throw new Error("Registro inesperado de HubSpot");
+    rows.set(row.id, row);
+  }
+  return rows;
+}
+
+async function readActivities(ids: string[], type: keyof typeof activityFields) {
+  const links = await readDealActivityLinks(ids, type);
+  const uniqueIds = [...new Set([...links.values()].flat())];
+  const records = new Map<string, RawDeal>();
+  for (let offset = 0; offset < uniqueIds.length; offset += 100) {
+    const rows = await batch(type, uniqueIds.slice(offset, offset + 100), ["hs_timestamp", ...activityFields[type]])
+      .catch(() => new Map<string, RawDeal>());
+    for (const [id, row] of rows) records.set(id, row);
+  }
+  return { links, records };
+}
+
+async function readCompanies(ids: string[]) {
+  const links = await readPrimaryDealCompanies(ids);
+  const companyIds = [...new Set(links.values())];
+  const companies = companyIds.length ? await batch("companies", companyIds, ["csm"]) : new Map<string, RawDeal>();
+  const definition = await getCached("onboarding:csm-options", 600_000, async () => {
+    const result = await gateway<{ options?: { value: string; label: string }[] }>("/crm/v3/properties/companies/csm");
+    return new Map(result.options?.map(({ value, label }) => [value, label]));
+  }).catch(() => new Map<string, string>());
+  return { links, companies, definition };
+}
+
+function evidenceFor(
+  id: string,
+  type: keyof typeof activityFields,
+  data: Awaited<ReturnType<typeof readActivities>> | null,
+  from: string | null,
+  now: number,
+) {
+  const links = data?.links.get(id);
+  let complete = links !== undefined && !!from;
+  const signals: Partial<Record<"credentials" | "reminder" | "uploaded", OnboardingSignal>> = {};
+  const min = from ? Date.parse(from) : 0;
+  for (const activityId of links ?? []) {
+    const p = data?.records.get(activityId)?.properties;
+    if (!p) { complete = false; continue; }
+    const at = Date.parse(p["hs_timestamp"] ?? "");
+    const kind = type === "emails"
+      ? isCredentialsEmail(p["hs_email_subject"] ?? "", p["hs_email_direction"] ?? null, p["hs_email_status"] ?? null) ? "credentials" : null
+      : onboardingNoteType(load((p["hs_note_body"] ?? "").replace(/<(?:br\b[^>]*|\/p|\/div|\/li)>/gi, " "), {}, false).text().replace(/\s+/g, " ").trim());
+    if (!kind) continue;
+    if (!Number.isFinite(at) || at > now) { complete = false; continue; }
+    if (!from || at < min || at <= Date.parse(signals[kind]?.at ?? "")) continue;
+    signals[kind] = {
+      at: new Date(at).toISOString(),
+      source: type === "emails" ? "Correo" : kind === "uploaded" ? "Portal Cliente" : "Registro CRM SP",
+    };
+  }
+  return { complete, ...signals };
+}
+
+export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): Promise<Record<string, OnboardingDeal | null>> {
+  const dealStage = stageFor(mode);
+  const records = await batch<DealWithHistory>("deals", ids, [
+    "pipeline", "dealstage", "hubspot_owner_id", "closedate", "deal_currency_code", "hs_mrr", "otf",
+    "datos_fiscales_recibidos", "crerdenciales_portal_clientes", "adobo_etapa_actual_portal_cliente",
+    "folio_factura_setup", "motivo_de_retraso", "alerta_sspp", entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
+  ], mode === "warning" ? ["dealstage"] : undefined);
+  const rows: Record<string, OnboardingDeal | null> = {};
+  const cohort = [...records.values()].filter(({ id, properties }) => {
+    if (properties["pipeline"] === COMMERCIAL_PIPELINE && properties["dealstage"] === dealStage) return true;
+    rows[id] = null;
+    return false;
+  });
+  if (!cohort.length) return rows;
+  const scope = cohort.map(deal => deal.id);
+  const [options, companies, emails, notes] = await Promise.all([
+    Promise.all(optionFields.map(async field => [field, await getPropertyOptionLabels(field).catch(() => new Map<string, string>())] as const)).then(pairs => new Map(pairs)),
+    readCompanies(scope).catch(() => null),
+    readActivities(scope, "emails").catch(() => null),
+    readActivities(scope, "notes").catch(() => null),
+  ]);
+  const now = Date.now();
+  const stageDate = (raw?: string | null) => {
+    const at = Date.parse(raw ?? "");
+    return Number.isFinite(at) && at <= now ? new Date(at).toISOString() : null;
+  };
+  for (const { id, properties: p, propertiesWithHistory } of cohort) {
+    const option = (field: typeof optionFields[number], value: string) => options.get(field)?.get(value) || value;
+    const value = (field: typeof optionFields[number]) => p[field]?.trim() ? option(field, p[field]!.trim()) : null;
+    const list = (field: typeof optionFields[number]) => valuesOf(p[field]).map(value => option(field, value));
+    const enteredE6 = stageDate(p[entry(PRE_KICKOFF_STAGE)]);
+    const warning = mode === "warning" ? warningTimeline(p, propertiesWithHistory?.dealstage ?? [], now) : null;
+    const age = warning ? warning.days : enteredE6 ? Math.floor((now - Date.parse(enteredE6)) / 86_400_000) : null;
+    const evidenceFrom = enteredE6 ?? warning?.enteredAt ?? null;
+    const sent = evidenceFor(id, "emails", emails, evidenceFrom, now);
+    const log = evidenceFor(id, "notes", notes, evidenceFrom, now);
+    const credentials = [sent.credentials, log.credentials].sort((a, b) => (b?.at ?? "").localeCompare(a?.at ?? ""))[0] ?? null;
+    const companyId = companies?.links.get(id);
+    const company = companyId && companies?.companies.get(companyId);
+    const csm = company ? company.properties["csm"]?.trim() : null;
+    rows[id] = {
+      enteredE6, enteredWarning: warning?.enteredAt ?? null,
+      previousStage: warning?.previousStageId ? STAGE_FULL_LABELS[warning.previousStageId] ?? null : null,
+      closeDate: calendarDate(p["closedate"] ?? "") || null, age, kind: onboardKind(p["dealtype"]) ?? value("dealtype"),
+      products: list("productos_a_contratar"), ownerId: p["hubspot_owner_id"] ?? "",
+      pm: value("pm"), csm: csm ? companies?.definition.get(csm) ?? csm : null,
+      companyChecked: !!companies && (!companyId || !!company), currency: p["deal_currency_code"] || null,
+      mrr: moneyOf(p["hs_mrr"]), setup: moneyOf(p["otf"]),
+      fiscal: fiscalStatus(p["dealtype"], p["datos_fiscales_recibidos"]),
+      portalStep: p["adobo_etapa_actual_portal_cliente"]?.trim() || null,
+      credentials, credentialsFlag: p["crerdenciales_portal_clientes"] === "true",
+      reminder: log.reminder ?? null, uploaded: log.uploaded ?? null,
+      checkedEmails: sent.complete, checkedNotes: log.complete,
+      invoice: value("status_cobranza_otf_setup") ?? (p["folio_factura_setup"]?.trim() ? "Folio registrado" : null),
+      finance: value("estado_setup_en_control_financiero"), financeAlerts: list("alerta_finanazas_negocio"),
+      warningReasons: list("motivo_deal_warning"), warningDelay: p["motivo_de_retraso"]?.trim() || null,
+      ssppAlert: p["alerta_sspp"]?.trim() || null,
+      actionable: mode === "warning" && shouldActOnGhosting(valuesOf(p["motivo_deal_warning"]), age),
+    };
+  }
+  return rows;
+}
