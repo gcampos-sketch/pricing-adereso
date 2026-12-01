@@ -114,7 +114,7 @@ test('a new quote starts with every available inbound channel unselected', () =>
   pricing.renderOpts();
   const inbound = [...channels.innerHTML.matchAll(/data-chan="([^"]+)" aria-pressed="([^"]+)"/g)];
   expect(inbound.map(match => match[1])).toEqual([
-    'whatsapp', 'webchat', 'instagram', 'facebook', 'correo', 'linkedin', 'x', 'tiktok', 'app_store', 'google_play',
+    'whatsapp', 'webchat', 'instagram', 'facebook', 'correo', 'x', 'tiktok', 'app_store', 'google_play', 'linkedin',
   ]);
   expect(inbound.every(match => match[2] === 'false')).toBe(true);
 });
