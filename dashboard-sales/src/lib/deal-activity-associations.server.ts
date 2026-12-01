@@ -2,7 +2,7 @@ import { gateway } from "./hubspot.server";
 
 /** IDs de objetos asociados por deal, vía batch read de asociaciones v4. */
 export async function readDealActivityLinks(
-  dealIds: string[], type: "emails" | "calls" | "communications" | "meetings",
+  dealIds: string[], type: "emails" | "calls" | "communications" | "meetings" | "notes",
 ): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (let i = 0; i < dealIds.length; i += 100) {

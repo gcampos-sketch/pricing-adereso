@@ -1,0 +1,90 @@
+import { PRE_KICKOFF_STAGE, WARNING_STAGE } from "./warning-deals";
+
+export type OnboardingMode = "kickoff" | "warning";
+export type OnboardingSignal = { at: string; source: "Correo" | "Registro CRM SP" | "Portal Cliente" };
+export type OnboardingDeal = {
+  enteredE6: string | null;
+  enteredWarning: string | null;
+  previousStage: string | null;
+  closeDate: string | null;
+  age: number | null;
+  kind: string | null;
+  products: string[];
+  ownerId: string;
+  pm: string | null;
+  csm: string | null;
+  companyChecked: boolean;
+  currency: string | null;
+  mrr: number | null;
+  setup: number | null;
+  fiscal: "received" | "pending" | "optional" | "unknown";
+  portalStep: string | null;
+  credentials: OnboardingSignal | null;
+  credentialsFlag: boolean;
+  reminder: OnboardingSignal | null;
+  uploaded: OnboardingSignal | null;
+  checkedEmails: boolean;
+  checkedNotes: boolean;
+  invoice: string | null;
+  finance: string | null;
+  financeAlerts: string[];
+  warningReasons: string[];
+  warningDelay: string | null;
+  ssppAlert: string | null;
+  actionable: boolean;
+};
+
+export const stageFor = (mode: OnboardingMode) => mode === "warning" ? WARNING_STAGE : PRE_KICKOFF_STAGE;
+export const ghostingReasons = new Set(["Ghosting en desarrollo", "Ghosting en QA", "Ghosting en salida a prod"]);
+
+export function shouldActOnGhosting(rawReasons: string[], days: number | null) {
+  return days !== null && days > 20 && rawReasons.some(reason => ghostingReasons.has(reason));
+}
+
+export function onboardKind(type: string | null | undefined) {
+  if (type === "newbusiness") return "Cliente nuevo";
+  if (type === "Upsell (mas de los mismo)") return "Upsell";
+  if (type === "Cross sell (producto nuevo)") return "Cross sell";
+  return null;
+}
+
+export function fiscalStatus(type: string | null | undefined, value: string | null | undefined): OnboardingDeal["fiscal"] {
+  if (value === "true") return "received";
+  if (type === "Upsell (mas de los mismo)") return "optional";
+  return value === "false" ? "pending" : "unknown";
+}
+
+export const fiscalLabels = {
+  received: "Recibidos",
+  pending: "Pendientes",
+  optional: "No requeridos",
+  unknown: "Sin confirmar",
+};
+
+export function onboardingStage(row: OnboardingDeal) {
+  if (row.portalStep === "Completado") return "Portal completado";
+  if (row.portalStep && !/^(inicio|documentaci[oó]n(?: onboarding)?)$/i.test(row.portalStep)) return row.portalStep;
+  if (row.uploaded) return "Documentos cargados";
+  if (row.portalStep && /^documentaci[oó]n/i.test(row.portalStep)) return row.portalStep;
+  if (row.fiscal === "received") return "Datos fiscales recibidos";
+  if (row.credentials) return "Credenciales enviadas";
+  if (row.credentialsFlag) return "Credenciales registradas";
+  if (row.reminder) return "Recordatorio enviado";
+  if (row.age !== null && row.age <= 2 && !row.enteredWarning && row.checkedEmails && row.checkedNotes) return "Recién ganado";
+  return row.portalStep ?? "Avance sin confirmar";
+}
+
+/** Recognizes exact automated activity types. The note is never included in the client response. */
+export function onboardingNoteType(text: string) {
+  if (/^(?:✉️\s*)?Correo enviado desde CRM SP\s+Tipo:\s*Credenciales del portal cliente\s+Asunto:/i.test(text)
+    && /\bID del mensaje:\s*[\w-]+/i.test(text)) return "credentials";
+  if (/^(?:✉️\s*)?Correo enviado desde CRM SP\s+Tipo:\s*Recordatorio onboarding documentation d[ií]a h[aá]bil \d+\s+Asunto:/i.test(text)
+    && /\bID del mensaje:\s*[\w-]+/i.test(text)) return "reminder";
+  if (/^(?:🌐\s*)?Actividad en Portal Cliente\s+Acci[oó]n:\s*Cliente subi[oó] (?:un archivo de documentaci[oó]n|documentaci[oó]n de APIs)\s+Proyecto:/i.test(text)) return "uploaded";
+  return null;
+}
+
+export function isCredentialsEmail(subject: string, direction: string | null, status: string | null) {
+  return direction === "EMAIL" && status === "SENT"
+    && /^(?:tus )?credenciales (?:para |de(?:l)? )?(?:el )?portal(?: (?:cliente|adereso))?(?:\s*[·|–—-].*)?[!.]?$/i.test(subject.trim());
+}
