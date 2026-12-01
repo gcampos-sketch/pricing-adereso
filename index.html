@@ -450,6 +450,10 @@
   .upsell-inputs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
   .upsell-inputs input,.upsell-inputs select{width:100%;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--surface);color:#fff;padding:8px}
   .upsell-options .out-packs{margin-bottom:6px}
+  .upsell-call-picker{margin-top:12px}
+  .upsell-call-picker legend{margin-bottom:5px;color:var(--z300);font-size:12px}
+  .upsell-call-picker fieldset{border:0;min-width:0}
+  .upsell-call-picker .call-choice{flex:none;padding-inline:11px}
   .modcard.locked .mod-label{color:var(--brand)}
   .modcard.locked .mod-tag{color:var(--brand);border-color:rgba(255,213,64,0.4)}
   .modcard.soon{cursor:not-allowed;background:var(--bg1)}
@@ -9504,8 +9508,8 @@ function upsellSelected(key){
 }
 function syncUpsellCalls(){
   const {calls,carrier,attention}=state.upsell;
-  const available=voiceAttentionAvailability();
-  const choice=available.human&&!available.ai?'human':available.ai&&!available.human?'ai':attention;
+  const available=callAttentionOptions();
+  const choice=available.includes(attention)?attention:available.length===1?available[0]:'';
   state.out.wacall=Boolean(calls&&choice&&carrier!=='sip');
   state.out.sip=Boolean(calls&&choice&&carrier!=='wacall');
   state.callAttention=state.sipCallAttention=choice;
@@ -9609,6 +9613,21 @@ function upsellRows(){
 function upsellOptions(items,selected,attribute,label){
   return `<div class="out-packs" role="group" aria-label="${label}">${items.map(([key,text])=>`<button type="button" class="pill ${key===selected?'on':''}" aria-pressed="${key===selected}" ${attribute}="${key}">${text}</button>`).join('')}</div>`;
 }
+function upsellCallPicker(){
+  const {carrier,calls}=state.upsell;
+  if(!calls)return '';
+  const voices=callAttentionOptions();
+  const carrierOptions=upsellOptions([['wacall','WhatsApp Call'],['sip','Llamada SIP'],['both','WhatsApp y SIP']],carrier,'data-upsell-choice="carrier" data-choice','Canal de llamadas');
+  return `<section class="conversation-plan upsell-call-picker" aria-labelledby="upsellCallTitle">
+    <h4 class="volume-title" id="upsellCallTitle">Bolsa de llamadas</h4>
+    ${carrierOptions}
+    <fieldset><legend>¿Quién llama?</legend>
+      <div class="call-choice-list">${voices.map(key=>`<button type="button" class="call-choice" data-upsell-choice="attention" data-choice="${key}" aria-pressed="${key===state.callAttention}">${CALL_ATTENTION_LABELS[key]}</button>`).join('')}</div>
+    </fieldset>
+    <p class="pl-desc">Humano requiere Desk e IA requiere Studio. El consumo Meta o de telefonía se cotiza aparte.
+      ${voices.length<3?'<button type="button" class="linkbtn" data-goto="s0">Revisar contrato actual</button>':''}</p>
+  </section>`;
+}
 function upsellNumber(label,field,value,min,step=1){
   return `<label>${label}<input type="number" min="${min}" step="${step}" data-upsell-number="${field}" value="${value??''}"></label>`;
 }
@@ -9629,11 +9648,6 @@ function renderUpsellOptions(){
   const fields=(...content)=>`<div class="upsell-inputs">${content.join('')}</div>`;
   const options=(field,items,label)=>upsellOptions(items,q[field],`data-upsell-choice="${field}" data-choice`,label);
   const number=(label,key,min=1,step=1)=>upsellNumber(label,key,q[key],min,step);
-  const {human,ai}=voiceAttentionAvailability();
-  const calls=q.calls?card('Bolsa de llamadas',
-    options('carrier',[['wacall','WhatsApp Call'],['sip','Llamada SIP'],['both','WhatsApp y SIP']],'Canal de llamadas')+
-    upsellOptions([...(human?[['human','Humanas']]:[]),...(ai?[['ai','Con IA']]:[]),...(human&&ai?[['both','Ambas']]:[])],state.callAttention,'data-upsell-choice="attention" data-choice','Quién llama')+
-    '<p class="pl-desc">Voz humana con Desk e IA con Studio. Consumo Meta o telefonía por separado.</p>'):'';
   currency.innerHTML=card('Moneda de la propuesta',options('currency',[['USD','USD'],['UF','UF']],'Moneda de la propuesta')+'<p class="pl-desc">Base de cálculo en USD.</p>');
   area.innerHTML=(upsellSelected('agents')?card('Agentes y bots',options('agentMode',[['new','Agente extra'],['improve','Mejora actual']],'Tipo de trabajo')+(state.improve?
       '<p class="pl-desc">Solo implementación · pago único.</p>':fields(upsellNumber('Cantidad de agentes','bots',botsN(),1))+'<p class="pl-desc">USD 160/mes por agente o bot + implementación.</p>')):'')+
@@ -9649,7 +9663,6 @@ function renderUpsellOptions(){
     (state.chan.x?card('Bolsa X',fields(upsellNumber('Mensajes al mes','xVolume',state.xVolume,X_MSGS))+upsellPackFields('x','mensajes',X_MSGS)):'')+
     (q.dev?card('Dev dedicado',fields(number('Cantidad de devs','devQty'))):'')+
     (state.hhCustom?card('Desarrollo a medida',fields(number('Horas de implementación','hhSetup',0,.1),number('Horas de mantención al mes','hhMonthly',0,.1))+'<p class="pl-desc">USD 80 por hora.</p>'):'')+
-    calls+
     (state.walletOnly||voiceCallAttention()?card('Billetera Adereso–Meta',options('walletDecision',[['balance','Usar saldo existente'],['recharge','Agregar recarga']],'Recarga de billetera')):'');
 }
 document.getElementById('s1').addEventListener('click',event=>{
@@ -9726,7 +9739,7 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
       ${state.existing&&state[m.k]&&(m.k==='botOnly'||m.k==='improve')?modStudioType():''}${(m.k==='botOnly'&&state.existing&&state.botOnly)?modBots():''}
     </button>`;
   };
-  grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys])=>`<section class="upsell-group"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}</div></section>`).join('')
+  grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys])=>`<section class="upsell-group"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}</div>${keys.includes('calls')?upsellCallPicker():''}</section>`).join('')
     :`<div class="mod-pair">${CORE_MODULES.map(card).join('')}</div>${ADDITIONAL_MODULES.filter(m=>(!m.existingOnly||state.existing)&&(state.existing||m.k!=='botOnly')).map(card).join('')}`;
   document.querySelector('#s1 h2').textContent=state.upsell?'¿Qué quieres ampliar o agregar?':'Selecciona los servicios a cotizar';
   renderUpsellOptions();
