@@ -63,6 +63,54 @@ export const DEMO_MISSIONS = [
 ];
 
 export const ADVISORY_MISSIONS = [
+  { id:'advice-ticket-approval', level:'intermediate', revision:'2026-12-01.1', title:'Una aprobación de Finanzas dentro del ticket', skill:'Desk · Comentarios internos', minutes:7, lesson:8,
+    story:'Una empresa de arriendo de equipos quiere que Soporte siga atendiendo reclamos por cobros mientras Finanzas revisa las excepciones. Algunas personas de Finanzas todavía carecen de acceso a esos tickets.',
+    advice:{
+      flow:['Soporte revisa el reclamo y pega el cálculo preliminar en el chat del cliente.', 'El ejecutivo menciona a Finanzas y espera que la mención le permita ver el ticket.', 'Cualquiera de los dos equipos responde al cliente cuando aparece la aprobación.'],
+      model:'Podemos pilotear con Soporte como responsable de la respuesta y la revisión de Finanzas en los comentarios internos del ticket. Primero comprobemos qué personas de Finanzas necesitan acceso y pidamos al administrador que revise esos permisos. Si por ahora la aprobación se mantiene en su sistema interno, Soporte puede conservar allí ese paso y registrar en Desk solo el resultado necesario para responder. Probemos un caso con acceso y otro en el que Finanzas aún no tenga acceso.'
+    },
+    reference:{section:'Comentarios internos del ticket',query:'Comentarios internos del ticket',url:'https://help.adereso.ai/gesti%C3%B3n-del-agente-ejecutivo/wyPWvKJunzeTwyUof2BLCc/comentarios-internos-del-ticket/95uFuwXMLdGUUQi7SoqxFJ'},
+    questions:[
+      q('ticket-approval-flow','¿Qué flujo propones si Finanzas participará en Desk?',[
+        'Responder al cliente que el ajuste está aprobado apenas un ejecutivo deje su cálculo. Revisar el monto con Finanzas después.',
+        'Coordinar el cálculo por comentarios internos, validar el acceso de Finanzas y dejar a Soporte como responsable de comunicar la decisión.',
+        'Mover el cálculo a un comentario interno y asumir que la mención basta para que Finanzas pueda abrir el ticket.'
+      ],1,'Los comentarios internos permiten coordinar con quienes tienen acceso. Una mención señala a una persona, pero el acceso requiere permisos propios. Un responsable claro evita respuestas duplicadas.','Diseño de flujo',true),
+      q('ticket-approval-option','Finanzas seguirá aprobando en su propio sistema durante el piloto. ¿Qué alternativa propones?',[
+        'Mantener la aprobación en ese sistema y acordar quién registra en Desk el resultado necesario para que Soporte responda.',
+        'Pedir acceso a todos los tickets para Finanzas y cambiar el flujo de aprobación antes de iniciar el piloto.',
+        'Adelantar el monto preliminar al cliente como respuesta final y ajustar después si hubo cambios.'
+      ],0,'La alternativa conserva el control de aprobación existente y define qué necesita saber Soporte para cerrar el caso. Solo se comparte el dato necesario con cada audiencia.','Alcance'),
+      q('ticket-approval-check','¿Qué debería demostrar el piloto con un ticket ficticio?',[
+        'Que toda mención aparece como notificación, independientemente de quién tenga acceso.',
+        'Que Finanzas y Soporte pueden enviar respuestas al cliente desde el mismo ticket.',
+        'Que quien tiene acceso puede revisar el comentario, quien carece de acceso no puede abrirlo por la mención y el cliente recibe la respuesta acordada.'
+      ],2,'Verifica permisos con los roles reales del piloto y observa la conversación desde el lado del cliente. Así puedes comprobar la separación entre coordinación interna y respuesta externa.','Validación')
+    ]},
+  { id:'advice-studio-release', level:'advanced', revision:'2026-12-01.1', title:'Cambiar el agente antes de un fin de semana largo', skill:'Studio · Pruebas y versiones', minutes:8, lesson:22,
+    story:'Una empresa de buses usa un agente de Studio para consultas de equipaje. Quiere actualizar las respuestas y la derivación a atención humana antes de un fin de semana largo, cuando más consultas recibe.',
+    advice:{
+      flow:['Se editan las respuestas el viernes al cierre.', 'Se publica tras probar únicamente la consulta más frecuente.', 'Si hay problemas, se vuelve a la versión anterior y se da por recuperado todo el flujo.'],
+      model:'Si alcanzamos a revisar el borrador con el equipo de atención, probemos el nuevo caso, una consulta habitual y una derivación antes de publicar. Después confirmemos en Versiones cuál quedó en uso. Si ese día falta alguien para validar, mantengamos la versión actual y acordemos una ventana para el cambio. Si necesitamos volver atrás, revisemos también qué fuentes y reglas de activación quedan vigentes y repitamos el recorrido.'
+    },
+    reference:{section:'Versiones de Studio',query:'Revisa y publica',url:'https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/versiones/949N1jefqTqN5pn7jUnn8F'},
+    questions:[
+      q('studio-release-tests','Quedan dos horas y hay alguien de Atención disponible. ¿Qué propones probar en el borrador?',[
+        'La consulta más frecuente en dos tonos diferentes y la regla que acabas de modificar.',
+        'El nuevo flujo, con la condición de probar los casos habituales después de publicar.',
+        'El nuevo recorrido, un caso habitual que debe conservarse y la salida a atención humana, con resultados esperados y responsables.'
+      ],2,'Probar el nuevo recorrido y los que deben seguir funcionando permite decidir con evidencia. Una derivación confirma qué pasa cuando el agente necesita pasar la atención a una persona.','Diseño de flujo'),
+      q('studio-release-window','La derivación falla en Probar y la persona que puede revisarla se va. ¿Qué ofreces al cliente?',[
+        'Mantener la versión en uso, dejar el cambio en borrador y acordar una ventana con responsables para validar la derivación.',
+        'Publicar el cambio y comprobar la derivación el primer día hábil.',
+        'Publicar porque la consulta principal funcionó y avisar que Atención revisará manualmente si aparece un problema.'
+      ],0,'El equipo puede conservar el borrador mientras la versión publicada sigue atendiendo. Si falla un recorrido necesario y falta quien pueda revisarlo, conviene validar antes de cambiar qué versión atiende.','Alcance',true),
+      q('studio-release-restore','Más adelante se publica y necesitan volver a una versión anterior. ¿Cómo compruebas que recuperaron la atención esperada?',[
+        'Confirmar qué versión quedó en uso, revisar fuentes y activación vigentes y repetir el recorrido relevante.',
+        'Verificar que la versión anterior aparece en el historial y cerrar el incidente.',
+        'Guardar una versión nueva en el historial y tomar eso como prueba de que ya está en uso.'
+      ],0,'El historial y la versión en uso cumplen funciones distintas. Las fuentes y reglas se administran por separado y deben revisarse antes de concluir que el recorrido esperado volvió a operar.','Validación')
+    ]},
   { id: 'advice-orders', level:'intermediate', revision: '2026-11-24.1', title: 'Estado del pedido fuera de horario', skill: 'Studio + Desk', minutes: 7, lesson: 22,
     story: 'Una tienda Shopify quiere reducir las consultas de despacho que llegan por WhatsApp de noche. Tiene el estado del pedido en Shopify, pero todavía no ha validado la conexión de la tienda.',
     advice: {
@@ -664,6 +712,12 @@ export const skillResult = (mission, answers) => {
 };
 // Fictional consequences make the practice about a conversation, not just recall.
 export const CONSEQUENCES = {
+  'ticket-approval-flow': ["Cada equipo puede coordinar su parte y Soporte comunica la decisión final.", "La revisión se queda sin responsable o depende de un permiso que nadie comprobó."],
+  'ticket-approval-option': ["Finanzas mantiene su proceso y Soporte tiene lo necesario para responder.", "La definición del piloto se atrasa o el cliente recibe una respuesta que todavía puede cambiar."],
+  'ticket-approval-check': ["El equipo distingue acceso al ticket, coordinación interna y respuesta externa.", "El piloto comprueba la función equivocada o deja expuesto un supuesto de permisos."],
+  'studio-release-tests': ["El equipo puede comparar el nuevo recorrido con lo que debe seguir funcionando.", "El cambio pasa una prueba estrecha y deja sin revisar una excepción importante."],
+  'studio-release-window': ["El agente actual sigue atendiendo y el equipo conserva una validación pendiente con responsable.", "La publicación traslada un fallo conocido al período de mayor tráfico."],
+  'studio-release-restore': ["El equipo puede revisar si el recorrido volvió a operar con las reglas y fuentes vigentes.", "El historial parece correcto y la atención real puede seguir funcionando de otra manera."],
   'spiced-s-open': ["El cliente narra un recorrido real que puedes reconstruir.", "La conversación salta a una solución sin entender el proceso actual."],
   'spiced-s-confirm': ["Distingues el flujo habitual de las excepciones por sucursal.", "El ejemplo termina convertido en una regla para toda la operación."],
   'spiced-s-recap': ["La encargada puede confirmar o corregir los pasos.", "El resumen atribuye un problema que la persona aún no describió."],
