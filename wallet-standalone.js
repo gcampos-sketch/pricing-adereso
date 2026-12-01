@@ -11,8 +11,6 @@ const state={existing:walletInitial.existing===true,whatsapp:true,walletOnly:fal
  service:walletNumber(walletQty.service),marketing:walletNumber(walletQty.marketing),utility:walletNumber(walletQty.utility),authentication:walletNumber(walletQty.authentication),minutes:walletNumber(walletQty.minutes),
  amount:walletNumber(walletInitial.amount),amountSource:walletInitial.manual===true?'manual':'estimate',calcOpen:true}};
 const prefersReduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const usd2=n=>'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const usd3=n=>'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4});
 const WA_LABEL={marketing:'Marketing',utility:'Utilidad',authentication:'Autenticación',service:'Service'};
 function roiVolume(){return state.vol;}
 function renderRail(){}function renderSummary(){}function calcRoiNumbers(){}function renderMods(){}function renderOpts(){}function refreshFlow(){}
@@ -20,9 +18,16 @@ function applyReveal(root){root.querySelectorAll('.reveal').forEach(el=>el.class
 function walletPublicContext(){return {existing:state.existing,country:state.wa.country,wallet:state.wa.wallet,fee:state.wa.fee??null,conversations:Math.round(walletNumber(state.existing?svRange().v:state.vol)),messagesPerConversation:Math.max(1,walletNumber(state.wa.svPer,4,20)),quantities:Object.fromEntries(['service','marketing','utility','authentication','minutes'].map(k=>[k,walletNumber(state.wa[k])])),amount:walletNumber(walletAmount()),manual:walletManual()};}
 function startStandaloneWallet(){
  renderWa();paintIcons();
- const input=document.getElementById('walletVolume');input.value=state.vol;
+ const input=document.getElementById('walletVolume');input.value=walletCountInput(state.vol);
  document.getElementById('walletVolumeField').hidden=state.existing;
- input.addEventListener('input',()=>{state.vol=Math.round(walletNumber(input.value));svRefresh();});
+ input.addEventListener('input',()=>{
+  const count=parseWalletField(input.value);
+  if(Number.isNaN(count))return;
+  state.vol=walletNumber(count);svRefresh();
+ });
+ const formatVolume=()=>{input.value=walletCountInput(state.vol);};
+ input.addEventListener('focusout',formatVolume);
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)formatVolume();});
  document.getElementById('waArea').addEventListener('click',e=>{if(e.target.closest('[data-pop]'))document.getElementById('walletHelp').showModal();});
  startWalletActivity();
 }
@@ -41,5 +46,7 @@ function startWalletActivity(){
  function record(){if(document.visibilityState!=='visible')return;open();const scenario=snapshot(),encoded=JSON.stringify(scenario);if(encoded===lastScenario)return;lastScenario=encoded;send('scenario',scenario);}
  function changed(e){if(!e.isTrusted||!e.target.closest('#waArea,#walletVolume'))return;clearTimeout(timer);timer=setTimeout(record,1400);}
  document.addEventListener('input',changed,true);document.addEventListener('change',changed,true);document.addEventListener('click',changed,true);
+ document.addEventListener('focusout',changed,true);
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)changed(e);},true);
  window.addEventListener('pagehide',()=>{clearTimeout(openTimer);if(timer){clearTimeout(timer);record();}});
 }

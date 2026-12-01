@@ -1459,8 +1459,8 @@
   @media(max-width:640px){.sv-manual{grid-column:auto}}
   .sv-fields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .sv-fields label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--z400);min-width:0}
-  .sv-fields input[type=number]{width:110px;height:30px;padding:3px 8px;font:inherit;color:var(--brand);background:rgba(255,213,64,0.08);border:1px solid rgba(255,213,64,0.4);border-radius:6px}
-  .sv-fields input[type=number]:focus{outline:2px solid var(--brand);outline-offset:2px}
+  .sv-fields input:is([type=number],[data-sv-convs]){width:110px;height:30px;padding:3px 8px;font:inherit;color:var(--brand);background:rgba(255,213,64,0.08);border:1px solid rgba(255,213,64,0.4);border-radius:6px}
+  .sv-fields input:is([type=number],[data-sv-convs]):focus{outline:2px solid var(--brand);outline-offset:2px}
   .sv-hint button:disabled{opacity:.45;cursor:default}
   .sv-hint button:hover{background:rgba(255,213,64,0.16)}
   .sv-hint button:active{transform:scale(.96)}
@@ -1492,15 +1492,15 @@
   .pl-desc{font-size:11.5px;color:var(--z300);line-height:1.45;min-height:31px}
   /* marcador tipo destacador para los beneficios gratis */
   .pl-desc mark.hl{color:#fff;font-weight:500;background:rgba(255,255,255,0.09);padding:0 4px;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-  .pl-card input[type=number]{margin-top:auto}
+  .pl-card input:is([type=number],[data-wa-in]){margin-top:auto}
   .pl-price.ok{color:var(--success)}
   .wa-block-lbl{display:block;font-size:13px;color:var(--z400);margin-bottom:9px}
   .wa-block-lbl .u{color:var(--z600);font-size:12px}
   .wa-form>.field>input[type=number]{max-width:220px}
   @media(max-width:640px){.pl-grid{grid-template-columns:1fr;max-width:none}}
   @media(max-width:560px){.wa-form>.field>input[type=number]{max-width:none}}
-  input[type=number]{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--b-default);border-radius:var(--r2);padding:10px 12px;color:#fff;font-family:var(--font-body);font-size:15px}
-  input[type=number]:focus{outline:none;box-shadow:0 0 0 1px rgba(255,213,64,0.55),0 0 0 5px rgba(255,213,64,0.16)}
+  input:is([type=number],[data-wa-in]){width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--b-default);border-radius:var(--r2);padding:10px 12px;color:#fff;font-family:var(--font-body);font-size:15px}
+  input:is([type=number],[data-wa-in]):focus{outline:none;box-shadow:0 0 0 1px rgba(255,213,64,0.55),0 0 0 5px rgba(255,213,64,0.16)}
   input[type=number]::-webkit-inner-spin-button{opacity:.4}
   .wallet-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .wallet{background:rgba(255,255,255,0.03);border:1px solid var(--b-default);border-radius:var(--r2);padding:13px 14px;text-align:left;transition:all .2s var(--ease)}
@@ -10265,12 +10265,30 @@ function walletManual(){return state.wa.amountSource==='manual'||(state.wa.amoun
 function walletAmount(){const a=+state.wa.amount||0;if(walletManual()||a>0)return a;const e=metaEst();return e>0?e:0;}
 function walletIsEstimate(){return !walletManual()&&walletAmount()>0;}
 function walletSplit(){const t=walletAmount(),r=metaFeeRate();const meta=t/(1+r);return {total:t,meta,fee:t-meta};}
+function walletCountInput(value){return value?value.toLocaleString('es-CL'):'';}
+function walletDecimal(value,digits=2){
+  return value.toLocaleString('es-CL',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+}
+function walletCurrency(value,digits){return value==null?'Por confirmar':'$'+walletDecimal(value,digits);}
+function parseWalletField(value,decimal=false){
+  const text=value.replace(/\s/g,'');
+  if(!text)return null;
+  let number;
+  if(!decimal){
+    if(!/^\d+$|^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(text))return NaN;
+    number=Number(text.replace(/[.,]/g,''));
+    return Number.isSafeInteger(number)?number:NaN;
+  }
+  if(/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{0,2})?$/.test(text))number=Number(text.replace(/\./g,'').replace(',','.'));
+  else if(/^(?:\d{1,3}(?:,\d{3})+(?:\.\d{0,2})?|\d+\.\d{0,2})$/.test(text))number=Number(text.replace(/,/g,''));
+  return Number.isSafeInteger(Math.round(number*100))?number:NaN;
+}
 /* Service sugerido: bolsa del cliente nuevo o conversaciones ingresadas del cliente vigente. */
 function svRange(){const v=state.existing&&state.wa.svConvs!=null?Math.max(0,Math.round(+state.wa.svConvs||0)):roiVolume();const m=Math.max(1,Math.min(20,+state.wa.svPer||4));return v>0||state.existing?{v,m,mid:Math.round(v*m)}:null;}
 /* al cambiar la bolsa en Volumen, actualiza la sugerencia de service sin re-renderizar la billetera */
 function svRefresh(){const h=document.querySelector('#waArea .sv-hint');if(h)h.outerHTML=svHint();}
 /* un dot vuela desde el campo editado hasta «¿Cuánto quiere recargar?» y al tocarlo carga la billetera con la recarga sugerida */
-function waLoad(force=false){if(!force&&walletManual()){renderWaLive();return;}state.wa.amountSource='estimate';state.wa.amount=Math.round((metaEst()||0)*100)/100;const a=document.getElementById('waAmt');if(a)a.value=state.wa.amount||'';renderWaLive();renderRail();renderSummary();if(!state.roiCostTouched)calcRoiNumbers();
+function waLoad(force=false){if(!force&&walletManual()){renderWaLive();return;}state.wa.amountSource='estimate';state.wa.amount=Math.round((metaEst()||0)*100)/100;const a=document.getElementById('waAmt');if(a)a.value=state.wa.amount?walletDecimal(state.wa.amount):'';renderWaLive();renderRail();renderSummary();if(!state.roiCostTouched)calcRoiNumbers();
   const box=document.querySelector('#waArea .wa-amount');if(box){box.classList.remove('charged');void box.offsetWidth;box.classList.add('charged');}}
 let waFlightTimer,waFlightDot,waFlightSource;
 function cancelWalletFlight(){
@@ -10322,7 +10340,7 @@ function svHint(){const r=svRange();if(!r)return '';const f=n=>n.toLocaleString(
   /* la flecha nace en el cuadrito de service y apunta al cálculo sugerido (recuadro punteado, mensajes por conversación editables) */
   return `<div class="sv-hint ${state.existing?'sv-manual':''}"><svg class="sv-arrow" viewBox="0 0 60 46" aria-hidden="true"><path d="M2 42 C 22 42, 38 34, 50 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 4"/><path d="M43.5 15.5 L 51.5 9 L 53.5 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div class="sv-body"><div class="sv-calc"><span class="sv-cap">${state.existing?'Estima tus mensajes Service':'Según tu bolsa de '+f(r.v)+' conversaciones'}</span>
-      ${state.existing?`<div class="sv-fields"><label>Conversaciones totales al mes<input type="number" min="0" step="1" value="${r.v||''}" placeholder="Ej: 2000" data-sv-convs aria-label="Conversaciones totales al mes"></label><span aria-hidden="true">×</span><label>Mensajes por conversación<input type="number" min="1" max="20" step="1" value="${r.m}" data-sv-per aria-label="Mensajes por conversación"></label></div><span class="sv-eq">Total: <b data-sv-total aria-live="polite">${f(r.mid)}</b> mensajes</span>`:`<span class="sv-eq">${f(r.v)} conv. × <input type="number" min="1" max="20" step="1" value="${r.m}" data-sv-per aria-label="Mensajes por conversación"> mensajes = <b data-sv-total>${f(r.mid)}</b></span>`}</div>
+      ${state.existing?`<div class="sv-fields"><label>Conversaciones totales al mes<input type="text" inputmode="numeric" value="${walletCountInput(r.v)}" placeholder="Ej: 2.000" data-sv-convs aria-label="Conversaciones totales al mes"></label><span aria-hidden="true">×</span><label>Mensajes por conversación<input type="number" min="1" max="20" step="1" value="${r.m}" data-sv-per aria-label="Mensajes por conversación"></label></div><span class="sv-eq">Total: <b data-sv-total aria-live="polite">${f(r.mid)}</b> mensajes</span>`:`<span class="sv-eq">${f(r.v)} conv. × <input type="number" min="1" max="20" step="1" value="${r.m}" data-sv-per aria-label="Mensajes por conversación"> mensajes = <b data-sv-total>${f(r.mid)}</b></span>`}</div>
       <button type="button" data-sv-use ${r.mid>0?'':'disabled'}>Usar <span data-sv-btn>${f(r.mid)}</span> mensajes</button></div></div>`;}
 function renderWa(){
   cancelWalletFlight();
@@ -10333,15 +10351,15 @@ function renderWa(){
   const rec=state.wa.wallet==='recurrente';
   let calc='';
   if(waService()){
-    calc+=`<div><div class="pl-grid"><div class="pl-card"><div class="pl-head"><span class="pl-name">Service <span class="sv-tip" tabindex="0" data-tip="En promedio, cada conversación tiene unos 4 mensajes.">ⓘ</span></span><span class="pl-price">${usd3(p.service)}<small>c/u</small>${fee}</span></div><div class="pl-desc">Respuestas sin plantilla de IA o humano. Meta incluye <mark class="hl">1.000 mensajes Service por número al mes</mark>. Un anuncio Click-to-WhatsApp elegible puede abrir hasta 7 días sin cobro si respondes dentro de 24 horas.</div><input type="number" min="0" step="100" data-wa-in="service" aria-label="Mensajes Service" value="${state.wa.service||''}" placeholder="0"><div class="sv-billing" data-sv-billing aria-live="polite"></div></div>${svHint()}</div></div>`;
+    calc+=`<div><div class="pl-grid"><div class="pl-card"><div class="pl-head"><span class="pl-name">Service <span class="sv-tip" tabindex="0" data-tip="En promedio, cada conversación tiene unos 4 mensajes.">ⓘ</span></span><span class="pl-price">${walletCurrency(p.service,4)}<small>c/u</small>${fee}</span></div><div class="pl-desc">Respuestas sin plantilla de IA o humano. Meta incluye <mark class="hl">1.000 mensajes Service por número al mes</mark>. Un anuncio Click-to-WhatsApp elegible puede abrir hasta 7 días sin cobro si respondes dentro de 24 horas.</div><input type="text" inputmode="numeric" data-wa-in="service" aria-label="Mensajes Service" value="${walletCountInput(state.wa.service)}" placeholder="0"><div class="sv-billing" data-sv-billing aria-live="polite"></div></div>${svHint()}</div></div>`;
   }
-  const callLbl=callConfirmed()?((state.wa.country==='CL'?'tramo inicial ':'')+usd3(waP().call))+'<small>/min</small>':'por confirmar';
-  const callCard=waCalls()?`<div class="pl-card"><div class="pl-head"><span class="pl-name">Llamadas · consumo Meta</span><span class="pl-price">${callLbl}${callConfirmed()?fee:""}</span></div><div class="pl-desc">Llamadas salientes por WhatsApp${state.wa.country==='CL'?' · tarifa por tramos de volumen':''}. Ingresa los minutos de uso al mes${state.callAttention!==undefined&&voiceCallAttention()==='both'?' (suma los minutos de humano y de IA)':''}.</div><input type="number" min="0" step="100" data-wa-in="minutes" aria-label="Minutos de llamadas" value="${state.wa.minutes||''}" placeholder="0" ${callConfirmed()?'':'disabled'}></div>`:'';
+  const callLbl=callConfirmed()?((state.wa.country==='CL'?'tramo inicial ':'')+walletCurrency(waP().call,4))+'<small>/min</small>':'por confirmar';
+  const callCard=waCalls()?`<div class="pl-card"><div class="pl-head"><span class="pl-name">Llamadas · consumo Meta</span><span class="pl-price">${callLbl}${callConfirmed()?fee:""}</span></div><div class="pl-desc">Llamadas salientes por WhatsApp${state.wa.country==='CL'?' · tarifa por tramos de volumen':''}. Ingresa los minutos de uso al mes${state.callAttention!==undefined&&voiceCallAttention()==='both'?' (suma los minutos de humano y de IA)':''}.</div><input type="text" inputmode="numeric" data-wa-in="minutes" aria-label="Minutos de llamadas" value="${walletCountInput(state.wa.minutes)}" placeholder="0" ${callConfirmed()?'':'disabled'}></div>`:'';
   const callOff=(state.callAttention!==undefined&&channelsAvailable()&&!waCalls())?`<div class="note" style="margin-top:10px"><span data-i="info"></span><div><b>Llamadas salientes:</b> activa llamadas por WhatsApp en <button class="linkbtn" data-goto="sc">Canales →</button>.</div></div>`:'';
   if(waTemplates()){
     const PL_DESC={marketing:'Nuevos productos, ofertas, recordatorios de carrito, retomar conversaciones.',utility:'Actualizaciones de pedido, alertas de cuenta, encuestas de feedback.',authentication:'Códigos de acceso de un solo uso (verificación de cuenta).'};
     calc+=`<div><label class="wa-block-lbl">Engage · WhatsApp saliente <span class="u">— plantillas, precio Meta</span></label><div class="pl-grid">
-      ${['marketing','utility','authentication'].map(k=>`<div class="pl-card"><div class="pl-head"><span class="pl-name">${WA_LABEL[k]}</span><span class="pl-price">${usd3(p[k])}<small>c/u</small>${fee}</span></div><div class="pl-desc">${PL_DESC[k]} Estima solo las plantillas entregadas sujetas a cobro.</div><input type="number" min="0" step="100" data-wa-in="${k}" aria-label="Plantillas ${WA_LABEL[k]}" value="${state.wa[k]||''}" placeholder="0"></div>`).join('')}
+      ${['marketing','utility','authentication'].map(k=>`<div class="pl-card"><div class="pl-head"><span class="pl-name">${WA_LABEL[k]}</span><span class="pl-price">${walletCurrency(p[k],4)}<small>c/u</small>${fee}</span></div><div class="pl-desc">${PL_DESC[k]} Estima solo las plantillas entregadas sujetas a cobro.</div><input type="text" inputmode="numeric" data-wa-in="${k}" aria-label="Plantillas ${WA_LABEL[k]}" value="${walletCountInput(state.wa[k])}" placeholder="0"></div>`).join('')}
     </div>
     <div class="note warn" style="margin-top:12px"><span data-i="info"></span><div><b>¿Esperas respuestas a estas plantillas?</b> Cuando un cliente responde a una plantilla enviada, esa respuesta abre una conversación inbound y consume cupo de la <button class="linkbtn" data-goto="s2">bolsa de conversaciones contratada</button>.</div></div></div>`;
   }else if(state.engage){
@@ -10368,7 +10386,7 @@ function renderWa(){
       <div class="wa-amt-note"><span class="wa-type-chip">${rec?'Recurrente':'Spot'}</span><span>${rec?'El saldo se renueva cada período y no vence.':'El monto no vence en el período y se puede usar para lo que requiera.'} <em>Solo para consumos de Meta: no aplica para pagar el servicio mensual de Adereso.</em></span></div>
       <div class="wa-amt-note wa-amt-warn"><span data-i="clock" data-sz="13"></span><span>Si se agota el saldo, hay <b>7 días para recargar</b> y evitar el corte automático del servicio.</span></div>
       <div class="wa-amt-row">
-        <div class="ex-money big"><span>$</span><input type="number" id="waAmt" min="0" step="0.01" data-wa-amount value="${walletManual()||+state.wa.amount>0?state.wa.amount:''}" placeholder="Ej: 500"></div>
+        <div class="ex-money big"><span>$</span><input type="text" inputmode="decimal" id="waAmt" data-wa-amount value="${walletManual()||+state.wa.amount>0?walletDecimal(+state.wa.amount):''}" placeholder="Ej: 500"></div>
       </div>
       <div id="waMix"></div>
     </div>
@@ -10386,7 +10404,7 @@ function renderWaSplit(){
   const el=document.getElementById('waSplit');if(!el)return;
   const s=walletSplit(),r=Math.round(metaFeeRate()*100);
   if(!(s.total>0)){el.innerHTML='<span class="ws-empty">Ingresa el monto para ver cuánto va a Meta y cuánto es fee.</span>';return;}
-  el.innerHTML=`<div class="ws-item"><span>Saldo para Meta</span><b>${usd2(s.meta)}</b></div><span class="ws-op">+</span><div class="ws-item"><span>Fee Adereso ${r}%</span><b>${usd2(s.fee)}</b></div>${walletIsEstimate()?'<span class="ws-tag">según estimado</span>':''}`;
+  el.innerHTML=`<div class="ws-item"><span>Saldo para Meta</span><b>${walletCurrency(s.meta)}</b></div><span class="ws-op">+</span><div class="ws-item"><span>Fee Adereso ${r}%</span><b>${walletCurrency(s.fee)}</b></div>${walletIsEstimate()?'<span class="ws-tag">según estimado</span>':''}`;
 }
 /* Desglose de la recarga elegida y, por separado, estimado según las cantidades. */
 function metaParts(){
@@ -10404,18 +10422,18 @@ function renderWaLive(){
   const el=document.getElementById('waMix');if(!el)return;
   const b=metaBase(),parts=metaParts(),manual=walletManual(),r=walFee(),split=walletSplit();
   const recharge=manual?`<div class="wa-mix" data-wa-recharge-detail><span class="wm-cap">Detalle de tu recarga</span>
-    <div class="wm-row"><span>Saldo para Meta</span><b>${usd2(split.meta)}</b></div>
-    <div class="wm-row"><span>Fee Adereso <small>${r}%</small></span><b>${usd2(split.fee)}</b></div>
-    <div class="wm-row tot"><span>Total a recargar</span><b>${usd2(split.total)}</b></div></div>`:'';
+    <div class="wm-row"><span>Saldo para Meta</span><b>${walletCurrency(split.meta)}</b></div>
+    <div class="wm-row"><span>Fee Adereso <small>${r}%</small></span><b>${walletCurrency(split.fee)}</b></div>
+    <div class="wm-row tot"><span>Total a recargar</span><b>${walletCurrency(split.total)}</b></div></div>`:'';
   if(b==null){el.innerHTML=recharge+'<div class="wa-mix">Tarifa Meta por confirmar para este país.</div>';return;}
   if(manual&&!parts.length){el.innerHTML=recharge;return;}
   const suggested=Math.round((metaEst()||0)*100)/100;
   el.innerHTML=recharge+`<div class="wa-mix" data-wa-estimate-detail><span class="wm-cap">${manual?'Estimado por mensajes y minutos':'Detalle del estimado'}</span>
-    ${parts.map(x=>`<div class="wm-row"><span>${x.k} <small>${x.q}</small></span><b>${usd2(x.c)}</b></div>`).join('')}
-    <div class="wm-row"><span>Consumo Meta</span><b>${usd2(b)}</b></div>
-    <div class="wm-row"><span>Fee Adereso <small>${r}%</small></span><b>${usd2(metaFee())}</b></div>
-    <div class="wm-row tot"><span>Recarga sugerida</span><b id="waSuggested">${usd2(suggested)}</b></div>
-    ${manual?`<span class="wm-manual">Tu recarga manual se conserva.</span>${suggested!==+state.wa.amount?`<button type="button" class="wm-use" data-wa-use>Usar recarga sugerida · ${usd2(suggested)}</button>`:''}`:''}</div>`;
+    ${parts.map(x=>`<div class="wm-row"><span>${x.k} <small>${x.q}</small></span><b>${walletCurrency(x.c)}</b></div>`).join('')}
+    <div class="wm-row"><span>Consumo Meta</span><b>${walletCurrency(b)}</b></div>
+    <div class="wm-row"><span>Fee Adereso <small>${r}%</small></span><b>${walletCurrency(metaFee())}</b></div>
+    <div class="wm-row tot"><span>Recarga sugerida</span><b id="waSuggested">${walletCurrency(suggested)}</b></div>
+    ${manual?`<span class="wm-manual">Tu recarga manual se conserva.</span>${suggested!==+state.wa.amount?`<button type="button" class="wm-use" data-wa-use>Usar recarga sugerida · ${walletCurrency(suggested)}</button>`:''}`:''}</div>`;
 }
 
 /* tarjetas del resultado */
@@ -10777,7 +10795,7 @@ function roiSyncMarketing(){
   if(state.roiActive.outbound&&state.out.whatsapp){n+=Math.max(0,+roiVals('outbound').mensajes||0);any=true;}
   if(any){state.wa.marketing=Math.round(n);state.wa.mktFromRoi=true;}
   else if(state.wa.mktFromRoi){state.wa.marketing=0;state.wa.mktFromRoi=false;}
-  const mi=document.querySelector('#waArea [data-wa-in="marketing"]');if(mi&&document.activeElement!==mi)mi.value=state.wa.marketing||'';
+  const mi=document.querySelector('#waArea [data-wa-in="marketing"]');if(mi&&document.activeElement!==mi)mi.value=walletCountInput(state.wa.marketing);
 }
 function roiFlow(recTxt,rec,n,w){const p=waP(),u=roiTplUnit(),c=u==null?null:Math.max(0,n||0)*u;
   return `<div class="rf-row get"><span>Recuperas <small>${recTxt}</small></span><b>+${usd(rec)}/mes</b></div>
@@ -11444,16 +11462,59 @@ document.getElementById('waArea').addEventListener('click',e=>{
   const w=e.target.closest('[data-wallet]');if(!w)return;
   state.wa.wallet=w.dataset.wallet;if(!walletManual())waLoad();renderWa();renderRail();renderSummary();calcRoiNumbers();
 });
+const walletFields='[data-wa-in],[data-wa-amount],[data-sv-convs]';
+function commitWalletField(field){
+  if(!field.dataset.waEdited)return;
+  delete field.dataset.waEdited;
+  const amount=field.hasAttribute('data-wa-amount');
+  const value=parseWalletField(field.value,amount);
+  if(field.hasAttribute('data-sv-convs')){
+    field.value=walletCountInput(svRange()?.v);
+    return;
+  }
+  if(amount){
+    if(!Number.isNaN(value)){
+      state.wa.amountSource=value===null?'estimate':'manual';
+      state.wa.amount=value??0;
+      renderWaLive();renderRail();renderSummary();
+    }
+    field.value=walletManual()||state.wa.amount>0?walletDecimal(state.wa.amount):'';
+    return;
+  }
+  const key=field.dataset.waIn;
+  const previous=state.wa[key];
+  const quantity=Number.isNaN(value)?previous:value??0;
+  field.value=walletCountInput(quantity);
+  if(quantity===previous)return;
+  state.wa[key]=quantity;
+  renderWaLive();renderRail();renderSummary();flyToWallet(field);
+}
 document.getElementById('waArea').addEventListener('input',e=>{
-  /* mensajes por conversación: actualiza el total y el chip «Usar …» sin redibujar (no se pierde el foco) */
+  const edit=e.target.closest(walletFields);
+  if(edit)edit.dataset.waEdited='1';
   const sp=e.target.closest('[data-sv-per]'),sc=e.target.closest('[data-sv-convs]');
-  if(sp||sc){if(sp)state.wa.svPer=Math.max(1,Math.min(20,+sp.value||0));if(sc)state.wa.svConvs=Math.max(0,Math.round(+sc.value||0));const r=svRange();if(r){const t=r.mid.toLocaleString('es-CL');const a=document.querySelector('#waArea [data-sv-total]'),b=document.querySelector('#waArea [data-sv-btn]'),use=document.querySelector('#waArea [data-sv-use]');if(a)a.textContent=t;if(b)b.textContent=t;if(use)use.disabled=!(r.mid>0);}return;}
-  const am=e.target.closest('[data-wa-amount]');
-  if(am){cancelWalletFlight();state.wa.amountSource=am.value===''?'estimate':'manual';state.wa.amount=Math.max(0,+am.value||0);renderWaLive();renderRail();renderSummary();return;}
-  const inp=e.target.closest('[data-wa-in]');if(!inp)return;state.wa[inp.dataset.waIn]=Math.max(0,+inp.value||0);renderWaLive();renderRail();renderSummary();flyToWallet(inp);});
+  if(sp||sc){
+    if(sp)state.wa.svPer=Math.max(1,Math.min(20,+sp.value||0));
+    if(sc){
+      const count=parseWalletField(sc.value);
+      if(Number.isNaN(count))return;
+      state.wa.svConvs=count??0;
+    }
+    const r=svRange();if(r){const t=r.mid.toLocaleString('es-CL');const a=document.querySelector('#waArea [data-sv-total]'),b=document.querySelector('#waArea [data-sv-btn]'),use=document.querySelector('#waArea [data-sv-use]');if(a)a.textContent=t;if(b)b.textContent=t;if(use)use.disabled=!(r.mid>0);}
+    return;
+  }
+  if(edit?.hasAttribute('data-wa-amount'))cancelWalletFlight();
+});
+document.getElementById('waArea').addEventListener('focusout',e=>{
+  const field=e.target.closest(walletFields);
+  if(field)commitWalletField(field);
+});
+document.getElementById('waArea').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  const field=e.target.closest(walletFields);
+  if(field){e.preventDefault();commitWalletField(field);}
+});
 document.getElementById('waArea').addEventListener('change',e=>{
-  /* La animación parte desde input, también al usar las flechas; blur no la duplica. */
-  if(e.target.closest('[data-wa-in]'))return;
   const c=e.target.closest('[data-wa-country]'),w=e.target.closest('[data-wa-wallet]'),fe=e.target.closest('[data-wa-fee]');
   if(c)state.wa.country=c.value;else if(w)state.wa.wallet=w.value;else if(fe)state.wa.fee=+fe.value;else return;
   if(!walletManual())waLoad();
