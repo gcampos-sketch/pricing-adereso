@@ -670,7 +670,7 @@
 /* Desk closes its story by expanding the context into the analytics workspace. */
 @property --br-count{syntax:'<integer>';inherits:false;initial-value:0}
 .br-desk-workspace{position:relative}
-.br-desk-analytics{position:absolute;inset:14px;z-index:30;background:#101410;border:1px solid #8cbb9f38;border-radius:12px;padding:24px;overflow:auto;color:#e7eee8;box-shadow:0 12px 40px #0006}
+.br-desk-analytics{position:absolute;inset:14px;z-index:32;background:#101410;border:1px solid #8cbb9f38;border-radius:12px;padding:24px;overflow:auto;color:#e7eee8;box-shadow:0 12px 40px #0006}
 .br-desk-analytics[hidden]{display:none}
 .br-desk-analytics>header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}
 .br-desk-analytics>header small{font-size:9px;letter-spacing:.13em;color:#9cb9a6}
