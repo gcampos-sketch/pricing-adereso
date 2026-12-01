@@ -937,7 +937,7 @@
 .br-desk-intake-demo .br-owner-field.is-selected .br-owner-reel-track>span:last-child{color:#e4f2e9;font-weight:500}
 
 /* Desk transport: one continuous, keyboard-accessible playback bar. */
-.br-desk-intake-demo>.br-demo-controls.br-demo-scrubber{display:flex;align-items:center;gap:14px;padding:17px 4px 0;overflow:visible}
+.br-desk-intake-demo>.br-demo-controls.br-demo-scrubber{display:none}
 .br-demo-scrubber>[data-demo-phase]{display:none!important}
 .br-demo-scrubber .br-scrub-main{flex:1;min-width:0}
 .br-scrub-heading,.br-scrub-ends{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:10px;color:#bac6cb}
