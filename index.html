@@ -450,10 +450,10 @@
   .upsell-inputs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
   .upsell-inputs input,.upsell-inputs select{width:100%;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--surface);color:#fff;padding:8px}
   .upsell-options .out-packs{margin-bottom:6px}
-  :is(.upsell-voice,.upsell-licenses) .modcard,:is(.upsell-call-picker,.upsell-license-picker){grid-column:1/-1}
+  :is(.upsell-voice,.upsell-licenses) .modcard,:is(.upsell-call-picker,.upsell-license-picker,.upsell-email-picker){grid-column:1/-1}
   @container upsell-catalog (min-width:660px){
     :is(.upsell-voice,.upsell-licenses) .modcard{grid-column:auto}
-    :is(.upsell-call-picker,.upsell-license-picker){grid-column:span 3;align-self:center;margin-inline-start:6px}
+    :is(.upsell-call-picker,.upsell-license-picker,.upsell-email-picker){grid-column:span 3;align-self:center;margin-inline-start:6px}
   }
   .upsell-call-picker legend{margin-bottom:5px;color:var(--z300);font-size:12px}
   .upsell-call-picker fieldset{border:0;min-width:0}
@@ -9480,7 +9480,7 @@ function metaEst(){const b=metaBase();return b==null?null:b*(1+metaFeeRate());}
 /* ---- module grid ---- */
 const UPSELL_GROUPS=[
   ['Voz',['calls']],
-  ['Texto',['desk','studio','spot','email','x']],
+  ['Texto',['desk','studio','spot','x','email']],
   ['Licencias',['licenses']],
   ['Otros módulos',['cassper','gpt','agents','hhCustom','support','dev','walletOnly']]
 ];
@@ -9556,6 +9556,7 @@ function upsellPack(key,full,quantity,previousPrice,minimum=1){
 }
 function upsellEmail(){
   const pack=selectedEmailPack();
+  if(pack?.quantity===EMAIL_FREE_QUANTITY)return {monthly:0,credit:null};
   return pack?upsellPack('email',pack.monthly,pack.quantity,q=>emailOutboundPack(q)?.monthly,EMAIL_FREE_QUANTITY):null;
 }
 function upsellAgentRate(){return BOT_MANT*(state.upsell?1:studioMultiplier());}
@@ -9617,6 +9618,16 @@ function upsellRows(){
 }
 function upsellOptions(items,selected,attribute,label){
   return `<div class="out-packs" role="group" aria-label="${label}">${items.map(([key,text])=>`<button type="button" class="pill ${key===selected?'on':''}" aria-pressed="${key===selected}" ${attribute}="${key}">${text}</button>`).join('')}</div>`;
+}
+function upsellEmailPicker(){
+  const pack=selectedEmailPack();
+  if(!pack)return '';
+  const free=pack.quantity===EMAIL_FREE_QUANTITY;
+  return `<section class="conversation-plan upsell-email-picker" aria-labelledby="upsellEmailTitle">
+    <h4 class="volume-title" id="upsellEmailTitle">Modalidad de correo masivo</h4>
+    ${upsellOptions([['free','1.000 gratis / mes'],['paid','Bolsa mensual']],free?'free':'paid','data-upsell-choice="emailOffering" data-choice','Modalidad de correo masivo')}
+    ${free?'<p class="pl-desc">Para superar los 1.000 envíos al mes, elige una bolsa mensual.</p>':'<button type="button" class="linkbtn" data-goto="s2">Elegir tramo de envíos</button>'}
+  </section>`;
 }
 function upsellCallPicker(){
   const {carrier,calls}=state.upsell;
@@ -9690,7 +9701,10 @@ document.getElementById('s1').addEventListener('click',event=>{
   const input=event.target.closest('[data-upsell-choice]');
   if(!input)return;
   const key=input.dataset.upsellChoice,value=input.dataset.choice,q=state.upsell;
-  q[key]=value==='true'?true:value==='false'?false:value;
+  if(key==='emailOffering'){
+    if(state.emailQuantity>EMAIL_FREE_QUANTITY)q.emailPaidQuantity=state.emailQuantity;
+    state.emailQuantity=value==='free'?EMAIL_FREE_QUANTITY:q.emailPaidQuantity??EMAIL_PACKS[0][0];
+  }else q[key]=value==='true'?true:value==='false'?false:value;
   if(key==='agentMode'){
     state.improve=value==='improve';
     state.scope=state.improve?'bolsa':state.desk||state.studio?'ambas':'bot';
@@ -9764,7 +9778,7 @@ function renderMods(){/* «Desarrollo agente IA»: en cliente nuevo va encendido
   grid.innerHTML=state.upsell?UPSELL_GROUPS.map(([title,keys])=>{
     const voice=keys.includes('calls');
     const licenses=keys.includes('licenses');
-    return `<section class="upsell-group${voice?' upsell-voice':licenses?' upsell-licenses':''}"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${voice?upsellCallPicker():licenses?upsellLicensePicker():''}</div></section>`;
+    return `<section class="upsell-group${voice?' upsell-voice':licenses?' upsell-licenses':''}"><h3>${title}</h3><div class="modgrid">${keys.map(key=>card(UPSELL_MODULES[key])).join('')}${voice?upsellCallPicker():licenses?upsellLicensePicker():keys.includes('email')?upsellEmailPicker():''}</div></section>`;
   }).join('')
     :`<div class="mod-pair">${CORE_MODULES.map(card).join('')}</div>${ADDITIONAL_MODULES.filter(m=>(!m.existingOnly||state.existing)&&(state.existing||m.k!=='botOnly')).map(card).join('')}`;
   document.querySelector('#s1 h2').textContent=state.upsell?'¿Qué quieres ampliar o agregar?':'Selecciona los servicios a cotizar';
@@ -10151,10 +10165,12 @@ function renderOutboundVolume(){
       ${outboundVolumeGrid(key,'minutos',tiers,quantity)}
       <div class="out-quote" data-out-quote="${key}" aria-live="polite"></div>
     </section>`).join('');
+  const emailTiers=[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS];
+  const freeUpsell=state.upsell&&email?.quantity===EMAIL_FREE_QUANTITY;
   emailArea.innerHTML=showEmail?`<h4 id="volume-email" class="volume-title"><span class="volume-title-icon" data-i="mail" data-sz="18" aria-hidden="true"></span>Correo masivo</h4>
-      <p class="pl-desc">Envíos mensuales por tramo.</p>
-      ${state.upsell?upsellPackFields('email','envíos',EMAIL_FREE_QUANTITY,[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS]):''}
-      ${outboundVolumeGrid('email','envíos',[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS],email?.quantity)}
+      <p class="pl-desc">${freeUpsell?'1.000 envíos gratis al mes.':'Envíos mensuales por tramo.'}</p>
+      ${state.upsell&&!freeUpsell?upsellPackFields('email','envíos',EMAIL_FREE_QUANTITY,emailTiers):''}
+      ${freeUpsell?'':outboundVolumeGrid('email','envíos',state.upsell?EMAIL_PACKS:emailTiers,email?.quantity)}
       <div class="out-quote" data-out-quote="email" aria-live="polite"></div>`:'';
   paintIcons(calls);paintIcons(emailArea);
   pools.forEach(pool=>renderOutboundQuote(pool.key));
