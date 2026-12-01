@@ -489,7 +489,10 @@
       grid-row:span 3
     }
   }
-  .channel-heading{font-family:var(--font-head);font-weight:500;font-size:16px;line-height:1.3;color:#fff;margin:0 0 8px}
+  .channel-heading{display:flex;align-items:center;gap:8px;font-family:var(--font-head);font-weight:600;font-size:15px;line-height:1.3;letter-spacing:.035em;text-transform:uppercase;color:#fff;margin:0 0 8px}
+  .channel-heading [data-i]{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,currentColor 12%,transparent)}
+  #channels-inbound [data-i]{color:#8FB6FF}
+  #channels-outbound [data-i]{color:var(--brand)}
   .channel-panel-head>.out-note{margin-bottom:8px}
   .channel-group+.channel-group{margin-top:9px;padding-top:9px;border-top:1px solid var(--b-subtle)}
   .channel-group h4{margin:0 0 7px;color:var(--z400);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
@@ -8940,6 +8943,8 @@ const ICONS={
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   print:'<path d="M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2"/><path d="M17 9V3H7v6M7 13h10v8H7z"/>',
+  'arrow-down-left':'<path d="M19 5 5 19M5 9v10h10"/>',
+  'arrow-up-right':'<path d="M5 19 19 5M9 5h10v10"/>',
   down:'<path d="M6 9l6 6 6-6"/>',
   tool:'<path d="M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8z"/>',
   bolt:'<path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z"/>',
@@ -9801,7 +9806,7 @@ function renderOpts(){
   const sip={k:'sip',icon:'voip',label:'Llamada SIP',color:'var(--brand)'};
   const call={k:'wacall',label:'WhatsApp Call',color:'#25D366'};
   const group=(title,gridClass,tiles,note='')=>`<div class="channel-group"><h4>${title}</h4><div class="chan-grid ${gridClass}">${tiles}</div>${note}</div>`;
-  const panel=(id,title,description,groups)=>`<section class="channel-panel" aria-labelledby="${id}"><header class="channel-panel-head"><h3 id="${id}" class="channel-heading">${title}</h3><p class="out-note">${description}</p></header>${groups}</section>`;
+  const panel=(id,title,icon,description,groups)=>`<section class="channel-panel" aria-labelledby="${id}"><header class="channel-panel-head"><h3 id="${id}" class="channel-heading"><span data-i="${icon}" data-sz="17" aria-hidden="true"></span><span>${title}</span></h3><p class="out-note">${description}</p></header>${groups}</section>`;
   /* cliente vigente: primero se pregunta si mantiene sus canales o conecta nuevos; el selector aparece solo si conecta nuevos */
   const ex=state.existing,showGrid=hasService()&&(!ex||state.chanNew);
   let html=`<div class="channel-modes ${mode?'':'is-first'}" role="group" aria-labelledby="channel-mode-title">${COMMUNICATION_MODES.map(({key,label,hint,icon})=>`
@@ -9818,7 +9823,7 @@ function renderOpts(){
     const text=showText?group('Texto',`in-grid${ex?' chan-grid-ex':''}`,CHANNELS.filter(c=>!c.soon).map(inChip).join(''),
       `<p class="out-note"><b>Correo:</b> recibe y responde mensajes sin cargo por correo. También puedes iniciar un correo individual desde Desk de forma manual, sin cargo por envío.</p>`):'';
     const calls=showVoice?group('Llamadas','channel-pair',unavailable(call)+unavailable(sip)):'';
-    inbound=panel('channels-inbound','Canales de entrada','Dónde recibirás las consultas.',text+calls);
+    inbound=panel('channels-inbound','Canales de entrada','arrow-down-left','Dónde recibirás las consultas.',text+calls);
   }
   const {human,ai}=voiceAttentionAvailability();
   const outChip=(c)=>{
@@ -9846,7 +9851,7 @@ function renderOpts(){
     (sipOutboundActive()?'<p class="out-note">Telefonía SIP: precio a confirmar según la configuración.</p>':'')):'';
   const description=state.engage||!showText?'Elige los canales desde los que iniciarás el contacto.':
     'Las plantillas de WhatsApp y el correo masivo se habilitan con Engage, incluido en <button type="button" class="linkbtn" data-goto="s1">Desk</button>.';
-  const outbound=panel('channels-outbound','Canales de salida',description,outboundText+outboundCalls);
+  const outbound=panel('channels-outbound','Canales de salida','arrow-up-right',description,outboundText+outboundCalls);
   html+=`<div class="channel-panels">${inbound}${outbound}</div>`;
   if(inbound&&showText){
     const inDevelopment=CHANNELS.filter(c=>c.soon).map(c=>c.label).join(' · ');
