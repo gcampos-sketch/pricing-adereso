@@ -751,18 +751,15 @@
   .plans-bar{display:none!important}
   .rn-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#fff}
   .rn-tag{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(82,206,94,0.12);color:var(--ok,#52CE5E);border:1px solid rgba(82,206,94,0.35)}
-  .rn-sub{font-size:12px;color:var(--z400);margin-top:2px}
-  .rn-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:8px;margin-top:10px}
-  .rn-box{padding:9px 11px;border-radius:var(--r2);background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)}
-  .rn-box small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--z400);margin-bottom:5px}
-  .rn-box ul{margin:0;padding:0;list-style:none}
-  .rn-box li{position:relative;padding-left:14px;font-size:12.5px;color:#fff;line-height:1.55}
-  .rn-box li::before{content:'';position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:#186EFA}
-  .rn-box li em{font-style:normal;color:var(--z400);font-size:11px}
-  .rn-big b{display:block;font-family:'Outfit',sans-serif;font-size:22px;line-height:1.1;color:#fff}
-  .rn-big span{font-size:11.5px;color:var(--z400)}
-  .rn-foot{font-size:11.5px;color:var(--z400);margin-top:8px}
-  @media(max-width:620px){.rn-grid{grid-template-columns:1fr 1fr}.rn-grid .rn-box:first-child{grid-column:1/-1}}
+  .rn-sub{max-width:64ch;font-size:13px;line-height:1.5;color:var(--z300);margin-top:5px}
+  .rn-sub strong{color:#fff;font-weight:600}
+  .rn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:620px;list-style:none;margin:12px 0 0;padding:0}
+  .rn-grid li{display:flex;align-items:center;gap:7px;min-height:36px;padding:6px 9px;border:1px solid var(--b-subtle);border-radius:var(--r2);background:var(--glass);color:var(--z300);font-size:12px;line-height:1.3}
+  .rn-grid li svg{color:#8FB6FF;margin:0}
+  .rn-foot{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:12px;color:var(--z400)}
+  .rn-foot b{color:var(--z300);font-weight:600}
+  @media(max-width:620px){.rn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:360px){.rn-grid{grid-template-columns:minmax(0,1fr)}}
   .roi-use{margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,213,64,0.45);background:rgba(255,213,64,0.1);color:var(--brand);font:600 11.5px 'Work Sans',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
   .roi-use:hover{background:rgba(255,213,64,0.18);border-color:var(--brand)}
   .roi-f.blur{filter:blur(2px);opacity:.4;pointer-events:none;transition:filter .3s var(--ease),opacity .3s var(--ease)}
@@ -9272,14 +9269,17 @@ function agentType(i){return studioType();}
 function projectMode(){if(agentsN()>1)return 'acompanada';if(agentType(0)==='flow')return 'acompanada';return state.setupMode||'acompanada';}
 function agentMode(i){return projectMode();}
 function allRapid(){const n=Math.max(1,agentsN());for(let i=0;i<n;i++)if(agentMode(i)!=='paquetizado')return false;return true;}
-const RAPID_NOTE=`<div class="rn-head"><b>Rápida · paquetizado</b><span class="rn-tag">Sin costo</span></div>
-<div class="rn-sub">Con las mejores prácticas de la industria · Shopify, VTEX o Magento</div>
-<div class="rn-grid">
-  <div class="rn-box"><small>Del cliente solo necesitamos</small><ul><li>Token de conexión</li><li>Sus políticas</li><li>Carrito abandonado <em>opcional</em></li></ul></div>
-  <div class="rn-box rn-big"><small>Reuniones</small><b>1</b><span>para dejar todo conectado</span></div>
-  <div class="rn-box rn-big"><small>Go-Live</small><b>1–2</b><span>semanas</span></div>
-</div>
-<div class="rn-foot">Más adelante puede evolucionar a un agente custom.</div>`;
+const RAPID_NOTE=`<div class="rn-head"><h3>Bots paquetizados</h3><span class="rn-tag">Sin costo</span></div>
+<p class="rn-sub">Vienen configurados con las <strong>mejores prácticas de comportamiento</strong> e incluyen una <strong>capa de edición</strong> para adaptarlos a tu operación.</p>
+<ul class="rn-grid" aria-label="Tipos de bots paquetizados">
+  <li><span data-i="card" data-sz="15" aria-hidden="true"></span>E-commerce</li>
+  <li><span data-i="msg" data-sz="15" aria-hidden="true"></span>Atención al cliente</li>
+  <li><span data-i="check" data-sz="15" aria-hidden="true"></span>Antispam</li>
+  <li><span data-i="clock" data-sz="15" aria-hidden="true"></span>Reserva de citas</li>
+  <li><span data-i="users" data-sz="15" aria-hidden="true"></span>Voice Leads</li>
+  <li><span data-i="phone" data-sz="15" aria-hidden="true"></span>Voice genérico</li>
+</ul>
+<p class="rn-foot"><span><b>1 reunión</b> de conexión</span><span>Go-live en <b>1–2 semanas</b></span></p>`;
 /* solo Desk: onboarding sin costo; si requiere integraciones se cotiza con los planes de setup */
 function deskInteg(){return !iaSetup()&&state.desk&&!!state.deskInteg;}
 /* Implementación compartida: agente IA o Desk con onboarding e integraciones opcionales. */
@@ -10243,7 +10243,7 @@ function renderSetup(target){
             ${(i===0&&!state.existing&&!isImprove(i))?'':`<span class="agc-mrr">${isImprove(i)?'solo setup':'+USD '+(BOT_MANT*studioMultiplier())+'/mes'}</span>`}<button type="button" class="agc-del" data-ag-del="${i}" aria-label="Quitar ${fl?'flow':'agente'} ${i+1}" title="Quitar">×</button></div>
           ${acc?`<label class="agc-sel"><select data-agsel="${i}" aria-label="Plan del ${fl?'flow':'agente'} ${i+1}">${opts}</select></label>
           <div class="agc-specs"><span><b>${parseInt(s.hh)}</b> HH</span><span><b>${s.epN}</b> ${s.epL}</span><span>Hasta <b>${s.sesDev} + ${s.sesPost}</b> reuniones</span></div>${epInline(i)}`
-          :`<div class="agc-specs"><span><b>Sin costo</b> · Shopify, VTEX o Magento</span><span>Token + políticas en <b>1 reunión</b></span><span>Go-Live <b>1–2 semanas</b></span></div>`}</div>`;};
+          :`<div class="agc-specs"><span><b>Bot paquetizado editable</b> · Sin costo</span><span><b>1 reunión</b> de conexión</span><span>Go-live en <b>1–2 semanas</b></span></div>`}</div>`;};
       html+=`<div class="level-kicker" style="margin:0 0 12px">Tipo y plan por agente · proyecto Acompañado</div>
         <div class="agcards">${Array.from({length:nA},(_,i)=>card(i)).join('')}</div>
         ${AG_ADD('Agregar otro','w640')}
@@ -11553,7 +11553,7 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
   const voicePools=selectedVoicePools(),conversations=conversationQuote();
   if(voicePools.some(({additional})=>additional==null)||conversations?.pending||(state.upsell&&upsellIssue()))return;
   const m=monthly(),s=setupCost(),cM=casspM(),cSucc=casspSuccessEst();
-  const impl=iaSetup()?(allRapid()?'Rápida · paquetizado con mejores prácticas (Shopify/VTEX/Magento) — Gratis':(agentsN()>1?Array.from({length:agentsN()},(_,i)=>(agentType(i)==='flow'?'Flow ':'Agent ')+(i+1)+': '+(agentMode(i)==='paquetizado'?'Rápida':SETUP[agentPlan(i)].name+' (acompañada)')).join(' · ')+' — '+usd(s):(agentType(0)==='flow'?'Flow · ':'')+SETUP[state.setup].name+' (acompañada) — '+usd(s))):(deskInteg()?'Onboarding Desk sin costo + integraciones · '+SETUP[state.setup].name+' — '+usd(s):'Onboarding Desk (capacitación por rol, conexión de canales; sin integraciones) — Gratis');
+  const impl=iaSetup()?(allRapid()?'Rápida · bot paquetizado editable con mejores prácticas — Sin costo':(agentsN()>1?Array.from({length:agentsN()},(_,i)=>(agentType(i)==='flow'?'Flow ':'Agent ')+(i+1)+': '+(agentMode(i)==='paquetizado'?'Rápida':SETUP[agentPlan(i)].name+' (acompañada)')).join(' · ')+' — '+usd(s):(agentType(0)==='flow'?'Flow · ':'')+SETUP[state.setup].name+' (acompañada) — '+usd(s))):(deskInteg()?'Onboarding Desk sin costo + integraciones · '+SETUP[state.setup].name+' — '+usd(s):'Onboarding Desk (capacitación por rol, conexión de canales; sin integraciones) — Gratis');
   const L=['COTIZACIÓN ADERESO','─────────────────────'];
   if(state.upsell){
     L.push('Moneda de la propuesta: '+state.upsell.currency+' · Base de cálculo: USD');
