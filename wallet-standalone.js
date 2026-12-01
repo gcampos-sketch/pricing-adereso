@@ -11,7 +11,6 @@ const state={existing:walletInitial.existing===true,whatsapp:true,walletOnly:fal
  service:walletNumber(walletQty.service),marketing:walletNumber(walletQty.marketing),utility:walletNumber(walletQty.utility),authentication:walletNumber(walletQty.authentication),minutes:walletNumber(walletQty.minutes),
  amount:walletNumber(walletInitial.amount),amountSource:walletInitial.manual===true?'manual':'estimate',calcOpen:true}};
 const prefersReduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const WA_LABEL={marketing:'Marketing',utility:'Utilidad',authentication:'Autenticación',service:'Service'};
 function roiVolume(){return state.vol;}
 function renderRail(){}function renderSummary(){}function calcRoiNumbers(){}function renderMods(){}function renderOpts(){}function refreshFlow(){}
 function applyReveal(root){root.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));}
