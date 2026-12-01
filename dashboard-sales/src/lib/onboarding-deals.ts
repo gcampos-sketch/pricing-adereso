@@ -1,8 +1,16 @@
+import { MARCHA_BLANCA_STAGE } from "./commercial-outcomes";
 import { PRE_KICKOFF_STAGE, WARNING_STAGE } from "./warning-deals";
 
-export type OnboardingMode = "kickoff" | "warning";
+export type OnboardingMode = "kickoff" | "warning" | "rollout";
 export type OnboardingSignal = { at: string; source: "Correo" | "Registro CRM SP" | "Portal Cliente" };
+export type RolloutProgress = {
+  enteredAt: string | null;
+  expectedStart: string | null;
+  companyHealth: string | null;
+  milestones: { label: string; at: string }[];
+};
 export type OnboardingDeal = {
+  rollout?: RolloutProgress;
   enteredE6: string | null;
   enteredWarning: string | null;
   previousStage: string | null;
@@ -34,7 +42,25 @@ export type OnboardingDeal = {
   actionable: boolean;
 };
 
-export const stageFor = (mode: OnboardingMode) => mode === "warning" ? WARNING_STAGE : PRE_KICKOFF_STAGE;
+const stagesByMode: Record<OnboardingMode, string> = {
+  kickoff: PRE_KICKOFF_STAGE,
+  warning: WARNING_STAGE,
+  rollout: MARCHA_BLANCA_STAGE,
+};
+export const stageFor = (mode: OnboardingMode) => stagesByMode[mode];
+
+export function expectedStartStatus(date: string | null, today: string) {
+  if (!date) return "missing";
+  if (date < today) return "overdue";
+  return date === today ? "today" : "scheduled";
+}
+
+export function rolloutMilestones(enteredAt: string | null, entries: { label: string; at: string | null }[]) {
+  if (!enteredAt) return [];
+  return entries.filter((entry): entry is { label: string; at: string } =>
+    entry.at !== null && entry.at <= enteredAt,
+  ).sort((first, second) => first.at.localeCompare(second.at));
+}
 export const ghostingReasons = new Set(["Ghosting en desarrollo", "Ghosting en QA", "Ghosting en salida a prod"]);
 
 export function shouldActOnGhosting(rawReasons: string[], days: number | null) {

@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 import { COMMERCIAL_PIPELINE, gateway, getCached, getPropertyOptionLabels, type RawDeal } from "./hubspot.server";
+import { MARCHA_BLANCA_STAGE } from "./commercial-outcomes";
 import { readDealActivityLinks } from "./deal-activity-associations.server";
 import { readPrimaryDealCompanies } from "./loss-company-size.server";
 import type { LossHistoryVersion } from "./loss-prior-score";
@@ -7,7 +8,7 @@ import { STAGE_FULL_LABELS } from "./pulse.server";
 import { calendarDate } from "./service-overview";
 import { PRE_KICKOFF_STAGE, warningTimeline, WARNING_STAGE } from "./warning-deals";
 import {
-  fiscalStatus, isCredentialsEmail, onboardingNoteType, onboardKind, shouldActOnGhosting, stageFor,
+  fiscalStatus, isCredentialsEmail, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
   type OnboardingDeal, type OnboardingMode, type OnboardingSignal,
 } from "./onboarding-deals";
 
@@ -52,15 +53,20 @@ async function readActivities(ids: string[], type: keyof typeof activityFields) 
   return { links, records };
 }
 
-async function readCompanies(ids: string[]) {
+const companyOptions = (field: "csm" | "salud") => getCached(`onboarding:${field}-options`, 600_000, async () => {
+  const result = await gateway<{ options?: { value: string; label: string }[] }>(`/crm/v3/properties/companies/${field}`);
+  return new Map(result.options?.map(({ value, label }) => [value, label]));
+}).catch(() => new Map<string, string>());
+
+async function readCompanies(ids: string[], includeHealth: boolean) {
   const links = await readPrimaryDealCompanies(ids);
   const companyIds = [...new Set(links.values())];
-  const companies = companyIds.length ? await batch("companies", companyIds, ["csm"]) : new Map<string, RawDeal>();
-  const definition = await getCached("onboarding:csm-options", 600_000, async () => {
-    const result = await gateway<{ options?: { value: string; label: string }[] }>("/crm/v3/properties/companies/csm");
-    return new Map(result.options?.map(({ value, label }) => [value, label]));
-  }).catch(() => new Map<string, string>());
-  return { links, companies, definition };
+  const [companies, csm, health] = await Promise.all([
+    companyIds.length ? batch("companies", companyIds, includeHealth ? ["csm", "salud"] : ["csm"]) : new Map<string, RawDeal>(),
+    companyOptions("csm"),
+    includeHealth ? companyOptions("salud") : new Map<string, string>(),
+  ]);
+  return { links, companies, csm, health };
 }
 
 function evidenceFor(
@@ -94,10 +100,14 @@ function evidenceFor(
 
 export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): Promise<Record<string, OnboardingDeal | null>> {
   const dealStage = stageFor(mode);
+  const rollout = mode === "rollout";
+  const developmentStage = "1086544542";
+  const pilotStage = "213244763";
   const records = await batch<DealWithHistory>("deals", ids, [
     "pipeline", "dealstage", "hubspot_owner_id", "closedate", "deal_currency_code", "hs_mrr", "otf",
     "datos_fiscales_recibidos", "crerdenciales_portal_clientes", "adobo_etapa_actual_portal_cliente",
     "folio_factura_setup", "motivo_de_retraso", "alerta_sspp", entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
+    ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),
   ], mode === "warning" ? ["dealstage"] : undefined);
   const rows: Record<string, OnboardingDeal | null> = {};
   const cohort = [...records.values()].filter(({ id, properties }) => {
@@ -109,9 +119,9 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
   const scope = cohort.map(deal => deal.id);
   const [options, companies, emails, notes] = await Promise.all([
     Promise.all(optionFields.map(async field => [field, await getPropertyOptionLabels(field).catch(() => new Map<string, string>())] as const)).then(pairs => new Map(pairs)),
-    readCompanies(scope).catch(() => null),
-    readActivities(scope, "emails").catch(() => null),
-    readActivities(scope, "notes").catch(() => null),
+    readCompanies(scope, rollout).catch(() => null),
+    rollout ? null : readActivities(scope, "emails").catch(() => null),
+    rollout ? null : readActivities(scope, "notes").catch(() => null),
   ]);
   const now = Date.now();
   const stageDate = (raw?: string | null) => {
@@ -124,7 +134,9 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     const list = (field: typeof optionFields[number]) => valuesOf(p[field]).map(value => option(field, value));
     const enteredE6 = stageDate(p[entry(PRE_KICKOFF_STAGE)]);
     const warning = mode === "warning" ? warningTimeline(p, propertiesWithHistory?.dealstage ?? [], now) : null;
-    const age = warning ? warning.days : enteredE6 ? Math.floor((now - Date.parse(enteredE6)) / 86_400_000) : null;
+    const enteredRollout = rollout ? stageDate(p[entry(MARCHA_BLANCA_STAGE)]) : null;
+    const currentEntry = rollout ? enteredRollout : enteredE6;
+    const age = warning ? warning.days : currentEntry ? Math.floor((now - Date.parse(currentEntry)) / 86_400_000) : null;
     const evidenceFrom = enteredE6 ?? warning?.enteredAt ?? null;
     const sent = evidenceFor(id, "emails", emails, evidenceFrom, now);
     const log = evidenceFor(id, "notes", notes, evidenceFrom, now);
@@ -132,13 +144,24 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     const companyId = companies?.links.get(id);
     const company = companyId && companies?.companies.get(companyId);
     const csm = company ? company.properties["csm"]?.trim() : null;
+    const health = company ? company.properties["salud"]?.trim() : null;
     rows[id] = {
+      ...(rollout ? { rollout: {
+        enteredAt: enteredRollout,
+        expectedStart: calendarDate(p["inicio_del_servicio"]) || null,
+        companyHealth: health ? companies?.health.get(health) ?? null : null,
+        milestones: rolloutMilestones(enteredRollout, [
+          { label: "Ganado", at: enteredE6 },
+          { label: "Desarrollo", at: stageDate(p[entry(developmentStage)]) },
+          { label: "Piloto", at: stageDate(p[entry(pilotStage)]) },
+        ]),
+      } } : {}),
       enteredE6, enteredWarning: warning?.enteredAt ?? null,
       previousStage: warning?.previousStageId ? STAGE_FULL_LABELS[warning.previousStageId] ?? null : null,
       closeDate: calendarDate(p["closedate"] ?? "") || null, age, kind: onboardKind(p["dealtype"]) ?? value("dealtype"),
       products: list("productos_a_contratar"), ownerId: p["hubspot_owner_id"] ?? "",
-      pm: value("pm"), csm: csm ? companies?.definition.get(csm) ?? csm : null,
-      companyChecked: !!companies && (!companyId || !!company), currency: p["deal_currency_code"] || null,
+      pm: value("pm"), csm: csm ? companies?.csm.get(csm) ?? csm : null,
+      companyChecked: rollout ? !!company : !!companies && (!companyId || !!company), currency: p["deal_currency_code"] || null,
       mrr: moneyOf(p["hs_mrr"]), setup: moneyOf(p["otf"]),
       fiscal: fiscalStatus(p["dealtype"], p["datos_fiscales_recibidos"]),
       portalStep: p["adobo_etapa_actual_portal_cliente"]?.trim() || null,

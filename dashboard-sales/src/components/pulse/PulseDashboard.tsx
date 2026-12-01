@@ -501,7 +501,7 @@ export function PulseDashboard({
   const [gapInitialMonth, setGapInitialMonth] = useState<string | null>(null);
   const [gapScenario, setGapScenario] = useState(false);
   const [resultDateBasis, setResultDateBasis] = useState<"close" | "stage6">("close");
-  const [periodPayload, setPeriodPayload] = useState<(Drilldown & { presentation?: "won" | "stage-entry" | "warning" | "kickoff" }) | null>(null);
+  const [periodPayload, setPeriodPayload] = useState<(Drilldown & { presentation?: "won" | "stage-entry" | "warning" | "kickoff" | "rollout" }) | null>(null);
   const [dense, setDense] = useState(true);
   const [{ year, quarter }, setPeriod] = useState(() => defaultPulsePeriod(Date.now()));
   const { activeMrr: headerMrr } = useRefreshMenu();
@@ -521,7 +521,7 @@ export function PulseDashboard({
 
 
   const payload = periodPayload ?? (modalKey ? report.drilldowns[modalKey] ?? null : null);
-  const onboardingPayload = periodPayload?.presentation === "warning" || periodPayload?.presentation === "kickoff" ? periodPayload : null;
+  const onboardingPayload = periodPayload?.presentation === "warning" || periodPayload?.presentation === "kickoff" || periodPayload?.presentation === "rollout" ? periodPayload : null;
   const closeModal = () => {
     setGapScenario(false);
     setGapInitialMonth(null);
@@ -662,8 +662,20 @@ export function PulseDashboard({
     initialSort?: { key: string; dir: "asc" | "desc" },
   ) => setPeriodPayload({ title, subtitle, deals, notActivatedIds, initialSort } as Drilldown);
 
-  const openOnboarding = (presentation: "kickoff" | "warning", title: string, subtitle: string, deals: DealDTO[]) =>
+  const openOnboarding = (presentation: "kickoff" | "warning" | "rollout", title: string, subtitle: string, deals: DealDTO[]) =>
     setPeriodPayload({ title, subtitle, deals, presentation });
+
+  const openServiceStage = ({ key, label, deals, hint }: typeof wonJourney.stages[number]) => {
+    switch (key) {
+      case "e6": return openOnboarding("kickoff", "E6 · Sin kick off", "Ganados por iniciar servicio", deals);
+      case "e61": return openOnboarding("warning", "E6.1 · Warning", "Ganados por iniciar servicio", deals);
+      case "e7": return openOnboarding("rollout", label, "Camino al inicio de servicio", deals);
+      case "e8": return openList(`Ganados · ${label} · histórico`,
+        "Todos los negocios con servicio iniciado (E8), incluidos los de monto cero · filtros del informe · sin filtro de fecha",
+        deals, undefined, { key: "closeDate", dir: "desc" });
+      default: return openList(`Ganados · ${label} · histórico`, `Ganados históricos con monto > $0 · ${hint}`, deals);
+    }
+  };
 
   // Agrega los buckets de periodo (team + owners) para los periodos seleccionados.
   const closePeriodData = useMemo(() => {
@@ -1349,7 +1361,7 @@ export function PulseDashboard({
               {wonJourney.service.length} en servicio
             </button>
             {" · "}
-            <button type="button" className="ex-link ex-warn" onClick={() => openList(`Ganados por iniciar servicio · histórico`, "Ganados históricos con monto > $0 en E6, E6.1 o E6.2", wonJourney.pending)}>
+            <button type="button" className="ex-link ex-warn" onClick={() => openList(`Ganados por iniciar servicio · histórico`, "Ganados pendientes de iniciar servicio · foto actual", wonJourney.pending)}>
               {wonJourney.pending.length} por iniciar
             </button>
           </strong>
@@ -1360,7 +1372,7 @@ export function PulseDashboard({
               {wonJourney.stages.filter((st) => st.deals.length).map((st) => (
                 <button key={st.key} type="button" data-tone={st.tone} data-service={st.key === "e8"} style={{ flexGrow: st.key === "e8" ? 0 : st.deals.length }}
                   title={`${st.label}: ${st.deals.length} · ${st.hint}`}
-                  onClick={() => st.key === "e6" || st.key === "e61" ? openOnboarding(st.key === "e61" ? "warning" : "kickoff", st.key === "e61" ? "E6.1 · Warning" : "E6 · Sin kick off", "Ganados por iniciar servicio", st.deals) : openList(`Ganados · ${st.label} · histórico`, st.key === "e8" ? "Todos los negocios con servicio iniciado (E8), incluidos los de monto cero · filtros del informe · sin filtro de fecha" : `Ganados históricos con monto > $0 · ${st.hint}`, st.deals, undefined, st.key === "e8" ? { key: "closeDate", dir: "desc" } : undefined)}>
+                  onClick={() => openServiceStage(st)}>
                   {st.key === "e61" && <WarnMark label="Warning E6.1" />}
                   {st.deals.length}
                 </button>
@@ -1370,7 +1382,7 @@ export function PulseDashboard({
           <small className="ex-chips">
             {wonJourney.total
               ? wonJourney.stages.filter((st) => st.deals.length).map((st) => (
-                  <i key={st.key} data-tone={st.tone} title={st.hint}>{st.key === "e8" ? "En servicio" : st.key === "e6" ? "E6 · Sin kick off" : st.key === "e61" ? "E6.1 · Warning" : "E6.2 · Desarrollo"}</i>
+                  <i key={st.key} data-tone={st.tone} title={st.hint}>{st.key === "e8" ? "En servicio" : st.key === "e6" ? "E6 · Sin kick off" : st.key === "e61" ? "E6.1 · Warning" : st.key === "e7" ? st.label : "E6.2 · Desarrollo"}</i>
                 ))
               : "sin ganados históricos con monto"}
           </small>
@@ -1919,7 +1931,7 @@ export function PulseDashboard({
       )}
 
       {onboardingPayload && <OnboardingDealsDialog key={onboardingPayload.presentation}
-        mode={onboardingPayload.presentation === "warning" ? "warning" : "kickoff"} payload={onboardingPayload}
+        mode={onboardingPayload.presentation === "warning" ? "warning" : onboardingPayload.presentation === "rollout" ? "rollout" : "kickoff"} payload={onboardingPayload}
         ownerLabels={report.periods.owners} readAt={report.generatedAt} onClose={closeModal} onChanged={onRefresh} />}
       <DealModal
         payload={onboardingPayload ? null : isGapDrilldown ? scopedGapDrilldown : payload}

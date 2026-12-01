@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fiscalStatus, isCredentialsEmail, onboardKind, onboardingNoteType, onboardingStage, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
+import { expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingNoteType, onboardingStage, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
 
 describe("E6 onboarding", () => {
   test("uses the exact native deal type and fiscal confirmation", () => {
@@ -38,5 +38,26 @@ describe("E6 onboarding", () => {
     expect(shouldActOnGhosting(["Ghosting en desarrollo"], 20)).toBe(false);
     expect(shouldActOnGhosting(["Ghosting en desarrollo"], null)).toBe(false);
     expect(shouldActOnGhosting(["Pago setup pendiente"], 45)).toBe(false);
+  });
+});
+
+describe("Marcha blanca", () => {
+  test("uses the native E7 stage and only classifies dates recorded on the deal", () => {
+    expect(stageFor("rollout")).toBe("171385868");
+    expect(expectedStartStatus(null, "2026-12-01")).toBe("missing");
+    expect(expectedStartStatus("2026-11-30", "2026-12-01")).toBe("overdue");
+    expect(expectedStartStatus("2026-12-01", "2026-12-01")).toBe("today");
+    expect(expectedStartStatus("2026-12-02", "2026-12-01")).toBe("scheduled");
+  });
+
+  test("keeps documented milestones in order through E7 and excludes later reentries", () => {
+    const entries = [
+      { label: "Desarrollo", at: "2026-12-01T12:00:00.000Z" },
+      { label: "Piloto", at: null },
+      { label: "Ganado", at: "2026-10-31T18:30:00.000Z" },
+      { label: "Inicio anterior", at: "2026-11-03T11:30:00.000Z" },
+    ];
+    expect(rolloutMilestones("2026-11-20T12:00:00.000Z", entries)).toEqual([entries[2], entries[3]]);
+    expect(rolloutMilestones(null, entries)).toEqual([]);
   });
 });

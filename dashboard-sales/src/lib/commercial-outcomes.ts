@@ -1,9 +1,11 @@
+export const MARCHA_BLANCA_STAGE = "171385868";
+
 export const WON_STAGES = new Set([
   "174677684",
   "1278792585",
   "1086544542",
   "213244763",
-  "171385868",
+  MARCHA_BLANCA_STAGE,
   "173990327",
 ]);
 export const LOST_STAGES = new Set(["171385869", "1372234925", "213417520", "178228041"]);

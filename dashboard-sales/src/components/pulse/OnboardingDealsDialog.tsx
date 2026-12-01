@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getOnboardingDeals } from "@/lib/onboarding-deals.functions";
-import { fiscalLabels, onboardingStage, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
+import { expectedStartStatus, fiscalLabels, onboardingStage, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
 import { roleOfOwner } from "@/lib/owner-roles";
 import type { DealDTO, Drilldown } from "@/lib/pulse-types";
 import { LostDialog } from "./DealModal";
@@ -20,22 +20,33 @@ const price = (value: number | null, currency: string | null) => value === null 
   ? new Intl.NumberFormat("es-CL", { style: "currency", currency, currencyDisplay: "code" }).format(value)
   : new Intl.NumberFormat("es-CL").format(value);
 const signalLabel = (signal: OnboardingSignal | null, fallback: string) => signal ? `${dateLabel(signal.at)} · ${signal.source}` : fallback;
-type DateField = "enteredE6" | "enteredWarning" | "closeDate";
+type DateField = "enteredE6" | "enteredWarning" | "closeDate" | "enteredRollout" | "expectedStart";
 type TextField = "ownerId" | "pm" | "csm" | "product" | "reason";
 type Order = "priority" | "old" | "new" | TextField;
 const blank = "sin-asignar";
+const OPERATIVA = "https://app.notion.com/p/31c9c2747df581d98825fcaaff9823b7";
+const riskLabels = new Set(["Bajo", "Riesgo Fuga", "Churn"]);
+const startLabels = { missing: "Sin fecha registrada", overdue: "Fecha vencida", today: "Previsto para hoy", scheduled: "Fecha prevista" };
+
+function dateOf(info: OnboardingDeal | undefined, field: DateField) {
+  if (field === "enteredRollout") return info?.rollout?.enteredAt;
+  if (field === "expectedStart") return info?.rollout?.expectedStart;
+  return info?.[field];
+}
 const filterNames: Record<TextField, string> = { ownerId: "AE/KAM", pm: "PM", csm: "CSM", product: "Producto", reason: "Motivo Warning" };
 
 export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onClose, onChanged }: {
   payload: Drilldown; mode: OnboardingMode; readAt: string; ownerLabels: Record<string, string>; onClose: () => void; onChanged: () => void;
 }) {
   const warning = mode === "warning";
+  const rollout = mode === "rollout";
+  const today = calendarFormat.format(new Date());
   const deals = [...new Map(payload.deals.map(deal => [deal.id, deal])).values()];
   const idsKey = JSON.stringify(deals.map(deal => deal.id).sort());
   const [retry, setRetry] = useState(0);
   const [filters, setFilters] = useState<Partial<Record<TextField, string>>>({});
   const [order, setOrder] = useState<Order>(warning ? "priority" : "old");
-  const [dateField, setDateField] = useState<DateField>(warning ? "enteredWarning" : "enteredE6");
+  const [dateField, setDateField] = useState<DateField>(rollout ? "expectedStart" : warning ? "enteredWarning" : "enteredE6");
   const [from, setFrom] = useState("");
   const [until, setUntil] = useState("");
   const [onlyAction, setOnlyAction] = useState(false);
@@ -89,13 +100,13 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
   }
   function sortValue(row: typeof rows[number]) {
     if (order === "priority") return row.info?.enteredWarning ?? "";
-    if (order === "old" || order === "new") return row.info?.[dateField] ?? "";
+    if (order === "old" || order === "new") return dateOf(row.info, dateField) ?? "";
     if (order === "ownerId") return row.ownerId === blank ? "" : row.owner;
     return [...values(row, order)].sort(compare)[0] ?? "";
   }
   const visible = rows.filter(row => {
     if (onlyAction && !row.info?.actionable) return false;
-    const day = row.info?.[dateField];
+    const day = dateOf(row.info, dateField);
     if ((from || until) && (!day || (from && dateKey(day) < from) || (until && dateKey(day) > until))) return false;
     return Object.entries(filters).every(([key, value]) => !value || values(row, key as TextField).includes(value));
   }).sort((a, b) => {
@@ -109,6 +120,12 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
   const missing = result ? rows.filter(row => !row.info).length : 0;
   const selected = Object.values(filters).filter(Boolean).length + Number(!!(from || until));
   const actionable = rows.filter(row => row.info?.actionable).length;
+  const rolloutRows = rollout ? visible.flatMap(({ info }) => info?.rollout ? [info] : []) : [];
+  const ages = rolloutRows.flatMap(row => row.age === null ? [] : [row.age]).sort((a, b) => a - b);
+  const middle = Math.floor(ages.length / 2);
+  const median = ages.length ? Math.round((ages[middle]! + ages[Math.floor((ages.length - 1) / 2)]!) / 2) : null;
+  const pastDue = rolloutRows.filter(({ rollout: progress }) => expectedStartStatus(progress?.expectedStart ?? null, today) === "overdue").length;
+  const unscheduled = rolloutRows.filter(({ rollout: progress }) => !progress?.expectedStart).length;
 
   if (closing) return <LostDialog deals={[closing]} fromWarning onClose={() => {
     changingDialog.current = false;
@@ -153,6 +170,11 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             </select>
           </label>
         </div>
+        {rolloutRows.length > 0 && <div className="rollout-summary" aria-label="Métricas de marcha blanca">
+          <span>Mediana en E7 <strong>{median === 0 ? "0 días" : duration(median)}</strong></span>
+          <span data-risk={pastDue > 0 || undefined}>Fechas vencidas <strong>{pastDue}</strong></span>
+          <span>Sin inicio estimado <strong>{unscheduled}</strong></span>
+        </div>}
         <details className="onboarding-filters">
           <summary><SlidersHorizontal size={14} aria-hidden="true" /> Filtros{selected ? ` (${selected})` : ""}</summary>
           <div className="onboarding-filter-grid">
@@ -164,6 +186,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             </label>)}
             <label>Fecha para filtrar y ordenar
               <select value={dateField} onChange={event => setDateField(event.target.value as DateField)}>
+                {rollout && <option value="expectedStart">Inicio estimado de servicio</option>}
+                {rollout && <option value="enteredRollout">Entrada a Marcha blanca</option>}
                 {warning && <option value="enteredWarning">Entrada a Warning</option>}
                 <option value="enteredE6">Entrada a E6</option>
                 <option value="closeDate">Cierre</option>
@@ -182,6 +206,10 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
           {visible.map(({ deal, info, ownerId, owner }) => {
             const open = expanded === deal.id;
             const stage = info ? onboardingStage(info) : result ? "Sin verificar" : "Consultando…";
+            const progress = info?.rollout;
+            const start = expectedStartStatus(progress?.expectedStart ?? null, today);
+            const health = progress?.companyHealth;
+            const projectAlerts = info && (info.ssppAlert || info.financeAlerts.length);
             const reasons = info?.warningReasons ?? [];
             const role = roleOfOwner(ownerId);
             return <li key={deal.id} data-action={info?.actionable || undefined}>
@@ -193,38 +221,59 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                 </span>
                 <span className="onboarding-progress">
                   {info?.actionable && <small className="onboarding-priority">Tomar acción</small>}
-                  <strong>{stage}</strong>
-                  <small>{info ? `Datos fiscales · ${fiscalLabels[info.fiscal]}` : "Datos fiscales · —"}</small>
+                  {rollout ? <>
+                    <strong>Salud · <span data-risk={!!health && riskLabels.has(health) || undefined}>{health ?? (info?.companyChecked ? "Sin registro" : "Sin verificar")}</span></strong>
+                    {!!projectAlerts && <small>Con alertas del proyecto</small>}
+                  </> : <>
+                    <strong>{stage}</strong>
+                    <small>{info ? `Datos fiscales · ${fiscalLabels[info.fiscal]}` : "Datos fiscales · —"}</small>
+                  </>}
                 </span>
                 <span className="onboarding-overview">
-                  <strong>{duration(info?.age ?? null)} <small>{warning ? "en Warning" : "en E6"}</small></strong>
+                  <strong>{duration(info?.age ?? null)} <small>{rollout ? "en E7" : warning ? "en Warning" : "en E6"}</small></strong>
                   <small>{owner}{role ? ` · ${role}` : ""}</small>
                   {info && <small>PM {info.pm ?? "—"} · CSM {info.csm ?? "—"}</small>}
                 </span>
                 <span className="onboarding-money">
-                  <strong>{price(info?.mrr ?? null, info?.currency ?? null)} <small>MRR</small></strong>
-                  <small>{price(info?.setup ?? null, info?.currency ?? null)} setup</small>
+                  {rollout ? <>
+                    <small>Inicio estimado</small>
+                    <strong data-risk={start === "overdue" || undefined}>{dateLabel(progress?.expectedStart ?? null)}</strong>
+                    {info && start !== "scheduled" && <small data-risk={start === "overdue" || undefined}>{startLabels[start]}</small>}
+                  </> : <>
+                    <strong>{price(info?.mrr ?? null, info?.currency ?? null)} <small>MRR</small></strong>
+                    <small>{price(info?.setup ?? null, info?.currency ?? null)} setup</small>
+                  </>}
                 </span>
                 <ChevronDown className="onboarding-chevron" size={16} aria-hidden="true" />
               </button>
               {open && <div className="onboarding-details">
+                {rollout && <ol className="rollout-path" aria-label="Hitos hacia el inicio de servicio">
+                  {progress?.milestones.map(event => <li key={event.label}><small>{event.label}</small><strong>{dateLabel(event.at)}</strong></li>)}
+                  <li aria-current="step"><small>Marcha blanca · E7</small><strong>{dateLabel(progress?.enteredAt ?? null)}</strong></li>
+                  <li data-planned="true"><small>Inicio estimado · E8</small><strong data-risk={start === "overdue" || undefined}>{dateLabel(progress?.expectedStart ?? null)}</strong></li>
+                </ol>}
                 <dl>
-                  <div><dt>Entrada a E6</dt><dd>{dateLabel(info?.enteredE6 ?? null)}</dd></div>
+                  {rollout ? <div><dt>Salud de la empresa · HubSpot</dt><dd>{health ?? (info?.companyChecked ? "Sin registro" : "Sin verificar")}</dd></div> :
+                    <div><dt>Entrada a E6</dt><dd>{dateLabel(info?.enteredE6 ?? null)}</dd></div>}
                   {warning && <div><dt>Entrada a Warning</dt><dd>{dateLabel(info?.enteredWarning ?? null)}</dd></div>}
                   {warning && info?.previousStage && <div><dt>Etapa anterior</dt><dd>{info.previousStage}</dd></div>}
-                  <div><dt>Fecha de cierre</dt><dd>{dateLabel(info?.closeDate ?? null)}</dd></div>
+                  {!rollout && <div><dt>Fecha de cierre</dt><dd>{dateLabel(info?.closeDate ?? null)}</dd></div>}
                   <div><dt>PM</dt><dd>{info?.pm ?? "—"}</dd></div>
                   <div><dt>CSM</dt><dd>{info?.companyChecked ? info.csm ?? "—" : "Sin verificar"}</dd></div>
-                  <div><dt>Credenciales</dt><dd>{signalLabel(info?.credentials ?? null, info?.credentialsFlag ? "Registradas en CRM · envío sin verificar" : info?.checkedEmails && info.checkedNotes ? "Sin envío registrado" : "Sin verificar")}</dd></div>
-                  <div><dt>Último recordatorio</dt><dd>{signalLabel(info?.reminder ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>
-                  <div><dt>Última carga de documentos</dt><dd>{signalLabel(info?.uploaded ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>
+                  {!rollout && <div><dt>Credenciales</dt><dd>{signalLabel(info?.credentials ?? null, info?.credentialsFlag ? "Registradas en CRM · envío sin verificar" : info?.checkedEmails && info.checkedNotes ? "Sin envío registrado" : "Sin verificar")}</dd></div>}
+                  {!rollout && <div><dt>Último recordatorio</dt><dd>{signalLabel(info?.reminder ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
+                  {!rollout && <div><dt>Última carga de documentos</dt><dd>{signalLabel(info?.uploaded ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   <div><dt>Portal Cliente</dt><dd>{info?.portalStep ?? "—"}</dd></div>
-                  <div><dt>Factura setup</dt><dd>{info?.invoice ?? "—"}</dd></div>
-                  <div><dt>Control financiero</dt><dd>{info?.finance ?? "—"}</dd></div>
+                  {!rollout && <div><dt>Factura setup</dt><dd>{info?.invoice ?? "—"}</dd></div>}
+                  {!rollout && <div><dt>Control financiero</dt><dd>{info?.finance ?? "—"}</dd></div>}
                   {!!info?.financeAlerts.length && <div><dt>Alertas de Finanzas</dt><dd>{info.financeAlerts.join(" · ")}</dd></div>}
                   {info?.ssppAlert && <div><dt>Alerta SSPP</dt><dd>{info.ssppAlert}</dd></div>}
-                  {warning && info?.warningDelay && <div><dt>Motivo de retraso</dt><dd>{info.warningDelay}</dd></div>}
+                  {(warning || rollout) && info?.warningDelay && <div><dt>Motivo de retraso</dt><dd>{info.warningDelay}</dd></div>}
                 </dl>
+                {rollout && <p className="rollout-process">
+                  El PM lidera la validación de la entrega. CS acompaña y recibe el traspaso al inicio de servicio validado.
+                  {" "}<a href={OPERATIVA} target="_blank" rel="noreferrer">Ver Operativa comercial <ArrowUpRight size={13} aria-hidden="true" /></a>
+                </p>}
                 <div className="onboarding-actions">
                   <a href={deal.url} target="_blank" rel="noreferrer">Abrir en HubSpot <ArrowUpRight size={14} aria-hidden="true" /></a>
                   {warning && info && <button type="button" className="onboarding-close-lost" onClick={() => { changingDialog.current = true; setClosing(deal); }}>Mover a Deal perdido…</button>}

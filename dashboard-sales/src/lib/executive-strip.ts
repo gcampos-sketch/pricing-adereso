@@ -1,11 +1,11 @@
 import type { DealDTO, StageJourney } from './pulse-types';
 import { roleOfOwner, type RoleFilter } from './owner-roles';
 import { calendarDate } from './service-overview';
+import { MARCHA_BLANCA_STAGE, WON_STAGES } from './commercial-outcomes';
 import { creationComparisonWindow, hasOrderedActivation } from './story-metrics';
 
 const OPEN = new Set(['171385863', '171385864', '173996363', '1181334581', '171385866', '171385867', '1245768029']);
 const ACTIVE = new Set(['1144383754', ...OPEN]);
-const WON = new Set(['174677684', '1278792585', '1086544542', '213244763', '171385868', '173990327']);
 
 type ExecutiveScope = { owner: string; role: RoleFilter; matchesType: (deal: DealDTO) => boolean };
 
@@ -47,7 +47,7 @@ export function buildExecutiveStrip(journeys: StageJourney[], onTrack: { yes: De
     { key: 'E5', hint: '', deals: by('171385867') },
     { key: 'E5.1', hint: '', deals: by('1245768029') },
   ];
-  const list = [...new Map(journeys.filter(j => WON.has(j.deal.stageId) && j.deal.amountValue > 0).map(j => [j.deal.id, j.deal])).values()];
+  const list = [...new Map(journeys.filter(j => WON_STAGES.has(j.deal.stageId) && j.deal.amountValue > 0).map(j => [j.deal.id, j.deal])).values()];
   const wonBy = (...ids: string[]) => list.filter(d => ids.includes(d.stageId));
   // E8 «listo»: lo más reciente primero según fecha de cierre; sin fecha queda al final.
   const service = by('173990327').sort((a, b) => {
@@ -61,7 +61,8 @@ export function buildExecutiveStrip(journeys: StageJourney[], onTrack: { yes: De
   const wonStages = [
     { key: 'e6', label: 'E6 sin kick off', hint: 'empujar a 6.2', tone: 'warn', deals: wonBy('174677684') },
     { key: 'e61', label: 'E6.1 warning', hint: 'cuidado', tone: 'bad', deals: wonBy('1278792585') },
-    { key: 'e62', label: 'E6.2 desarrollo', hint: 'kick off hecho', tone: 'brand', deals: wonBy('1086544542', '213244763', '171385868') },
+    { key: 'e62', label: 'E6.2 desarrollo', hint: 'kick off hecho', tone: 'brand', deals: wonBy('1086544542', '213244763') },
+    { key: 'e7', label: 'E7 · Marcha blanca', hint: 'validar la entrega antes del inicio', tone: 'rollout', deals: by(MARCHA_BLANCA_STAGE) },
     { key: 'e8', label: 'En servicio', hint: 'todos los negocios con servicio iniciado · ancho fijo', tone: 'ok', deals: service },
   ];
   const contracts = list.filter(d => !/firmad/i.test(d.contractStatus ?? '') || /no firmad|sin firm/i.test(d.contractStatus ?? ''));
@@ -77,7 +78,7 @@ export function buildExecutiveStrip(journeys: StageJourney[], onTrack: { yes: De
     openPipe: { stages, overdue, total: stages.reduce((sum, st) => sum + st.deals.length, 0), aged: journeys.filter(j => OPEN.has(j.deal.stageId) && Date.parse(j.createdAt) < now - 60 * 86_400_000).map(j => j.deal) },
     wonJourney: {
       total: wonStages.reduce((sum, stage) => sum + stage.deals.length, 0), historicTotal: list.length, stages: wonStages, service,
-      pending: list.filter(d => d.stageId !== '173990327'),
+      pending: [...list.filter(d => d.stageId !== '173990327'), ...by(MARCHA_BLANCA_STAGE).filter(d => !(d.amountValue > 0))],
       segments: ['Inbound', 'Outbound', 'Upsell', 'Cross sell', 'Renovación', 'Sin clasificar'].map(seg => ({ seg, deals: service.filter(d => d.segment === seg) })).filter(x => x.deals.length),
       contracts,
       cBlank: contracts.filter(d => !d.contractStatus || /no inici|blanco/i.test(d.contractStatus)),
