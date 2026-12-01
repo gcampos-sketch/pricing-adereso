@@ -10,7 +10,7 @@ const xPricing = hub.slice(hub.indexOf('const X_PRICE='), hub.indexOf('/* Agente
 
 const initialPricingState = hub.slice(hub.indexOf('const state={'), hub.indexOf('/* Hub navigation persistence:'));
 const channelCatalog = hub.slice(hub.indexOf('const CHANNELS='), hub.indexOf('const SECTIONS='));
-const channelRenderer = hub.slice(hub.indexOf('function renderOpts()'), hub.indexOf('function volumeTile('));
+const channelRenderer = hub.slice(hub.indexOf('function renderOpts('), hub.indexOf('function volumeTile('));
 
 function calculator() {
   const initial = runInNewContext(initialPricingState + ';INITIAL_STATE');
@@ -147,27 +147,35 @@ test('only WhatsApp templates and mass email require Engage; both call channels 
   expect(channels.innerHTML).toContain('data-out="sip"');
 });
 
-test('WhatsApp and SIP put independent attention selectors inside their selected cards', () => {
+test('WhatsApp and SIP show the matching voice choices and keep selections independent', () => {
   const { state, pricing, channels } = calculator();
   state.engage = true;
   pricing.renderOpts();
   expect(channels.innerHTML).not.toContain('data-call-attention');
+
+  pricing.renderOpts('wacall');
+  expect(channels.innerHTML).toMatch(/data-out="wacall" aria-pressed="false" aria-expanded="true"/);
+  expect(channels.innerHTML).toContain('data-call-picker="wacall"');
+  expect([...channels.innerHTML.matchAll(/data-call-attention="([^"]+)" aria-pressed="false"/g)].map(([, key]) => key))
+    .toEqual(['human', 'ai', 'both']);
+  expect(channels.innerHTML).not.toContain('data-call-remove');
+  expect(pricing.selectedVoicePools()).toHaveLength(0);
+
   state.out.wacall = true;
   state.callAttention = 'both';
-  pricing.renderOpts();
   state.out.sip = true;
   state.sipCallAttention = 'human';
-  pricing.renderOpts();
-  const cards = [...channels.innerHTML.matchAll(/<div class="chan on paid call-channel">([\s\S]+?)<\/div>/g)];
-  expect(cards).toHaveLength(2);
-  expect(cards[0][1]).toMatch(/data-out="wacall"[\s\S]+?<select data-call-attention="wacall">/);
-  expect(cards[0][1]).toContain('<option value="both" selected');
-  expect(cards[1][1]).toMatch(/data-out="sip"[\s\S]+?<select data-call-attention="sip">/);
-  expect(cards[1][1]).toContain('<option value="human" selected');
+  pricing.renderOpts('sip');
+  expect(channels.innerHTML).toMatch(/data-out="wacall" aria-pressed="true" aria-expanded="false"/);
+  expect(channels.innerHTML).toMatch(/data-out="sip" aria-pressed="true" aria-expanded="true"/);
+  expect(channels.innerHTML).toContain('data-call-picker="sip"');
+  expect(channels.innerHTML).toContain('data-call-attention="human" aria-pressed="true"');
+  expect(channels.innerHTML).toContain('data-call-remove');
+
   state.studio = false;
   pricing.renderOpts();
-  expect(channels.innerHTML).not.toMatch(/<option value="(?:ai|both)"/);
-  expect(channels.innerHTML.match(/<option value="human" selected/g)).toHaveLength(2);
+  expect(channels.innerHTML).not.toContain('data-call-attention');
+  expect(channels.innerHTML.match(/class="call-channel-mode">Humano<\/span>/g)).toHaveLength(2);
   expect(pricing.selectedVoicePools().map(({ kind }: { kind: string }) => kind)).toEqual(['human']);
   expect(pricing.outboundMonthly()).toBe(210);
 });
@@ -190,11 +198,11 @@ test('existing customers can add outbound packs using contracted Desk and Studio
   state.callAttention = 'both';
   expect(pricing.waCalls()).toBe(true);
   pricing.renderOpts();
-  expect(channels.innerHTML).not.toMatch(/<option value="(?:ai|both)"/);
+  expect(channels.innerHTML).not.toContain("data-call-attention");
   expect(pricing.selectedVoicePools().map(({ kind }: { kind: string }) => kind)).toEqual(['human']);
   state.hasStudioContracted = true;
   pricing.renderOpts();
-  expect(channels.innerHTML).toContain('<option value="both" selected');
+  expect(channels.innerHTML).toContain('<span class="call-channel-mode">Humano + IA</span>');
   expect(pricing.selectedVoicePools()).toHaveLength(2);
   expect(pricing.outboundMonthly()).toBe(2235);
 
@@ -296,7 +304,7 @@ test('SIP saliente is independent of WhatsApp and its Meta wallet', () => {
   expect(pricing.selectedVoicePools()).toHaveLength(2);
   state.studio = false;
   pricing.renderOpts();
-  expect(channels.innerHTML).toContain('<option value="human" selected');
+  expect(channels.innerHTML).toContain('<span class="call-channel-mode">Humano</span>');
   expect(pricing.sipOutboundActive()).toBe(true);
   state.desk = false;
   expect(pricing.sipOutboundActive()).toBe(false);

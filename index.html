@@ -502,7 +502,7 @@
     .channel-panel .chan-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,100px),100px))}
   }
   .channel-panel .chan{min-width:0;height:112px;padding:20px 5px 6px;gap:5px;justify-content:center;text-align:center}
-  .channel-panel .chan.call-channel{justify-content:flex-start;padding-top:19px;gap:3px}
+  .channel-panel .chan.call-channel{gap:4px}
   .channel-panel .chan-lbl{line-height:1.2}
   .channel-panel .chan-logo svg{width:24px;height:24px}
   .channel-development{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:8px 0 0;padding-inline:2px}
@@ -512,18 +512,24 @@
   #optWa .channel-panel .chan:not(.on):not(.soon){opacity:1}
   #optWa .channel-panel .chan:not(.on):not(.soon) .chan-lbl{color:var(--z300)}
   #optWa .channel-panel .chan:not(.on):not(.soon) .chan-logo{filter:none}
-  #optWa .channel-panel .chan:not(.on):not(.soon):hover{border-color:var(--z400)}
+  #optWa .channel-panel .chan:not(.on):not(.soon):not([aria-expanded="true"]):hover{border-color:var(--z400)}
   #optWa .channel-panel .chan.on{border-color:var(--brand);background:rgba(255,213,64,.07)}
   .channel-panel .chan.soon{opacity:1}
   .channel-panel .chan.soon .chan-logo{opacity:.6}
   .channel-panel .chan.soon .chan-status{position:absolute;inset:0 0 auto;padding:4px;background:var(--glass);color:var(--z300);font-size:10px;text-align:center}
   @container channel-options (max-width:560px){.channel-mode{flex-direction:column;justify-content:flex-start;gap:5px;padding:9px 5px;text-align:center}}
-  .call-channel-toggle{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%;padding:0;border:0;background:none;cursor:pointer}
-  .call-channel label{display:grid;width:100%;gap:2px;text-align:left;color:var(--z300);font-size:11px}
-  .call-channel select{width:100%;min-width:0;padding:4px 2px;border:1px solid var(--b-default);border-radius:var(--r3);background:var(--surface);color:#fff;font:inherit;font-size:11px;color-scheme:dark}
-  .call-channel select:focus{outline:none}
-  .call-channel select:focus-visible{border-color:var(--z400);background:var(--elevated)}
-  .call-channel-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .call-channel-mode{font-size:10px;line-height:1.2;color:var(--z400);text-align:center}
+  .chan.on .call-channel-mode,.chan[aria-expanded="true"] .call-channel-mode{color:var(--brand)}
+  #optWa .channel-panel .call-channel[aria-expanded="true"]{border-color:var(--brand);background:rgba(255,213,64,.07)}
+  .call-choices:not([hidden]){display:grid;gap:8px;max-width:340px;margin-top:8px;padding:10px;border:1px solid rgba(255,213,64,.25);border-radius:var(--r3);background:var(--elevated);animation:callChoicesIn .2s var(--ease) both}
+  .call-choices-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px;color:#fff;font-size:12px}
+  .call-choices-head .linkbtn{font-size:11px}
+  .call-choice-list{display:flex;flex-wrap:wrap;gap:4px}
+  .call-choice{flex:1 0 auto;min-inline-size:30px;min-height:34px;padding:4px 5px;white-space:nowrap;border:1px solid var(--b-default);border-radius:999px;background:var(--surface);color:#fff;font:inherit;font-size:12px;cursor:pointer}
+  .call-choice:hover,.call-choice[aria-pressed="true"]{border-color:var(--brand);color:var(--brand);background:rgba(255,213,64,.08)}
+  .call-choice:focus-visible,.call-choices .linkbtn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  @keyframes callChoicesIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.call-choices:not([hidden]){animation:none}}
   .out-packs{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
   .out-packs .pill{border:1px solid var(--b-default);border-radius:var(--r3);padding:6px 10px;font:inherit;font-size:12px;color:var(--z300);cursor:pointer}
   .out-packs .pill:hover{border-color:var(--z400)}
@@ -9376,6 +9382,11 @@ function voiceAttentionAvailability(){
     ai:state.studio||(state.existing&&(state.hasStudioContracted||state.scope!=='bolsa'))
   };
 }
+function callAttentionOptions(){
+  const {human,ai}=voiceAttentionAvailability();
+  const available={human,ai,both:human&&ai};
+  return Object.keys(CALL_ATTENTION_LABELS).filter(key=>available[key]);
+}
 function voiceCallAttention(channel='wacall'){
   if(!state.out[channel]||(!state.upsell&&(state.communicationMode==='text'||!channelsAvailable())))return '';
   const {human,ai}=voiceAttentionAvailability();
@@ -9791,7 +9802,7 @@ document.getElementById('setupArea').addEventListener('click',e=>{const b=e.targ
 document.getElementById('setupArea').addEventListener('change',e=>{const s=e.target.closest('[data-agsel]');if(!s)return;const i=+s.dataset.agsel;if(i===0)state.setup=s.value;else state.agentPlans[i-1]=s.value;renderSetup();renderRail();renderSummary();renderTerm();if(!state.roiCostTouched)state.roiCost=null;renderRoi();});
 document.getElementById('setupArea').addEventListener('change',e=>{const s=e.target.closest('[data-agplan]');if(!s)return;const i=+s.dataset.agplan;state.agentPlans[i-1]=s.value;renderSetup();renderRail();renderSummary();renderTerm();if(!state.roiCostTouched)state.roiCost=null;renderRoi();});
 document.getElementById('agentBox')?.addEventListener('input',e=>{const f=e.target.closest('[data-ag]');if(!f)return;state.extraAgents=Math.max(0,Math.round(+f.value||0));agRefresh();});
-function renderOpts(){
+function renderOpts(openCall=''){
   const el=document.getElementById('optWa');if(!el)return;
   if(!channelsAvailable()){el.innerHTML='';return;}
   const logo=(c)=>{const icon=c.icon||c.k;return `<span class="chan-logo" style="color:${c.color}"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" fill-rule="evenodd">${CHAN_ART[icon]||`<path d="${CHAN_SVG[icon]}"/>`}</svg></span><span class="chan-lbl">${c.label}</span>`;};
@@ -9825,19 +9836,20 @@ function renderOpts(){
     const calls=showVoice?group('Llamadas','channel-pair',unavailable(call)+unavailable(sip)):'';
     inbound=panel('channels-inbound','Canales de entrada','arrow-down-left','Dónde recibirás las consultas.',text+calls);
   }
-  const {human,ai}=voiceAttentionAvailability();
+  const {ai}=voiceAttentionAvailability();
+  const callOptions=callAttentionOptions();
+  const canChooseVoice=callOptions.length>1;
   const outChip=(c)=>{
     const isCall=c.k==='wacall'||c.k==='sip';
     if(!isCall&&!state.engage)return unavailable(c,'Requiere Desk');
-    if(isCall&&!human&&!ai)return unavailable(c,'Requiere Desk o Studio');
+    if(isCall&&!callOptions.length)return unavailable(c,'Requiere Desk o Studio');
     const on=!!state.out[c.k],badge=priceBadge(c.tag,c.k!=='correo');
-    if(isCall&&on){
+    if(isCall){
       const attention=voiceCallAttention(c.k);
-      const choices=[['human',human],['ai',ai],['both',human&&ai]];
-      return `<div class="chan on paid call-channel">
-        ${badge}<button type="button" class="call-channel-toggle" data-out="${c.k}" aria-pressed="true">${logo(c)}</button>
-        <label>¿Quién llama?<select data-call-attention="${c.k}">${choices.filter(([,available])=>available).map(([key])=>`<option value="${key}" ${attention===key?'selected':''}>${CALL_ATTENTION_LABELS[key]}</option>`).join('')}</select></label>
-      </div>`;
+      const label=attention?CALL_ATTENTION_LABELS[attention]:canChooseVoice?'Elegir voz':'';
+      return `<button type="button" class="chan ${on?'on':''} paid call-channel" data-out="${c.k}" aria-pressed="${on}"${canChooseVoice?` aria-expanded="${openCall===c.k}" aria-controls="outbound-call-choices"`:''}>
+        ${badge}${logo(c)}${label?`<span class="call-channel-mode">${label}</span>`:''}
+      </button>`;
     }
     return `<button type="button" class="chan ${on?'on':''} paid" data-out="${c.k}" aria-pressed="${on}">${badge}${logo(c)}</button>`;
   };
@@ -9845,9 +9857,15 @@ function renderOpts(){
     {k:'whatsapp',label:'Plantillas WhatsApp',color:'#25D366',tag:'Pago / mensaje'},
     {k:'correo',label:'Correo masivo',color:'#FFD540',tag:outboundCount(EMAIL_FREE_QUANTITY)+' gratis/mes'}
   ].map(outChip).join('')):'';
+  const openCallLabel={wacall:call.label,sip:sip.label}[openCall];
+  const currentAttention=openCallLabel?voiceCallAttention(openCall):'';
+  const callPicker=canChooseVoice?`<div class="call-choices" id="outbound-call-choices"${openCallLabel?` data-call-picker="${openCall}" role="group" aria-label="¿Quién llama por ${openCallLabel}?"`:' hidden'}>
+    ${openCallLabel?`<div class="call-choices-head"><strong>¿Quién llama?</strong>${currentAttention?'<button type="button" class="linkbtn" data-call-remove>Quitar llamada</button>':''}</div>
+    <div class="call-choice-list">${callOptions.map(key=>`<button type="button" class="call-choice" data-call-attention="${key}" aria-pressed="${key===currentAttention}">${CALL_ATTENTION_LABELS[key]}</button>`).join('')}</div>`:''}
+  </div>`:'';
   const outboundCalls=showVoice?group('Llamadas','channel-pair',
     outChip({...call,tag:'Pago / minuto'})+outChip({...sip,tag:'Telefonía'}),
-    (voiceOutboundActive()?`<p class="out-note">${ai?'Voz humana con Desk e IA con Studio. Ambos canales comparten las bolsas por tipo de voz.':'Los canales comparten una bolsa de llamadas humanas de Desk.'}</p>`:'')+
+    callPicker+(voiceOutboundActive()?`<p class="out-note">${ai?'Voz humana con Desk e IA con Studio. Ambos canales comparten las bolsas por tipo de voz.':'Los canales comparten una bolsa de llamadas humanas de Desk.'}</p>`:'')+
     (sipOutboundActive()?'<p class="out-note">Telefonía SIP: precio a confirmar según la configuración.</p>':'')):'';
   const description=state.engage||!showText?'Elige los canales desde los que iniciarás el contacto.':
     'Las plantillas de WhatsApp y el correo masivo se habilitan con Engage, incluido en <button type="button" class="linkbtn" data-goto="s1">Desk</button>.';
@@ -11164,6 +11182,15 @@ function focusChannelOptions(mode){
   channelSelectionScrollY=window.scrollY;
   glideTo(window.scrollY+distance,'sc',{keepChannelFocus:true});
 }
+function focusOutboundChannel(channel){
+  document.querySelector('[data-out="'+channel+'"]')?.focus({preventScroll:true});
+}
+function updateCallChannel(channel,attention){
+  state.out[channel]=!!attention;
+  if(attention)state[channel==='sip'?'sipCallAttention':'callAttention']=attention;
+  if(channel==='wacall'&&!walletManual())state.wa.amount=Math.round((metaEst()||0)*100)/100;
+  renderAll();refreshFlow();focusOutboundChannel(channel);
+}
 document.getElementById('optWa').addEventListener('click',e=>{
   const mode=e.target.closest('[data-communication-mode]')?.dataset.communicationMode;
   if(mode){
@@ -11188,22 +11215,38 @@ document.getElementById('optWa').addEventListener('click',e=>{
     return;
   }
   const cm=e.target.closest('[data-chanmode]');if(cm){state.chanNew=cm.dataset.chanmode==='new';renderAll();refreshFlow();return;}
+  const choice=e.target.closest('[data-call-attention],[data-call-remove]');
+  if(choice){
+    const channel=choice.closest('[data-call-picker]').dataset.callPicker;
+    const attention=choice.dataset.callAttention;
+    if(!attention||callAttentionOptions().includes(attention))updateCallChannel(channel,attention);
+    return;
+  }
   const o=e.target.closest('[data-out]');
   if(o){
-    const key=o.dataset.out;state.out[key]=!state.out[key];
-    if(key==='wacall'&&!walletManual())state.wa.amount=Math.round((metaEst()||0)*100)/100;
-    renderAll();refreshFlow();document.querySelector('[data-out="'+key+'"]')?.focus({preventScroll:true});return;
+    const channel=o.dataset.out;
+    if(channel==='wacall'||channel==='sip'){
+      const options=callAttentionOptions();
+      if(options.length===1){updateCallChannel(channel,state.out[channel]?'':options[0]);return;}
+      if(o.getAttribute('aria-expanded')==='true'){renderOpts();focusOutboundChannel(channel);return;}
+      renderOpts(channel);
+      (document.querySelector('.call-choice[aria-pressed="true"]')??document.querySelector('.call-choice'))?.focus({preventScroll:e.detail!==0});
+      return;
+    }
+    state.out[channel]=!state.out[channel];
+    renderAll();refreshFlow();focusOutboundChannel(channel);return;
   }
   const b=e.target.closest('[data-chan]');if(!b)return;
   const key=b.dataset.chan;
   setInboundChannel(key,key==='whatsapp'?!state.whatsapp:!state.chan[key]);
 });
-document.getElementById('optWa').addEventListener('change',e=>{
-  const select=e.target.closest('select[data-call-attention]');if(!select)return;
-  const channel=select.dataset.callAttention;
-  state[channel==='sip'?'sipCallAttention':'callAttention']=select.value;
-  renderAll();refreshFlow();
-  document.querySelector('select[data-call-attention="'+channel+'"]')?.focus({preventScroll:true});
+document.getElementById('optWa').addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const picker=document.querySelector('[data-call-picker]');
+  if(!picker)return;
+  e.preventDefault();
+  const channel=picker.dataset.callPicker;
+  renderOpts();focusOutboundChannel(channel);
 });
 const xVolumeArea=document.getElementById('xVolume');
 xVolumeArea.addEventListener('click',e=>{
