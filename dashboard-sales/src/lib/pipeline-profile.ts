@@ -97,6 +97,8 @@ export const profileIntermediateChoices = [
 ] as const;
 export type ProfileIntermediate = typeof profileIntermediateChoices[number][0];
 export const defaultProfileIntermediates: readonly ProfileIntermediate[] = ['industry', 'size', 'status'];
+export const profileIntermediateKeys = profileIntermediateChoices.map(([key]) => key);
+export const profileIntermediateTitles = Object.fromEntries(profileIntermediateChoices) as Record<ProfileIntermediate, string>;
 export type ProfileFlowColumn = FlowColumn<PipelineProfileDeal> & { key: ProfileIntermediate | 'type' | 'products' };
 
 export function profileFlowColumns(
@@ -115,8 +117,7 @@ export function profileFlowColumns(
   };
   return [
     { key: 'type', title: 'Tipo de negocio', value: deal => deal.type, label: deal => deal.typeLabel },
-    ...profileIntermediateChoices.filter(([key]) => selected.includes(key))
-      .map(([key, title]) => ({ key, title, ...intermediate[key] })),
+    ...selected.map(key => ({ key, title: profileIntermediateTitles[key], ...intermediate[key] })),
     {
       key: 'products', title: 'Productos a contratar',
       value: deal => deal.products.length ? JSON.stringify(deal.products.map(product => product.key)) : '',

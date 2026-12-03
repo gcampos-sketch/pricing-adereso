@@ -7,6 +7,7 @@ import { money } from './insights-shared';
 import { ACTIVITY_CHANNELS, activityChannels } from '@/lib/deal-activity-analysis';
 import { lossActivityTotals, type LossActivityChannel } from '@/lib/loss-sankey-activity';
 import { useLossSankeyActivity } from '@/hooks/use-loss-sankey-activity';
+import { SankeyOrderControl, useSankeyColumnOrder } from './SankeyColumnOrder';
 
 type NodeShape = { x: number; y: number; width: number; height: number; payload: LossSankeyNode };
 type LinkShape = { sourceX: number; sourceY: number; targetX: number; targetY: number; sourceControlX: number; targetControlX: number; linkWidth: number; payload: Omit<LossSankeyLink, 'source' | 'target'> & { source: LossSankeyNode; target: LossSankeyNode } };
@@ -24,7 +25,8 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   const coverageHelpId = useId();
   const [grouping, setGrouping] = useState<LossSankeyGrouping>('owner');
   const activityMode = grouping === 'activity';
-  const columns = lossSankeyColumns(grouping);
+  const order = useSankeyColumnOrder('lost', lossSankeyColumns(grouping), activityMode ? 'activity' : 'commercial');
+  const columns = order.order;
   const [channel, setChannel] = useState<LossActivityChannel>('all');
   const [reasonFilter, setReasonFilter] = useState<{ reason: string; scope: string } | null>(null);
   const reasonSelect = useRef<HTMLSelectElement>(null);
@@ -53,9 +55,9 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   const activity = useLossSankeyActivity(filtered.deals, readAt, activityMode);
   const evidence = activity.data?.evidence;
   const loadingActivity = activityMode && activity.isPending && activityDeals.length > 0;
-  const graph = useMemo(() => buildLossSankey(activityDeals, grouping, { evidence, channel }),
-    [activityDeals, grouping, evidence, channel]);
-  const context = JSON.stringify([scope, readAt, origin, basis, selectedMonth, grouping, channel, selectedReason, graph.deals.map(deal => deal.id)]);
+  const graph = useMemo(() => buildLossSankey(activityDeals, grouping, { evidence, channel }, columns),
+    [activityDeals, grouping, evidence, channel, columns]);
+  const context = JSON.stringify([scope, readAt, origin, basis, selectedMonth, grouping, channel, selectedReason, columns, graph.deals.map(deal => deal.id)]);
   type Inspection = { key: string; title: string; count: number; amount: number; deals: InsightDeal[]; isolatesReason?: boolean };
   const [inspection, setInspection] = useState<(Inspection & { context: string }) | null>(null);
   const hover = inspection?.context === context ? inspection : null;
@@ -71,6 +73,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
     <div className="loss-sankey-heading"><div><h2 className="pulse-h2">¿Dónde se pierden los deals?</h2><p>{scope}{monthLabel && ` · ${monthLabel}`} · {basis === "entry" ? "Por entrada a perdido" : "Por cierre"} · {quantity(graph.deals.length)} · {money(graph.deals.reduce((total, deal) => total + deal.amountValue, 0))} MRR</p></div>
       <span className="loss-sankey-unit">Ancho = cantidad de deals</span></div>
     <div className="loss-sankey-controls">
+      <SankeyOrderControl columns={columns.map(key => ({ key, label: columnLabels[key] }))} onOrder={order.setOrder} onReset={order.resetOrder} />
       <div className="loss-sankey-control"><span>Agrupar</span><div className="tabs" role="group" aria-label="Agrupación del Sankey">
         <button type="button" className="tab" aria-pressed={grouping === 'owner'} data-active={grouping === 'owner'} onClick={() => setGrouping('owner')}>Por comercial</button>
         <button type="button" className="tab" aria-pressed={grouping === 'team'} data-active={grouping === 'team'} onClick={() => setGrouping('team')}>Por equipo</button>
@@ -137,7 +140,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
         <div className="loss-sankey-canvas">
           <div className="loss-sankey-columns">{columns.map(kind => <span key={kind}>{columnLabels[kind]}</span>)}</div>
           <ResponsiveContainer width="100%" height={height}>
-            <Sankey key={grouping} data={graph} nodeWidth={12} nodePadding={24} iterations={48} sort={false} margin={{ top: 12, right: 190, bottom: 12, left: activityMode ? 164 : 120 }}
+            <Sankey key={`${grouping}:${columns.join(',')}`} data={graph} nodeWidth={12} nodePadding={24} iterations={48} sort={false} margin={{ top: 12, right: 190, bottom: 12, left: activityMode ? 164 : 120 }}
               node={(props: NodeShape) => {
                 const { x, y, width, height: nodeHeight, payload: node } = props;
                 const title = `${columnLabels[node.kind]} · ${node.name}`;

@@ -154,56 +154,6 @@
   outline-offset: 2px;
 }
 
-.pipeline-profile-dimension-menu {
-  width: min(260px, calc(100vw - 24px));
-  padding: 12px;
-  background: var(--background);
-  color: var(--foreground);
-}
-
-.pipeline-profile-dimension-menu fieldset {
-  display: grid;
-  gap: 2px;
-  font-size: .83rem;
-}
-
-.pipeline-profile-dimension-menu legend {
-  padding-bottom: 5px;
-  font-weight: 650;
-}
-
-.pipeline-profile-dimension-menu label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  cursor: pointer;
-}
-
-.pipeline-profile-dimension-menu input {
-  accent-color: var(--brand);
-}
-
-.pipeline-profile-dimension-menu > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  margin-top: 5px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
-}
-
-.pipeline-profile-dimension-menu button {
-  min-height: 30px;
-  padding: 4px 8px;
-  font-size: .78rem;
-  white-space: nowrap;
-}
-
-.pipeline-profile-dimension-menu button:disabled {
-  opacity: .45;
-}
-
 .pipeline-profile-panel-heading a {
   width: fit-content;
   color: var(--brand);
