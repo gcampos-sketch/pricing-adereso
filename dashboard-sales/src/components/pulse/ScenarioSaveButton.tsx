@@ -39,7 +39,7 @@ export function ScenarioSaveButton({scope,ids,expected,simulationMonth,onSaved,r
  };
  return <div className="scenario-save"><Popover open={open} onOpenChange={value=>{if(state==='saving')return;setOpen(value);if(value&&savedKey!==key){setChosenMonth(simulationMonth);setChosenQuarter(scope.periods[0]??'');setMessage('');}}}>
   <PopoverTrigger asChild><button className="pill scenario-create-trigger" type="button" disabled={state==='saving'}>{saved?<Check size={15}/>:<CalendarPlus size={15}/>} {saved?'Escenario guardado':'Crear escenario'}</button></PopoverTrigger>
-  <PopoverContent className="scenario-confirm-popover scenario-month-popover" aria-label="Crear escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()}>
+  <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Crear escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()}>
    <h4>¿Para cuándo?</h4>
    <div className="scenario-timing-toggle" role="group" aria-label="Alcance del escenario">
     <button type="button" aria-pressed={timing==='month'} disabled={state==='saving'} onClick={()=>setTiming('month')}>Mes</button>
