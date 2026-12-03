@@ -1916,6 +1916,8 @@ export function DealModal({
             </p>
             </div></div>
             <div className="deal-filter-toolbar" aria-label="Filtros del listado">
+              {scopedScenario && selectionQuota && scenarioReport ? <ScenarioHistoryButton scope={scopedScenario} quota={selectionQuota} report={scenarioReport} revision={scenarioRevision}
+                onRemoved={setRemovedScenarioId} onViewScenarios={()=>onViewScenarios?.()} /> : null}
               {showOwnerFilter && !isWonView && !scenarioScope ? <GlassSelect id="review-owner" label="Comercial" staticPanel={quarterPipeline}
                 display={reviewOwnerOptions.find(option => option.value === reviewOwner)?.label ?? 'Todos'}
                 options={[{ value: '__all', label: 'Todos' }, ...reviewOwnerOptions]}
@@ -1930,8 +1932,6 @@ export function DealModal({
                 options={[{ value: '__all', label: 'Todos' }, ...[...new Set(baseDeals.map(deal => deal.owner || 'Sin comercial'))].sort().map(owner => ({ value: owner, label: owner }))]}
                 activeValues={[summaryOwner ?? '__all']} onSelect={owner => { setSummaryOwner(owner === '__all' ? null : owner); setOpenMenu(null); }}
                 open={openMenu === 'won-owner'} onToggle={() => setOpenMenu(openMenu === 'won-owner' ? null : 'won-owner')} /> : null}
-              {scopedScenario && selectionQuota && scenarioReport ? <ScenarioHistoryButton scope={scopedScenario} quota={selectionQuota} report={scenarioReport} revision={scenarioRevision}
-                onRemoved={setRemovedScenarioId} onViewScenarios={()=>onViewScenarios?.()} /> : null}
               {!compactWonList ? <Popover open={searchOpen} onOpenChange={next=>{setSearchOpen(next);if(next)setOpenMenu(null);}}>
                 <PopoverTrigger asChild><button type="button" className="deal-search-trigger" aria-label="Buscar deals" title={query ? `Buscar deals · filtro: ${query}` : 'Buscar deals'} data-active={!!query}><Search size={16} aria-hidden="true"/></button></PopoverTrigger>
                 <PopoverContent align="start" sideOffset={10} focusBackdrop={false} className="deal-search-popover" onEscapeKeyDown={event=>event.stopPropagation()}>
