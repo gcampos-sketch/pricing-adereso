@@ -2,7 +2,7 @@ import { ExpandableCellText } from "./ExpandableCellText";
 import { dealOwnerOptions, filterDealsByOwner } from "@/lib/deal-owner-filter";
 import type {ScenarioScope} from '@/lib/quota-scenarios';
 import {ScenarioHistoryButton,ScenarioProjection} from './ScenarioProjection';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Trash2, CheckCircle2, ChevronDown, Pencil, ListChecks, Zap, Search, X, MoreHorizontal, TriangleAlert } from "lucide-react";
 import type { DealDTO, Drilldown, PulseReport } from "@/lib/pulse-types";
 import { adoboScoreComparison, closingProbabilityComparison } from "@/lib/adobo-score-comparison";
@@ -1282,20 +1282,35 @@ export function DealModal({
   const inlineSearchId = useId();
   const inlineSearchButton = useRef<HTMLButtonElement>(null);
   const inlineSearchInput = useRef<HTMLInputElement>(null);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
-    if (compactWonList && inlineSearchInput.current === document.activeElement) {
-      inlineSearchButton.current?.focus();
+    const button = inlineSearchButton.current;
+    if (button?.parentElement?.contains(document.activeElement)) {
+      button.focus({ preventScroll: true });
     }
-  }, [compactWonList]);
+  }, []);
+  const toggleSearch = () => {
+    if (searchOpen) {
+      closeSearch();
+      return;
+    }
+    setOpenMenu(null);
+    setSearchOpen(true);
+  };
+  const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeSearch();
+  };
 
   useLayoutEffect(() => {
-    if (compactWonList && searchOpen) inlineSearchInput.current?.focus({ preventScroll: true });
+    if (searchOpen) inlineSearchInput.current?.focus({ preventScroll: true });
   }, [compactWonList, searchOpen]);
   const [summaryDateFilter, setSummaryDateFilter] = useState<string | null>(initialSummaryDate ?? null);
   const [monthFilter, setMonthFilter] = useState<"all" | "this" | "next">("all");
   const [stageFilter, setStageFilter] = useState<string[]>(initialStages ?? []);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [edits, setEdits] = useState<Record<string, DealEdit>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkDate, setBulkDate] = useState("");
@@ -1394,7 +1409,9 @@ export function DealModal({
     setBulkState("idle");
     setStageFilter(initialStages ?? []);
     setActFilter(payload?.notActivatedIds?.length ? "off" : "all");
-    const focusTimer = setTimeout(() => closeRef.current?.focus(), 380);
+    const focusTimer = setTimeout(() => {
+      if (inlineSearchInput.current !== document.activeElement) closeRef.current?.focus();
+    }, 380);
     return () => clearTimeout(focusTimer);
     // initialStages viene del filtro maestro: solo se aplica al abrir un listado nuevo
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1916,149 +1933,181 @@ export function DealModal({
             </p>
             </div></div>
             <div className="deal-filter-toolbar" aria-label="Filtros del listado">
-              {scopedScenario && selectionQuota && scenarioReport ? <ScenarioHistoryButton scope={scopedScenario} quota={selectionQuota} report={scenarioReport} revision={scenarioRevision}
-                onRemoved={setRemovedScenarioId} onViewScenarios={()=>onViewScenarios?.()} /> : null}
-              {showOwnerFilter && !isWonView && !scenarioScope ? <GlassSelect id="review-owner" label="Comercial" staticPanel={quarterPipeline}
-                display={reviewOwnerOptions.find(option => option.value === reviewOwner)?.label ?? 'Todos'}
-                options={[{ value: '__all', label: 'Todos' }, ...reviewOwnerOptions]}
-                activeValues={[reviewOwner ?? '__all']}
-                onSelect={owner => { setReviewOwner(owner === '__all' ? null : owner); setSelected([]); setOpenMenu(null); }}
-                open={openMenu === 'review-owner'} onToggle={() => setOpenMenu(openMenu === 'review-owner' ? null : 'review-owner')} /> : null}
-              {scenarioScope ? <GlassSelect id="scenario-owner" label="Comercial" staticPanel={quarterPipeline} display={scenarioOwner==='team'?'Equipo':baseDeals.find(d=>d.ownerId===scenarioOwner)?.owner ?? 'Comercial'}
-                options={[...(scenarioScope.owner==='team'?[{value:'team',label:'Equipo'}]:[]),...[...new Map(baseDeals.filter(d=>scenarioScope.owner==='team'||d.ownerId===scenarioScope.owner).map(d=>[d.ownerId,{value:d.ownerId,label:d.owner}])).values()].sort((a,b)=>a.label.localeCompare(b.label))]}
-                activeValues={[scenarioOwner]} onSelect={owner=>{setScenarioOwner(owner);setSelected([]);setOpenMenu(null);}}
-                open={openMenu==='scenario-owner'} onToggle={()=>setOpenMenu(openMenu==='scenario-owner'?null:'scenario-owner')} /> : null}
-              {isWonView && ownerBreakdown ? <GlassSelect id="won-owner" label="Comercial" display={summaryOwner ?? 'Todos'}
-                options={[{ value: '__all', label: 'Todos' }, ...[...new Set(baseDeals.map(deal => deal.owner || 'Sin comercial'))].sort().map(owner => ({ value: owner, label: owner }))]}
-                activeValues={[summaryOwner ?? '__all']} onSelect={owner => { setSummaryOwner(owner === '__all' ? null : owner); setOpenMenu(null); }}
-                open={openMenu === 'won-owner'} onToggle={() => setOpenMenu(openMenu === 'won-owner' ? null : 'won-owner')} /> : null}
-              {!compactWonList ? <Popover open={searchOpen} onOpenChange={next=>{setSearchOpen(next);if(next)setOpenMenu(null);}}>
-                <PopoverTrigger asChild><button type="button" className="deal-search-trigger" aria-label="Buscar deals" title={query ? `Buscar deals · filtro: ${query}` : 'Buscar deals'} data-active={!!query}><Search size={16} aria-hidden="true"/></button></PopoverTrigger>
-                <PopoverContent align="start" sideOffset={10} focusBackdrop={false} className="deal-search-popover" onEscapeKeyDown={event=>event.stopPropagation()}>
-                  <div className="deal-search-heading"><label htmlFor="deal-list-search">Buscar en el listado</label><button type="button" aria-label="Cerrar búsqueda" onClick={()=>setSearchOpen(false)}><X size={16} aria-hidden="true"/></button></div>
-                  <input autoFocus id="deal-list-search" type="search" className="modal-search" placeholder="Deal, comercial, etapa o motivo…" value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();setSearchOpen(false);}if(event.key==='Enter'){event.preventDefault();setSearchOpen(false);}}} aria-label="Buscar en la lista de deals"/>
-                  <div className="deal-search-footer"><span>{deals.length} resultados</span>{query ? <button type="button" onClick={()=>setQuery('')}>Limpiar búsqueda</button> : <span>Enter para volver al listado</span>}</div>
-                </PopoverContent>
-              </Popover> : null}
-              {actIds.size ? (
+              <div className="deal-filter-options">
+                {scopedScenario && selectionQuota && scenarioReport ? <ScenarioHistoryButton scope={scopedScenario} quota={selectionQuota} report={scenarioReport} revision={scenarioRevision}
+                  onRemoved={setRemovedScenarioId} onViewScenarios={()=>onViewScenarios?.()} /> : null}
+                {showOwnerFilter && !isWonView && !scenarioScope ? <GlassSelect id="review-owner" label="Comercial" staticPanel={quarterPipeline}
+                  display={reviewOwnerOptions.find(option => option.value === reviewOwner)?.label ?? 'Todos'}
+                  options={[{ value: '__all', label: 'Todos' }, ...reviewOwnerOptions]}
+                  activeValues={[reviewOwner ?? '__all']}
+                  onSelect={owner => { setReviewOwner(owner === '__all' ? null : owner); setSelected([]); setOpenMenu(null); }}
+                  open={openMenu === 'review-owner'} onToggle={() => setOpenMenu(openMenu === 'review-owner' ? null : 'review-owner')} /> : null}
+                {scenarioScope ? <GlassSelect id="scenario-owner" label="Comercial" staticPanel={quarterPipeline} display={scenarioOwner==='team'?'Equipo':baseDeals.find(d=>d.ownerId===scenarioOwner)?.owner ?? 'Comercial'}
+                  options={[...(scenarioScope.owner==='team'?[{value:'team',label:'Equipo'}]:[]),...[...new Map(baseDeals.filter(d=>scenarioScope.owner==='team'||d.ownerId===scenarioScope.owner).map(d=>[d.ownerId,{value:d.ownerId,label:d.owner}])).values()].sort((a,b)=>a.label.localeCompare(b.label))]}
+                  activeValues={[scenarioOwner]} onSelect={owner=>{setScenarioOwner(owner);setSelected([]);setOpenMenu(null);}}
+                  open={openMenu==='scenario-owner'} onToggle={()=>setOpenMenu(openMenu==='scenario-owner'?null:'scenario-owner')} /> : null}
+                {isWonView && ownerBreakdown ? <GlassSelect id="won-owner" label="Comercial" display={summaryOwner ?? 'Todos'}
+                  options={[{ value: '__all', label: 'Todos' }, ...[...new Set(baseDeals.map(deal => deal.owner || 'Sin comercial'))].sort().map(owner => ({ value: owner, label: owner }))]}
+                  activeValues={[summaryOwner ?? '__all']} onSelect={owner => { setSummaryOwner(owner === '__all' ? null : owner); setOpenMenu(null); }}
+                  open={openMenu === 'won-owner'} onToggle={() => setOpenMenu(openMenu === 'won-owner' ? null : 'won-owner')} /> : null}
+                {actIds.size ? (
+                  <GlassSelect
+                    id="activacion"
+                    staticPanel={quarterPipeline}
+                    label="Estado"
+                    display={actFilter === "off" ? "Sin activar" : actFilter === "on" ? "Activados" : "Todos"}
+                    options={[
+                      { value: "off", label: "Sin activar" },
+                      { value: "on", label: "Activados" },
+                      { value: "all", label: "Todos" },
+                    ]}
+                    activeValues={[actFilter]}
+                    onSelect={(value) => {
+                      setActFilter(value as "all" | "off" | "on");
+                      setOpenMenu(null);
+                    }}
+                    open={openMenu === "activacion"}
+                    onToggle={() => setOpenMenu(openMenu === "activacion" ? null : "activacion")}
+                  />
+                ) : null}
                 <GlassSelect
-                  id="activacion"
+                  id="cierre"
                   staticPanel={quarterPipeline}
-                  label="Estado"
-                  display={actFilter === "off" ? "Sin activar" : actFilter === "on" ? "Activados" : "Todos"}
+                  label="Cierre"
+                  display={monthFilter === "all" ? "Todos" : monthFilter === "this" ? "Este mes" : "Mes siguiente"}
                   options={[
-                    { value: "off", label: "Sin activar" },
-                    { value: "on", label: "Activados" },
                     { value: "all", label: "Todos" },
+                    { value: "this", label: "Este mes" },
+                    { value: "next", label: "Mes siguiente" },
                   ]}
-                  activeValues={[actFilter]}
+                  activeValues={[monthFilter]}
                   onSelect={(value) => {
-                    setActFilter(value as "all" | "off" | "on");
+                    setSummaryDateFilter(null);
+                    setMonthFilter(value as "all" | "this" | "next");
                     setOpenMenu(null);
                   }}
-                  open={openMenu === "activacion"}
-                  onToggle={() => setOpenMenu(openMenu === "activacion" ? null : "activacion")}
+                  open={openMenu === "cierre"}
+                  onToggle={() => setOpenMenu(openMenu === "cierre" ? null : "cierre")}
                 />
-              ) : null}
-              <GlassSelect
-                id="cierre"
-                staticPanel={quarterPipeline}
-                label="Cierre"
-                display={monthFilter === "all" ? "Todos" : monthFilter === "this" ? "Este mes" : "Mes siguiente"}
-                options={[
-                  { value: "all", label: "Todos" },
-                  { value: "this", label: "Este mes" },
-                  { value: "next", label: "Mes siguiente" },
-                ]}
-                activeValues={[monthFilter]}
-                onSelect={(value) => {
-                  setSummaryDateFilter(null);
-                  setMonthFilter(value as "all" | "this" | "next");
-                  setOpenMenu(null);
-                }}
-                open={openMenu === "cierre"}
-                onToggle={() => setOpenMenu(openMenu === "cierre" ? null : "cierre")}
-              />
-              {stagesPresent.length > 1 ? (
+                {stagesPresent.length > 1 ? (
+                  <GlassSelect
+                    id="etapa"
+                    staticPanel={quarterPipeline}
+                    multiple
+                    label="Etapa"
+                    display={stageFilter.length === 0 ? "Todas" : stageFilter.join(" · ")}
+                    options={[
+                      { value: "__all", label: "Todas las etapas" },
+                      ...stagesPresent.map((stage) => ({ value: stage, label: stage })),
+                    ]}
+                    activeValues={stageFilter.length === 0 ? ["__all"] : stageFilter}
+                    onSelect={(value) => {
+                      if (value === "__all") {
+                        setStageFilter([]);
+                        setOpenMenu(null);
+                        return;
+                      }
+                      setStageFilter((current) =>
+                        current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
+                      );
+                    }}
+                    open={openMenu === "etapa"}
+                    onToggle={() => setOpenMenu(openMenu === "etapa" ? null : "etapa")}
+                  />
+                ) : null}
                 <GlassSelect
-                  id="etapa"
+                  id="tipo-oportunidad"
                   staticPanel={quarterPipeline}
-                  multiple
-                  label="Etapa"
-                  display={stageFilter.length === 0 ? "Todas" : stageFilter.join(" · ")}
+                  label="Tipo"
+                  display={kindFilter === "all" ? "Todos" : kindFilter === "upsell" ? "Upsell" : kindFilter === "crossSell" ? "Cross sell" : "Oportunidad"}
                   options={[
-                    { value: "__all", label: "Todas las etapas" },
-                    ...stagesPresent.map((stage) => ({ value: stage, label: stage })),
+                    { value: "all", label: "Todos" },
+                    { value: "opportunity", label: "Oportunidad" },
+                    { value: "upsell", label: "Upsell" },
+                    { value: "crossSell", label: "Cross sell" },
                   ]}
-                  activeValues={stageFilter.length === 0 ? ["__all"] : stageFilter}
+                  activeValues={[kindFilter]}
                   onSelect={(value) => {
-                    if (value === "__all") {
-                      setStageFilter([]);
-                      setOpenMenu(null);
-                      return;
-                    }
-                    setStageFilter((current) =>
-                      current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
-                    );
+                    setKindFilter(value as "all" | DealKind);
+                    setOpenMenu(null);
                   }}
-                  open={openMenu === "etapa"}
-                  onToggle={() => setOpenMenu(openMenu === "etapa" ? null : "etapa")}
+                  open={openMenu === "tipo-oportunidad"}
+                  onToggle={() => setOpenMenu(openMenu === "tipo-oportunidad" ? null : "tipo-oportunidad")}
                 />
+                <GlassSelect
+                  id="secuencia"
+                  staticPanel={quarterPipeline}
+                  label="Secuencia"
+                  display={
+                    seqFilter === "all" ? "Todos" : seqFilter === "active" ? "En secuencia" : "Estuvieron en secuencia"
+                  }
+                  options={[
+                    { value: "all", label: "Todos" },
+                    { value: "active", label: "En secuencia" },
+                    { value: "past", label: "Estuvieron en secuencia" },
+                  ]}
+                  activeValues={[seqFilter]}
+                  onSelect={(value) => {
+                    setSeqFilter(value as "all" | "active" | "past");
+                    setOpenMenu(null);
+                  }}
+                  open={openMenu === "secuencia"}
+                  onToggle={() => setOpenMenu(openMenu === "secuencia" ? null : "secuencia")}
+                />
+                {quarterPipeline ? <GlassSelect
+                  id="productos"
+                  label="Productos a contratar"
+                  staticPanel
+                  multiple
+                  display={productFilter.length > 1 ? `${productFilter.length} seleccionados` : productFilter[0] ?? "Todos"}
+                  options={[{ value: "__all", label: "Todos los productos" }, ...productOptions]}
+                  activeValues={productFilter.length ? productFilter : ["__all"]}
+                  onSelect={value => setProductFilter(current => value === "__all" ? [] :
+                    current.includes(value) ? current.filter(product => product !== value) : [...current, value])}
+                  open={openMenu === "productos"}
+                  onToggle={() => setOpenMenu(openMenu === "productos" ? null : "productos")}
+                /> : <label className="filter-chip deal-wallet-toggle" title="Oculta deals cuyo Producto a contratar es Billetera Engage">
+                  <input type="checkbox" checked={hideWallet} onChange={(e) => setHideWallet(e.target.checked)} aria-label="Ocultar Billetera Engage" /> Sin billeteras
+                </label>}
+              </div>
+              {!compactWonList ? (
+                <div className="deal-toolbar-search" data-expanded={searchOpen}>
+                  <button
+                    ref={inlineSearchButton}
+                    type="button"
+                    className="deal-search-trigger"
+                    aria-label={searchOpen ? "Contraer búsqueda" : "Buscar deals"}
+                    aria-expanded={searchOpen}
+                    aria-controls={inlineSearchId}
+                    title={query ? "Búsqueda: " + query : "Buscar deals"}
+                    data-active={Boolean(query.trim())}
+                    onClick={toggleSearch}
+                  >
+                    <Search size={16} aria-hidden="true" />
+                  </button>
+                  <div className="deal-toolbar-search-field" aria-hidden={!searchOpen}>
+                    <input
+                      ref={inlineSearchInput}
+                      id={inlineSearchId}
+                      type="search"
+                      aria-label="Buscar en la lista de deals"
+                      placeholder="Buscar…"
+                      disabled={!searchOpen}
+                      value={query}
+                      onChange={event => setQuery(event.target.value)}
+                      onKeyDown={handleSearchKeyDown}
+                    />
+                    {searchOpen && query ? (
+                      <button type="button" className="deal-search-clear" aria-label="Limpiar búsqueda" onClick={() => {
+                        setQuery("");
+                        inlineSearchInput.current?.focus({ preventScroll: true });
+                      }}>
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
               ) : null}
-              <GlassSelect
-                id="tipo-oportunidad"
-                staticPanel={quarterPipeline}
-                label="Tipo"
-                display={kindFilter === "all" ? "Todos" : kindFilter === "upsell" ? "Upsell" : kindFilter === "crossSell" ? "Cross sell" : "Oportunidad"}
-                options={[
-                  { value: "all", label: "Todos" },
-                  { value: "opportunity", label: "Oportunidad" },
-                  { value: "upsell", label: "Upsell" },
-                  { value: "crossSell", label: "Cross sell" },
-                ]}
-                activeValues={[kindFilter]}
-                onSelect={(value) => {
-                  setKindFilter(value as "all" | DealKind);
-                  setOpenMenu(null);
-                }}
-                open={openMenu === "tipo-oportunidad"}
-                onToggle={() => setOpenMenu(openMenu === "tipo-oportunidad" ? null : "tipo-oportunidad")}
-              />
-              <GlassSelect
-                id="secuencia"
-                staticPanel={quarterPipeline}
-                label="Secuencia"
-                display={
-                  seqFilter === "all" ? "Todos" : seqFilter === "active" ? "En secuencia" : "Estuvieron en secuencia"
-                }
-                options={[
-                  { value: "all", label: "Todos" },
-                  { value: "active", label: "En secuencia" },
-                  { value: "past", label: "Estuvieron en secuencia" },
-                ]}
-                activeValues={[seqFilter]}
-                onSelect={(value) => {
-                  setSeqFilter(value as "all" | "active" | "past");
-                  setOpenMenu(null);
-                }}
-                open={openMenu === "secuencia"}
-                onToggle={() => setOpenMenu(openMenu === "secuencia" ? null : "secuencia")}
-              />
-              {quarterPipeline ? <GlassSelect
-                id="productos"
-                label="Productos a contratar"
-                staticPanel
-                multiple
-                display={productFilter.length > 1 ? `${productFilter.length} seleccionados` : productFilter[0] ?? "Todos"}
-                options={[{ value: "__all", label: "Todos los productos" }, ...productOptions]}
-                activeValues={productFilter.length ? productFilter : ["__all"]}
-                onSelect={value => setProductFilter(current => value === "__all" ? [] :
-                  current.includes(value) ? current.filter(product => product !== value) : [...current, value])}
-                open={openMenu === "productos"}
-                onToggle={() => setOpenMenu(openMenu === "productos" ? null : "productos")}
-              /> : <label className="filter-chip deal-wallet-toggle" title="Oculta deals cuyo Producto a contratar es Billetera Engage">
-                <input type="checkbox" checked={hideWallet} onChange={(e) => setHideWallet(e.target.checked)} aria-label="Ocultar Billetera Engage" /> Sin billeteras
-              </label>}
             </div>
           </div>
           <div className="deal-modal-actions">
@@ -2301,13 +2350,7 @@ export function DealModal({
                             disabled={!searchOpen}
                             value={query}
                             onChange={event => setQuery(event.target.value)}
-                            onKeyDown={event => {
-                              if (event.key === "Enter" || event.key === "Escape") {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                closeSearch();
-                              }
-                            }}
+                            onKeyDown={handleSearchKeyDown}
                           />
                         </div>
                         <button
@@ -2319,10 +2362,7 @@ export function DealModal({
                           aria-controls={inlineSearchId}
                           title={query ? `Búsqueda: ${query}` : "Buscar deals"}
                           data-active={Boolean(query.trim())}
-                          onClick={() => {
-                            if (searchOpen) closeSearch();
-                            else { setOpenMenu(null); setSearchOpen(true); }
-                          }}
+                          onClick={toggleSearch}
                         >
                           <Search size={15} aria-hidden="true" />
                         </button>
