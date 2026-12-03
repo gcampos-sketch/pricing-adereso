@@ -52,6 +52,38 @@ test('fresh tabs tolerate unfinished menu entries without a view',()=>{
  }
 });
 
+test('returning to the same Dashboard frame opens the overview without a reload', () => {
+  const start = html.indexOf('function setView(v,k)');
+  const source = html.slice(start, html.indexOf('/* al entrar a una herramienta:', start));
+  const url = '/?dashboard=1&embedded=hub';
+  const origin = 'https://hub.example';
+  const loads: string[] = [];
+  const messages: { type: string; origin: string }[] = [];
+  const frame = {
+    dataset: {},
+    set src(src: string) { loads.push(src); },
+    contentWindow: { postMessage: ({ type }: { type: string }, origin: string) => messages.push({ type, origin }) },
+  };
+  const context = {
+    PARTNERS_SHARED_VIEW: false, curView: 'home', curTool: '', location: { origin },
+    ALL_TOOLS: [{ k: 'dashboard', url, name: 'Dashboard comercial' }],
+    document: {
+      body: { classList: { toggle() {} } },
+      getElementById: (id: string) => id === 'evFrame' ? frame : {},
+      querySelector: () => ({}),
+    },
+    aiBgStart() {}, aiBgStop() {}, renderAppRail() {}, saveSession() {}, trackHubViewLoad() {},
+  };
+  runInNewContext(source + `
+    setView('embed', 'dashboard');
+    setView('embed', 'dashboard');
+    setView('home');
+    setView('embed', 'dashboard');
+  `, context);
+  expect(loads).toEqual([url]);
+  expect(messages).toEqual([{ type: 'adereso:dashboard-enter/v1', origin }]);
+});
+
 
 test('Brochure stays visibly under construction while its published content remains accessible', () => {
   const toolSource = html.match(/\{k:'brochure',name:'Brochure'[^\n]+/)! [0].replace(/,$/, '');

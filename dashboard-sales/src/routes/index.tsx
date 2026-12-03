@@ -38,7 +38,7 @@ import {
 import type { PulseReport } from "@/lib/pulse-types";
 import { unpackReport } from '@/lib/report-wire';
 import { supabase } from "@/integrations/supabase/client";
-import { readReportView, saveReportView, isPulseReportView, pulseSectionForView } from '@/lib/report-navigation';
+import { isPulseReportView, pulseSectionForView, useReportView } from '@/lib/report-navigation';
 
 /**
  * Cada reporte tiene dos consultas: la copia guardada (respuesta inmediata) y
@@ -192,8 +192,7 @@ function ago(iso: string | undefined) {
 }
 
 function Index({ embedded = false }: { embedded?: boolean }) {
-  const [view, updateView] = useState<View>(readReportView);
-  const setView = useCallback((next: View) => { saveReportView(next); updateView(next); }, []);
+  const [view, setView] = useReportView(embedded);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(!embedded);
   // The embed flag resolves client-side after hydration; open its labeled panel once.
   useEffect(() => { if (embedded) setSidebarCollapsed(false); }, [embedded]);
