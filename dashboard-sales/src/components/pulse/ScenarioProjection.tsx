@@ -7,12 +7,13 @@ import {DealSelectionSummary} from './DealSelectionSummary';
 import {ScenarioSaveButton} from './ScenarioSaveButton';
 import {QuotaScenarios} from './QuotaScenarios';
 import {ScenarioDrawer} from './ScenarioDrawer';
-export function ScenarioProjection({summary,quota,scope,onClear,onSaved,removedId}:{summary:ReturnType<typeof dealSelectionTotal>;quota:SelectionQuota;scope:ScenarioScope;onClear:()=>void;onSaved:()=>void;removedId:string|null}) {
+export function ScenarioProjection({summary,quota,scope,report,onClear,onSaved,removedId}:{summary:ReturnType<typeof dealSelectionTotal>;quota:SelectionQuota;scope:ScenarioScope;report:PulseReport;onClear:()=>void;onSaved:()=>void;removedId:string|null}) {
  const actions = summary.count > 0 && summary.total !== null ? (
    <div className="scenario-inline-actions">
      <ScenarioSaveButton
        simulationMonth={suggestedScenarioMonth(scope.periods, summary.eligibleDeals)}
        scope={scope}
+       report={report}
        ids={summary.eligibleDeals.map(deal => deal.id)}
        excludedCount={summary.excluded}
        expected={{ target:summary.total, baseline:quota.won, quota:quota.quota }}

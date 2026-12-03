@@ -3748,16 +3748,18 @@
 }
 .selection-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 20px; flex-wrap: wrap; }
 .deal-selection-total[data-compact="true"] {
-  --scenario-widget-width: 448px;
+  --scenario-widget-width: 416px;
   width: min(var(--scenario-widget-width), calc(100% - 48px));
-  padding: 10px 12px;
-  gap: 8px;
+  margin-inline-end: auto;
+  padding: 9px 11px;
+  gap: 7px;
 }
 .deal-selection-total[data-compact="true"] .selection-heading { gap:4px 12px; }
 .deal-selection-total[data-compact="true"] .selection-heading > button { margin-left:auto; }
 .selection-preview { min-width:0; }
 .selection-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; }
 .selection-tools > .selection-expand { min-height:28px; }
+.selection-tools .scenario-save-another { min-height:28px; white-space:nowrap; }
 .deal-selection-total[data-compact="true"] .selection-tools .scenario-inline-actions { margin:0; padding:0; border:0; gap:8px; }
 .selection-breakdown:not([hidden]) { display:flex; flex-direction:column; gap:7px; max-height:min(150px, 20dvh); overflow:auto; padding:8px 0 2px; border-top:1px solid var(--border-subtle); }
 .deal-selection-total .selection-heading strong { font-size: 11px; font-weight: 600; color: var(--foreground); }
@@ -5841,7 +5843,7 @@ body[data-report-navigation="embedded"] .filter-panel-compact { top: 76px; }
 .deal-modal-motion[data-quarter-pipeline="true"] .deal-month-bucket { flex:0 0 clamp(210px, 18vw, 244px); }
 .deal-modal-motion[data-quarter-pipeline="true"] .sort-button[data-active="true"] { color:var(--muted); border-color:transparent; }
 @media (max-width:640px) {
-  .deal-selection-total[data-compact="true"] { margin-inline:16px; max-width:calc(100% - 32px); width:min(var(--scenario-widget-width), calc(100% - 32px)); }
+  .deal-selection-total[data-compact="true"] { margin-inline-start:16px; max-width:calc(100% - 32px); width:min(var(--scenario-widget-width), calc(100% - 32px)); }
 }
 @media (max-width:640px) { .deal-modal-motion > .modal-head { padding-left:16px; padding-right:16px; } }
 .commission-inline {display:flex;align-items:center;margin:12px 0;color:var(--muted);font-size:12px;}

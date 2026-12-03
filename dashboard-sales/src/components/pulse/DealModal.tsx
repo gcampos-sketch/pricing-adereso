@@ -2169,7 +2169,7 @@ export function DealModal({
         {detailContent?.(deals)}
         <div className="deal-selection-reveal" data-reveal={Boolean(selectionQuota && selectedIds.length)}>
           <div className="deal-selection-reveal-body">
-            {scopedScenario && selectionQuota && scenarioReport ? <ScenarioProjection summary={selectionTotal} quota={selectionQuota} scope={scopedScenario}
+            {scopedScenario && selectionQuota && scenarioReport ? <ScenarioProjection summary={selectionTotal} quota={selectionQuota} scope={scopedScenario} report={scenarioReport}
               onClear={()=>setSelected([])} onSaved={()=>setScenarioRevision(revision=>revision+1)} removedId={removedScenarioId} /> : <DealSelectionSummary compact={!!selectionQuota} summary={selectionTotal} quota={selectionQuota ?? null} onClear={()=>setSelected([])} />}
             {selectedIds.length > 0 ? (
               <details className="deal-selection-actions"><summary>Acciones para seleccionados</summary>

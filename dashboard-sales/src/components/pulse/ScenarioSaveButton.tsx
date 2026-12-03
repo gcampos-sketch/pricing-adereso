@@ -1,10 +1,13 @@
-import {useEffect,useId,useRef,useState} from 'react';
-import {CalendarPlus,Check} from 'lucide-react';
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
+import {ArrowUpRight,CalendarPlus} from 'lucide-react';
+import type {PulseReport} from '@/lib/pulse-types';
 import {saveQuotaScenario} from '@/lib/quota-scenarios.functions';
-import {SCENARIO_NAME_MAX_LENGTH,scenarioMonths,scenarioMonthLabel,scenarioQuarterLabel,scenarioTitle,type ScenarioScope} from '@/lib/quota-scenarios';
+import {compareQuotaScenario,SCENARIO_NAME_MAX_LENGTH,scenarioMonths,scenarioMonthLabel,scenarioQuarterLabel,scenarioTitle,type QuotaScenario,type ScenarioScope} from '@/lib/quota-scenarios';
 import {Popover,PopoverTrigger,PopoverContent} from '@/components/ui/popover';
-export function ScenarioSaveButton({scope,ids,excludedCount,expected,simulationMonth,onSaved,removedId}:{scope:ScenarioScope;ids:string[];excludedCount:number;simulationMonth:string;onSaved?:()=>void;removedId:string|null;expected:{target:number;baseline:number;quota:number}}) {
- const [state,setState]=useState<'idle'|'saving'|'saved'|'error'>('idle');
+import {SavedScenarioDetail} from './SavedScenarioDetail';
+import {ScenarioDrawer} from './ScenarioDrawer';
+export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simulationMonth,onSaved,removedId}:{scope:ScenarioScope;report:PulseReport;ids:string[];excludedCount:number;simulationMonth:string;onSaved?:()=>void;removedId:string|null;expected:{target:number;baseline:number;quota:number}}) {
+ const [state,setState]=useState<'idle'|'saving'|'error'>('idle');
  const [open,setOpen]=useState(false),[chosenMonth,setChosenMonth]=useState(simulationMonth);
  const [timing,setTiming]=useState<'month'|'quarter'>('month'),[chosenQuarter,setChosenQuarter]=useState(scope.periods[0]??'');
  const quarter=scope.periods.includes(chosenQuarter)?chosenQuarter:scope.periods[0]??'';
@@ -16,16 +19,25 @@ export function ScenarioSaveButton({scope,ids,excludedCount,expected,simulationM
  const selectedMonth=useRef<HTMLButtonElement>(null);
  const attempt=useRef<{key:string;id:string}|null>(null);
  const normalizedName=name.trim();
- const key=JSON.stringify({scope,ids:[...ids].sort(),expected,...timingData,name:normalizedName});
- const [savedKey,setSavedKey]=useState('');
- const saved=state==='saved'&&savedKey===key;
+ const selectionKey=JSON.stringify({scope,ids:[...ids].sort()});
+ const key=JSON.stringify({selectionKey,expected,...timingData,name:normalizedName});
+ const [savedAttempt,setSavedAttempt]=useState<{key:string;selectionKey:string;scenario:QuotaScenario}|null>(null);
+ const [viewingId,setViewingId]=useState<string|null>(null);
+ const openSavedTrigger=useRef<HTMLButtonElement>(null);
+ const focusShortcutOnClose=useRef(false);
+ const savedScenario=savedAttempt?.selectionKey===selectionKey&&savedAttempt.scenario.id!==removedId?savedAttempt.scenario:null;
+ const saved=savedAttempt?.key===key&&savedScenario!==null;
+ const comparison=useMemo(()=>savedScenario?compareQuotaScenario(savedScenario,report):null,[savedScenario,report]);
  const unavailable=!ids.length || state==='saving';
  useEffect(()=>{
-  if(!removedId||attempt.current?.id!==removedId)return;
-  attempt.current=null;
-  setSavedKey('');
-  setState('idle');
-  setMessage('');
+  if(!removedId)return;
+  setSavedAttempt(current=>current?.scenario.id===removedId?null:current);
+  setViewingId(current=>current===removedId?null:current);
+  if(attempt.current?.id===removedId){
+   attempt.current=null;
+   setState('idle');
+   setMessage('');
+  }
  },[removedId]);
  const confirm=async()=>{
   if(unavailable||saved)return;
@@ -34,13 +46,24 @@ export function ScenarioSaveButton({scope,ids,excludedCount,expected,simulationM
   try{
    const result=await saveQuotaScenario({data:{requestId:attempt.current.id,scope,ids,expected,...timingData,name:normalizedName||undefined}});
    if(!result){attempt.current=null;throw Error('Ese escenario ya se eliminó. Pulsa Guardar escenario para guardarlo de nuevo.');}
-   setSavedKey(key);setState('saved');onSaved?.();setOpen(false);setMessage(`Guardado · ${scenarioTitle(result)}`);
+   focusShortcutOnClose.current=true;
+   setSavedAttempt({key,selectionKey,scenario:result});setState('idle');onSaved?.();setOpen(false);
   }
   catch(error){setState('error');setMessage(error instanceof Error?error.message:'No se pudo guardar. Reintenta.');}
  };
- return <div className="scenario-save"><Popover open={open} onOpenChange={value=>{if(state==='saving')return;setOpen(value);if(value&&savedKey!==key){setChosenMonth(simulationMonth);setChosenQuarter(scope.periods[0]??'');setMessage('');}}}>
-  <PopoverTrigger asChild><button className="pill scenario-create-trigger" type="button" disabled={unavailable} title={!ids.length?'Marca al menos un deal que aporte a la proyección.':undefined}>{saved?<Check size={15}/>:<CalendarPlus size={15}/>} {saved?'Escenario guardado':'Guardar escenario'}</button></PopoverTrigger>
-  <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Guardar escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()}>
+ return <div className="scenario-save"><Popover open={open} onOpenChange={value=>{if(state==='saving')return;setOpen(value);if(value&&!saved){setChosenMonth(simulationMonth);setChosenQuarter(scope.periods[0]??'');setMessage('');}}}>
+  <PopoverTrigger asChild>
+   <button className={savedScenario?'scenario-save-another':'pill scenario-create-trigger'} type="button" disabled={unavailable} title={!ids.length?'Marca al menos un deal que aporte a la proyección.':undefined}>
+    {savedScenario?'Guardar otro':<><CalendarPlus size={15} aria-hidden="true"/> Guardar escenario</>}
+   </button>
+  </PopoverTrigger>
+  <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Guardar escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()} onCloseAutoFocus={event=>{
+   if(!focusShortcutOnClose.current)return;
+   focusShortcutOnClose.current=false;
+   if(!openSavedTrigger.current)return;
+   event.preventDefault();
+   openSavedTrigger.current.focus({preventScroll:true});
+  }}>
    <h4>¿Para cuándo?</h4>
    <div className="scenario-timing-toggle" role="group" aria-label="Alcance del escenario">
     <button type="button" aria-pressed={timing==='month'} disabled={state==='saving'} onClick={()=>setTiming('month')}>Mes</button>
@@ -58,5 +81,16 @@ export function ScenarioSaveButton({scope,ids,excludedCount,expected,simulationM
    {state==='error'&&message?<p role="alert">{message}</p>:null}
    <div className="scenario-confirm-actions"><button type="button" disabled={state==='saving'} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" disabled={unavailable||saved||(timing==='month'?!months.includes(month):!scope.periods.includes(quarter))} onClick={()=>void confirm()}>{state==='saving'?'Guardando…':saved?'Guardado':'Guardar escenario'}</button></div>
   </PopoverContent>
- </Popover><span role="status">{savedKey===key&&state==='saved'?message:''}</span></div>;
+ </Popover>
+ {savedScenario&&comparison&&<ScenarioDrawer
+   open={viewingId===savedScenario.id}
+   onOpenChange={value=>setViewingId(value?savedScenario.id:null)}
+   title={scenarioTitle(savedScenario)}
+   description={`${savedScenario.ownerName} · ${savedScenario.scope.periods.join(' · ')} · Guardado ${new Date(savedScenario.createdAt).toLocaleString('es-CL')}`}
+   trigger={<button ref={openSavedTrigger} className="pill scenario-create-trigger" type="button"><ArrowUpRight size={15} aria-hidden="true"/> Abrir escenario</button>}
+  >
+   <SavedScenarioDetail saved={savedScenario} compared={comparison} role={scope.role}/>
+  </ScenarioDrawer>}
+  <span className="sr-only" role="status">{savedScenario?`Escenario guardado · ${scenarioTitle(savedScenario)}`:''}</span>
+ </div>;
 }
