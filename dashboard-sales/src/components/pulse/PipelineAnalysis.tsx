@@ -3,18 +3,18 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { getPipelineAnalysis } from '@/lib/pipeline-analysis.functions';
 import {
-  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, layoutPipelineFlow, meetingBooked, meetingHeld, overviewLosses, overviewMilestones, pipelineColumns,
+  STAGES, adKey, adLabel, creativeFormat, hasStage, inboundAdCoverage, layoutPipelineFlow, meetingBooked, meetingHeld, nativeTime, overviewLosses, overviewMilestones, pipelineColumns,
   reachedCommercial, reachedStage6, serviceToChurn, wasInService, wasLost, wasWon,
   type PipelineDeal, type PipelineReport, type RouteDetail, type StageId, type View,
 } from '@/lib/pipeline-analysis';
 import { layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace, type PipelineTrace } from '@/lib/pipeline-trace';
 import { commercialCreationSourceGroup } from '@/lib/loss-creation-source';
-import { originTrendKey, sumPipelineTrends } from '@/lib/pipeline-stage-trends';
+import { sankeyNodeTrend, sankeyTrendBins, sankeyTrendSummary } from '@/lib/sankey-trends';
 import { choosePipelineCohort, pipelineCohortAge, pipelineCohortDates, pipelineLocalDay, previousPipelineCohorts, scopePipelineCohort, type CohortMode } from '@/lib/pipeline-cohorts';
 import { diagnosePipelineCohort } from '@/lib/pipeline-cohort-diagnosis';
 import type { RoleFilter } from '@/lib/owner-roles';
 import { PipelineFunnelReadout, PipelineTimeControl, type TimeControlProps } from './PipelineTimeExplorer';
-import { PipelineStageTrend, pipelineTrendDetails } from './PipelineStageTrend';
+import { SankeyTrendLine } from './SankeyTrendLine';
 import { CopyDealLinksButton } from './CopyControls';
 import { SankeyOrderControl, useSankeyColumnOrder } from './SankeyColumnOrder';
 import './PipelineAnalysis.css';
@@ -118,6 +118,18 @@ function flowTone(name: string) {
   return undefined;
 }
 
+const milestoneStages = new Map<string, readonly StageId[]>(overviewMilestones);
+const lossStages = new Map<string, readonly StageId[]>(overviewLosses);
+
+function pipelineTrendDay(deal: PipelineDeal, title: string, label: string, overview: boolean) {
+  const stages = overview
+    ? title === 'Estado actual' ? lossStages.get(label) : title === label ? milestoneStages.get(title) : undefined
+    : undefined;
+  if (!stages) return pipelineLocalDay(deal.createdAt);
+  const earliest = Math.min(...stages.map(id => nativeTime(deal.entries[id])).filter(Number.isFinite));
+  return Number.isFinite(earliest) ? pipelineLocalDay(new Date(earliest).toISOString()) : '';
+}
+
 export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: { report: PipelineReport; periods: string[]; rangeLabel: string; segment?: string | undefined }) {
   const [dateMode, setDateMode] = useState<CohortMode>('period');
   const [dateAnchor, setDateAnchor] = useState<string | null>(null);
@@ -135,7 +147,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   const returnFocus = useRef<Element | null>(null);
   const graphHeading = useRef<HTMLHeadingElement>(null);
   const overview = route === 'overview';
-  const showTrends = overview && Boolean(report.trends);
+  const showEmptyMilestones = overview && Boolean(report.historicalDeals ?? report.trends);
   const isInbound = view === 'Inbound';
   const inboundDetail = isInbound && !overview;
   const compact = inboundDetail && route === 'compact';
@@ -177,12 +189,29 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   const defaultColumns = useMemo(() => [...definitions.keys()], [definitions]);
   const columnOrder = useSankeyColumnOrder('analysis', defaultColumns, `${view}:${route}`);
   const customOrder = columnOrder.order.some((title, index) => title !== defaultColumns[index]);
-  const graph = useMemo(() => layoutPipelineFlow(deals, columnOrder.order.map(title => definitions.get(title)!), overview || compact, showTrends),
-    [deals, definitions, columnOrder.order, overview, compact, showTrends]);
-  const monthly = useMemo(() => report.trends && showTrends ? sumPipelineTrends(report.trends, scope =>
-    matchesAcquisition(scope, view, segment) && (industry === null || scope.industry === industry) &&
-    (source === null || scope.source === source) && (!sourceGroup || commercialCreationSourceGroup(scope.source) === sourceGroup)
-  ) : null, [report.trends, showTrends, view, segment, industry, source, sourceGroup]);
+  const graph = useMemo(() => layoutPipelineFlow(deals, columnOrder.order.map(title => definitions.get(title)!), overview || compact, true, inboundDetail ? 68 : 55),
+    [deals, definitions, columnOrder.order, overview, compact, inboundDetail]);
+  const { bins, cadence } = useMemo(() => sankeyTrendBins({ periods, readDay: pipelineLocalDay(report.readAt),
+    ...(selectedDates ? { through: selectedDates.end } : {}) }), [periods, report.readAt, selectedDates]);
+  const historical = useMemo(() => [...scoped, ...(report.historicalDeals ?? []).filter(deal =>
+    matchesAcquisition(deal, view, segment) && (industry === null || deal.industry === industry) &&
+    (source === null || deal.source === source) && (!sourceGroup || commercialCreationSourceGroup(deal.source) === sourceGroup)
+  )], [scoped, report.historicalDeals, view, segment, industry, source, sourceGroup]);
+  const trendSeries = useMemo(() => new Map([...definitions].map(([title, definition]) => {
+    const contactBased = title === 'Anuncio rastreado' || title === 'Rol del contacto';
+    const contactFocus = focus !== null && (breakdown === 'ad' || breakdown === 'format' || breakdown === 'campaign');
+    const observations = historical.map(deal => {
+      const label = definition.value(deal);
+      return { id: deal.id, row: label, days: [pipelineTrendDay(deal, title, label, overview)], deal };
+    });
+    const uncoveredDays = contactBased || contactFocus
+      ? observations.filter(({ deal }) => !deal.contactRead).flatMap(({ days }) => days)
+      : [];
+    const series = sankeyNodeTrend(bins, observations.filter(({ deal }) => focus === null || groupBy(deal) === focus),
+      label => label, { observedOnly: !report.historicalDeals, uncoveredDays });
+    return [title, (node: (typeof graph.columns)[number]['nodes'][number]) =>
+      series(node.members.length ? node.members.map(definition.value) : [node.key])] as const;
+  })), [definitions, historical, bins, focus, breakdown, groupBy, overview, report.historicalDeals]);
   const traceIds = useMemo(() => pipelineTraceIds(paths), [paths]);
   const trace = useMemo(() => paths.length ? layoutPipelineTrace(graph, traceIds) : null, [graph, paths.length, traceIds]);
   const tracedDeals = deals.filter(deal => traceIds.has(deal.id));
@@ -358,11 +387,11 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
     {overview && <p className="pipeline-analysis-note">
       HubSpot se lee por deal. Una reunión puede quedar en otro deal de la misma empresa.
     </p>}
-    {showTrends && <p className="pipeline-analysis-note">
-      Tendencia de los últimos 6 meses completos por fecha registrada de entrada a etapa. El origen usa fecha de creación.
-      El conteo grande sigue la cohorte seleccionada.
-    </p>}
-    {deals.length > 0 || showTrends ? <>
+    {deals.length > 0 || showEmptyMilestones ? <>
+      <p className="pipeline-analysis-note">
+        Tendencia {cadence} de negocios por fecha de creación{overview ? ' o de entrada registrada para hitos y pérdidas' : ''}.
+        {' '}La línea usa períodos completos y el número muestra la cohorte seleccionada.
+      </p>
       <div className="pipeline-analysis-controls">
         <SankeyOrderControl columns={columnOrder.order.map(key => ({ key, label: meetingLabels[key]?.short ?? key }))}
           onOrder={next => { clearTrace(); columnOrder.setOrder(next); }}
@@ -426,7 +455,6 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
               const meeting = meetingLabels[column.title];
               const name = fullNodeLabel(column.title, node.name);
               const title = meeting ? (node.name === 'Sin registro' ? name : meeting.evidence) : `${column.title} · ${name}`;
-              const isOrigin = column.title === 'Origen / fuente';
               const isAd = inboundDetail && column.title === 'Anuncio rastreado';
               const display = meeting ? (node.name === 'Sin registro' ? meeting.missing : meeting.short)
                 : node.name.startsWith('Anuncio Meta ') ? node.name.slice('Anuncio Meta '.length) : node.name;
@@ -435,13 +463,11 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
               const detail = isAd && first && node.key === adKey(first) ? adSubtitle(first) : '';
               const adId = isAd && detail ? first?.adId : null;
               const adInfo = adId && first ? ` · ${creativeFormat(first)} · ID ${adId}` : '';
-              const labelTop = isAd ? -19 : -17;
-              const trendKey = isOrigin ? originTrendKey(node.name) :
-                node.name === column.title || overviewLosses.some(([stage]) => stage === node.name) ? node.name : null;
-              const months = report.trends?.months;
-              const values = months && monthly && trendKey ? monthly.get(trendKey) ?? months.map(() => 0) : null;
-              const trend = months && values ? pipelineTrendDetails(months, values) : null;
-              const boxHeight = trend ? 72 : isAd ? 54 : overview ? 42 : 34;
+              const points = trendSeries.get(column.title)!(node);
+              const trend = sankeyTrendSummary(points);
+              const boxHeight = isAd ? 64 : 53;
+              const labelY = y - (isAd ? 21 : 14) + (label.length > 1 ? -2 : 0);
+              const countY = y + (detail ? 14 : 8);
               const key = JSON.stringify([column.title, node.key]);
               const tracedCount = trace?.counts.get(node);
               const hasMembers = node.members.length > 0;
@@ -451,16 +477,16 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
                 data-tone={isInbound || overview ? flowTone(node.name) : undefined} data-muted={!isInbound && node.name === 'Sin registro'}
                 data-outside-trace={tracedCount === 0} aria-pressed={hasMembers ? currentPath?.some(point => point.key === key) ?? false : undefined}
                 aria-label={`${title}${adInfo} · ${node.members.length} deals${tracedCount ? ` · ${tracedCount} resaltados` : ''}`}
-                aria-description={trend ? `${trend.summary} ${trend.monthLabels.map((label, index) => `${label}: ${values?.[index]}`).join('. ')}` : undefined}
+                aria-description={trend}
                 onClick={hasMembers ? action : undefined} onKeyDown={hasMembers ? event => activate(event, action) : undefined}>
-                <title>{title}{adInfo} · {node.members.length} deals</title>
+                <title>{title}{adInfo} · {node.members.length} deals. {trend}</title>
                 <rect x={x + 13} y={y - boxHeight / 2} width={isAd ? 252 : overview ? 106 : 136} height={boxHeight} rx="4" className="pipeline-analysis-label-bg" />
                 {hasMembers && <rect x={x} y={node.y} width={13} height={Math.max(1, node.height)} rx="2" />}
-                <text x={x + 19} y={trend ? y - (label.length > 1 ? 25 : 21) : isAd ? y + labelTop + 5 : y - (label.length > 1 ? 9 : 2)}>{label.map((line, lineIndex) =>
-                  <tspan key={lineIndex} x={x + 19} dy={lineIndex ? (trend ? 11 : 13) : 0}>{line}</tspan>)}</text>
-                {detail && <text x={x + 19} y={y + 12} className="pipeline-analysis-count">{detail}</text>}
-                <text x={x + 19} y={trend ? y - (label.length > 1 ? 3 : 8) : y + (isAd ? (detail ? 23 : 15) : label.length > 1 ? 16 : 12)} className="pipeline-analysis-count">{countLabel}{isAd ? ' deals' : ''}</text>
-                {values && trend && <PipelineStageTrend x={x + 20} y={y} values={values} details={trend} />}
+                <text x={x + 19} y={labelY}>{label.map((line, lineIndex) =>
+                  <tspan key={lineIndex} x={x + 19} dy={lineIndex ? 11 : 0}>{line}</tspan>)}</text>
+                {detail && <text x={x + 19} y={y + 3} className="pipeline-analysis-count">{detail}</text>}
+                <text x={x + 19} y={countY} className="pipeline-analysis-count">{countLabel}{isAd ? ' deals' : ''}</text>
+                <SankeyTrendLine points={points} x={x + 19} y={countY + 4} width={overview ? 85 : isAd ? 116 : 100} height={11} />
               </g>;
             }))}
           </svg>

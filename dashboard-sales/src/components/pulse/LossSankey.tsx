@@ -2,12 +2,14 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { ResponsiveContainer, Sankey } from 'recharts';
 import { buildLossSankey, lossSankeyColumns, type LossSankeyNode, type LossSankeyLink, type LossSankeyGrouping } from '@/lib/loss-sankey';
 import type { InsightDeal } from '@/lib/insights-types';
-import { lossSankeyMonths, scopeLossSankey, type LossDateBasis } from '@/lib/loss-sankey-scope';
+import { lossSankeyDate, lossSankeyMonths, scopeLossSankey, type LossDateBasis } from '@/lib/loss-sankey-scope';
 import { money } from './insights-shared';
 import { ACTIVITY_CHANNELS, activityChannels } from '@/lib/deal-activity-analysis';
-import { lossActivityTotals, type LossActivityChannel } from '@/lib/loss-sankey-activity';
+import { lossActivityFor, lossActivityTotals, type LossActivityChannel } from '@/lib/loss-sankey-activity';
 import { useLossSankeyActivity } from '@/hooks/use-loss-sankey-activity';
 import { SankeyOrderControl, useSankeyColumnOrder } from './SankeyColumnOrder';
+import { sankeyNodeTrend, sankeyTrendBins, sankeyTrendSummary, utcSankeyDay } from '@/lib/sankey-trends';
+import { SankeyTrendLine } from './SankeyTrendLine';
 
 type NodeShape = { x: number; y: number; width: number; height: number; payload: LossSankeyNode };
 type LinkShape = { sourceX: number; sourceY: number; targetX: number; targetY: number; sourceControlX: number; targetControlX: number; linkWidth: number; payload: Omit<LossSankeyLink, 'source' | 'target'> & { source: LossSankeyNode; target: LossSankeyNode } };
@@ -53,10 +55,37 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   const activityDeals = useMemo(() => selectedReason === null ? filtered.deals
     : filtered.deals.filter(deal => (deal.lostReason || '') === selectedReason), [filtered, selectedReason]);
   const activity = useLossSankeyActivity(filtered.deals, readAt, activityMode);
+  const history = useMemo(() => {
+    const { bins, cadence } = sankeyTrendBins({ periods, readDay: utcSankeyDay(readAt), month: selectedMonth });
+    const before = bins[0]?.start ?? '';
+    const end = bins.at(-1)?.end ?? '';
+    const historyDeals = filtered.candidates.filter(deal => {
+      if ((basis === 'entry' && !entryDatesAvailable) || (selectedReason !== null && (deal.lostReason || '') !== selectedReason)) return false;
+      const day = utcSankeyDay(lossSankeyDate(deal, basis, readAt));
+      return Boolean(day && day >= before && day < end);
+    });
+    const selectedIds = new Set(filtered.deals.map(deal => deal.id));
+    return { bins, cadence, historyDeals, extra: historyDeals.filter(deal => !selectedIds.has(deal.id)) };
+  }, [basis, entryDatesAvailable, filtered, periods, readAt, selectedMonth, selectedReason]);
+  const historicalActivity = useLossSankeyActivity(history.extra, readAt, activityMode);
   const evidence = activity.data?.evidence;
   const loadingActivity = activityMode && activity.isPending && activityDeals.length > 0;
   const graph = useMemo(() => buildLossSankey(activityDeals, grouping, { evidence, channel }, columns),
     [activityDeals, grouping, evidence, channel, columns]);
+  const trendSeries = useMemo(() => {
+    const historyEvidence = { ...evidence, ...historicalActivity.data?.evidence };
+    const historicalGraph = buildLossSankey(history.historyDeals, grouping, { evidence: historyEvidence, channel }, columns);
+    const dayOf = (deal: InsightDeal) => utcSankeyDay(lossSankeyDate(deal, basis, readAt));
+    const observations = historicalGraph.nodes.flatMap(node => node.deals.map(deal => ({
+      row: node.key, id: deal.id, days: [dayOf(deal)],
+    })));
+    const options = { knownFrom: '2025-01-01', observedOnly: basis === 'entry' && !entryDatesAvailable };
+    const simple = sankeyNodeTrend(history.bins, observations, key => key, options);
+    if (!activityMode) return (node: LossSankeyNode) => simple([node.key]);
+    const evidenceDays = history.historyDeals.filter(deal => !lossActivityFor(deal, historyEvidence)).map(dayOf);
+    const activity = sankeyNodeTrend(history.bins, observations, key => key, { ...options, uncoveredDays: evidenceDays });
+    return (node: LossSankeyNode) => (node.kind === 'reason' ? simple : activity)([node.key]);
+  }, [activityMode, basis, channel, columns, entryDatesAvailable, evidence, grouping, historicalActivity.data, history, readAt]);
   const context = JSON.stringify([scope, readAt, origin, basis, selectedMonth, grouping, channel, selectedReason, columns, graph.deals.map(deal => deal.id)]);
   type Inspection = { key: string; title: string; count: number; amount: number; deals: InsightDeal[]; isolatesReason?: boolean };
   const [inspection, setInspection] = useState<(Inspection & { context: string }) | null>(null);
@@ -65,7 +94,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   const open = (title: string, rows: InsightDeal[], reasonDetail = false) => onOpen(title, rows, basis, reasonDetail, monthLabel);
   const activityTotals = activityMode && evidence ? lossActivityTotals(hover?.deals ?? graph.deals, evidence) : [];
   const maxNodes = Math.max(...columns.map(kind => graph.nodes.filter(node => node.kind === kind).length));
-  const height = activityMode ? Math.max(420, maxNodes * 44 + 32) : Math.max(420, maxNodes * 36 + 20);
+  const height = Math.max(430, maxNodes * 49 + 42);
   const keyboard = (event: React.KeyboardEvent<SVGElement>, action: () => void) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); }
   };
@@ -140,13 +169,16 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
         <div className="loss-sankey-canvas">
           <div className="loss-sankey-columns">{columns.map(kind => <span key={kind}>{columnLabels[kind]}</span>)}</div>
           <ResponsiveContainer width="100%" height={height}>
-            <Sankey key={`${grouping}:${columns.join(',')}`} data={graph} nodeWidth={12} nodePadding={24} iterations={48} sort={false} margin={{ top: 12, right: 190, bottom: 12, left: activityMode ? 164 : 120 }}
+            <Sankey key={`${grouping}:${columns.join(',')}`} data={graph} nodeWidth={12} nodePadding={42} iterations={48} sort={false} margin={{ top: 22, right: 190, bottom: 22, left: activityMode ? 164 : 120 }}
               node={(props: NodeShape) => {
                 const { x, y, width, height: nodeHeight, payload: node } = props;
                 const title = `${columnLabels[node.kind]} · ${node.name}`;
                 const first = node.kind === columns[0];
+                const center = y + nodeHeight / 2;
                 const leftLabelWidth = activityMode ? 156 : 112;
                 const labelX = first ? x - 10 : x + width + 10;
+                const series = trendSeries(node);
+                const trend = sankeyTrendSummary(series);
                 const maxLabel = first && !activityMode ? 17 : 26;
                 const isolatesReason = activityMode && node.kind === 'reason' && selectedReason === null;
                 const focus = () => setHover({ key: node.key, title, count: node.deals.length, amount: node.amount, deals: node.deals, isolatesReason });
@@ -158,13 +190,17 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
                 };
                 return <g className="loss-sankey-node" role="button" tabIndex={0}
                   aria-label={isolatesReason ? `Ver recorrido de ${node.name} · ${quantity(node.deals.length)}` : `Ver ${quantity(node.deals.length)} · ${title}`}
+                  aria-description={trend}
                   onClick={() => activate()} onKeyDown={event => keyboard(event, () => activate(true))}
                   onMouseEnter={focus} onMouseLeave={() => setHover(null)} onFocus={focus} onBlur={() => setHover(null)}>
-                  <title>{`${title} · ${quantity(node.deals.length)} · ${money(node.amount)} MRR`}</title>
-                  <rect x={first ? x - leftLabelWidth : x} y={Math.min(y, y + nodeHeight / 2 - 11)} width={first ? leftLabelWidth + width : 190} height={Math.max(nodeHeight, 24)} fill="transparent" />
+                  <title>{`${title} · ${quantity(node.deals.length)} · ${money(node.amount)} MRR · ${trend}`}</title>
+                  <rect x={first ? x - leftLabelWidth : x} y={Math.min(y, center - 21)} width={first ? leftLabelWidth + width : 190} height={Math.max(nodeHeight, 42)} fill="transparent" />
+                  <rect className="loss-sankey-label-card" x={first ? x - leftLabelWidth : labelX - 6} y={center - 22}
+                    width={first ? leftLabelWidth - 4 : 175} height={46} rx={5} />
                   <rect x={x} y={y} width={width} height={Math.max(nodeHeight, 2)} rx={3} fill={COLORS[node.kind]} />
-                  <text x={labelX} y={y + nodeHeight / 2 - 2} textAnchor={first ? 'end' : 'start'} className="loss-sankey-label">{node.name.length > maxLabel ? `${node.name.slice(0, maxLabel - 1)}…` : node.name}</text>
-                  <text x={labelX} y={y + nodeHeight / 2 + 13} textAnchor={first ? 'end' : 'start'} className="loss-sankey-count">{quantity(node.deals.length)}</text>
+                  <text x={labelX} y={center - 9} textAnchor={first ? 'end' : 'start'} className="loss-sankey-label">{node.name.length > maxLabel ? `${node.name.slice(0, maxLabel - 1)}…` : node.name}</text>
+                  <text x={labelX} y={center + 4} textAnchor={first ? 'end' : 'start'} className="loss-sankey-count">{quantity(node.deals.length)}</text>
+                  <SankeyTrendLine points={series} x={first ? labelX - 96 : labelX} y={center + 8} width={96} />
                 </g>;
               }}
               link={(props: LinkShape) => {
@@ -181,7 +217,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
           </ResponsiveContainer>
         </div>
       </div>
-      <p className="loss-sankey-footnote">{activityMode
+      <p className="loss-sankey-footnote">La curva {history.cadence} cuenta negocios por {basis === 'entry' ? 'entrada a perdido' : 'fecha de cierre'} en períodos completos. {activityMode
         ? 'Cada deal cuenta una vez por columna. Los rangos suman actividades verificadas y asociadas al deal desde su creación hasta antes de entrar a perdido. Incluye correos y WhatsApp enviados o recibidos, llamadas con resultado y reuniones realizadas.'
         : 'Cada deal cuenta una vez por columna. La etapa es la registrada al perderse; los flujos muestran agrupaciones, no el recorrido histórico completo.'}</p>
     </> : <div className="empty-state">Sin deals perdidos con estos filtros.</div>}

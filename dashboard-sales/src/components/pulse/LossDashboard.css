@@ -50,6 +50,7 @@
 .loss-sankey-columns span:nth-child(2) { padding-left:10px; }
 .loss-sankey-label { fill:var(--foreground); font-size:11px; paint-order:stroke; stroke:var(--card); stroke-width:4px; stroke-linejoin:round; }
 .loss-sankey-count { fill:var(--muted); font-size:10px; paint-order:stroke; stroke:var(--card); stroke-width:3px; }
+.loss-sankey-label-card { fill:var(--card); fill-opacity:.96; }
 .loss-sankey-node,.loss-sankey-link { cursor:pointer; }
 .loss-sankey-node:hover rect:not([fill="transparent"]),.loss-sankey-node:focus-visible rect:not([fill="transparent"]) { stroke:var(--foreground); stroke-width:2px; }
 .loss-sankey-link:hover,.loss-sankey-link:focus-visible { stroke-opacity:.85; outline:none; }

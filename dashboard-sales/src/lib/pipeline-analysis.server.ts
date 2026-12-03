@@ -98,7 +98,21 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
     (owner === 'team' || owner === p['hubspot_owner_id']) &&
     (role === 'all' || roleOfOwner(p['hubspot_owner_id'] ?? '') === role));
   const cohort = scoped.filter(row => periods.includes(creationPeriod(row.properties['createdate'], now) ?? ''));
-  const { links, contacts } = await readContactEvidence(cohort.map(row => row.id));
+  const sortedPeriods = [...periods].sort();
+  const firstPeriod = sortedPeriods[0]!;
+  const lastPeriod = sortedPeriods.at(-1)!;
+  const earliest = Date.UTC(Number(firstPeriod.slice(0, 4)), (Number(firstPeriod.at(-1)) - 1) * 3 - 6, 1);
+  const latest = Math.min(now, Date.UTC(Number(lastPeriod.slice(0, 4)), Number(lastPeriod.at(-1)) * 3, 1) + 86_400_000);
+  const inHistory = (raw: string | null | undefined) => {
+    const time = nativeTime(raw);
+    return time >= earliest && time <= latest;
+  };
+  const cohortIds = new Set(cohort.map(row => row.id));
+  const historical = scoped.filter(row => !cohortIds.has(row.id) &&
+    (inHistory(row.properties['createdate']) || stageIds.some(id => inHistory(row.properties[`hs_v2_date_entered_${id}`]))));
+  // Contact and ad groups use creation dates. Older deals relevant only to a milestone need no extra contact scan.
+  const contactIds = [...cohort, ...historical.filter(row => inHistory(row.properties['createdate']))].map(row => row.id);
+  const { links, contacts } = await readContactEvidence(contactIds);
   const catalog = readPipelineCreativeCatalog(process.env['PIPELINE_CREATIVE_CATALOG_JSON']);
   const stageEvidence = ({ id, properties: p }: RawDeal) => {
     const motion = acquisitionOf(p);
@@ -115,7 +129,7 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
     };
   };
   const trends = buildPipelineTrends(scoped.map(stageEvidence), now);
-  const deals = cohort.map(record => {
+  const buildDeal = (record: RawDeal): PipelineDeal => {
     const { properties: p } = record;
     const evidence = stageEvidence(record);
     const { id, motion, source } = evidence;
@@ -147,10 +161,12 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
       campaign: ad?.campaign || (analyticsCampaign ? `${analyticsCampaign} (fuente original)` : 'Sin campaña rastreada'),
       contactRead, hasPositiveAmount, ...(icpFit ? { icpFit } : {}), ...(lossReasons.length ? { lossReasons } : {}),
     } satisfies PipelineDeal;
-  });
-  return { readAt: readAt.toISOString(), trends, creativeCatalogStatus: catalog.status, undated: scoped.filter(row => creationPeriod(row.properties['createdate'], now) === null).length, deals };
+  };
+  return { readAt: readAt.toISOString(), trends, creativeCatalogStatus: catalog.status,
+    undated: scoped.filter(row => creationPeriod(row.properties['createdate'], now) === null).length,
+    deals: cohort.map(buildDeal), historicalDeals: historical.map(buildDeal) };
 }
 
 export function readPipelineAnalysis(scope: Scope) {
-  return getCached(`pipeline-analysis/v4:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
+  return getCached(`pipeline-analysis/v5:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
 }
