@@ -29,17 +29,22 @@ export function lossSankeyMonths(periods: readonly string[]) {
   return [...months].sort();
 }
 
+export function lossSankeyDate(deal: InsightDeal, basis: LossDateBasis, readAt: string) {
+  const raw = basis === 'entry' ? deal.lostEnteredAt : deal.closeDateValue;
+  if (!raw || !/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(raw)) return '';
+  const time = Date.parse(raw);
+  return Number.isFinite(time) && (basis === 'close' || time <= Date.parse(readAt)) ? raw : '';
+}
+
 export function scopeLossSankey(input: InsightDeal[], options: { periods: string[]; origin: LossOrigin; basis: LossDateBasis; readAt: string; month?: string }) {
   const periods = new Set(options.periods);
   const candidates = [...new Map(input.filter(deal => deal.status === 'lost' && (options.origin === 'all' || isLossInbound(deal))).map(deal => [deal.id, deal])).values()];
-  const dateOf = (deal: InsightDeal) => options.basis === 'entry' ? deal.lostEnteredAt : deal.closeDateValue;
-  const valid = (date: string | null | undefined) => Boolean(date && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(date) && Number.isFinite(Date.parse(date)) &&
-    (options.basis === 'close' || Date.parse(date) <= Date.parse(options.readAt)));
-  const periodDeals = candidates.filter(deal => valid(dateOf(deal)) && periods.has(flowQuarter(dateOf(deal) ?? undefined)));
+  const dateOf = (deal: InsightDeal) => lossSankeyDate(deal, options.basis, options.readAt);
+  const periodDeals = candidates.filter(deal => periods.has(flowQuarter(dateOf(deal))));
   return {
     periodDeals,
     deals: options.month ? periodDeals.filter(deal => new Date(dateOf(deal)!).toISOString().slice(0, 7) === options.month) : periodDeals,
-    missingDates: candidates.filter(deal => !valid(dateOf(deal))),
+    missingDates: candidates.filter(deal => !dateOf(deal)),
     candidates,
   };
 }

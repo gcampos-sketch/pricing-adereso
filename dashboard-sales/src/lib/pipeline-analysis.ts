@@ -68,7 +68,7 @@ export type PipelineDeal = {
   icpFit?: 'alto' | 'medio' | 'bajo' | 'no_validado';
   lossReasons?: string[];
 };
-export type PipelineReport = { deals: PipelineDeal[]; trends?: PipelineTrendReport; readAt: string; undated: number; creativeCatalogStatus?: 'missing' | 'ready' | 'invalid' };
+export type PipelineReport = { deals: PipelineDeal[]; historicalDeals?: PipelineDeal[]; trends?: PipelineTrendReport; readAt: string; undated: number; creativeCatalogStatus?: 'missing' | 'ready' | 'invalid' };
 
 export function nativeTime(value: string | null | undefined) {
   if (!value?.trim()) return NaN;
@@ -224,7 +224,7 @@ export function pipelineColumns(view: View, detail: RouteDetail): FlowColumn[] {
 }
 
 export type FlowNode<Deal = PipelineDeal> = { key: string; name: string; detail?: string; members: Deal[]; y: number; height: number; out: number; in: number };
-export function layoutPipelineFlow<Deal extends { id: string }>(deals: Deal[], definitions: FlowColumn<Deal>[], compact = false, showTrends = false) {
+export function layoutPipelineFlow<Deal extends { id: string }>(deals: Deal[], definitions: FlowColumn<Deal>[], compact = false, showTrends = false, trendGap = 74) {
   const columns = definitions.map(definition => {
     const buckets = new Map<string, Deal[]>();
     const index = new Map<string, FlowNode<Deal>>();
@@ -254,7 +254,7 @@ export function layoutPipelineFlow<Deal extends { id: string }>(deals: Deal[], d
   });
   const area = compact ? 144 : 220;
   const scale = area / Math.max(deals.length, 1);
-  const gap = showTrends ? 74 : definitions.some(column => column.detail) ? 58 : compact ? 44 : 36;
+  const gap = showTrends ? trendGap : definitions.some(column => column.detail) ? 58 : compact ? 44 : 36;
   const height = area + 64 + gap * Math.max(0, ...columns.map(column => column.nodes.length - 1));
   for (const column of columns) {
     let y = (height - area - gap * (column.nodes.length - 1)) / 2;

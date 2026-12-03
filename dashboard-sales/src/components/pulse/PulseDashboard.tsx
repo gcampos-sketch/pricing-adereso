@@ -1684,6 +1684,7 @@ export function PulseDashboard({
       </section>
       <StageVelocity
         journeys={report.stageJourneys ?? []}
+        readAt={report.generatedAt}
         ownerId={ownerFilter}
         dealType={dealType}
         selectedPeriods={selectedPeriods}

@@ -15,6 +15,9 @@ import type { MeetingEvent, MeetingReport } from '@/lib/meeting-metrics';
 import type { RoleFilter } from '@/lib/owner-roles';
 import { profileMoneyStats, profileMrrClusters, profileProductQuantities, profileQuantityFields, profileQuantityKeys, type MrrCluster } from '@/lib/pipeline-profile-pricing';
 import { SankeyColumnList, useSankeyColumnOrder } from './SankeyColumnOrder';
+import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
+import { sankeyNodeTrend, sankeyTrendBins, sankeyTrendQuarters, sankeyTrendSummary } from '@/lib/sankey-trends';
+import { SankeyTrendLine } from './SankeyTrendLine';
 import './PipelineProfile.css';
 
 const number = new Intl.NumberFormat('es-CL');
@@ -128,14 +131,28 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
   const clusters = useMemo(() => profileMrrClusters(scope.deals), [scope.deals]);
   const cluster = clusters.find(item => item.key === clusterKey);
   const deals = cluster?.deals ?? scope.deals;
-  const mrrByDeal = useMemo(() => new Map(clusters.flatMap(group => {
+  const mrrByDeal = useMemo(() => new Map(profileMrrClusters(population, scope.deals).flatMap(group => {
     const dimension = { key: group.key, label: mrrClusterLabel(group) };
     return group.deals.map(deal => [deal.id, dimension] as const);
-  })), [clusters]);
+  })), [population, scope.deals]);
   const dimensions = useSankeyColumnOrder('profile', profileIntermediateKeys);
   const columns = useMemo(() => profileFlowColumns(dimensions.order.filter(key => intermediates.includes(key)), mrrByDeal),
     [dimensions.order, intermediates, mrrByDeal]);
-  const graph = useMemo(() => layoutPipelineFlow(deals, columns), [deals, columns]);
+  const graph = useMemo(() => layoutPipelineFlow(deals, columns, false, true, 47), [deals, columns]);
+  const historical = useMemo(() => {
+    const { bins, cadence } = sankeyTrendBins({ periods, readDay: pipelineLocalDay(meetingReport?.fetchedAt ?? report.readAt) });
+    const history = scopePipelineProfile(population, meetingReport?.events ?? emptyMeetings, sankeyTrendQuarters(bins),
+      Math.max(Date.parse(report.readAt), Date.parse(meetingReport?.fetchedAt ?? report.readAt)), basis);
+    const observations = history.deals.flatMap(row => {
+      if (cluster && mrrByDeal.get(row.id)?.key !== cluster.key) return [];
+      const days = basis === 'meetings' ? (history.meetingsByDeal.get(row.id) ?? []).map(event => event.date)
+        : row.enteredAt ? [pipelineLocalDay(row.enteredAt)] : [];
+      return [{ id: row.id, row, days }];
+    });
+    const observedDays = basis === 'meetings' ? (meetingReport?.events ?? emptyMeetings).map(event => event.date) : undefined;
+    return { cadence, series: columns.map(column => sankeyNodeTrend(bins, observations, column.value,
+      observedDays ? { observedDays } : {})) };
+  }, [basis, cluster, columns, meetingReport, mrrByDeal, periods, population, report.readAt]);
   const minWidth = columns.reduce((sum, column) => sum + axis[column.key].width, 0);
   const chartWidth = Math.max(minWidth, viewportWidth);
   const extraWidth = (chartWidth - minWidth) / (columns.length - 1);
@@ -227,7 +244,7 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
               </PopoverContent>
             </Popover>
           </div>
-          <p>El ancho representa negocios únicos. Selecciona una barra o un flujo para abrir su detalle.</p>
+          <p>El ancho representa negocios únicos. La curva {historical.cadence} cuenta negocios por {basis === 'meetings' ? 'fecha de reunión registrada' : 'primera entrada a E0/E1'} en períodos completos, agrupados por sus datos actuales. Selecciona una barra o un flujo para abrir su detalle.</p>
           <a href="#pipeline-profile-products">Ver productos y cantidades</a>
         </div>
         <div ref={chartViewport} className="pipeline-profile-scroll" tabIndex={0} role="region" aria-label="Sankey desplazable horizontalmente">
@@ -258,15 +275,21 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
                 const max = axisKey === 'products' ? 28 : 21;
                 const name = node.name.length > max ? `${node.name.slice(0, max - 1)}…` : node.name;
                 const title = `${column.title} · ${node.name}`;
+                const definition = columns[index]!;
+                const series = historical.series[index]!(node.members.map(definition.value));
+                const trend = sankeyTrendSummary(series);
+                const labelWidth = Math.min(Math.max(102, name.length * 7 + 13), columnWidths[index]! - 24);
                 return <g key={JSON.stringify([axisKey, node.key])} className="pipeline-profile-node" role="button"
                   tabIndex={0} aria-haspopup="dialog" aria-label={`${title} · ${number.format(node.members.length)} negocios`}
+                  aria-description={trend}
                   onClick={event => open(title, node.members, event.currentTarget)}
                   onKeyDown={event => activate(event, () => open(title, node.members, event.currentTarget))}>
-                  <title>{title} · {number.format(node.members.length)} negocios</title>
+                  <title>{title} · {number.format(node.members.length)} negocios · {trend}</title>
                   <rect x={columnX[index]} y={node.y} width="9" height={node.height} rx="3" fill={axis[axisKey].color} />
-                  <rect className="pipeline-profile-label" x={columnX[index]! + 13} y={y - 16} width={Math.min(name.length * 7 + 13, columnWidths[index]! - 24)} height="32" rx="5" />
-                  <text x={columnX[index]! + 19} y={y - 2}>{name}</text>
-                  <text className="pipeline-profile-node-count" x={columnX[index]! + 19} y={y + 11}>{number.format(node.members.length)}</text>
+                  <rect className="pipeline-profile-label" x={columnX[index]! + 13} y={y - 23} width={labelWidth} height="46" rx="5" />
+                  <text x={columnX[index]! + 19} y={y - 9}>{name}</text>
+                  <text className="pipeline-profile-node-count" x={columnX[index]! + 19} y={y + 3}>{number.format(node.members.length)}</text>
+                  <SankeyTrendLine points={series} x={columnX[index]! + 19} y={y + 7} width={labelWidth - 12} />
                 </g>;
               }))}
             </svg>

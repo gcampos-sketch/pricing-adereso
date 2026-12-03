@@ -1,0 +1,15 @@
+.sankey-node-trend { pointer-events: none; }
+.sankey-node-trend path {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-opacity: .72;
+  stroke-width: 1.35px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sankey-node-trend > text {
+  fill: var(--muted-foreground);
+  font-size: 9px;
+  font-weight: 500;
+}

@@ -99,7 +99,7 @@ export type MrrCluster = {
 };
 
 /** Stable within the entire pre-filtered cohort, with no cross-currency comparisons. */
-export function profileMrrClusters(deals: PipelineProfileDeal[]): MrrCluster[] {
+export function profileMrrClusters(deals: PipelineProfileDeal[], reference = deals): MrrCluster[] {
   const missing: MrrCluster[] = [
     { key: 'unknown', kind: 'unknown', deals: deals.filter(deal => deal.pricing.mrr === null) },
     { key: 'no-currency', kind: 'no-currency', deals: deals.filter(deal => deal.pricing.mrr !== null && !deal.pricing.currency) },
@@ -107,7 +107,8 @@ export function profileMrrClusters(deals: PipelineProfileDeal[]): MrrCluster[] {
   const groups = profileMoneyStats(deals).flatMap(({ currency }) => {
     const rows = deals.filter(deal => deal.pricing.currency === currency && deal.pricing.mrr !== null);
     const positives = rows.filter(deal => deal.pricing.mrr! > 0);
-    const typical = median(positives.map(deal => deal.pricing.mrr!)) ?? 1;
+    const referenceValues = reference.filter(deal => deal.pricing.currency === currency && (deal.pricing.mrr ?? 0) > 0);
+    const typical = median(referenceValues.map(deal => deal.pricing.mrr!)) ?? median(positives.map(deal => deal.pricing.mrr!)) ?? 1;
     const unit = 10 ** Math.floor(Math.log10(typical));
     const cuts = currency === 'USD' ? [250, 500, 1000, 2000, 5000] : [unit, 2 * unit, 5 * unit, 10 * unit];
     const zero: MrrCluster = { key: `${currency}:0`, currency, kind: 'zero', deals: rows.filter(deal => deal.pricing.mrr === 0) };
