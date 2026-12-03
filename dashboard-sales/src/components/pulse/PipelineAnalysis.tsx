@@ -16,6 +16,7 @@ import type { RoleFilter } from '@/lib/owner-roles';
 import { PipelineFunnelReadout, PipelineTimeControl, type TimeControlProps } from './PipelineTimeExplorer';
 import { PipelineStageTrend, pipelineTrendDetails } from './PipelineStageTrend';
 import { CopyDealLinksButton } from './CopyControls';
+import { SankeyOrderControl, useSankeyColumnOrder } from './SankeyColumnOrder';
 import './PipelineAnalysis.css';
 
 const hubSpotAdsUrl = 'https://app.hubspot.com/ads/23480943/';
@@ -172,8 +173,12 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   const rankingDeals = adRanking ? coverage.tracked : scoped;
   const [groupLabel, groupBy] = breakdowns[breakdown];
   const deals = useMemo(() => filteredCohort.filter(deal => focus === null || groupBy(deal) === focus), [filteredCohort, focus, groupBy]);
-  const graph = useMemo(() => layoutPipelineFlow(deals, pipelineColumns(view, route), overview || compact, showTrends),
-    [deals, view, route, overview, compact, showTrends]);
+  const definitions = useMemo(() => new Map(pipelineColumns(view, route).map(column => [column.title, column])), [view, route]);
+  const defaultColumns = useMemo(() => [...definitions.keys()], [definitions]);
+  const columnOrder = useSankeyColumnOrder('analysis', defaultColumns, `${view}:${route}`);
+  const customOrder = columnOrder.order.some((title, index) => title !== defaultColumns[index]);
+  const graph = useMemo(() => layoutPipelineFlow(deals, columnOrder.order.map(title => definitions.get(title)!), overview || compact, showTrends),
+    [deals, definitions, columnOrder.order, overview, compact, showTrends]);
   const monthly = useMemo(() => report.trends && showTrends ? sumPipelineTrends(report.trends, scope =>
     matchesAcquisition(scope, view, segment) && (industry === null || scope.industry === industry) &&
     (source === null || scope.source === source) && (!sourceGroup || commercialCreationSourceGroup(scope.source) === sourceGroup)
@@ -207,10 +212,9 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   }
 
   const contactRead = deals.filter(deal => deal.contactRead).length;
-  const firstWidth = overview ? 132 : isInbound ? 282 : 164;
-  const nextWidth = overview ? 132 : compact ? 180 : 164;
-  const width = firstWidth + (graph.columns.length - 1) * nextWidth;
-  const columnX = (index: number) => index === 0 ? 0 : firstWidth + (index - 1) * nextWidth;
+  const columnWidths = graph.columns.map(column => overview ? 132 : column.title === 'Anuncio rastreado' ? 282 : compact ? 180 : 164);
+  const width = columnWidths.reduce((sum, column) => sum + column, 0);
+  const columnX = (index: number) => columnWidths.slice(0, index).reduce((sum, column) => sum + column, 0);
   const activeLabel = focus && (buckets.find(row => row.key === focus)?.name ?? focus);
   const clearTrace = () => { setPaths([]); setAddPath(false); };
   const timeControl: TimeControlProps = {
@@ -301,7 +305,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
 
   const methodology = <details className="pipeline-analysis-methodology"><summary>Cómo se calculan las conversiones</summary>
     <p>Se cuenta un deal por ID y el período usa su fecha de creación.{!overview && ' Los porcentajes incluyen los deals abiertos en la base de cada fila.'}</p>
-    {overview ? <p>Ganado (E6) exige la etapa de firma registrada. Los hitos conservan el registro histórico disponible y los resultados de la última columna son estados actuales. El filtro Outbound exige Negocio Inbound = No, fuente Prospección SDR y tipo Oportunidad. KAM, AE y CS agrupan fuentes de creación del CRM.</p> : <p>Ganados cuenta cualquier etapa ganada registrada. Llegaron a E8 cuenta la etapa de inicio de servicio registrada. Un deal puede registrar un ganado histórico y una pérdida. Churn tras E8 requiere ambas fechas en ese orden y Churn como etapa actual.</p>}
+    {overview ? <p>Ganado (E6) exige la etapa de firma registrada. Los hitos conservan el registro histórico disponible. Estado actual muestra la situación de cada negocio hoy. El filtro Outbound exige Negocio Inbound = No, fuente Prospección SDR y tipo Oportunidad. KAM, AE y CS agrupan fuentes de creación del CRM.</p> : <p>Ganados cuenta cualquier etapa ganada registrada. Llegaron a E8 cuenta la etapa de inicio de servicio registrada. Un deal puede registrar un ganado histórico y una pérdida. Churn tras E8 requiere ambas fechas en ese orden y Churn como etapa actual.</p>}
     {!overview && <p>En Inbound, el ID de Meta procede del primer enlace rastreado del contacto asociado antes o al crear el deal. Nombre y formato se cruzan por ID exacto. En Outbound, el rol usa las etiquetas del contacto asociado, con prioridad para los marcados como Key Contact.</p>}
   </details>;
   return <section className="pipeline-analysis" aria-label="Sankey de pipeline comercial">
@@ -352,13 +356,19 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
       <button type="button" className="tab" onClick={dismissRoute}>Quitar filtro de ruta</button>
     </div>}
     {overview && <p className="pipeline-analysis-note">
-      HubSpot se lee por deal. Una reunión puede quedar en otro deal de la misma empresa. La última columna muestra la etapa actual.
+      HubSpot se lee por deal. Una reunión puede quedar en otro deal de la misma empresa.
     </p>}
     {showTrends && <p className="pipeline-analysis-note">
       Tendencia de los últimos 6 meses completos por fecha registrada de entrada a etapa. El origen usa fecha de creación.
       El conteo grande sigue la cohorte seleccionada.
     </p>}
     {deals.length > 0 || showTrends ? <>
+      <div className="pipeline-analysis-controls">
+        <SankeyOrderControl columns={columnOrder.order.map(key => ({ key, label: meetingLabels[key]?.short ?? key }))}
+          onOrder={next => { clearTrace(); columnOrder.setOrder(next); }}
+          onReset={() => { clearTrace(); columnOrder.resetOrder(); }} />
+        {customOrder && <p className="pipeline-analysis-note">Orden visual personalizado. Los flujos agrupan negocios según las columnas elegidas.</p>}
+      </div>
       {deals.length === 0 ? <p className="pipeline-analysis-note">Esta cohorte tiene 0 deals para los filtros seleccionados.</p> :
       <p className="pipeline-analysis-note">{addPath
         ? 'Selecciona una barra o un flujo para empezar otro recorrido.'
@@ -385,7 +395,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
       </div>}
       <div className="pipeline-analysis-scroll" role="region" tabIndex={0} aria-label="Sankey desplazable horizontalmente">
         <div className="pipeline-analysis-flow" style={{ minWidth: width }}>
-          <div className="pipeline-analysis-columns" style={{ gridTemplateColumns: `${100 * firstWidth / width}% repeat(${graph.columns.length - 1}, minmax(0, 1fr))` }}>
+          <div className="pipeline-analysis-columns" style={{ gridTemplateColumns: columnWidths.map(value => `${100 * value / width}%`).join(' ') }}>
             {graph.columns.map(column => {
               const meeting = meetingLabels[column.title];
               return <span key={column.title} title={meeting?.evidence}>{meeting?.short ?? column.title}</span>;
@@ -416,8 +426,8 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
               const meeting = meetingLabels[column.title];
               const name = fullNodeLabel(column.title, node.name);
               const title = meeting ? (node.name === 'Sin registro' ? name : meeting.evidence) : `${column.title} · ${name}`;
-              const isOrigin = index === 0;
-              const isAd = inboundDetail && isOrigin;
+              const isOrigin = column.title === 'Origen / fuente';
+              const isAd = inboundDetail && column.title === 'Anuncio rastreado';
               const display = meeting ? (node.name === 'Sin registro' ? meeting.missing : meeting.short)
                 : node.name.startsWith('Anuncio Meta ') ? node.name.slice('Anuncio Meta '.length) : node.name;
               const label = isAd ? splitAdLabel(display) : overview ? splitOverviewLabel(display) : [display.length > 21 ? `${display.slice(0, 20)}…` : display];

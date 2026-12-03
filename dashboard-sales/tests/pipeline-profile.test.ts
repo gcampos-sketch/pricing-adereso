@@ -97,8 +97,8 @@ test('selecting intermediate columns builds direct or expanded paths for the sam
   expect(direct.columns.map(column => column.title)).toEqual(['Tipo de negocio', 'Productos a contratar']);
   expect(direct.links.map(link => link.members)).toEqual([rows]);
   const expanded = layoutPipelineFlow(rows, profileFlowColumns(['mrr', 'industry'], labels));
-  expect(expanded.columns.map(column => column.title)).toEqual(['Tipo de negocio', 'Industria', 'Rango de MRR', 'Productos a contratar']);
-  expect(expanded.columns[2]?.nodes.map(node => [node.name, node.members.map(deal => deal.id)]))
+  expect(expanded.columns.map(column => column.title)).toEqual(['Tipo de negocio', 'Rango de MRR', 'Industria', 'Productos a contratar']);
+  expect(expanded.columns[1]?.nodes.map(node => [node.name, node.members.map(deal => deal.id)]))
     .toEqual([['Sin MRR registrado', ['second']], ['USD 500 a <1.000', ['first']]]);
   for (let depth = 0; depth < expanded.columns.length - 1; depth++) {
     expect(expanded.links.filter(link => link.depth === depth).flatMap(link => link.members.map(deal => deal.id)).sort())

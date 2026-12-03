@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildLossSankey } from '../src/lib/loss-sankey';
+import { arrangeSankeyColumns, moveSankeyColumn } from '../src/lib/sankey-column-order';
 import type { InsightDeal } from '../src/lib/insights-types';
 const row = (id: string, ownerId: string, stage: string, reason: string | null, amount = 100) => ({ id, ownerId, owner: ownerId, lostStage: stage, lostReason: reason, amountValue: amount, status: 'lost' } as InsightDeal);
 test('every column and both connection sets conserve the exact unique deal population and MRR', () => {
@@ -84,4 +85,20 @@ test('activity grouping conserves deals and distinguishes verified zero from mis
   }
   const emails = buildLossSankey([a, b, c], 'activity', { evidence, channel: 'emails' });
   expect(emails.nodes.find(node => node.name === '3–5 actividades')?.deals).toEqual([b]);
+});
+test('reordering loss columns preserves the exact deal membership and amount in every adjacent connection', () => {
+  const deals = [row('a', 'Holly', 'E4', 'Precio', 80), row('b', 'Gonza', 'E4', 'Precio', 120)];
+  const graph = buildLossSankey(deals, 'owner', undefined, ['reason', 'owner', 'stage']);
+  expect([...new Set(graph.nodes.map(node => node.kind))]).toEqual(['reason', 'owner', 'stage']);
+  expect(graph.links.map(link => [graph.nodes[link.source]!.kind, graph.nodes[link.target]!.kind, link.deals.map(deal => deal.id), link.amount]))
+    .toEqual([
+      ['reason', 'owner', ['a'], 80], ['owner', 'stage', ['a'], 80],
+      ['reason', 'owner', ['b'], 120], ['owner', 'stage', ['b'], 120],
+    ]);
+});
+
+test('dragging moves a column to the target slot and old preferences retain newly available columns', () => {
+  expect(moveSankeyColumn(['industry', 'size', 'mrr'], 'mrr', 'industry')).toEqual(['mrr', 'industry', 'size']);
+  expect(moveSankeyColumn(['mrr', 'industry', 'size'], 'mrr', 'size')).toEqual(['industry', 'size', 'mrr']);
+  expect(arrangeSankeyColumns(['industry', 'size', 'mrr'], ['mrr', 'mrr', 'unknown'])).toEqual(['mrr', 'industry', 'size']);
 });

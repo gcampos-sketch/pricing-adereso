@@ -8,12 +8,13 @@ import { getPipelineProfile } from '@/lib/pipeline-profile.functions';
 import { getMeetingMetrics } from '@/lib/pulse.functions';
 import {
   defaultProfileIntermediates, missingProduct, pipelineProductRanking, productCombination, profileBusinessType,
-  profileFlowColumns, profileIntermediateChoices, profileStatus, scopePipelineProfile,
+  profileFlowColumns, profileIntermediateChoices, profileIntermediateKeys, profileIntermediateTitles, profileStatus, scopePipelineProfile,
   type PipelineProfileDeal, type PipelineProfileReport, type ProfileCohort, type ProfileFlowColumn, type ProfileIntermediate,
 } from '@/lib/pipeline-profile';
 import type { MeetingEvent, MeetingReport } from '@/lib/meeting-metrics';
 import type { RoleFilter } from '@/lib/owner-roles';
 import { profileMoneyStats, profileMrrClusters, profileProductQuantities, profileQuantityFields, profileQuantityKeys, type MrrCluster } from '@/lib/pipeline-profile-pricing';
+import { SankeyColumnList, useSankeyColumnOrder } from './SankeyColumnOrder';
 import './PipelineProfile.css';
 
 const number = new Intl.NumberFormat('es-CL');
@@ -131,7 +132,9 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
     const dimension = { key: group.key, label: mrrClusterLabel(group) };
     return group.deals.map(deal => [deal.id, dimension] as const);
   })), [clusters]);
-  const columns = useMemo(() => profileFlowColumns(intermediates, mrrByDeal), [intermediates, mrrByDeal]);
+  const dimensions = useSankeyColumnOrder('profile', profileIntermediateKeys);
+  const columns = useMemo(() => profileFlowColumns(dimensions.order.filter(key => intermediates.includes(key)), mrrByDeal),
+    [dimensions.order, intermediates, mrrByDeal]);
   const graph = useMemo(() => layoutPipelineFlow(deals, columns), [deals, columns]);
   const minWidth = columns.reduce((sum, column) => sum + axis[column.key].width, 0);
   const chartWidth = Math.max(minWidth, viewportWidth);
@@ -211,19 +214,15 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
               <PopoverTrigger className="pipeline-profile-dimension-trigger" type="button">
                 Variables intermedias <small>{intermediates.length}</small><ChevronDown size={14} aria-hidden="true" />
               </PopoverTrigger>
-              <PopoverContent align="end" focusBackdrop={false} className="pipeline-profile-dimension-menu" aria-label="Variables intermedias">
-                <fieldset>
-                  <legend>Columnas del Sankey</legend>
-                  {profileIntermediateChoices.map(([key, label]) => <label key={key}>
-                    <input type="checkbox" checked={intermediates.includes(key)} onChange={event => {
-                      onIntermediates(event.target.checked ? [...intermediates, key] : intermediates.filter(item => item !== key));
-                    }} />
-                    {label}
-                  </label>)}
-                </fieldset>
-                <div>
-                  <button type="button" className="tab" disabled={!intermediates.length} onClick={() => onIntermediates([])}>Quitar todas</button>
-                  <button type="button" className="tab" onClick={() => onIntermediates(defaultProfileIntermediates)}>Restablecer</button>
+              <PopoverContent align="end" focusBackdrop={false} className="sankey-order-popover" aria-label="Variables intermedias">
+                <SankeyColumnList columns={dimensions.order.map(key => ({
+                  key, label: profileIntermediateTitles[key], checked: intermediates.includes(key),
+                }))} onOrder={dimensions.setOrder} onToggle={(key, checked) => {
+                  onIntermediates(checked ? [...intermediates, key] : intermediates.filter(item => item !== key));
+                }} />
+                <div className="sankey-order-actions">
+                  <button type="button" disabled={!intermediates.length} onClick={() => onIntermediates([])}>Quitar todas</button>
+                  <button type="button" onClick={() => { dimensions.resetOrder(); onIntermediates(defaultProfileIntermediates); }}>Restablecer</button>
                 </div>
               </PopoverContent>
             </Popover>
