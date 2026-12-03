@@ -6700,6 +6700,18 @@ button.won-card-mix-chip:focus-visible { outline:2px solid var(--brand); outline
 .scenario-tile-actions { position:relative; }
 .scenario-tile-actions > .scenario-history-tile { width:100%; height:100%; padding-right:40px; }
 .scenario-tile-name { overflow-wrap:anywhere; max-width:100%; }
+.scenario-history-groups { display:grid; gap:20px; }
+.scenario-history-group > h3 { margin:0 0 10px; color:var(--foreground); font-size:13px; font-weight:600; }
+.scenario-tile-bottom { align-items:baseline; gap:7px 12px; flex-wrap:wrap; font-size:11px; }
+.scenario-tile-bottom[data-tone="ok"] > span:first-child,
+.scenario-tile-bottom[data-tone="ok"] b { color:var(--success); }
+.scenario-tile-bottom[data-tone="warn"] > span:first-child,
+.scenario-tile-bottom[data-tone="warn"] b { color:var(--warning); }
+.scenario-tile-bottom[data-tone="bad"] > span:first-child,
+.scenario-tile-bottom[data-tone="bad"] b,
+.scenario-history-metrics [data-tone="bad"] > strong { color:var(--danger); }
+.scenario-tile-deviation { margin-inline-start:auto; white-space:nowrap; }
+.scenario-tile-deviation b { font-weight:600; font-variant-numeric:tabular-nums; }
 .scenario-remove { position:absolute; top:7px; right:7px; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; color:var(--muted); cursor:pointer; }
 .scenario-remove:hover, .scenario-remove:focus-visible { background:var(--glass-track-hover); color:var(--foreground); }
 .scenario-remove-overlay { position:fixed; inset:0; z-index:2300; background:#0008; }
