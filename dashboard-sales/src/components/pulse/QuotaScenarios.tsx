@@ -8,6 +8,7 @@ import {compareQuotaScenario,scenarioMonthLabel,scenarioTimingLabel,scenarioTitl
 import {roleOfOwner,type RoleFilter} from '@/lib/owner-roles';
 const money=(v:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(v);
 const deviationFormat=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+const completionFormat=new Intl.NumberFormat('es-CL',{style:'percent',maximumFractionDigits:1});
 const signedDeviation=(value:number)=>`${value<0?'−':value>0?'+':''}${deviationFormat.format(Math.abs(value))}`;
 export function QuotaScenarios({report,owner,role,compact=false,revision=0,insideDrawer=false,onRemoved}:{report:PulseReport;owner:string;role:RoleFilter;compact?:boolean;revision?:number;insideDrawer?:boolean;onRemoved?:(id:string)=>void}) {
  const [opened,setOpened]=useState<string|null>(null);
@@ -67,8 +68,17 @@ export function QuotaScenarios({report,owner,role,compact=false,revision=0,insid
    else if(compared.deadlineMonth) outcome=reached?'Cumpliendo la proyección':'Por debajo de la proyección';
    const deviation=comparisonAvailable?signedDeviation(compared.delta):null;
    const tone=comparisonAvailable?(reached?'ok':compared.finished?'bad':'warn'):undefined;
+   const actualAmount=comparisonAvailable?money(compared.actual):'—';
+   const projectedAmount=money(saved.target);
+   const completion=comparisonAvailable&&compared.completion!==null?completionFormat.format(compared.completion):'—';
+   const actualLabel=compared.finished?'Real al cierre':compared.deadlineMonth?'Real a hoy':'Real del período';
    const title=scenarioTitle(saved),scopeLabel=`${saved.ownerName} · ${saved.scope.periods.join(' · ')}`;
-   const trigger=<button onClick={insideDrawer?()=>setOpened(opened===saved.id?null:saved.id):undefined} type="button" className="scenario-history-tile"><span className="scenario-tile-name">{title}</span><small>{scopeLabel}</small><small>{new Date(saved.createdAt).toLocaleString('es-CL')}</small><strong>{money(saved.target)}</strong>{scenarioTimingLabel(saved)?<small>Cierre simulado · {scenarioTimingLabel(saved)}</small>:null}
+   const trigger=<button onClick={insideDrawer?()=>setOpened(opened===saved.id?null:saved.id):undefined} type="button" className="scenario-history-tile"><span className="scenario-tile-name">{title}</span><small>{scopeLabel}</small><small>{new Date(saved.createdAt).toLocaleString('es-CL')}</small>{scenarioTimingLabel(saved)?<small>Cierre simulado · {scenarioTimingLabel(saved)}</small>:null}
+    <span className="scenario-tile-values">
+     <span><small>{actualLabel}</small><b>{actualAmount}</b></span>
+     <span><small>Proyectado</small><b>{projectedAmount}</b></span>
+     <span><small>Cumplimiento</small><b>{completion}</b></span>
+    </span>
     <span className="scenario-tile-bottom" data-tone={tone}>
      <span>{outcome}</span>
      {deviation!==null&&<span className="scenario-tile-deviation"><span>Desviación</span> <b>{deviation}</b></span>}
@@ -78,8 +88,8 @@ export function QuotaScenarios({report,owner,role,compact=false,revision=0,insid
     {scenarioTimingLabel(saved)?<p className="scenario-saved-month">Cierre simulado · <strong>{scenarioTimingLabel(saved)}</strong><small>{compared.closedInPlannedPeriod} / {saved.deals.length} negocios con cierre registrado en ese {saved.simulationQuarter?'trimestre':'mes'}</small></p>:null}
     <header><div><strong>{scopeLabel}</strong><small>{new Date(saved.createdAt).toLocaleString('es-CL')} · {saved.scope.basis==='stage6'?'Entrada a ganado · E6':'Fecha de cierre'}{saved.scope.type!=='all'?` · ${saved.scope.type}`:''}</small></div><span className="scenario-status">{compared.finished?'Período finalizado':compared.deadlineMonth?'En curso':'Sin fecha simulada'}</span></header>
     <div className="scenario-history-metrics">
-     <div><span>Proyectado</span><strong>{money(saved.target)}</strong><small>{targetPct===null?'Sin cuota':`${targetPct.toFixed(1)}% de cuota`}</small></div>
-     <div><span>{compared.finished?'Resultado al cierre':'Resultado al último informe'}</span><strong>{comparisonAvailable?money(compared.actual):'—'}</strong><small>{comparisonAvailable?(compared.attainment===null?'Sin cuota':`${compared.attainment.toFixed(1)}% de cuota`):outcome}</small></div>
+     <div><span>Proyectado</span><strong>{projectedAmount}</strong><small>{targetPct===null?'Sin cuota':`${targetPct.toFixed(1)}% de cuota`}</small></div>
+     <div><span>{compared.finished?'Resultado al cierre':'Resultado al último informe'}</span><strong>{actualAmount}</strong><small>{comparisonAvailable?(compared.attainment===null?'Sin cuota':`${compared.attainment.toFixed(1)}% de cuota`):outcome}</small></div>
      <div data-tone={tone}><span>Desviación vs. proyección</span><strong>{deviation??'—'}</strong><small>{comparisonAvailable&&saved.target>0?`${(compared.delta/saved.target*100).toFixed(1)}% · `:''}{outcome}</small></div>
      <div><span>Elegidos ganados</span><strong>{comparisonAvailable?compared.won:'—'} / {saved.deals.length}</strong><small>Dentro del criterio guardado</small></div>
     </div>

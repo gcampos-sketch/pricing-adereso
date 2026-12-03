@@ -30,10 +30,22 @@ test('rejects selected won, excluded, outside owner or period records',()=>{
 });
 test('comparison uses live outcomes while retaining the saved projection and unknowns',()=>{
  const saved=buildQuotaScenario(report(),input,'2026-11-13T12:00:00Z');
- const actual=compareQuotaScenario(saved,report([won,deal('2','82596016',150,'174677684')]),Date.parse('2026-12-01'));
+ const live={...report([won,deal('2','82596016',150,'174677684')]),generatedAt:'2026-12-01T15:00:00Z'};
+ const actual=compareQuotaScenario(saved,live,Date.parse('2026-12-01T16:00:00Z'));
  expect([actual.actual,actual.delta,actual.won,actual.finished]).toEqual([370,50,1,false]);expect(saved.target).toBe(320);
+ expect(actual.completion).toBe(370/320);
  expect(compareQuotaScenario(saved,report([won]),Date.parse('2027-02-01')).rows[0]?.status).toBe('Sin dato actual');
  expect(compareQuotaScenario(saved,report(),Date.parse('2027-02-01')).finished).toBe(true);
+});
+test('ongoing completion uses the saved target and recognized results through the report day',()=>{
+ const saved=buildQuotaScenario(report(),input,'2026-11-13T12:00:00Z');
+ const live={...report([
+  won,deal('2','82596016',150,'174677684','2026-12-03'),
+  deal('3','82596016',500,'174677684','2026-12-04'),
+ ]),generatedAt:'2026-12-03T15:00:00Z'};
+ const compared=compareQuotaScenario(saved,live,Date.parse('2026-12-05T16:00:00Z'));
+ expect([compared.actual,compared.delta,compared.completion,compared.attainment]).toEqual([370,50,370/320,37]);
+ expect(compareQuotaScenario({...saved,target:0},live,Date.parse('2026-12-05T16:00:00Z')).completion).toBeNull();
 });
 test('entry-to-E6 comparison never falls back to close date',()=>{
  const s=buildQuotaScenario(report(),{...input,scope:{...input.scope,basis:'stage6'}},'2026-11-13T12:00:00Z');
@@ -54,6 +66,7 @@ test('monthly scenarios finish at the Chilean calendar boundary and stop countin
  expect(stillNovember.finished).toBe(false);
  const ended=compareQuotaScenario(saved,live,Date.parse('2026-12-03T16:00:00Z'));
  expect([ended.deadlineMonth,ended.finished,ended.awaitingCloseReport,ended.actual,ended.delta,ended.won]).toEqual(['2026-11',true,false,210,-110,0]);
+ expect(ended.completion).toBe(210/320);
  expect(ended.rows[0]?.actualCloseMonth).toBe('2026-12');
  expect(compareQuotaScenario(saved,report(),Date.parse('2026-12-03T16:00:00Z')).awaitingCloseReport).toBe(true);
  expect(compareQuotaScenario({...saved,simulationMonth:undefined},live).deadlineMonth).toBeNull();
