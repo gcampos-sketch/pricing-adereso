@@ -16,20 +16,21 @@
       <a class="wiki-source" id="wiki-source" target="_blank" rel="noopener noreferrer" hidden>Abrir en Notion <span aria-hidden="true">↗</span></a>
     </header>
     <section class="wiki-hero" aria-labelledby="wiki-title">
-      <div>
-        <h1 id="wiki-title">Wiki comercial de producto</h1>
-        <p>Encuentra el producto adecuado para cada conversación y revisa su alcance antes de una demo o propuesta.</p>
-        <form id="wiki-search" role="search" hidden>
-          <label for="wiki-query">Buscar en la wiki</label>
-          <div class="wiki-input">
-            <input id="wiki-query" type="search" placeholder="Ej. WhatsApp, integraciones, SLA">
-            <button type="submit">Buscar</button>
-          </div>
+      <div class="wiki-intro">
+        <div>
+          <h1 id="wiki-title">Wiki comercial de producto</h1>
+          <p>Productos, casos de uso y alcance comercial.</p>
+        </div>
+        <form class="wiki-search" id="wiki-search" role="search" hidden>
+          <input id="wiki-query" type="search" aria-label="Buscar en la wiki" placeholder="Buscar en la wiki…">
+          <button type="submit">Buscar</button>
         </form>
       </div>
       <div class="wiki-map" id="wiki-map" hidden>
-        <h2>¿Qué necesita el cliente?</h2>
-        <div class="wiki-goals" id="wiki-goals" role="group" aria-label="Necesidades del cliente"></div>
+        <div class="wiki-map-nav">
+          <h2 id="wiki-goals-title">¿Qué necesita el cliente?</h2>
+          <div class="wiki-goals" id="wiki-goals" role="group" aria-labelledby="wiki-goals-title"></div>
+        </div>
         <div class="wiki-preview" id="wiki-preview" aria-live="polite"></div>
       </div>
     </section>
