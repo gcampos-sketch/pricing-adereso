@@ -39,6 +39,7 @@ import { MiniBars, MiniLine } from "./MiniCharts";
 import { TimeToService } from "./TimeToService";
 import { PlanBotWon } from "./PlanBotWon";
 import { Delivery } from "./Delivery";
+import { ProjectDelivery } from "./ProjectDelivery";
 import { WonCommission, WonOperations } from "./WonCommission";
 import { PipelineFunnel } from "./PipelineFunnel";
 import { StageVelocity } from "./StageVelocity";
@@ -570,7 +571,7 @@ export function PulseDashboard({
     };
     const target = targets[dealType];
     if (!target) return () => true;
-    return (deal: DealDTO) => deal.segment === target;
+    return (deal: Pick<DealDTO, 'segment'>) => deal.segment === target;
   }, [dealType]);
 
   // Top of funnel: deals creados, etapa 0 y avisos de +10 días (desde los recorridos por etapa).
@@ -1215,6 +1216,7 @@ export function PulseDashboard({
 
       {projectsOnly ? (
         <>
+          <ProjectDelivery owner={ownerFilter} ownerName={ownerName} role={role} matchesType={matchesType} />
           <WonCommission
             key={JSON.stringify([year, quarter, ownerFilter, role, dealType, stageFilter])}
             deals={adoboProjects}

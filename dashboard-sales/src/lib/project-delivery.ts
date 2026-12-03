@@ -1,0 +1,81 @@
+import { MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from './commercial-outcomes';
+import { expectedStartStatus } from './onboarding-deals';
+
+export const PROJECT_DELIVERY_STAGES = [PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] as const;
+export const PROJECT_DELIVERY_LABEL = {
+  [PROJECT_DEVELOPMENT_STAGE]: '6.2 · Proyecto en desarrollo',
+  [MARCHA_BLANCA_STAGE]: '7 · Marcha blanca',
+} as const;
+export type ProjectDeliveryStage = typeof PROJECT_DELIVERY_STAGES[number];
+
+export const PROJECT_ADVANCE_LABEL = {
+  en_desarrollo: 'En desarrollo',
+  en_validacion: 'En validación',
+  bloqueado: 'Bloqueado',
+  listo_para_el_siguiente_hito: 'Listo para el siguiente hito',
+} as const;
+
+export type ProjectAdvance = keyof typeof PROJECT_ADVANCE_LABEL;
+
+export type ProjectDeliveryRow = {
+  id: string;
+  name: string;
+  url: string;
+  ownerId: string;
+  owner: string | null;
+  segment: string;
+  stage: ProjectDeliveryStage;
+  developmentEntry: string | null;
+  rolloutEntry: string | null;
+  kickoff: string | null;
+  targetDelivery: string | null;
+  recordedDelivery: string | null;
+  serviceStart: string | null;
+  pm: string | null;
+  csm: string | null;
+  csmSource: 'company' | 'deal' | null;
+  onboarder: string | null;
+  products: string[];
+  portalStep: string | null;
+  onboardingStep: string | null;
+  advanceStatus: ProjectAdvance | null;
+  advanceAndMilestone: string | null;
+  launchRisk: boolean | null;
+  blocker: string | null;
+  nextParty: string | null;
+  aderesoPending: string | null;
+  customerPending: string | null;
+};
+
+export type ProjectDeliveryReport = { readAt: string; rows: ProjectDeliveryRow[] };
+
+export const PROJECT_HEALTH_GROUPS = [
+  { id: 'blocked', label: 'Bloqueados', tone: 'bad' },
+  { id: 'risk', label: 'En riesgo', tone: 'warn' },
+  { id: 'clear', label: 'Sin riesgo reportado', tone: 'ok' },
+  { id: 'unreviewed', label: 'Sin evaluación', tone: 'neutral' },
+] as const;
+
+export type ProjectHealth = typeof PROJECT_HEALTH_GROUPS[number]['id'];
+
+export function deliveryOverdue(project: Pick<ProjectDeliveryRow, 'stage' | 'targetDelivery' | 'serviceStart'>, today: string) {
+  // CRM SSPP precarga entrega_a_cliente al fijar el kickoff. Solo el registro de arranque o el paso a Marcha Blanca
+  // aporta una señal adicional a la fecha objetivo cuando la implementación todavía requiere revisión.
+  return project.stage === PROJECT_DEVELOPMENT_STAGE && expectedStartStatus(project.targetDelivery, today) === 'overdue' &&
+    (!project.serviceStart || project.serviceStart > today);
+}
+
+export function projectHealth(project: ProjectDeliveryRow, today: string): ProjectHealth {
+  if (project.advanceStatus === 'bloqueado') return 'blocked';
+  if (project.launchRisk === true || deliveryOverdue(project, today)) return 'risk';
+  return project.launchRisk === false ? 'clear' : 'unreviewed';
+}
+
+export function groupProjectDelivery(projects: readonly ProjectDeliveryRow[], today: string) {
+  const groups: Record<ProjectHealth, ProjectDeliveryRow[]> = { blocked: [], risk: [], clear: [], unreviewed: [] };
+  for (const project of projects) groups[projectHealth(project, today)].push(project);
+  for (const group of Object.values(groups)) {
+    group.sort((a, b) => (a.targetDelivery ?? '9999').localeCompare(b.targetDelivery ?? '9999') || a.name.localeCompare(b.name, 'es'));
+  }
+  return groups;
+}

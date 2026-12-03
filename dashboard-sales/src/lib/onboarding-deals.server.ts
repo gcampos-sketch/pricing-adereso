@@ -69,6 +69,18 @@ async function readCompanies(ids: string[], includeHealth: boolean) {
   return { links, companies, csm, health };
 }
 
+export async function readProjectCompanyCsms(ids: string[]) {
+  const byDeal = new Map<string, string>();
+  for (let offset = 0; offset < ids.length; offset += 50) {
+    const { links, companies, csm } = await readCompanies(ids.slice(offset, offset + 50), false);
+    for (const [dealId, companyId] of links) {
+      const value = companies.get(companyId)?.properties['csm']?.trim();
+      if (value) byDeal.set(dealId, csm.get(value) ?? value);
+    }
+  }
+  return byDeal;
+}
+
 function evidenceFor(
   id: string,
   type: keyof typeof activityFields,

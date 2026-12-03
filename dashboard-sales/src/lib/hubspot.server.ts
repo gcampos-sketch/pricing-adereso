@@ -307,15 +307,23 @@ export function getCommercialDeals(managedStageIds: string[]): Promise<RawDeal[]
 }
 
 /** Read a complete, unique commercial population or fail explicitly. */
-export async function readCompleteCommercialRecords(properties: string[], request = gateway): Promise<RawDeal[]> {
+export async function readCompleteCommercialRecords(
+  properties: string[],
+  request = gateway,
+  currentStages?: readonly [string, ...string[]],
+): Promise<RawDeal[]> {
   const rows: RawDeal[] = [];
   let after: string | undefined, total: number | undefined;
   const seen = new Set<string>();
+  const filters = [
+    { propertyName: 'pipeline', operator: 'EQ', value: COMMERCIAL_PIPELINE },
+    ...(currentStages ? [{ propertyName: 'dealstage', operator: 'IN', values: currentStages }] : []),
+  ];
   do {
     const page = await request<{ total: number; results: RawDeal[]; paging?: { next?: { after: string } } }>(
       '/crm/v3/objects/deals/search', {
         method: 'POST', body: JSON.stringify({
-          filterGroups: [{ filters: [{ propertyName: 'pipeline', operator: 'EQ', value: COMMERCIAL_PIPELINE }] }],
+          filterGroups: [{ filters }],
           properties, limit: 200, sorts: ['hs_object_id'], ...(after ? { after } : {}),
         }),
       });
