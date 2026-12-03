@@ -146,7 +146,7 @@ const heldStages = ['1300101810', '171385863'] as const;
 export const meetingBooked = (deal: PipelineDeal) => bookedStages.some(id => hasStage(deal, id));
 export const meetingHeld = (deal: PipelineDeal) => heldStages.some(id => hasStage(deal, id));
 export const reachedCommercial = (deal: PipelineDeal) => deal.commercial || Object.keys(SALES_STAGES).some(id => hasStage(deal, id as StageId));
-export type FlowColumn = { title: string; value: (deal: PipelineDeal) => string; label?: (deal: PipelineDeal) => string; detail?: (deal: PipelineDeal) => string; limit?: number; showEmpty?: readonly string[] };
+export type FlowColumn<Deal = PipelineDeal> = { title: string; value: (deal: Deal) => string; label?: (deal: Deal) => string; detail?: (deal: Deal) => string; limit?: number; otherLabel?: string; keep?: readonly string[]; showEmpty?: readonly string[] };
 
 const stageColumn = (id: StageId): FlowColumn => ({
   title: STAGES[id], value: deal => hasStage(deal, id) ? STAGES[id] : 'Sin registro',
@@ -223,11 +223,11 @@ export function pipelineColumns(view: View, detail: RouteDetail): FlowColumn[] {
     stageColumn('1278792585'), stageColumn('1086544542'), stageColumn('173990327'), outcome];
 }
 
-export type FlowNode = { key: string; name: string; detail?: string; members: PipelineDeal[]; y: number; height: number; out: number; in: number };
-export function layoutPipelineFlow(deals: PipelineDeal[], definitions: FlowColumn[], compact = false, showTrends = false) {
+export type FlowNode<Deal = PipelineDeal> = { key: string; name: string; detail?: string; members: Deal[]; y: number; height: number; out: number; in: number };
+export function layoutPipelineFlow<Deal extends { id: string }>(deals: Deal[], definitions: FlowColumn<Deal>[], compact = false, showTrends = false) {
   const columns = definitions.map(definition => {
-    const buckets = new Map<string, PipelineDeal[]>();
-    const index = new Map<string, FlowNode>();
+    const buckets = new Map<string, Deal[]>();
+    const index = new Map<string, FlowNode<Deal>>();
     for (const deal of deals) {
       const value = definition.value(deal);
       const members = buckets.get(value) ?? [];
@@ -235,13 +235,15 @@ export function layoutPipelineFlow(deals: PipelineDeal[], definitions: FlowColum
       buckets.set(value, members);
     }
     const groups = [...buckets].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'es'));
-    const nodes: FlowNode[] = groups.slice(0, definition.limit).map(([key, members]) => {
+    const kept = new Set(groups.slice(0, definition.limit).map(([key]) => key));
+    definition.keep?.forEach(key => kept.add(key));
+    const nodes: FlowNode<Deal>[] = groups.filter(([key]) => kept.has(key)).map(([key, members]) => {
       const deal = members[0]!;
       return { key, name: definition.label?.(deal) ?? key, ...(definition.detail ? { detail: definition.detail(deal) } : {}),
         members, y: 0, height: 0, out: 0, in: 0 };
     });
-    const remainder = definition.limit === undefined ? [] : groups.slice(definition.limit);
-    if (remainder.length) nodes.push({ key: JSON.stringify(remainder.map(([key]) => key)), name: `Otros valores (${remainder.length})`, members: remainder.flatMap(([, members]) => members), y: 0, height: 0, out: 0, in: 0 });
+    const remainder = groups.filter(([key]) => !kept.has(key));
+    if (remainder.length) nodes.push({ key: JSON.stringify(remainder.map(([key]) => key)), name: `${definition.otherLabel ?? 'Otros valores'} (${remainder.length})`, members: remainder.flatMap(([, members]) => members), y: 0, height: 0, out: 0, in: 0 });
     if (showTrends) {
       for (const name of definition.showEmpty ?? []) {
         if (!buckets.has(name)) nodes.push({ key: name, name, members: [], y: 0, height: 0, out: 0, in: 0 });
@@ -264,7 +266,7 @@ export function layoutPipelineFlow(deals: PipelineDeal[], definitions: FlowColum
   }
   const links = columns.slice(0, -1).flatMap((column, depth) => column.nodes.flatMap(source => {
     const next = columns[depth + 1]!;
-    const targets = new Map<FlowNode, PipelineDeal[]>();
+    const targets = new Map<FlowNode<Deal>, Deal[]>();
     for (const deal of source.members) {
       const target = next.index.get(deal.id)!;
       const members = targets.get(target) ?? [];

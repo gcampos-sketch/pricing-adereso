@@ -14,6 +14,7 @@ const groups = [
     { id: "comercial", label: "Vista general" },
     { id: "forecast", label: "Forecast y prioridades" },
     { id: "pipeline", label: "Pipeline y reuniones" },
+    { id: "perfil-pipeline", label: "Perfil del pipeline" },
     { id: "contactabilidad", label: "Contactabilidad" },
     { id: "actividades", label: "Actividades por deal" },
     { id: "proyectos", label: "Proyectos ganados" },
