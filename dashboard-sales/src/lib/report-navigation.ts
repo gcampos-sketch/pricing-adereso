@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export const REPORT_VIEWS = ['comercial', 'proyectos', 'partners', 'equipo', 'crecimiento', 'simulador', 'embudo', 'perdidos', 'calidad', 'diagnostico', 'pipeline', 'contactabilidad', 'actividades', 'forecast', 'conversion', 'scenarios'] as const;
+export const REPORT_VIEWS = ['comercial', 'proyectos', 'partners', 'equipo', 'crecimiento', 'simulador', 'embudo', 'perdidos', 'calidad', 'diagnostico', 'pipeline', 'perfil-pipeline', 'contactabilidad', 'actividades', 'forecast', 'conversion', 'scenarios'] as const;
 export type ReportView = typeof REPORT_VIEWS[number];
 const KEY = 'adereso_report_view_v1';
 const DEFAULT_REPORT_VIEW = 'comercial';
@@ -40,7 +40,7 @@ export function useReportView(embedded: boolean) {
 }
 
 /** These views reuse one mounted Pulse report, its filters and its query cache. */
-const PULSE_SECTIONS = { comercial: 'general', proyectos: 'proyectos', embudo: 'embudo', pipeline: 'pipeline', actividades: 'actividades', forecast: 'forecast', conversion: 'conversion', scenarios: 'scenarios' } as const;
+const PULSE_SECTIONS = { comercial: 'general', proyectos: 'proyectos', embudo: 'embudo', pipeline: 'pipeline', 'perfil-pipeline': 'perfil-pipeline', actividades: 'actividades', forecast: 'forecast', conversion: 'conversion', scenarios: 'scenarios' } as const;
 export type PulseSection = typeof PULSE_SECTIONS[keyof typeof PULSE_SECTIONS];
 export function isPulseReportView(view: ReportView): view is keyof typeof PULSE_SECTIONS {
   return Object.prototype.hasOwnProperty.call(PULSE_SECTIONS, view);
@@ -51,6 +51,7 @@ export function pulseSectionForView(view: ReportView): PulseSection {
 export const PULSE_FOCUS_PAGES = [
   { id: 'actividades', title: 'Actividades por deal', description: 'Correos, WhatsApp, llamadas y reuniones en la cartera activa y antes del cierre.' },
   { id: 'pipeline', title: 'Pipeline y reuniones', description: 'Generación, reuniones y avance de oportunidades.' },
+  { id: 'perfil-pipeline', title: 'Perfil del pipeline', description: 'Explora qué productos evalúan las empresas y cómo se distribuyen los negocios con reuniones.' },
   { id: 'forecast', title: 'Forecast y prioridades', description: 'Qué trabajar hoy, próximos cierres y calidad de la gestión.' },
   { id: 'conversion', title: 'Análisis de pipeline', description: 'Adquisición, conversión comercial, activación y churn por cohorte.' },
   { id: 'scenarios', title: 'Simulaciones de escenarios', description: 'Proyecciones guardadas y desviación frente al resultado real.' },

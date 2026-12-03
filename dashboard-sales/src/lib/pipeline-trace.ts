@@ -30,7 +30,7 @@ export function pipelineTraceIds(paths: PipelineTrace) {
   return ids;
 }
 
-export function layoutPipelineTrace(graph: ReturnType<typeof layoutPipelineFlow>, ids: ReadonlySet<string>) {
+export function layoutPipelineTrace(graph: ReturnType<typeof layoutPipelineFlow<PipelineDeal>>, ids: ReadonlySet<string>) {
   const counts = new Map<FlowNode, number>();
   const incoming = new Map<FlowNode, number>();
   const outgoing = new Map<FlowNode, number>();
