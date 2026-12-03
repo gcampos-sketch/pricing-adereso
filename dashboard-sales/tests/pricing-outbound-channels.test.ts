@@ -368,13 +368,13 @@ test('the quote reveals downstream steps after choosing a channel mode', () => {
     scopeBag: () => true,
     implVisible: () => state.desk || state.studio,
     waActive: () => state.walletOnly,
+    UPSELL_GROUPS: [['Voz',['calls']]],
+    upsellSelected: (key: string) => Boolean((state.upsell as Record<string, unknown>)?.[key]),
   });
 
   state.communicationMode = '';
   expect(flow.activeSections()).toEqual(['sCustomer']);
   state.customerChosen = true;
-  expect(flow.activeSections()).toEqual(['sCustomer', 's1']);
-  state.servicesConfirmed = true;
   expect(flow.activeSections()).toEqual(['sCustomer', 's1', 'sc']);
   expect(flow.volumeVisible()).toBe(false);
   for (const mode of ['text', 'voice', 'both']) {
@@ -383,13 +383,25 @@ test('the quote reveals downstream steps after choosing a channel mode', () => {
     expect(flow.activeSections()).toContain('s5');
   }
 
-  Object.assign(state, { communicationMode: '', existing: true, desk: false, studio: false, hasDeskContracted: true });
-  expect(flow.activeSections()).toEqual(['sCustomer', 's0']);
+  Object.assign(state, { communicationMode: '', desk: false, studio: false, cassper: true });
+  expect(flow.activeSections()).toEqual(['sCustomer', 's1']);
+  state.servicesConfirmed = true;
+  expect(flow.activeSections()).toContain('s5');
+  expect(flow.activeSections()).not.toContain('sc');
+
+  Object.assign(state, { communicationMode: '', existing: true, desk: false, studio: false, hasDeskContracted: true, cassper: false });
+  expect(flow.activeSections()).toEqual(['sCustomer', 's0', 's1']);
   state.contractConfirmed = true;
   expect(flow.activeSections()).toEqual(['sCustomer', 's1', 'sc']);
   state.walletOnly = true;
   expect(flow.activeSections()).toContain('s4');
   expect(flow.activeSections()).not.toContain('s2');
+  Object.assign(state, { upsell: {}, walletOnly: false, contractConfirmed: false });
+  expect(flow.activeSections()).toEqual(['sCustomer', 's0', 's1']);
+  state.contractConfirmed = true;
+  expect(flow.activeSections()).toEqual(['sCustomer', 's0', 's1']);
+  Object.assign(state, { upsell: { calls: true } });
+  expect(flow.activeSections()).toContain('s5');
 });
 
 test('revealing downstream steps keeps Canales active until navigation leaves it', () => {
