@@ -1936,6 +1936,7 @@ export function PulseDashboard({
       <DealModal
         payload={onboardingPayload ? null : isGapDrilldown ? scopedGapDrilldown : payload}
         compactWonList={isTeam && periodPayload?.presentation === "won"}
+        quarterPipeline={modalKey === qOpenModalKey && !periodPayload}
         hideCloseSummary={periodPayload?.presentation === "stage-entry"}
         onClose={closeModal}
         initialSummaryDate={modalKey === qOpenModalKey && !periodPayload ? gapInitialMonth : null}

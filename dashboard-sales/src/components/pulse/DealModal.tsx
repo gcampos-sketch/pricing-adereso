@@ -1100,6 +1100,8 @@ type ContactRow = {
 const normText = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[_\s]+/g, " ");
 /** Producto a contratar = Billetera Engage. */
 export const isWalletEngage = (deal: DealDTO) => /billetera/.test(normText(deal.productToHire ?? ""));
+const productsToHire = (deal: DealDTO) =>
+  (deal.productToHire ?? "").split(";").map(product => product.trim()).filter(Boolean);
 
 /** Texto del contacto para el prompt y la columna Secuencia. */
 const contactLabel = (info: ContactRow | undefined) => {
@@ -1123,6 +1125,8 @@ function GlassSelect({
   onSelect,
   open,
   onToggle,
+  staticPanel = false,
+  multiple = false,
 }: {
   id: string;
   label: string;
@@ -1132,6 +1136,8 @@ function GlassSelect({
   onSelect: (value: string) => void;
   open: boolean;
   onToggle: () => void;
+  staticPanel?: boolean;
+  multiple?: boolean;
 }) {
   return <div className="glass-select" data-open={open ? "1" : undefined}>
     <Popover open={open} onOpenChange={next => { if (next !== open) onToggle(); }}>
@@ -1141,7 +1147,7 @@ function GlassSelect({
           <svg className="glass-select-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={8} focusBackdrop={false} className="glass-select-panel deal-filter-popover" role="listbox" aria-label={label} id={`glass-menu-${id}`} onEscapeKeyDown={event=>event.stopPropagation()}>
+      <PopoverContent align="start" sideOffset={8} originMotion={!staticPanel} focusBackdrop={false} className="glass-select-panel deal-filter-popover" data-static={staticPanel} role="listbox" aria-label={label} aria-multiselectable={multiple || undefined} id={`glass-menu-${id}`} onEscapeKeyDown={event=>event.stopPropagation()}>
         {options.map(option=><button key={option.value} type="button" role="option" aria-selected={activeValues.includes(option.value)} data-active={activeValues.includes(option.value)} onClick={()=>onSelect(option.value)}>{option.label}</button>)}
       </PopoverContent>
     </Popover>
@@ -1217,11 +1223,13 @@ export function DealModal({
   ownerQuotas,
   executiveSummary,
   compactWonList = false,
+  quarterPipeline = false,
   hideCloseSummary = false,
   showOwnerFilter = false,
   detailContent,
 }: {
   compactWonList?: boolean;
+  quarterPipeline?: boolean;
   /** Entry-date event lists must not show an unrelated close-date monthly summary. */
   hideCloseSummary?: boolean;
   /** Optional exact-ID owner filter for review lists; does not widen the parent scope. */
@@ -1261,6 +1269,7 @@ export function DealModal({
   const [seqFilter, setSeqFilter] = useState<"all" | "active" | "past">("all");
   const [kindFilter, setKindFilter] = useState<"all" | DealKind>("all");
   const [hideWallet, setHideWallet] = useState(false);
+  const [productFilter, setProductFilter] = useState<string[]>([]);
   /** filtro de activación (solo cuando el payload trae los ids sin activar) */
   const [actFilter, setActFilter] = useState<"all" | "off" | "on">("all");
 
@@ -1363,6 +1372,7 @@ export function DealModal({
     setQuery("");
     setSummaryOwner(null);
     setReviewOwner(null);
+    setProductFilter([]);
     if (showOwnerFilter) {
       setMonthFilter("all"); setKindFilter("all"); setSeqFilter("all"); setHideWallet(false);
     }
@@ -1423,6 +1433,12 @@ export function DealModal({
   }, [visiblePayload, edits]);
 
   const reviewOwnerOptions = useMemo(() => dealOwnerOptions(baseDeals), [baseDeals]);
+  const productOptions = useMemo(() => {
+    if (!quarterPipeline) return [];
+    return [...new Set(baseDeals.flatMap(productsToHire))]
+      .sort((a, b) => a.localeCompare(b, "es"))
+      .map(value => ({ value, label: value }));
+  }, [baseDeals, quarterPipeline]);
 
   const stagesPresent = useMemo(
     () =>
@@ -1459,7 +1475,11 @@ export function DealModal({
     if (kindFilter !== "all") {
       filtered = filtered.filter((deal) => dealKind(deal) === kindFilter);
     }
-    if (hideWallet) filtered = filtered.filter((deal) => !isWalletEngage(deal));
+    if (quarterPipeline && productFilter.length) {
+      const selectedProducts = new Set(productFilter);
+      filtered = filtered.filter(deal => productsToHire(deal).some(product => selectedProducts.has(product)));
+    }
+    if (!quarterPipeline && hideWallet) filtered = filtered.filter((deal) => !isWalletEngage(deal));
     if (seqFilter === "active") {
       filtered = filtered.filter((deal) => contacts[deal.id]?.sequenceActive === true);
     } else if (seqFilter === "past") {
@@ -1474,7 +1494,7 @@ export function DealModal({
     }
     const now = Date.now();
     return [...filtered].sort((a, b) => compareDealSort(a, b, sort, contacts, now));
-  }, [visiblePayload, baseDeals, query, sort, monthFilter, stageFilter, seqFilter, contacts, actFilter, actIds, kindFilter, hideWallet, isWonView, summaryOwner, scenarioScope, scenarioOwner, showOwnerFilter, reviewOwner]);
+  }, [visiblePayload, baseDeals, query, sort, monthFilter, stageFilter, seqFilter, contacts, actFilter, actIds, kindFilter, hideWallet, quarterPipeline, productFilter, isWonView, summaryOwner, scenarioScope, scenarioOwner, showOwnerFilter, reviewOwner]);
 
   // This temporary drilldown never mutates the existing filters or their ordering.
   const summaryNow = Date.now();
@@ -1706,6 +1726,7 @@ export function DealModal({
         return info.contactEmail ? <a className="deal-contact-link" href={`mailto:${encodeURIComponent(info.contactEmail)}`} title={contactLabel(info)} aria-label={`Escribir correo a ${info.contactName ?? 'este contacto'}`}><span>{info.contactName ?? 'Abrir correo'}</span></a> : <span title={info.contactTitle??undefined}>{info.contactName}</span>;
       },
       caption: (deal) => {
+        if (quarterPipeline) return "";
         const info = contacts[deal.id];
         if (!info) return "";
         return info.contactCount > 1 ? `${info.contactCount} contactos` : "";
@@ -1754,7 +1775,7 @@ export function DealModal({
       }
     }
     return base;
-  }, [hasAlerts, hasLost, hasSignal, applyEdit, fix, contacts, contactsState, scoreHistory, isWonView]);
+  }, [hasAlerts, hasLost, hasSignal, applyEdit, fix, contacts, contactsState, scoreHistory, isWonView, quarterPipeline]);
 
 
   // This adapts every drilldown without persisting an automatic hide as a user preference.
@@ -1878,7 +1899,7 @@ export function DealModal({
         if (event.target === event.currentTarget) requestClose();
       }}
     >
-      <section ref={modalRef} className="modal deal-modal-motion" style={motionStyle} data-motion-state={motionState} data-won-view={isWonView} data-compact-won-list={compactWonList} data-quota-view={!!selectionQuota && !isWonView} role="dialog" aria-modal="true" aria-label={visiblePayload.title}>
+      <section ref={modalRef} className="modal deal-modal-motion" style={motionStyle} data-motion-state={motionState} data-won-view={isWonView} data-compact-won-list={compactWonList} data-quota-view={!!selectionQuota && !isWonView} data-quarter-pipeline={quarterPipeline} role="dialog" aria-modal="true" aria-label={visiblePayload.title}>
         <div className="modal-head">
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="deal-modal-intro"><div className="deal-modal-intro-content"><h3 className="pulse-h3">{visiblePayload.title}</h3>
@@ -1892,13 +1913,13 @@ export function DealModal({
             </p>
             </div></div>
             <div className="deal-filter-toolbar" aria-label="Filtros del listado">
-              {showOwnerFilter && !isWonView && !scenarioScope ? <GlassSelect id="review-owner" label="Comercial"
+              {showOwnerFilter && !isWonView && !scenarioScope ? <GlassSelect id="review-owner" label="Comercial" staticPanel={quarterPipeline}
                 display={reviewOwnerOptions.find(option => option.value === reviewOwner)?.label ?? 'Todos'}
                 options={[{ value: '__all', label: 'Todos' }, ...reviewOwnerOptions]}
                 activeValues={[reviewOwner ?? '__all']}
                 onSelect={owner => { setReviewOwner(owner === '__all' ? null : owner); setSelected([]); setOpenMenu(null); }}
                 open={openMenu === 'review-owner'} onToggle={() => setOpenMenu(openMenu === 'review-owner' ? null : 'review-owner')} /> : null}
-              {scenarioScope ? <GlassSelect id="scenario-owner" label="Comercial" display={scenarioOwner==='team'?'Equipo':baseDeals.find(d=>d.ownerId===scenarioOwner)?.owner ?? 'Comercial'}
+              {scenarioScope ? <GlassSelect id="scenario-owner" label="Comercial" staticPanel={quarterPipeline} display={scenarioOwner==='team'?'Equipo':baseDeals.find(d=>d.ownerId===scenarioOwner)?.owner ?? 'Comercial'}
                 options={[...(scenarioScope.owner==='team'?[{value:'team',label:'Equipo'}]:[]),...[...new Map(baseDeals.filter(d=>scenarioScope.owner==='team'||d.ownerId===scenarioScope.owner).map(d=>[d.ownerId,{value:d.ownerId,label:d.owner}])).values()].sort((a,b)=>a.label.localeCompare(b.label))]}
                 activeValues={[scenarioOwner]} onSelect={owner=>{setScenarioOwner(owner);setSelected([]);setOpenMenu(null);}}
                 open={openMenu==='scenario-owner'} onToggle={()=>setOpenMenu(openMenu==='scenario-owner'?null:'scenario-owner')} /> : null}
@@ -1917,6 +1938,7 @@ export function DealModal({
               {actIds.size ? (
                 <GlassSelect
                   id="activacion"
+                  staticPanel={quarterPipeline}
                   label="Estado"
                   display={actFilter === "off" ? "Sin activar" : actFilter === "on" ? "Activados" : "Todos"}
                   options={[
@@ -1935,6 +1957,7 @@ export function DealModal({
               ) : null}
               <GlassSelect
                 id="cierre"
+                staticPanel={quarterPipeline}
                 label="Cierre"
                 display={monthFilter === "all" ? "Todos" : monthFilter === "this" ? "Este mes" : "Mes siguiente"}
                 options={[
@@ -1954,6 +1977,8 @@ export function DealModal({
               {stagesPresent.length > 1 ? (
                 <GlassSelect
                   id="etapa"
+                  staticPanel={quarterPipeline}
+                  multiple
                   label="Etapa"
                   display={stageFilter.length === 0 ? "Todas" : stageFilter.join(" · ")}
                   options={[
@@ -1977,6 +2002,7 @@ export function DealModal({
               ) : null}
               <GlassSelect
                 id="tipo-oportunidad"
+                staticPanel={quarterPipeline}
                 label="Tipo"
                 display={kindFilter === "all" ? "Todos" : kindFilter === "upsell" ? "Upsell" : kindFilter === "crossSell" ? "Cross sell" : "Oportunidad"}
                 options={[
@@ -1995,6 +2021,7 @@ export function DealModal({
               />
               <GlassSelect
                 id="secuencia"
+                staticPanel={quarterPipeline}
                 label="Secuencia"
                 display={
                   seqFilter === "all" ? "Todos" : seqFilter === "active" ? "En secuencia" : "Estuvieron en secuencia"
@@ -2012,9 +2039,21 @@ export function DealModal({
                 open={openMenu === "secuencia"}
                 onToggle={() => setOpenMenu(openMenu === "secuencia" ? null : "secuencia")}
               />
-              <label className="filter-chip deal-wallet-toggle" title="Oculta deals cuyo Producto a contratar es Billetera Engage">
+              {quarterPipeline ? <GlassSelect
+                id="productos"
+                label="Productos a contratar"
+                staticPanel
+                multiple
+                display={productFilter.length > 1 ? `${productFilter.length} seleccionados` : productFilter[0] ?? "Todos"}
+                options={[{ value: "__all", label: "Todos los productos" }, ...productOptions]}
+                activeValues={productFilter.length ? productFilter : ["__all"]}
+                onSelect={value => setProductFilter(current => value === "__all" ? [] :
+                  current.includes(value) ? current.filter(product => product !== value) : [...current, value])}
+                open={openMenu === "productos"}
+                onToggle={() => setOpenMenu(openMenu === "productos" ? null : "productos")}
+              /> : <label className="filter-chip deal-wallet-toggle" title="Oculta deals cuyo Producto a contratar es Billetera Engage">
                 <input type="checkbox" checked={hideWallet} onChange={(e) => setHideWallet(e.target.checked)} aria-label="Ocultar Billetera Engage" /> Sin billeteras
-              </label>
+              </label>}
             </div>
           </div>
           <div className="deal-modal-actions">
@@ -2233,7 +2272,7 @@ export function DealModal({
                   return <span key={column.key} className={`deal-head-cell deal-head-${column.key}`}>
                     <button
                       className="sort-button"
-                      title={description}
+                      title={quarterPipeline ? `${column.label}${active ? ` · orden ${direction}` : ""}. Clic para ${nextAction}.` : description}
                       aria-label={description}
                       aria-pressed={!!active}
                       type="button"
@@ -2241,7 +2280,7 @@ export function DealModal({
                       onClick={() => setSort(current => toggleDealSort(current, column.key))}
                     >
                       <span className="deal-sort-label">{column.label}</span>
-                      {active ? <span className="deal-sort-order" aria-hidden="true">{active.dir === "asc" ? "↑" : "↓"}<span className="deal-sort-priority">{priority + 1}</span></span> : null}
+                      {active ? <span className="deal-sort-order" aria-hidden="true">{active.dir === "asc" ? "↑" : "↓"}{!quarterPipeline && <span className="deal-sort-priority">{priority + 1}</span>}</span> : null}
                     </button>
                     {compactWonList && column.key === "name" ? (
                       <div className="won-list-search" data-expanded={searchOpen}>
