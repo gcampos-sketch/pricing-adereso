@@ -10693,9 +10693,8 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
       else{
         const multiplier=studioMultiplier();
         monthlyRows.push(row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
-          priceForVolume(studioVolume,studioOnlyBag())*multiplier,
+          (priceForVolume(studioVolume,studioOnlyBag())+BOT_MANT)*multiplier,
           volumeLabel(studioVolume)+(multiplier>1?' · incluye recargo sin Desk':'')));
-        monthlyRows.push(row('Soporte Studio',BOT_MANT*multiplier));
       }
     }
     if(scoped?.credit>0)monthlyRows.push(row('Crédito por bolsa actual · '+CONVERSATION_PRODUCTS[plan.profile],-scoped.credit));
@@ -10704,7 +10703,11 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
     if(state.studio)monthlyRows.push(row('Bolsa Studio',null));
   }
   const agentCost=state.existing?newBotsMant():extraAgentsMant();
-  if(agentCost>0)monthlyRows.push(row('Mantención de agentes adicionales',agentCost,outboundCount(state.existing?botsN():extraAgentsN())+' agentes'));
+  if(agentCost>0){
+    const count=state.existing?botsN():extraAgentsN();
+    monthlyRows.push(row(count===1?'Agente/bot adicional':'Agentes/bots adicionales',agentCost,
+      count===1?'':outboundCount(count)+' × USD '+outboundMoney(agentCost/count)));
+  }
   if(!state.upsell){
     const xMonthly=xCost();
     if(xMonthly>0)monthlyRows.push(row('Canal X',xMonthly,outboundCount(xVolume())+' mensajes/mes'));

@@ -127,6 +127,7 @@ test('SSPP pack references reject non-increasing upgrades and cap the product cr
 
 test('summary totals preserve contract credits and keep the Meta recharge separate',()=>{
  const source=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingSummaryRows('));
+ let extraBots=0;
  let emailQuote:{monthly:number;credit:number|null;once?:number}={monthly:25,credit:4};
  const costSummary=()=>runInNewContext(source+`
    pricingCostBreakdown({
@@ -142,15 +143,16 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
    effectiveConversationVolume:()=>2000,deskInteg:()=>false,DESK_BAG:'desk',BOT_MANT:160,
    priceForVolume:(quantity:number,product:string)=> product==='desk'&&quantity===5000?399:969,
    studioOnlyBag:()=> 'agent',studioType:()=> 'agent',studioMultiplier:()=>1,
-   CONVERSATION_PRODUCTS:{both:'Desk y Studio'},newBotsMant:()=>0,
+   CONVERSATION_PRODUCTS:{both:'Desk y Studio'},newBotsMant:()=>160*extraBots,botsN:()=>extraBots,
    emailOutboundActive:()=>true,upsellEmail:()=>emailQuote,
    implVisible:()=>false,waActive:()=>true,walletAmount:()=>500,
    walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,outboundCount:(n:number)=>n.toLocaleString('es-CL'),outboundMoney:String,
  });
  const costs=costSummary();
  expect(costs.monthlyRows.map(({label}: {label:string})=>label)).toEqual([
-   'Bolsa Desk','Bolsa Studio · Agent','Soporte Studio','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
+   'Bolsa Desk','Bolsa Studio · Agent','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
  ]);
+ expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129});
  expect(costs.monthlyTotal).toBe(1055);
  expect(costs.onceTotal).toBe(70);
  expect(costs.walletTotal).toBe(500);
@@ -161,4 +163,8 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  expect(spotCosts.monthlyTotal).toBe(1030);
  expect(spotCosts.onceTotal).toBe(99);
  expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Setup',value:29,detail:'10.000 envíos'});
+ extraBots=1;
+ const additional=costSummary();
+ expect(additional.monthlyRows).toContainEqual({label:'Agente/bot adicional',value:160,detail:''});
+ expect(additional.monthlyTotal).toBe(1190);
 });
