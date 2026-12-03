@@ -154,12 +154,28 @@
   outline-offset: 2px;
 }
 
-.pipeline-profile-panel-heading a {
+.pipeline-profile-route-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 14px;
+  min-height: 25px;
+}
+
+.pipeline-profile-route-controls strong {
+  color: var(--foreground);
+}
+
+.pipeline-profile-route-controls :is(a, button) {
   width: fit-content;
   color: var(--brand);
   font-size: .8rem;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.pipeline-profile-route-controls a {
+  margin-inline-start: auto;
 }
 
 #pipeline-profile-products {
@@ -192,14 +208,44 @@
   background: var(--background);
 }
 
+.pipeline-profile-viewport:focus {
+  outline: none;
+}
+
+.pipeline-profile-viewport:focus-visible .pipeline-profile-columns {
+  box-shadow: inset 0 2px var(--brand);
+}
+
 .pipeline-profile-link {
   cursor: pointer;
   fill-opacity: .27;
 }
 
+.pipeline-profile-link:focus,
+.pipeline-profile-node:focus {
+  outline: none;
+}
+
+.pipeline-profile-route-backdrop {
+  fill-opacity: .055;
+  pointer-events: none;
+}
+
+.pipeline-profile-chart svg[data-tracing=true] .pipeline-profile-link {
+  fill-opacity: .64;
+}
+
 .pipeline-profile-link:is(:hover, :focus-visible) {
-  fill-opacity: .75;
-  stroke: var(--foreground);
+  fill-opacity: .86;
+}
+
+.pipeline-profile-chart svg[data-tracing=true] .pipeline-profile-link:is(:hover, :focus-visible) {
+  fill-opacity: .9;
+}
+
+.pipeline-profile-link:focus-visible {
+  stroke: var(--brand);
+  stroke-linejoin: round;
   stroke-width: 1;
 }
 
@@ -212,9 +258,21 @@
   fill-opacity: .96;
 }
 
-.pipeline-profile-node:is(:hover, :focus-visible) .pipeline-profile-label {
+.pipeline-profile-node:is(:hover, :focus-visible, [aria-pressed=true]) .pipeline-profile-label {
   fill: var(--elevated);
-  stroke: var(--foreground);
+}
+
+.pipeline-profile-node:focus-visible .pipeline-profile-node-bar {
+  stroke: var(--brand);
+  stroke-width: 2px;
+}
+
+.pipeline-profile-node[data-faded=true] {
+  opacity: .22;
+}
+
+.pipeline-profile-node[data-faded=true]:is(:hover, :focus-visible) {
+  opacity: .72;
 }
 
 .pipeline-profile-node text {
