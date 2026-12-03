@@ -85,7 +85,7 @@ export function mountLoadingPace(root: HTMLElement): () => void {
     const elapsed = Math.min(64, Math.max(0, now - previous));
     speed += (pace.rate(now) - speed) * (1 - Math.exp(-elapsed / 1100));
     previous = now;
-    phase = (phase + elapsed * speed / 4800) % 1;
+    phase = (phase + elapsed * speed / 1500) % 1;
     paint();
     frame = page.requestAnimationFrame(tick);
   };
