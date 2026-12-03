@@ -2,6 +2,7 @@ import { LOST_STAGES, WON_STAGES } from './commercial-outcomes';
 import { uniqueMeetingEvents, type MeetingEvent } from './meeting-metrics';
 import { creationPeriod, nativeTime, type FlowColumn } from './pipeline-analysis';
 import { pipelineLocalDay } from './pipeline-cohorts';
+import type { ProfilePricing } from './pipeline-profile-pricing';
 
 export type PipelineProduct = { key: string; label: string };
 export type PipelineProfileDeal = {
@@ -15,6 +16,7 @@ export type PipelineProfileDeal = {
   industry: string;
   size: string;
   products: PipelineProduct[];
+  pricing: ProfilePricing;
   stage: string;
   stageLabel: string;
   enteredAt: string | null;
