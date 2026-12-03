@@ -22,6 +22,8 @@ services:
         - index.html
         - brand-system.css
         - chapter-index.js
+        - commercial-guides.js
+        - wiki/**
         - dashboard-settings.js
         - assets/**
         - academy/**

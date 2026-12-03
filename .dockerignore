@@ -32,6 +32,10 @@ dashboard-sales/*.log
 !argumentaciones/index.html
 !operativa/
 !operativa/index.html
+!wiki/
+!wiki/index.html
+!wiki/wiki.css
+!wiki/wiki.js
 !playbook/
 !playbook/index.html
 !dashboard/

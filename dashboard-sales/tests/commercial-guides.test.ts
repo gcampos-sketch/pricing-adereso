@@ -25,14 +25,18 @@ describe('live commercial documents',()=>{
   await expect(fetchCommercialGuide('playbook','secret',fail)).rejects.toThrow('source_http_503');
  });
  test('no arbitrary root can be selected',async()=>{await expect(fetchCommercialGuide('foreign' as any,'secret',provider())).rejects.toThrow('guide_not_allowed');});
- test('only current MFA sessions can read the two allowed guides, and there is no browser write API',async()=>{
-  let reads=0;const handle=createCommercialGuidesGateway({verify:async token=>token==='valid'?{expiresAt:Date.now()+60000}:null,read:async guide=>{reads++;return {guide};}});
+ test('only current MFA sessions can read allowed guides, and there is no browser write API',async()=>{
+  let reads=0;const handle=createCommercialGuidesGateway({verify:async token=>token==='valid'?{expiresAt:Date.now()+60000}:null,read:async (guide,version)=>{reads++;return {guide,version};}});
   const cookie=encodeURIComponent(JSON.stringify({accessToken:'valid',trustToken:'trust'}));
   for(const token of ['',`${HUB_COOKIE}=invalid`])expect((await handle(new Request('https://hub/api/guides/content?guide=playbook',{headers:{Cookie:token}})))?.status).toBe(401);
   const headers={Cookie:HUB_COOKIE+'='+cookie};
   expect((await handle(new Request('https://hub/api/guides/content?guide=playbook',{headers})))?.status).toBe(200);
   expect((await handle(new Request('https://hub/api/guides/content?guide=foreign',{headers})))?.status).toBe(400);
   expect((await handle(new Request('https://hub/api/guides/content?guide=playbook',{headers,method:'POST'})))?.status).toBe(405);
-  expect(reads).toBe(1);
+  expect((await handle(new Request('https://hub/api/guides/content?guide=wiki')))?.status).toBe(401);
+  const wiki = await handle(new Request('https://hub/api/guides/content?guide=wiki&version=previous',{headers}));
+  expect(wiki?.headers.get('Cache-Control')).toBe('private, no-store');
+  expect(await wiki?.json()).toEqual({guide:'wiki',version:'previous'});
+  expect(reads).toBe(2);
  });
 });

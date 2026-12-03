@@ -1,18 +1,13 @@
 import { AcademySyncError, digest, limitedFetch } from './academy-fetch.server';
-import { COMMERCIAL_GUIDES, safeGuideUrl } from './commercial-guides';
-import type { CommercialGuide, GuideBlock, GuideDocument, GuideSnapshot, GuideText } from './commercial-guides';
-const text = (value: any): GuideText[] => Array.isArray(value) ? value.map(x => ({
-  text: typeof x.plain_text === 'string' ? x.plain_text : typeof x.text?.content === 'string' ? x.text.content : '',
-  ...(x.annotations?.bold ? { bold: true } : {}), ...(x.annotations?.italic ? { italic: true } : {}),
-  ...(x.annotations?.underline ? { underline: true } : {}), ...(x.annotations?.strikethrough ? { strike: true } : {}),
-  ...(x.annotations?.code ? { code: true } : {}), ...(safeGuideUrl(x.href ?? x.text?.link?.url) ? { href: safeGuideUrl(x.href ?? x.text?.link?.url)! } : {}),
-})) : [];
+import { COMMERCIAL_GUIDES, INDEPENDENT_GUIDES } from './commercial-guides';
+import type { GuideBlock, GuideDocument, GuideSnapshot, GuideText } from './commercial-guides';
+import { notionGuideBlock, notionGuideText } from './notion-guide-blocks';
 const plain = (items: GuideText[]) => items.map(x => x.text).join('');
 /** Reads the entire allowed page tree. A partial read never becomes a published snapshot. */
-export async function fetchCommercialGuide(guide: CommercialGuide, token: string, fetcher = fetch): Promise<GuideSnapshot> {
+export async function fetchCommercialGuide(guide: typeof INDEPENDENT_GUIDES[number], token: string, fetcher = fetch): Promise<GuideSnapshot> {
   if (!token) throw new AcademySyncError('notion_not_configured');
+  if (!INDEPENDENT_GUIDES.includes(guide)) throw new AcademySyncError('guide_not_allowed');
   const source = COMMERCIAL_GUIDES[guide];
-  if (!source) throw new AcademySyncError('guide_not_allowed');
   let requests = 0, count = 0; const active = new Set<string>(), seenPages = new Set<string>(); const documents: GuideDocument[] = [];
   async function api(path: string, body?: unknown): Promise<any> {
     if (++requests > 160) throw new AcademySyncError('guide_read_limit');
@@ -26,8 +21,8 @@ export async function fetchCommercialGuide(guide: CommercialGuide, token: string
     seenPages.add(id);
     const meta = metadata ?? await api('pages/' + encodeURIComponent(id));
     if (meta.archived || meta.in_trash) throw new AcademySyncError('notion_page_unavailable');
-    const title = Object.values(meta.properties ?? {}).map((v: any) => plain(text(v.title))).find(Boolean) || source.title;
-    const blocks = await children(id, depth);
+    const title = Object.values(meta.properties ?? {}).map((v: any) => plain(notionGuideText(v.title))).find(Boolean) || source.title;
+    const blocks = await children(id, depth, id);
     if (!blocks.length && !metadata) throw new AcademySyncError('guide_content_empty');
     const payload = { title, blocks };
     if (JSON.stringify(payload).length > 2_000_000) throw new AcademySyncError('guide_read_limit');
@@ -51,7 +46,7 @@ export async function fetchCommercialGuide(guide: CommercialGuide, token: string
     } while (cursor);
     active.delete(id); return links;
   }
-  async function children(id: string, depth: number): Promise<GuideBlock[]> {
+  async function children(id: string, depth: number, pageId: string): Promise<GuideBlock[]> {
     if (depth > 16 || active.has(id)) throw new AcademySyncError('guide_tree_limit');
     active.add(id); const output: GuideBlock[] = []; let cursor = '';
     do {
@@ -59,19 +54,16 @@ export async function fetchCommercialGuide(guide: CommercialGuide, token: string
       if (!Array.isArray(result.results)) throw new AcademySyncError('notion_format_changed');
       for (const raw of result.results) {
         if (++count > 5000 || typeof raw.id !== 'string' || typeof raw.type !== 'string') throw new AcademySyncError('guide_read_limit');
-        const value = raw[raw.type] ?? {}; const block: GuideBlock = { id: raw.id, type: raw.type, text: text(value.rich_text ?? value.caption), children: [] };
+        const value = raw[raw.type] ?? {};
+        const block = notionGuideBlock(raw.id, raw.type, value, pageId);
         if (raw.type === 'unsupported') throw new AcademySyncError('notion_unsupported_reference');
         if (raw.type === 'child_database') { block.text = [{ text: value.title || 'Temas relacionados' }]; block.children = await database(raw.id, depth + 1); }
         else if (raw.type === 'child_page') {
           block.text = [{ text: value.title || 'Documento relacionado' }]; block.url = 'https://www.notion.so/' + raw.id.replaceAll('-', ''); await page(raw.id, depth + 1);
         } else if (raw.has_children) {
           // Read the visible synced copy through its own ID; never follow a foreign synced_from URL/ID.
-          block.children = await children(raw.id, depth + 1);
+          block.children = await children(raw.id, depth + 1, pageId);
         }
-        if (raw.type === 'table_row') block.cells = Array.isArray(value.cells) ? value.cells.map(text) : [];
-        if (raw.type === 'to_do') block.checked = value.checked === true;
-        if (['bookmark', 'link_preview', 'embed', 'video', 'image', 'file', 'pdf', 'audio'].includes(raw.type)) { const url = safeGuideUrl(value.url ?? value.external?.url ?? (value.file ? 'https://www.notion.so/' + source.id.replaceAll('-', '') + '#' + raw.id.replaceAll('-', '') : undefined)); if (url) block.url = url; }
-        if (raw.type === 'link_to_page' && typeof value.page_id === 'string') block.url = 'https://www.notion.so/' + value.page_id.replaceAll('-', '');
         output.push(block);
       }
       if (result.has_more && typeof result.next_cursor !== 'string') throw new AcademySyncError('notion_pagination_invalid');

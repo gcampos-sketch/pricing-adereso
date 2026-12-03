@@ -69,7 +69,9 @@ export async function runAcademySync() {
           saved=await fetchNotionSnapshot(await refreshNotionSourceToken());
         }
       } else saved=await fetchHelpSnapshot(previous);
-      version = digest(JSON.stringify(saved.documents.map(d => [d.id,d.title,d.hash,d.sourceEditedAt]).sort((a,b) => String(a[0]).localeCompare(String(b[0])))));
+      const fingerprints = saved.documents.map(d => [d.id,d.title,d.hash,d.sourceEditedAt]).sort((a,b) => String(a[0]).localeCompare(String(b[0])));
+      if (saved.wiki) fingerprints.push(...saved.wiki.map(d => [d.id, 'wiki', d.hash, d.sourceEditedAt]));
+      version = digest(JSON.stringify(fingerprints));
     } catch (error) {
       const failed = await db.rpc('academy_finish_sync', { p_source: source, p_lease: lease, p_version: null, p_payload: null,
         p_error: error instanceof AcademySyncError ? error.code : 'source_read_failed' });

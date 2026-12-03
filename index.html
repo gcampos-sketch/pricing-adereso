@@ -143,16 +143,17 @@
   .ar-logo{font-family:'Outfit',sans-serif;font-weight:700;font-size:22px;letter-spacing:-0.04em;color:#fff;line-height:1}
   .ar-logo em{font-style:normal;color:var(--brand)}
   /* vistas: home / cotizador / sitio integrado */
-  .home-view,.embed-view,.disc-view,.acad-view,.pb-view,.arg-view,.op-view,.pp-view{display:none}
-  body.v-home .home-view,body.v-embed .embed-view,body.v-desc .disc-view,body.v-acad .acad-view,body.v-pb .pb-view,body.v-arg .arg-view,body.v-op .op-view,body.v-pp .pp-view{display:block}
+  .home-view,.embed-view,.disc-view,.acad-view,.pb-view,.arg-view,.op-view,.wiki-view,.pp-view{display:none}
+  body.v-home .home-view,body.v-embed .embed-view,body.v-desc .disc-view,body.v-acad .acad-view,body.v-pb .pb-view,body.v-arg .arg-view,body.v-op .op-view,body.v-wiki .wiki-view,body.v-pp .pp-view{display:block}
   body.v-acad .wrap,body.v-acad .sidenav,body.v-acad .topbar,body.v-acad .mrail,body.v-acad .topbtn,
   body.v-pp .wrap,body.v-pp .sidenav,body.v-pp .topbar,body.v-pp .mrail,body.v-pp .topbtn,
+  body.v-wiki .wrap,body.v-wiki .sidenav,body.v-wiki .topbar,body.v-wiki .mrail,body.v-wiki .topbtn,
   body.v-op .wrap,body.v-op .sidenav,body.v-op .topbar,body.v-op .mrail,body.v-op .topbtn,
   body.v-arg .wrap,body.v-arg .sidenav,body.v-arg .topbar,body.v-arg .mrail,body.v-arg .topbtn,
   body.v-pb .wrap,body.v-pb .sidenav,body.v-pb .topbar,body.v-pb .mrail,body.v-pb .topbtn{display:none!important}
   /* sales academy, playbook, argumentaciones y operativa: viven dentro del hub, cada uno con su propio scroll */
-  .acad-view,.pb-view,.arg-view,.op-view,.pp-view{height:100vh;background:#0C0C0D}
-  #acadFrame,#pbFrame,#argFrame,#opFrame,#ppFrame{display:block;width:100%;height:100vh;border:0;background:#0C0C0D}
+  .acad-view,.pb-view,.arg-view,.op-view,.wiki-view,.pp-view{height:100vh;background:#0C0C0D}
+  #acadFrame,#pbFrame,#argFrame,#opFrame,#wikiFrame,#ppFrame{display:block;width:100%;height:100vh;border:0;background:#0C0C0D}
   body.v-home .wrap,body.v-home .sidenav,body.v-home .topbar,body.v-home .mrail,body.v-home .topbtn,
   body.v-embed .wrap,body.v-embed .sidenav,body.v-embed .topbar,body.v-embed .mrail,body.v-embed .topbtn{display:none!important}
   body.v-desc .wrap,body.v-desc .sidenav,body.v-desc .topbar,body.v-desc .mrail,body.v-desc .topbtn{display:none!important}
@@ -8792,6 +8793,9 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
 </script>
 </body>
   </template>
+  <section class="wiki-view" aria-label="Wiki comercial de producto">
+    <iframe id="wikiFrame" title="Wiki comercial de producto"></iframe>
+  </section>
   <section class="pp-view" id="ppView" aria-label="Programa Partners">
     <iframe id="ppFrame" title="Programa Partners" allow="clipboard-write"></iframe>
   </section>
@@ -12260,6 +12264,7 @@ const TI={
  descuentos:'<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M19 5 5 19"/>',
  dashboard:'<path d="M4 20h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16V5"/>',
  crm:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+ wiki:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m3-10h5m-5 4h5"/><path d="M6 9h.01m0 4h.01"/>',
  playbook:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
  argumentos:'<path d="M4 5h11v8H8l-4 3z"/><path d="M15 9h5v8l-3-2.5h-6V13"/>',
  operativa:'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.9-3.9a2 2 0 0 0-2.8 0l-.9.9a1 1 0 1 1-3-3l2.8-2.8a3.3 3.3 0 0 1 4.3-.3l.5.4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
@@ -12289,7 +12294,8 @@ const TOOLS=[
   {k:'playbook',name:'Playbook',desc:'Primera reunión: etapas, guiones y objeciones.',view:'playbook'},
   {k:'argumentos',name:'Argumentaciones',desc:'Objeciones y comentarios en reunión: qué decir y cómo avanzar.',view:'argumentos'},
   {k:'operativa',name:'Operativa',desc:'Pipeline, traspasos y reglas del equipo comercial.',view:'operativa'},
-  {k:'academy',name:'Sales Academy',desc:'Entrena ventas, procesos y producto con juegos.',view:'academy'}]},
+  {k:'academy',name:'Sales Academy',desc:'Entrena ventas, procesos y producto con juegos.',view:'academy'},
+  {k:'wiki',name:'Wiki comercial',desc:'Explora productos, casos de uso y límites desde Notion.',view:'wiki'}]},
  {g:'Para uso interno',items:[
   {k:'dashboard',name:'Dashboard comercial',desc:'Pipeline, proyectos y calidad comercial.',view:'embed',url:DASHBOARD_SALES_URL},
   {k:'descuentos',name:'Descuentos a utilizar',desc:'Simula plazo, pago anticipado y descuento comercial.',view:'descuentos'},
@@ -12316,7 +12322,7 @@ function hubLoadingMessage(action,id,message,success){
 }
 function trackHubViewLoad(v,k){
   hubViewLoadCancel();hubLoadingMessage('navigate');
-  const ids={academy:'acadFrame',playbook:'pbFrame',argumentos:'argFrame',operativa:'opFrame',progpartners:'ppFrame',embed:'evFrame'};
+  const ids={academy:'acadFrame',playbook:'pbFrame',argumentos:'argFrame',operativa:'opFrame',wiki:'wikiFrame',progpartners:'ppFrame',embed:'evFrame'};
   const frame=document.getElementById(ids[v]);
   if(!frame||frame.dataset.hubReady==='true')return;
   const id=crypto.randomUUID(),label=ALL_TOOLS.find(tool=>tool.view===v&&(v!=='embed'||tool.k===k))?.name||'vista';
@@ -12462,6 +12468,14 @@ function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';curView=v;curTool
   if(v==='argumentos'){const f=document.getElementById('argFrame'),tp=document.getElementById('argTpl');if(f&&tp&&!f.srcdoc){f.dataset.hubNavigating='true';f.srcdoc='<!DOCTYPE html><html lang="es">'+tp.innerHTML+'</html>';}}
   document.body.classList.toggle('v-op',v==='operativa');
   if(v==='operativa'){const f=document.getElementById('opFrame'),tp=document.getElementById('opTpl');if(f&&tp&&!f.srcdoc){f.dataset.hubNavigating='true';f.srcdoc='<!DOCTYPE html><html lang="es">'+tp.innerHTML+'</html>';}}
+  document.body.classList.toggle('v-wiki',v==='wiki');
+  if(v==='wiki'){
+    const frame=document.getElementById('wikiFrame');
+    if(!frame.hasAttribute('src')){
+      frame.dataset.hubNavigating='true';
+      frame.src='/hub-content/wiki/index.html';
+    }
+  }
   document.body.classList.toggle('v-pp',v==='progpartners');
   if(v==='progpartners'){const f=document.getElementById('ppFrame'),tp=document.getElementById('ppTpl');if(f&&tp&&!f.srcdoc){f.dataset.hubNavigating='true';f.srcdoc='<!DOCTYPE html><html lang="es" data-hub-mail="true">'+tp.innerHTML+'</html>';}}
   if(v==='embed'){const t=ALL_TOOLS.find(x=>x.k===k);const f=document.getElementById('evFrame');
@@ -12608,7 +12622,7 @@ setInterval(()=>{if(document.visibilityState==='visible')saveSession();},4000);
 window.aderesoHubReady=(async()=>{
   if(document.readyState!=='complete')await new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
   const home=document.getElementById('homeView');
-  const activeFrame=document.getElementById({academy:'acadFrame',playbook:'pbFrame',argumentos:'argFrame',operativa:'opFrame',progpartners:'ppFrame'}[curView]);
+  const activeFrame=document.getElementById({academy:'acadFrame',playbook:'pbFrame',argumentos:'argFrame',operativa:'opFrame',wiki:'wikiFrame',progpartners:'ppFrame'}[curView]);
   const images=[...home.querySelectorAll('img')].map(img=>img.decode?.());
   const cards=[...home.querySelectorAll('.hg-card')].flatMap(card=>card.getAnimations?.()||[]);
   await Promise.allSettled([document.fonts?.ready,activeFrame?.contentDocument?.fonts?.ready,curView==='home'?aiBgStart():undefined,...images,...cards.map(animation=>animation.finished)]);

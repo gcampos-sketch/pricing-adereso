@@ -44,3 +44,4 @@ exclude:
   - "starfield.js"
   - "wallet-standalone.js"
   - "wallet-share.js"
+  - "wiki"

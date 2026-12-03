@@ -5,21 +5,32 @@ import { AcademySyncError, digest } from './academy-fetch.server';
 import { notionSourceConfigured, notionSourceToken, refreshNotionSourceToken } from './academy-notion-oauth.server';
 import { fetchCommercialGuide } from './commercial-guides-fetch.server';
 import { createCommercialGuidesGateway } from './commercial-guides-gateway';
-import { COMMERCIAL_GUIDES } from './commercial-guides';
+import { COMMERCIAL_GUIDES, INDEPENDENT_GUIDES } from './commercial-guides';
 import type { CommercialGuide, GuideSnapshot } from './commercial-guides';
 const db = supabaseAdmin as unknown as SupabaseClient;
-export async function readCommercialGuide(guide: CommercialGuide) {
-  const state = await db.from('academy_source_state').select('version,checked_at,published_at,error_code,pending').eq('source', guide).single();
+export async function readCommercialGuide(guide: CommercialGuide, knownVersion?: string) {
+  // Academy and the Wiki share one read, lease and publication of the same Notion tree.
+  const source = guide === 'wiki' ? 'notion' : guide;
+  const state = await db.from('academy_source_state').select('version,checked_at,published_at,error_code,pending').eq('source', source).single();
   if (state.error || !state.data?.version) throw new Error('guide_unavailable');
-  const result = await db.from('academy_source_versions').select('payload').eq('source', guide).eq('version', state.data.version).single();
+  const version = state.data.version;
+  const metadata = { schema: 'commercial-guide/v1', guide, title: COMMERCIAL_GUIDES[guide].title, version,
+    checkedAt: state.data.checked_at, publishedAt: state.data.published_at,
+    pending: state.data.pending, error: Boolean(state.data.error_code) };
+  if (guide === 'wiki') {
+    if (knownVersion === version) return metadata;
+    const result = await db.from('academy_source_versions').select('wiki:payload->wiki')
+      .eq('source', source).eq('version', version).single();
+    if (result.error || !Array.isArray(result.data?.wiki) || !result.data.wiki.length) throw new Error('guide_unavailable');
+    return { ...metadata, snapshot: { schema: 'academy-sources/v1', source: guide, documents: result.data.wiki } };
+  }
+  const result = await db.from('academy_source_versions').select('payload').eq('source', source).eq('version', version).single();
   if (result.error) throw new Error('guide_unavailable');
-  return { schema: 'commercial-guide/v1', guide, title: COMMERCIAL_GUIDES[guide].title,
-    version: state.data.version, checkedAt: state.data.checked_at, publishedAt: state.data.published_at,
-    pending: state.data.pending, error: Boolean(state.data.error_code), snapshot: result.data.payload as GuideSnapshot };
+  return { ...metadata, snapshot: result.data.payload as GuideSnapshot };
 }
 export async function runCommercialGuidesSync() {
   const results = [];
-  for (const source of ['playbook', 'operativa'] as const) {
+  for (const source of INDEPENDENT_GUIDES) {
     if (!await notionSourceConfigured()) { results.push({ source, status: 'not_configured' }); continue; }
     const claim = await db.rpc('academy_claim_sync', { p_source: source });
     if (claim.error) throw new Error('guide_storage_unavailable');
