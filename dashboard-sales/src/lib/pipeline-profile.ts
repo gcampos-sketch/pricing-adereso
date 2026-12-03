@@ -89,20 +89,42 @@ export function profileBusinessType(deal: Pick<PipelineProfileDeal, 'type'>) {
   return 'other';
 }
 
-export const profileColumns: FlowColumn<PipelineProfileDeal>[] = [
-  { title: 'Tipo de negocio', value: deal => deal.type, label: deal => deal.typeLabel },
-  { title: 'Industria', value: deal => deal.industry, limit: 7, keep: [missingIndustry], otherLabel: 'Otras industrias' },
-  { title: 'Tamaño de empresa', value: deal => deal.size, limit: 7, keep: [missingSize], otherLabel: 'Otros tamaños' },
-  { title: 'Estado actual', value: deal => profileStatus(deal.stage) },
-  {
-    title: 'Productos a contratar',
-    value: deal => deal.products.length ? JSON.stringify(deal.products.map(product => product.key)) : '',
-    label: productCombination,
-    limit: 8,
-    keep: [''],
-    otherLabel: 'Otras combinaciones',
-  },
-];
+export const profileIntermediateChoices = [
+  ['industry', 'Industria'],
+  ['size', 'Tamaño de empresa'],
+  ['status', 'Estado actual'],
+  ['mrr', 'Rango de MRR'],
+] as const;
+export type ProfileIntermediate = typeof profileIntermediateChoices[number][0];
+export const defaultProfileIntermediates: readonly ProfileIntermediate[] = ['industry', 'size', 'status'];
+export type ProfileFlowColumn = FlowColumn<PipelineProfileDeal> & { key: ProfileIntermediate | 'type' | 'products' };
+
+export function profileFlowColumns(
+  selected: readonly ProfileIntermediate[],
+  mrrByDeal: ReadonlyMap<string, { key: string; label: string }>,
+): ProfileFlowColumn[] {
+  const intermediate: Record<ProfileIntermediate, Omit<FlowColumn<PipelineProfileDeal>, 'title'>> = {
+    industry: { value: deal => deal.industry, limit: 7, keep: [missingIndustry], otherLabel: 'Otras industrias' },
+    size: { value: deal => deal.size, limit: 7, keep: [missingSize], otherLabel: 'Otros tamaños' },
+    status: { value: deal => profileStatus(deal.stage) },
+    mrr: {
+      value: deal => mrrByDeal.get(deal.id)?.key ?? 'unknown',
+      label: deal => mrrByDeal.get(deal.id)?.label ?? 'Sin MRR registrado',
+      limit: 8, keep: ['unknown', 'no-currency'], otherLabel: 'Otros rangos',
+    },
+  };
+  return [
+    { key: 'type', title: 'Tipo de negocio', value: deal => deal.type, label: deal => deal.typeLabel },
+    ...profileIntermediateChoices.filter(([key]) => selected.includes(key))
+      .map(([key, title]) => ({ key, title, ...intermediate[key] })),
+    {
+      key: 'products', title: 'Productos a contratar',
+      value: deal => deal.products.length ? JSON.stringify(deal.products.map(product => product.key)) : '',
+      label: productCombination,
+      limit: 8, keep: [''], otherLabel: 'Otras combinaciones',
+    },
+  ];
+}
 
 export function pipelineProductRanking(deals: PipelineProfileDeal[]) {
   const products = new Map<string, { product: PipelineProduct; deals: PipelineProfileDeal[] }>();
