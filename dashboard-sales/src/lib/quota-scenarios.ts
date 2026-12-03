@@ -5,8 +5,21 @@ import { TASK_OPEN_STAGES } from './overdue-tasks';
 import { roleOfOwner } from './owner-roles';
 import { wonByStage6Entry } from './won-result-period';
 export type ScenarioScope = {owner:string;role:'all'|'AE'|'KAM';type:string;periods:string[];basis:'close'|'stage6'};
-export type ScenarioRequest = {requestId:string;scope:ScenarioScope;ids:string[];simulationMonth?:string|undefined;simulationQuarter?:string|undefined;expected:{target:number;baseline:number;quota:number}};
-export type QuotaScenario = {version:"quota-scenario/v1";id:string;createdAt:string;reportAt:string;scope:ScenarioScope;ownerName:string;quota:number;baseline:number;target:number;contribution:number;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;deals:(Pick<DealDTO,'id'|'name'|'url'|'ownerId'|'amountValue'|'otfValue'|'closeDateValue'>&{simulatedCloseMonth?:string|undefined;simulatedCloseQuarter?:string|undefined})[]};
+export type ScenarioRequest = {requestId:string;scope:ScenarioScope;ids:string[];name?:string|undefined;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;expected:{target:number;baseline:number;quota:number}};
+export type QuotaScenario = {version:"quota-scenario/v1";id:string;createdAt:string;reportAt:string;name?:string|undefined;scope:ScenarioScope;ownerName:string;quota:number;baseline:number;target:number;contribution:number;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;deals:(Pick<DealDTO,'id'|'name'|'url'|'ownerId'|'amountValue'|'otfValue'|'closeDateValue'>&{simulatedCloseMonth?:string|undefined;simulatedCloseQuarter?:string|undefined})[]};
+
+export const SCENARIO_NAME_MAX_LENGTH = 80;
+export function normalizeScenarioName(value: unknown): string | undefined {
+ if(value === undefined) return undefined;
+ if(typeof value !== 'string') throw Error('El nombre debe ser texto.');
+ const name = value.trim();
+ if(name.length > SCENARIO_NAME_MAX_LENGTH) throw Error(`El nombre puede tener hasta ${SCENARIO_NAME_MAX_LENGTH} caracteres.`);
+ return name || undefined;
+}
+export function scenarioTitle(scenario: Pick<QuotaScenario,'name'|'createdAt'>): string {
+ const month = new Date(scenario.createdAt).toLocaleDateString('es-CL', {month:'long',year:'numeric',timeZone:'America/Coyhaique'});
+ return scenario.name || `Escenario · ${month}`;
+}
 /** Month precision only: do not invent a day or overwrite the native HubSpot close date. */
 export function scenarioMonths(periods:string[]) {
  return [...new Set(periods.flatMap(p=>{const match=/^(20\d{2})-Q([1-4])$/.exec(p);return match?Array.from({length:3},(_,i)=>`${match[1]}-${String((Number(match[2])-1)*3+i+1).padStart(2,'0')}`):[];}))].sort();
@@ -34,6 +47,7 @@ export function scenarioWins(report:PulseReport,scope:ScenarioScope) {
 export function buildQuotaScenario(report:PulseReport,input:ScenarioRequest,createdAt:string):QuotaScenario {
  const scope=input.scope;
  validateScenarioTiming(input);
+ const name=normalizeScenarioName(input.name);
  const all=[...new Map((report.stageJourneys??[]).map(r=>[r.deal.id,r.deal])).values()];
  const chosen=all.filter(d=>input.ids.includes(d.id)&&scenarioScopeMatches(d,scope)&&TASK_OPEN_STAGES[d.stageId]&&scope.periods.includes(periodOfDate(d.closeDateValue)));
  const eligible=quotaStats(chosen).eligible;
@@ -42,7 +56,7 @@ export function buildQuotaScenario(report:PulseReport,input:ScenarioRequest,crea
  const quota=scope.periods.reduce((sum,p)=>sum+Object.entries(report.periods.quotas[p]??{}).filter(([id])=>(scope.owner==='team'||scope.owner===id)&&(scope.role==='all'||roleOfOwner(id)===scope.role)).reduce((n,[,value])=>n+value,0),0);
  const contribution=eligible.reduce((n,d)=>n+d.amountValue+(d.otfValue||0)/12,0),baseline=won.wonAmount+won.wonOtf/12;
  if(Math.abs(input.expected.target-(baseline+contribution))>0.01||Math.abs(input.expected.baseline-baseline)>0.01||Math.abs(input.expected.quota-quota)>0.01)throw Error("El informe cambió desde que abriste el escenario. Actualiza el dashboard y revisa los valores antes de guardar.");
- return {version:"quota-scenario/v1",id:input.requestId,createdAt,reportAt:report.generatedAt,scope,ownerName:scope.owner==='team'?'Equipo':report.periods.owners[scope.owner]??'Comercial',quota,baseline,contribution,target:baseline+contribution,simulationMonth:input.simulationMonth,simulationQuarter:input.simulationQuarter,deals:eligible.map(({id,name,url,ownerId,amountValue,otfValue,closeDateValue})=>({id,name,url,ownerId,amountValue,otfValue,closeDateValue,simulatedCloseMonth:input.simulationMonth,simulatedCloseQuarter:input.simulationQuarter}))};
+ return {version:"quota-scenario/v1",id:input.requestId,createdAt,reportAt:report.generatedAt,name,scope,ownerName:scope.owner==='team'?'Equipo':report.periods.owners[scope.owner]??'Comercial',quota,baseline,contribution,target:baseline+contribution,simulationMonth:input.simulationMonth,simulationQuarter:input.simulationQuarter,deals:eligible.map(({id,name,url,ownerId,amountValue,otfValue,closeDateValue})=>({id,name,url,ownerId,amountValue,otfValue,closeDateValue,simulatedCloseMonth:input.simulationMonth,simulatedCloseQuarter:input.simulationQuarter}))};
 }
 export function compareQuotaScenario(saved:QuotaScenario,report:PulseReport,now=Date.now()) {
  const available=saved.scope.basis==='close'?saved.scope.periods.every(p=>Boolean(report.periods.data[p])):Array.isArray(report.stageJourneys);
