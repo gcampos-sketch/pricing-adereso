@@ -1,15 +1,12 @@
 import {ScenarioDrawer} from './ScenarioDrawer';
+import {SavedScenarioDetail,scenarioComparisonDisplay} from './SavedScenarioDetail';
 import {useEffect,useRef,useState} from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import {X} from 'lucide-react';
 import type {PulseReport} from '@/lib/pulse-types';
 import {listQuotaScenarios,removeQuotaScenario} from '@/lib/quota-scenarios.functions';
-import {compareQuotaScenario,scenarioMonthLabel,scenarioTimingLabel,scenarioTitle,type QuotaScenario} from '@/lib/quota-scenarios';
+import {compareQuotaScenario,scenarioTimingLabel,scenarioTitle,type QuotaScenario} from '@/lib/quota-scenarios';
 import {roleOfOwner,type RoleFilter} from '@/lib/owner-roles';
-const money=(v:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(v);
-const deviationFormat=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
-const completionFormat=new Intl.NumberFormat('es-CL',{style:'percent',maximumFractionDigits:1});
-const signedDeviation=(value:number)=>`${value<0?'−':value>0?'+':''}${deviationFormat.format(Math.abs(value))}`;
 export function QuotaScenarios({report,owner,role,compact=false,revision=0,insideDrawer=false,onRemoved}:{report:PulseReport;owner:string;role:RoleFilter;compact?:boolean;revision?:number;insideDrawer?:boolean;onRemoved?:(id:string)=>void}) {
  const [opened,setOpened]=useState<string|null>(null);
  const [rows,setRows]=useState<QuotaScenario[]>([]),[state,setState]=useState('loading'),[period,setPeriod]=useState('all');
@@ -54,24 +51,10 @@ export function QuotaScenarios({report,owner,role,compact=false,revision=0,insid
  return <section ref={listRef} tabIndex={-1} className={`quota-scenarios ${compact?'quota-scenarios-inline':''}`} aria-label="Escenarios guardados">
   {!compact && <><div className="scenario-history-toolbar"><span>Historial personal · fecha de guardado automática</span><select aria-label="Período de los escenarios" value={period} onChange={e=>setPeriod(e.target.value)}><option value="all">Todos los períodos</option>{[...new Set(scoped.flatMap(s=>s.scope.periods))].sort().reverse().map(p=><option key={p}>{p}</option>)}</select><button className="pill" onClick={()=>setReload(n=>n+1)}>Actualizar historial</button></div>
   <p className="scenario-explainer">Comparación con el último informe · {new Date(report.generatedAt).toLocaleString('es-CL')}. MRR + OTF/12 acumulado hasta el cierre simulado, con el alcance y criterio de fecha del escenario.</p></>}
-  {state==='loading'?<p role="status">Cargando escenarios…</p>:state==='error'?<p role="alert">No se pudo cargar el historial. Vuelve a actualizar.</p>:!visible.length?<div className="scenario-empty"><strong>Aún no hay escenarios guardados en este alcance</strong>{!compact&&<p>En Vista general → Falta para la cuota, marca negocios y pulsa Crear escenario.</p>}</div>:<div className="scenario-history-groups">{groups.map(({label,items})=><section key={label} className="scenario-history-group" aria-label={label}>
+  {state==='loading'?<p role="status">Cargando escenarios…</p>:state==='error'?<p role="alert">No se pudo cargar el historial. Vuelve a actualizar.</p>:!visible.length?<div className="scenario-empty"><strong>Aún no hay escenarios guardados en este alcance</strong>{!compact&&<p>En Vista general → Falta para la cuota, marca negocios y pulsa Guardar escenario.</p>}</div>:<div className="scenario-history-groups">{groups.map(({label,items})=><section key={label} className="scenario-history-group" aria-label={label}>
    <h3>{label}</h3>
    <div className="scenario-history-grid">{items.map(({saved,compared})=>{
-   const targetPct=saved.quota>0?saved.target/saved.quota*100:null;
-   const completeScope=compared.available && (role==='all'||saved.scope.role===role||(saved.scope.owner!=='team'&&roleOfOwner(saved.scope.owner)===role));
-   const comparisonAvailable=completeScope&&!compared.awaitingCloseReport;
-   const reached=compared.delta>=0;
-   let outcome='Resultado del período';
-   if(!completeScope) outcome='Sin cobertura';
-   else if(compared.awaitingCloseReport) outcome='Pendiente de informe de cierre';
-   else if(compared.finished) outcome=reached?'Cumplió la proyección':'Quedó bajo la proyección';
-   else if(compared.deadlineMonth) outcome=reached?'Cumpliendo la proyección':'Por debajo de la proyección';
-   const deviation=comparisonAvailable?signedDeviation(compared.delta):null;
-   const tone=comparisonAvailable?(reached?'ok':compared.finished?'bad':'warn'):undefined;
-   const actualAmount=comparisonAvailable?money(compared.actual):'—';
-   const projectedAmount=money(saved.target);
-   const completion=comparisonAvailable&&compared.completion!==null?completionFormat.format(compared.completion):'—';
-   const actualLabel=compared.finished?'Real al cierre':compared.deadlineMonth?'Real a hoy':'Real del período';
+   const {outcome,deviation,tone,actualAmount,projectedAmount,completion,actualLabel}=scenarioComparisonDisplay(saved,compared,role);
    const title=scenarioTitle(saved),scopeLabel=`${saved.ownerName} · ${saved.scope.periods.join(' · ')}`;
    const trigger=<button onClick={insideDrawer?()=>setOpened(opened===saved.id?null:saved.id):undefined} type="button" className="scenario-history-tile"><span className="scenario-tile-name">{title}</span><small>{scopeLabel}</small><small>{new Date(saved.createdAt).toLocaleString('es-CL')}</small>{scenarioTimingLabel(saved)?<small>Cierre simulado · {scenarioTimingLabel(saved)}</small>:null}
     <span className="scenario-tile-values">
@@ -84,17 +67,7 @@ export function QuotaScenarios({report,owner,role,compact=false,revision=0,insid
      {deviation!==null&&<span className="scenario-tile-deviation"><span>Desviación</span> <b>{deviation}</b></span>}
     </span>
    </button>;
-   const detail=(    <article className="scenario-history-card">
-    {scenarioTimingLabel(saved)?<p className="scenario-saved-month">Cierre simulado · <strong>{scenarioTimingLabel(saved)}</strong><small>{compared.closedInPlannedPeriod} / {saved.deals.length} negocios con cierre registrado en ese {saved.simulationQuarter?'trimestre':'mes'}</small></p>:null}
-    <header><div><strong>{scopeLabel}</strong><small>{new Date(saved.createdAt).toLocaleString('es-CL')} · {saved.scope.basis==='stage6'?'Entrada a ganado · E6':'Fecha de cierre'}{saved.scope.type!=='all'?` · ${saved.scope.type}`:''}</small></div><span className="scenario-status">{compared.finished?'Período finalizado':compared.deadlineMonth?'En curso':'Sin fecha simulada'}</span></header>
-    <div className="scenario-history-metrics">
-     <div><span>Proyectado</span><strong>{projectedAmount}</strong><small>{targetPct===null?'Sin cuota':`${targetPct.toFixed(1)}% de cuota`}</small></div>
-     <div><span>{compared.finished?'Resultado al cierre':'Resultado al último informe'}</span><strong>{actualAmount}</strong><small>{comparisonAvailable?(compared.attainment===null?'Sin cuota':`${compared.attainment.toFixed(1)}% de cuota`):outcome}</small></div>
-     <div data-tone={tone}><span>Desviación vs. proyección</span><strong>{deviation??'—'}</strong><small>{comparisonAvailable&&saved.target>0?`${(compared.delta/saved.target*100).toFixed(1)}% · `:''}{outcome}</small></div>
-     <div><span>Elegidos ganados</span><strong>{comparisonAvailable?compared.won:'—'} / {saved.deals.length}</strong><small>Dentro del criterio guardado</small></div>
-    </div>
-    <details><summary>Ver negocios del escenario · {saved.deals.length}</summary><div className="scenario-saved-baseline">Base guardada {money(saved.baseline)} + selección {money(saved.contribution)} · cuota {money(saved.quota)} · informe de {new Date(saved.reportAt).toLocaleString('es-CL')}</div>{compared.rows.map(d=><div className="scenario-history-deal" key={d.id}><a href={d.url} target="_blank" rel="noreferrer">{d.name} ↗</a><span>{d.status}{(d.simulatedCloseMonth||d.simulatedCloseQuarter)?<small className="scenario-date-comparison">Simulado: {scenarioTimingLabel({simulationMonth:d.simulatedCloseMonth,simulationQuarter:d.simulatedCloseQuarter})}{d.actualCloseMonth?` · Real: ${scenarioMonthLabel(d.actualCloseMonth)}`:''}</small>:null}</span><strong>{money(d.amountValue+(d.otfValue||0)/12)}</strong></div>)}</details>
-   </article>);
+   const detail=<SavedScenarioDetail saved={saved} compared={compared} role={role}/>;
    return <div key={saved.id} className="scenario-drawer-history-item">
     <div className="scenario-tile-actions">
      {insideDrawer ? trigger : <ScenarioDrawer open={opened===saved.id} onOpenChange={value=>setOpened(value?saved.id:null)} title={title} description={`${scopeLabel} · Guardado ${new Date(saved.createdAt).toLocaleString('es-CL')}`} trigger={trigger}>{detail}</ScenarioDrawer>}
