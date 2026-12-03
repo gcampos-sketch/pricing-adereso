@@ -1,4 +1,4 @@
-import type { FlowNode, PipelineDeal, layoutPipelineFlow } from './pipeline-analysis';
+import type { FlowNode, layoutPipelineFlow } from './pipeline-analysis';
 
 type Anchor = { key: string; label: string; ids: ReadonlySet<string> };
 type Path = Anchor[];
@@ -30,28 +30,31 @@ export function pipelineTraceIds(paths: PipelineTrace) {
   return ids;
 }
 
-export function layoutPipelineTrace(graph: ReturnType<typeof layoutPipelineFlow<PipelineDeal>>, ids: ReadonlySet<string>) {
-  const counts = new Map<FlowNode, number>();
-  const incoming = new Map<FlowNode, number>();
-  const outgoing = new Map<FlowNode, number>();
-  for (const { nodes } of graph.columns) {
+export function layoutPipelineTrace<Deal extends { id: string }>(
+  graph: ReturnType<typeof layoutPipelineFlow<Deal>>, ids: ReadonlySet<string>, fromDepth = 0,
+) {
+  const counts = new Map<FlowNode<Deal>, number>();
+  const incoming = new Map<FlowNode<Deal>, number>();
+  const outgoing = new Map<FlowNode<Deal>, number>();
+  for (const { nodes } of graph.columns.slice(fromDepth)) {
     for (const node of nodes) {
       const count = node.members.filter(deal => ids.has(deal.id)).length;
-      const top = node.y + node.height * (1 - count / node.members.length) / 2;
+      const top = node.y + node.height * (1 - count / Math.max(1, node.members.length)) / 2;
       counts.set(node, count);
       incoming.set(node, top);
       outgoing.set(node, top);
     }
   }
   const links = graph.links.flatMap(link => {
-    const count = link.members.filter(deal => ids.has(deal.id)).length;
-    if (!count) return [];
-    const width = link.width * count / link.members.length;
+    if (link.depth < fromDepth) return [];
+    const members = link.members.filter(deal => ids.has(deal.id));
+    if (!members.length) return [];
+    const width = link.width * members.length / link.members.length;
     const y1 = outgoing.get(link.source)!;
     const y2 = incoming.get(link.target)!;
     outgoing.set(link.source, y1 + width);
     incoming.set(link.target, y2 + width);
-    return [{ ...link, width, y1, y2 }];
+    return [{ ...link, matched: members, width, y1, y2 }];
   });
   return { counts, links };
 }

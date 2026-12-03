@@ -4,6 +4,7 @@ import { ChevronDown, ExternalLink } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { layoutPipelineFlow } from '@/lib/pipeline-analysis';
+import { layoutPipelineTrace } from '@/lib/pipeline-trace';
 import { getPipelineProfile } from '@/lib/pipeline-profile.functions';
 import { getMeetingMetrics } from '@/lib/pulse.functions';
 import {
@@ -38,6 +39,7 @@ const axis: Record<ProfileFlowColumn['key'], { width: number; color: string }> =
 
 type ProfileScope = { owner: string; role: RoleFilter; periods: string[]; rangeLabel: string; segment: string; readAt: string };
 type Drill = { title: string; deals: PipelineProfileDeal[] };
+type TraceSelection = { column: ProfileFlowColumn['key']; key: string };
 
 function money(amount: number | null, currency: string | null) {
   if (amount === null) return 'Sin dato';
@@ -119,6 +121,7 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
 }) {
   const [clusterKey, setClusterKey] = useState('all');
   const [drill, setDrill] = useState<Drill | null>(null);
+  const [selection, setSelection] = useState<TraceSelection | null>(null);
   const origin = useRef<Element | null>(null);
   const chartViewport = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -139,6 +142,14 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
   const columns = useMemo(() => profileFlowColumns(dimensions.order.filter(key => intermediates.includes(key)), mrrByDeal),
     [dimensions.order, intermediates, mrrByDeal]);
   const graph = useMemo(() => layoutPipelineFlow(deals, columns, false, true, 47), [deals, columns]);
+  const anchor = useMemo(() => {
+    const depth = columns.findIndex(column => column.key === selection?.column);
+    const node = graph.columns[depth]?.nodes.find(item => item.key === selection?.key);
+    return node ? { depth, node, column: columns[depth]! } : null;
+  }, [columns, graph, selection]);
+  const trace = useMemo(() => anchor && layoutPipelineTrace(graph,
+    new Set(anchor.node.members.map(deal => deal.id)), anchor.depth), [anchor, graph]);
+  const visibleLinks = trace ? trace.links.map(({ matched, ...link }) => ({ ...link, members: matched })) : graph.links;
   const historical = useMemo(() => {
     const { bins, cadence } = sankeyTrendBins({ periods, readDay: pipelineLocalDay(meetingReport?.fetchedAt ?? report.readAt) });
     const history = scopePipelineProfile(population, meetingReport?.events ?? emptyMeetings, sankeyTrendQuarters(bins),
@@ -150,14 +161,39 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
       return [{ id: row.id, row, days }];
     });
     const observedDays = basis === 'meetings' ? (meetingReport?.events ?? emptyMeetings).map(event => event.date) : undefined;
-    return { cadence, series: columns.map(column => sankeyNodeTrend(bins, observations, column.value,
-      observedDays ? { observedDays } : {})) };
+    const options = observedDays ? { observedDays } : {};
+    const series = columns.map(column => sankeyNodeTrend(bins, observations, column.value, options));
+    return { cadence, series, bins, observations, options };
   }, [basis, cluster, columns, meetingReport, mrrByDeal, periods, population, report.readAt]);
+  const routeSeries = useMemo(() => {
+    if (!anchor) return null;
+    const anchorValues = new Set(anchor.node.members.map(anchor.column.value));
+    const observations = historical.observations.filter(({ row }) => anchorValues.has(anchor.column.value(row)));
+    return columns.map(column => sankeyNodeTrend(historical.bins, observations, column.value, historical.options));
+  }, [anchor, columns, historical]);
   const minWidth = columns.reduce((sum, column) => sum + axis[column.key].width, 0);
   const chartWidth = Math.max(minWidth, viewportWidth);
   const extraWidth = (chartWidth - minWidth) / (columns.length - 1);
   const columnWidths = columns.map((column, index) => axis[column.key].width + (index === columns.length - 1 ? 0 : extraWidth));
   const columnX = columnWidths.map((_, index) => 14 + columnWidths.slice(0, index).reduce((total, width) => total + width, 0));
+  type Link = (typeof graph.links)[number];
+  const linkKey = ({ depth, source, target }: Link) => JSON.stringify([depth, source.key, target.key]);
+  const ribbon = ({ depth, width, y1, y2 }: Link) => {
+    const start = columnX[depth]! + 9;
+    const end = columnX[depth + 1]!;
+    const center = (start + end) / 2;
+    return `M${start},${y1} C${center},${y1} ${center},${y2} ${end},${y2} L${end},${y2 + width} C${center},${y2 + width} ${center},${y1 + width} ${start},${y1 + width} Z`;
+  };
+  const changeCluster = (key: string) => {
+    if (key !== clusterKey) setSelection(null);
+    setClusterKey(key);
+  };
+  const changeIntermediates = (next: readonly ProfileIntermediate[]) => {
+    if (selection && selection.column !== 'type' && selection.column !== 'products' && !next.includes(selection.column)) {
+      setSelection(null);
+    }
+    onIntermediates(next);
+  };
   const hasDeals = deals.length > 0;
   useEffect(() => {
     const viewport = chartViewport.current;
@@ -189,11 +225,11 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
     {clusters.length > 0 && <section className="pipeline-profile-clusters" aria-labelledby="pipeline-profile-mrr">
       <h3 id="pipeline-profile-mrr">Rangos de MRR por negocio</h3>
       <div role="group" aria-labelledby="pipeline-profile-mrr">
-        <button type="button" aria-pressed={!cluster} onClick={() => setClusterKey('all')}>
+        <button type="button" aria-pressed={!cluster} onClick={() => changeCluster('all')}>
           Todos <small>{number.format(scope.deals.length)}</small>
         </button>
         {clusters.map(item => <button key={item.key} type="button" aria-pressed={item === cluster}
-          onClick={() => setClusterKey(item === cluster ? 'all' : item.key)}>
+          onClick={() => changeCluster(item === cluster ? 'all' : item.key)}>
           {mrrClusterLabel(item)} <small>{number.format(item.deals.length)}</small>
         </button>)}
       </div>
@@ -235,38 +271,49 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
                 <SankeyColumnList columns={dimensions.order.map(key => ({
                   key, label: profileIntermediateTitles[key], checked: intermediates.includes(key),
                 }))} onOrder={dimensions.setOrder} onToggle={(key, checked) => {
-                  onIntermediates(checked ? [...intermediates, key] : intermediates.filter(item => item !== key));
+                  changeIntermediates(checked ? [...intermediates, key] : intermediates.filter(item => item !== key));
                 }} />
                 <div className="sankey-order-actions">
-                  <button type="button" disabled={!intermediates.length} onClick={() => onIntermediates([])}>Quitar todas</button>
-                  <button type="button" onClick={() => { dimensions.resetOrder(); onIntermediates(defaultProfileIntermediates); }}>Restablecer</button>
+                  <button type="button" disabled={!intermediates.length} onClick={() => changeIntermediates([])}>Quitar todas</button>
+                  <button type="button" onClick={() => { dimensions.resetOrder(); changeIntermediates(defaultProfileIntermediates); }}>Restablecer</button>
                 </div>
               </PopoverContent>
             </Popover>
           </div>
-          <p>El ancho representa negocios únicos. La curva {historical.cadence} cuenta negocios por {basis === 'meetings' ? 'fecha de reunión registrada' : 'primera entrada a E0/E1'} en períodos completos, agrupados por sus datos actuales. Selecciona una barra o un flujo para abrir su detalle.</p>
-          <a href="#pipeline-profile-products">Ver productos y cantidades</a>
+          <p>El ancho representa negocios únicos. La curva {historical.cadence} cuenta negocios por {basis === 'meetings' ? 'fecha de reunión registrada' : 'primera entrada a E0/E1'} en períodos completos, agrupados por sus datos actuales.</p>
+          <div className="pipeline-profile-route-controls">
+            <p role="status">{anchor ? <><strong>{anchor.node.name}</strong> · {number.format(anchor.node.members.length)} {anchor.node.members.length === 1 ? 'negocio' : 'negocios'}</>
+              : 'Selecciona una caja para seguir su recorrido.'}</p>
+            {anchor && <>
+              <button type="button" onClick={event => open(anchor.node.name, anchor.node.members, event.currentTarget)}>Ver negocios</button>
+              <button type="button" onClick={() => {
+                chartViewport.current?.focus({ preventScroll: true });
+                setSelection(null);
+              }}>Ver todos los caminos</button>
+            </>}
+            <a href="#pipeline-profile-products">Ver productos y cantidades</a>
+          </div>
         </div>
-        <div ref={chartViewport} className="pipeline-profile-scroll" tabIndex={0} role="region" aria-label="Sankey desplazable horizontalmente">
+        <div ref={chartViewport} className="pipeline-profile-scroll pipeline-profile-viewport" tabIndex={0} role="region" aria-label="Sankey desplazable horizontalmente"
+          onKeyDown={event => { if (event.key === 'Escape' && selection) { event.preventDefault(); setSelection(null); } }}>
           <div className="pipeline-profile-chart" style={{ minWidth: chartWidth }}>
             <div className="pipeline-profile-columns" style={{ gridTemplateColumns: columnWidths.map(width => `${100 * width / chartWidth}%`).join(' ') }}>
               {graph.columns.map(column => <span key={column.title}>{column.title}</span>)}
             </div>
-            <svg viewBox={`0 0 ${chartWidth} ${graph.height}`} width="100%" aria-label={`Flujo de negocios · ${columns.map(column => column.title).join(' → ')}`}>
-              {graph.links.map(({ depth, source, target, members, width, y1, y2 }) => {
-                const from = columns[depth]!.key;
-                const to = columns[depth + 1]!.key;
-                const start = columnX[depth]! + 9;
-                const end = columnX[depth + 1]!;
-                const center = (start + end) / 2;
+            <svg viewBox={`0 0 ${chartWidth} ${graph.height}`} width="100%" data-tracing={Boolean(trace)} aria-label={`Flujo de negocios · ${columns.map(column => column.title).join(' → ')}`}>
+              {trace && graph.links.map(link => <path key={linkKey(link)} className="pipeline-profile-route-backdrop"
+                d={ribbon(link)} fill={axis[columns[link.depth]!.key].color} aria-hidden="true" />)}
+              {visibleLinks.map(link => {
+                const { depth, source, target, members } = link;
+                const key = linkKey(link);
                 const title = `${source.name} → ${target.name}`;
-                const path = `M${start},${y1} C${center},${y1} ${center},${y2} ${end},${y2} L${end},${y2 + width} C${center},${y2 + width} ${center},${y1 + width} ${start},${y1 + width} Z`;
-                return <path key={JSON.stringify([from, source.key, to, target.key])} className="pipeline-profile-link"
-                  d={path} fill={axis[from].color} role="button" tabIndex={0} aria-haspopup="dialog"
-                  aria-label={`${title} · ${number.format(members.length)} negocios`}
+                const quantity = `${number.format(members.length)} ${members.length === 1 ? 'negocio' : 'negocios'}`;
+                return <path key={key} className="pipeline-profile-link"
+                  d={ribbon(link)} fill={axis[columns[depth]!.key].color} role="button" tabIndex={0} aria-haspopup="dialog"
+                  aria-label={`${title} · ${quantity}`}
                   onClick={event => open(title, members, event.currentTarget)}
                   onKeyDown={event => activate(event, () => open(title, members, event.currentTarget))}>
-                  <title>{title} · {number.format(members.length)} negocios</title>
+                  <title>{title} · {quantity}</title>
                 </path>;
               })}
               {graph.columns.flatMap((column, index) => column.nodes.map(node => {
@@ -276,19 +323,31 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
                 const name = node.name.length > max ? `${node.name.slice(0, max - 1)}…` : node.name;
                 const title = `${column.title} · ${node.name}`;
                 const definition = columns[index]!;
-                const series = historical.series[index]!(node.members.map(definition.value));
+                const active = anchor?.node === node;
+                const routed = trace?.counts.get(node) ?? 0;
+                const faded = Boolean(trace && !routed);
+                const count = routed || node.members.length;
+                const countLabel = routed && routed !== node.members.length
+                  ? `${number.format(routed)} de ${number.format(node.members.length)}` : number.format(count);
+                const quantityLabel = `${countLabel} ${node.members.length === 1 ? 'negocio' : 'negocios'}`;
+                const seriesOf = (routed ? routeSeries?.[index] : null) ?? historical.series[index]!;
+                const series = seriesOf(node.members.map(definition.value));
                 const trend = sankeyTrendSummary(series);
                 const labelWidth = Math.min(Math.max(102, name.length * 7 + 13), columnWidths[index]! - 24);
-                return <g key={JSON.stringify([axisKey, node.key])} className="pipeline-profile-node" role="button"
-                  tabIndex={0} aria-haspopup="dialog" aria-label={`${title} · ${number.format(node.members.length)} negocios`}
+                const toggle = () => setSelection(active ? null : { column: axisKey, key: node.key });
+                const routeHeight = node.height * routed / node.members.length;
+                return <g key={JSON.stringify([axisKey, node.key])} className="pipeline-profile-node" role="button" data-faded={faded}
+                  tabIndex={0} aria-pressed={active} aria-label={`${title} · ${quantityLabel}`}
                   aria-description={trend}
-                  onClick={event => open(title, node.members, event.currentTarget)}
-                  onKeyDown={event => activate(event, () => open(title, node.members, event.currentTarget))}>
-                  <title>{title} · {number.format(node.members.length)} negocios · {trend}</title>
-                  <rect x={columnX[index]} y={node.y} width="9" height={node.height} rx="3" fill={axis[axisKey].color} />
-                  <rect className="pipeline-profile-label" x={columnX[index]! + 13} y={y - 23} width={labelWidth} height="46" rx="5" />
+                  onClick={toggle} onKeyDown={event => activate(event, toggle)}>
+                  <title>{title} · {quantityLabel} · {trend}</title>
+                  <rect className="pipeline-profile-node-bar" x={columnX[index]} y={node.y} width="9" height={node.height} rx="3"
+                    fill={axis[axisKey].color} fillOpacity={routed && routed !== node.members.length ? .23 : undefined} />
+                  {routed > 0 && routed < node.members.length && <rect x={columnX[index]} y={y - routeHeight / 2}
+                    width="9" height={routeHeight} rx="3" fill={axis[axisKey].color} />}
+                  <rect className="pipeline-profile-label" x={columnX[index]! + 13} y={y - 23} width={labelWidth} height="46" rx="7" />
                   <text x={columnX[index]! + 19} y={y - 9}>{name}</text>
-                  <text className="pipeline-profile-node-count" x={columnX[index]! + 19} y={y + 3}>{number.format(node.members.length)}</text>
+                  <text className="pipeline-profile-node-count" x={columnX[index]! + 19} y={y + 3}>{countLabel}</text>
                   <SankeyTrendLine points={series} x={columnX[index]! + 19} y={y + 7} width={labelWidth - 12} />
                 </g>;
               }))}

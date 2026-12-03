@@ -164,6 +164,26 @@ describe('pipeline trace', () => {
     expect(trace.links[0]!.width).toBe(shared.height / 2);
     expect(trace.links[0]!.y2).toBe(trace.links[1]!.y1);
   });
+
+  test('can trace forward from a middle column and preserve exact highlighted memberships', () => {
+    const deals = [
+      deal('1', { sourceLabel: 'Formulario', industry: 'Retail' }),
+      deal('2', { sourceLabel: 'Referido', industry: 'Retail' }),
+      deal('3', { sourceLabel: 'Formulario', industry: 'Salud' }),
+    ];
+    const graph = layoutPipelineFlow(deals, [
+      { title: 'Fuente', value: row => row.sourceLabel },
+      { title: 'Reunión', value: () => 'Agendada' },
+      { title: 'Industria', value: row => row.industry },
+    ]);
+    const trace = layoutPipelineTrace(graph, new Set(['1', '3']), 1);
+    expect(trace.counts.has(graph.columns[0]!.nodes[0]!)).toBe(false);
+    expect(trace.counts.get(graph.columns[1]!.nodes[0]!)).toBe(2);
+    expect(trace.links.map(({ depth, target, matched }) => [depth, target.name, matched.map(row => row.id)])).toEqual([
+      [1, 'Retail', ['1']], [1, 'Salud', ['3']],
+    ]);
+    expect(layoutPipelineTrace(graph, new Set(['1']), 2).links).toEqual([]);
+  });
 });
 
 describe('pipeline overview', () => {
