@@ -24,6 +24,7 @@ export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simu
  const [savedAttempt,setSavedAttempt]=useState<{key:string;selectionKey:string;scenario:QuotaScenario}|null>(null);
  const [viewingId,setViewingId]=useState<string|null>(null);
  const openSavedTrigger=useRef<HTMLButtonElement>(null);
+ const focusShortcutOnClose=useRef(false);
  const savedScenario=savedAttempt?.selectionKey===selectionKey&&savedAttempt.scenario.id!==removedId?savedAttempt.scenario:null;
  const saved=savedAttempt?.key===key&&savedScenario!==null;
  const comparison=useMemo(()=>savedScenario?compareQuotaScenario(savedScenario,report):null,[savedScenario,report]);
@@ -45,13 +46,20 @@ export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simu
   try{
    const result=await saveQuotaScenario({data:{requestId:attempt.current.id,scope,ids,expected,...timingData,name:normalizedName||undefined}});
    if(!result){attempt.current=null;throw Error('Ese escenario ya se eliminó. Pulsa Guardar escenario para guardarlo de nuevo.');}
+   focusShortcutOnClose.current=true;
    setSavedAttempt({key,selectionKey,scenario:result});setState('idle');onSaved?.();setOpen(false);
   }
   catch(error){setState('error');setMessage(error instanceof Error?error.message:'No se pudo guardar. Reintenta.');}
  };
- return <div className="scenario-save"><Popover open={open} onOpenChange={value=>{if(state==='saving')return;setOpen(value);if(value){setChosenMonth(simulationMonth);setChosenQuarter(scope.periods[0]??'');setMessage('');}}}>
-  {!saved && <PopoverTrigger asChild><button className="pill scenario-create-trigger" type="button" disabled={unavailable} title={!ids.length?'Marca al menos un deal que aporte a la proyección.':undefined}><CalendarPlus size={15} aria-hidden="true"/> Guardar escenario</button></PopoverTrigger>}
+ return <div className="scenario-save"><Popover open={open} onOpenChange={value=>{if(state==='saving')return;setOpen(value);if(value&&!saved){setChosenMonth(simulationMonth);setChosenQuarter(scope.periods[0]??'');setMessage('');}}}>
+  <PopoverTrigger asChild>
+   <button className={savedScenario?'scenario-save-another':'pill scenario-create-trigger'} type="button" disabled={unavailable} title={!ids.length?'Marca al menos un deal que aporte a la proyección.':undefined}>
+    {savedScenario?'Guardar otro':<><CalendarPlus size={15} aria-hidden="true"/> Guardar escenario</>}
+   </button>
+  </PopoverTrigger>
   <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Guardar escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()} onCloseAutoFocus={event=>{
+   if(!focusShortcutOnClose.current)return;
+   focusShortcutOnClose.current=false;
    if(!openSavedTrigger.current)return;
    event.preventDefault();
    openSavedTrigger.current.focus({preventScroll:true});

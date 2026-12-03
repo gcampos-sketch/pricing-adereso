@@ -3759,6 +3759,7 @@
 .selection-preview { min-width:0; }
 .selection-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; }
 .selection-tools > .selection-expand { min-height:28px; }
+.selection-tools .scenario-save-another { min-height:28px; white-space:nowrap; }
 .deal-selection-total[data-compact="true"] .selection-tools .scenario-inline-actions { margin:0; padding:0; border:0; gap:8px; }
 .selection-breakdown:not([hidden]) { display:flex; flex-direction:column; gap:7px; max-height:min(150px, 20dvh); overflow:auto; padding:8px 0 2px; border-top:1px solid var(--border-subtle); }
 .deal-selection-total .selection-heading strong { font-size: 11px; font-weight: 600; color: var(--foreground); }

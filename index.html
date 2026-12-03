@@ -8829,6 +8829,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
         <div class="level-head reveal">
           <div class="level-kicker">Nivel 1 · Servicios</div>
           <h2>Selecciona los servicios a cotizar</h2>
+          <p id="pricingContractHint" hidden>Elige el contrato actual para activar los servicios de ampliación.</p>
         </div>
         <div class="upsell-options" id="upsellCurrency" hidden></div>
         <div class="modgrid" id="modgrid"></div>
@@ -11240,8 +11241,8 @@ const NEXTLABEL={s1:'Continuar a servicios',sc:'Continuar a canales',s2:'Continu
 function volumeVisible(){return !channelModePending()&&(conversationVolumeVisible()||xVolumeVisible()||voiceOutboundActive()||emailOutboundActive());}
 function activeSections(){
   if(!state.customerChosen)return ['sCustomer'];
-  if(state.existing&&!state.contractConfirmed)return ['sCustomer','s0'];
-  if(!state.existing&&!state.servicesConfirmed)return ['sCustomer','s1'];
+  if(state.existing&&!state.contractConfirmed)return ['sCustomer','s0','s1'];
+  if(!state.existing&&!channelsAvailable()&&!(state.cassper&&state.servicesConfirmed))return ['sCustomer','s1'];
   if(state.upsell&&!UPSELL_GROUPS.some(([,keys])=>keys.some(upsellSelected)))return ['sCustomer','s0','s1'];
   if(channelModePending())return ['sCustomer','s1','sc'];
   return SECTIONS.filter(id=>id!=='sp'&&(id!=='s0'||state.existing)&&(id!=='sc'||channelsAvailable())&&(id!=='s2'||volumeVisible())&&(id!=='s3'||implVisible())&&(id!=='s4'||waActive()));
@@ -11253,11 +11254,14 @@ function refreshFlow(){
   const secs=activeSections();
   SECTIONS.forEach(id=>document.getElementById(id).classList.toggle('hidden',!secs.includes(id)));
   document.querySelector('#sc .continue').hidden=channelModePending();
-  document.querySelector('#s1 .continue').hidden=state.existing&&!secs.includes('s5');
+  const needsContract=state.existing&&!state.contractConfirmed;
+  document.getElementById('pricingContractHint').hidden=!needsContract;
+  for(const id of ['modgrid','upsellCurrency'])document.getElementById(id).inert=needsContract;
+  document.querySelector('#s1 .continue').hidden=state.existing?!secs.includes('s5'):!secs.includes('sc')&&!state.cassper;
   document.getElementById('mrail').hidden=!secs.includes('sc')&&!secs.includes('s5');
   buildNav(secs);
   secs.forEach((id,i)=>{const sec=document.getElementById(id);const k=sec.querySelector('.level-kicker');if(k&&KICK[id])k.textContent='Nivel '+(i+1)+' · '+KICK[id];
-    const btn=sec.querySelector('.continue button');const nx=secs[i+1]??(id==='s1'&&!state.existing&&!state.servicesConfirmed?'sc':null);if(btn&&nx){btn.dataset.next=nx;btn.innerHTML=(NEXTLABEL[nx]||'Continuar')+' <span data-i="down"></span>';paintIcons(btn);}});
+    const btn=sec.querySelector('.continue button');const nx=secs[i+1]??(id==='s1'&&!state.existing&&state.cassper?'s5':null);if(btn&&nx){btn.dataset.next=nx;btn.innerHTML=(NEXTLABEL[nx]||'Continuar')+' <span data-i="down"></span>';paintIcons(btn);}});
   /* al cambiar opciones cambian las alturas: recalcula qué nivel está enfocado para no dejar difuminado el que estás viendo */
   requestAnimationFrame(()=>{if(typeof computeActive==='function'&&document.getElementById('s1')?.offsetParent!==null)computeActive();snQueue();});
 }
@@ -11265,7 +11269,8 @@ function setActive(id){
   const secs=activeSections();const i=secs.indexOf(id);if(i<0)return;
   document.querySelectorAll('.snav').forEach(el=>{const j=secs.indexOf(el.dataset.goto);el.classList.toggle('active',el.dataset.goto===id);el.classList.toggle('done',j>=0&&j<i);});
   document.getElementById('pfill').style.width=((i+1)/secs.length*100)+'%';
-  document.querySelectorAll('section.lvl').forEach(s=>s.classList.toggle('dim',s.id!==id));
+  const initialPair=secs.length===3&&!secs.includes('s5')?secs.slice(1):[];
+  document.querySelectorAll('section.lvl').forEach(s=>s.classList.toggle('dim',s.id!==id&&!initialPair.includes(s.id)));
   if(typeof snQueue==='function')snQueue();
 }
 /* avance lateral continuo: la línea amarilla sigue el scroll entre un paso y el siguiente */
@@ -11714,8 +11719,11 @@ function openPricingStep(id){
 }
 document.body.addEventListener('click',e=>{
   const b=e.target.closest('[data-next],[data-goto]');if(!b)return;
-  if(b.dataset.next&&b.closest('#s1')&&!state.existing&&!state.servicesConfirmed){
-    state.servicesConfirmed=true;refreshFlow();openPricingStep(nextVisibleFrom('sc'));return;
+  if(b.dataset.next&&!state.existing&&b.closest('#s1')){
+    if(b.dataset.next==='sc'){openPricingStep('sc');return;}
+    if(state.cassper&&!state.servicesConfirmed){
+      state.servicesConfirmed=true;refreshFlow();openPricingStep('s5');return;
+    }
   }
   goToPricingSection(nextVisibleFrom(b.dataset.next||b.dataset.goto));
 });
