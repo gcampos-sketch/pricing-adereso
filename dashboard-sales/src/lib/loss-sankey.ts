@@ -1,21 +1,26 @@
 import type { InsightDeal } from './insights-types';
 import { roleOfOwner } from './owner-roles';
 import { lossActivityBucket, lossActivityFor, type LossActivityChannel, type LossActivityEvidence } from './loss-sankey-activity';
+import { arrangeSankeyColumns } from './sankey-column-order';
 
 export type LossSankeyGrouping = 'owner' | 'team' | 'activity';
 
-export type LossSankeyNode = { key: string; name: string; kind: 'owner' | 'stage' | 'reason' | 'activity'; deals: InsightDeal[]; amount: number };
+export type LossSankeyColumn = 'owner' | 'stage' | 'reason' | 'activity';
+export type LossSankeyNode = { key: string; name: string; kind: LossSankeyColumn; deals: InsightDeal[]; amount: number };
 export type LossSankeyLink = { key: string; source: number; target: number; value: number; deals: InsightDeal[]; amount: number };
 
-export function lossSankeyColumns(grouping: LossSankeyGrouping) {
-  return grouping === 'activity' ? ['reason', 'stage', 'activity'] as const : ['owner', 'stage', 'reason'] as const;
+const commercialColumns = ['owner', 'stage', 'reason'] as const;
+const activityColumns = ['reason', 'stage', 'activity'] as const;
+export function lossSankeyColumns(grouping: LossSankeyGrouping): readonly LossSankeyColumn[] {
+  return grouping === 'activity' ? activityColumns : commercialColumns;
 }
 
 /** Each lost deal occurs once per column and once per adjacent connection. Width is deal count, including $0 deals. */
 export function buildLossSankey(input: InsightDeal[], grouping: LossSankeyGrouping = 'owner',
   activity?: { evidence: Readonly<Record<string, LossActivityEvidence>> | undefined; channel: LossActivityChannel },
+  order?: readonly LossSankeyColumn[],
 ) {
-  const columns = lossSankeyColumns(grouping);
+  const columns = arrangeSankeyColumns(lossSankeyColumns(grouping), order);
   const deals = [...new Map(input.filter(deal => deal.status === 'lost').map(deal => [deal.id, deal])).values()];
   const nodes: LossSankeyNode[] = [];
   const indices = new Map<string, number>();
@@ -56,8 +61,9 @@ export function buildLossSankey(input: InsightDeal[], grouping: LossSankeyGroupi
   }
   const buckets = new Map<string, LossSankeyLink>();
   for (const { deal, parts } of paths) {
-    for (let i = 0; i < 2; i++) {
-      const sourcePart = parts[i]!; const targetPart = parts[i + 1]!;
+    for (let i = 0; i < columns.length - 1; i++) {
+      const sourcePart = parts.find(part => part.kind === columns[i])!;
+      const targetPart = parts.find(part => part.kind === columns[i + 1])!;
       const source = indices.get(`${sourcePart.kind}:${sourcePart.id}`)!;
       const target = indices.get(`${targetPart.kind}:${targetPart.id}`)!;
       const key = `${source}:${target}`;

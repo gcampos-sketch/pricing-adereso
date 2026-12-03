@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, GitCompareArrows, X } from "lucide-react";
 
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import type { DealDTO, StageJourney } from "@/lib/pulse-types";
 import { flowStageDate, journeyInPeriods, stageInPeriods, type FlowDateBasis } from '@/lib/stage-date-scope';
+import { SankeyOrderControl, useSankeyColumnOrder } from './SankeyColumnOrder';
 
 type StageKey = "E0" | "E1" | "E2" | "E4" | "E5" | "E5.1" | "E6" | "E6.1" | "E6.2" | "E8";
 type FlowKind = "advance" | "won" | "warning" | "lost" | "lostDev" | "anomaly";
@@ -23,6 +24,9 @@ const STAGES: { key: StageKey; name: string; role: string; level: number; x: num
 ];
 
 const STAGE_INDEX = new Map(STAGES.map((stage, index) => [stage.key, index]));
+const LEVELS = [...new Set(STAGES.map(stage => String(stage.level)))];
+const LEVEL_X = LEVELS.map(level => STAGES.find(stage => String(stage.level) === level)!.x);
+const LEVEL_LABELS = new Map(LEVELS.map(level => [level, STAGES.filter(stage => String(stage.level) === level).map(stage => stage.key).join(' / ')]));
 const SALES_LOST = new Set(["171385869"]);
 const DEV_LOST = new Set(["1372234925", "213417520", "178228041"]);
 
@@ -38,9 +42,6 @@ type Flow = {
   deals: StageJourney[];
   count: number;
   percent: number;
-  path: string;
-  labelX: number;
-  labelY: number;
 };
 
 const quarterIndex = (period: string) => {
@@ -66,17 +67,30 @@ const diffDays = (from?: string, to?: string) => {
   return Number.isFinite(value) && value >= 0 ? value : 0;
 };
 
-function buildPath(from: StageKey, to: StageKey | "Perdido" | "Perdido desarrollo", anomaly = false) {
-  const a = STAGES.find((stage) => stage.key === from);
-  if (!a) return "";
-  if (to === "Perdido" || to === "Perdido desarrollo") return `M ${a.x} ${a.y + 25} L ${a.x} 350`;
-  const b = STAGES.find((stage) => stage.key === to);
-  if (!b) return "";
-  if (anomaly) {
-    const top = to === "E8" ? 25 : 62;
-    return `M ${a.x} ${a.y} C ${a.x + 210} ${top}, ${b.x - 210} ${top}, ${b.x} ${b.y}`;
+function flowGeometry(flow: Flow, positions: ReadonlyMap<StageKey, { x: number; y: number }>, custom: boolean, compared: boolean) {
+  const a = positions.get(flow.from)!;
+  if (flow.to === "Perdido" || flow.to === "Perdido desarrollo") {
+    return { path: `M ${a.x} ${a.y + 25} L ${a.x} 350`, labelX: a.x, labelY: 372 };
   }
-  return `M ${a.x} ${a.y} C ${a.x + (b.x - a.x) * 0.42} ${a.y}, ${b.x - (b.x - a.x) * 0.42} ${b.y}, ${b.x} ${b.y}`;
+  const b = positions.get(flow.to)!;
+  const horizontal = Math.sign(b.x - a.x);
+  const vertical = Math.sign(b.y - a.y);
+  const x1 = a.x + (custom ? horizontal * 44 : 0);
+  const x2 = b.x - (custom ? horizontal * 46 : 0);
+  const yOffset = custom && horizontal === 0 ? vertical * (compared ? 31 : 27) : 0;
+  const y1 = a.y + yOffset;
+  const y2 = b.y - yOffset;
+  const anomaly = flow.kind === 'anomaly';
+  const top = flow.to === "E8" ? 25 : 62;
+  const bend = anomaly && !custom ? 210 : (x2 - x1) * 0.42;
+  const path = `M ${x1} ${y1} C ${x1 + bend} ${anomaly ? top : y1}, ${x2 - bend} ${anomaly ? top : y2}, ${x2} ${y2}`;
+  const verticalLabel = flow.from === "E2" && flow.to === "E4" || flow.from === "E6.1" && flow.to === "E6.2";
+  const mainlineLabel = flow.from === "E4" && flow.to === "E5";
+  return {
+    path,
+    labelX: (a.x + b.x) / 2 + (verticalLabel ? 28 : 0),
+    labelY: (a.y + b.y) / 2 - (mainlineLabel ? 20 : 8),
+  };
 }
 
 function flowContext(flow: Flow) {
@@ -132,6 +146,13 @@ export function StageVelocity({
     setDetailOpen(true);
   };
   const [activeFlow, setActiveFlow] = useState<Flow | null>(null);
+  const levelOrder = useSankeyColumnOrder('stage-levels', LEVELS);
+  const customOrder = levelOrder.order.some((level, index) => level !== LEVELS[index]);
+  const arrowId = useId();
+  const positions = useMemo(() => {
+    const levelX = new Map(levelOrder.order.map((level, index) => [level, LEVEL_X[index]!]));
+    return new Map(STAGES.map(stage => [stage.key, { x: levelX.get(String(stage.level))!, y: stage.y }]));
+  }, [levelOrder.order]);
   const [showComparison, setShowComparison] = useState(false);
   const [dateBasis, setDateBasis] = useState<FlowDateBasis>('entry');
   const [compareMode, setCompareMode] = useState<"prev" | "yoy">("prev");
@@ -270,10 +291,6 @@ export function StageVelocity({
               : fromIndex >= 6
                 ? "won"
                 : "advance";
-      const a = STAGES.find((stage) => stage.key === from);
-      const b = STAGES.find((stage) => stage.key === to);
-      const verticalLabel = from === "E2" && to === "E4" || from === "E6.1" && to === "E6.2";
-      const mainlineLabel = from === "E4" && to === "E5";
       return {
         id,
         dateBasis,
@@ -283,9 +300,6 @@ export function StageVelocity({
         deals,
         count: deals.length,
         percent: Math.min(100, Math.round((deals.length / Math.max(1, originTotals.get(from) ?? 1)) * 100)),
-        path: buildPath(from, to, anomaly),
-        labelX: b && a ? (a.x + b.x) / 2 + (verticalLabel ? 28 : 0) : (a?.x ?? 0),
-        labelY: b && a ? (a.y + b.y) / 2 - (mainlineLabel ? 20 : 8) : 372,
       };
     });
 
@@ -362,9 +376,6 @@ export function StageVelocity({
     to,
     count: deals.length,
     percent: 0,
-    path: "",
-    labelX: 0,
-    labelY: 0,
   });
 
   useEffect(() => {
@@ -380,7 +391,7 @@ export function StageVelocity({
   return (
     <>
           <section className="stage-flow-modal stage-flow-panel" aria-label="Pipeline animado por niveles">
-            <header><div><h2 className="pulse-h2">Pipeline animado por niveles</h2><p>Izquierda → derecha · grosor = cantidad · % = {dateBasis === 'entry' ? 'distribución de salidas' : 'avance de la cohorte'} · anomalías saltan E4</p></div></header>
+            <header><div><h2 className="pulse-h2">Pipeline animado por niveles</h2><p>{customOrder ? 'Las flechas indican la dirección' : 'Izquierda → derecha'} · grosor = cantidad · % = {dateBasis === 'entry' ? 'distribución de salidas' : 'avance de la cohorte'} · anomalías saltan E4</p></div></header>
               <div className="stage-flow-filters">
                 <div className="stage-date-toggle" role="group" aria-label="Filtrar pipeline por fecha">
                   <button type="button" aria-pressed={dateBasis === 'entry'} onClick={() => { setDateBasis('entry'); setActiveFlow(null); }}>Entrada a etapa</button>
@@ -427,18 +438,29 @@ export function StageVelocity({
             <div className="stage-flow-body" data-drawer={activeFlow ? "open" : undefined}>
               <div className="stage-flow-main">
                 <div className="flow-legend"><span data-kind="advance">Avance</span><span data-kind="won">Ganado / desarrollo</span><span data-kind="lost">Perdido</span><span data-kind="anomaly">Anomalía · salta E4</span></div>
+                <SankeyOrderControl columns={levelOrder.order.map(key => ({ key, label: `Nivel ${key} · ${LEVEL_LABELS.get(key)}` }))}
+                  onOrder={levelOrder.setOrder} onReset={levelOrder.resetOrder} />
                 <p className="flow-explainer"><strong>El grosor de cada corriente es proporcional a la cantidad de deals.</strong> Haz clic en cualquier río para revisar sus deals en HubSpot.</p>
                 <p className="stage-date-explainer">{dateBasis === 'entry' ? 'Cada nodo usa su propia fecha de entrada; cada río usa la entrada a su destino. No exige que el deal se haya creado o cerrado en el período. Los conteos por etapa no forman una misma cohorte.' : 'Solo deals con fecha de cierre en el período elegido. Se muestra su recorrido registrado completo, aunque hayan entrado a las etapas en otros períodos.'} Fechas ausentes no se sustituyen por otra fecha.
                 {dateBasis === 'entry' && ownerAndTypeScoped.some(row => DEV_LOST.has(row.deal.stageId) && !row.outcomeEntered?.[row.deal.stageId]) ? ' Hay pérdidas en desarrollo sin fecha de entrada disponible en este reporte; quedan fuera de este modo.' : null}</p>
                 <div className="stage-svg-scroll">
                   <svg className="stage-flow-svg" viewBox="0 0 1415 410" role="img" aria-label="Flujo real de deals por etapas">
-                    <rect className="won-zone" x="920" y="50" width="475" height="300" rx="18" />
-                    <text className="won-zone-label" x="940" y="72">ZONA GANADA</text>
-                    {[0,1,2,3,4,5,6,7].map((level) => {
-                      const stage = STAGES.find((item) => item.level === level);
-                      return stage ? <g key={level}><text className="level-label" x={stage.x} y="25" textAnchor="middle">NIVEL {level}</text><line className="level-guide" x1={stage.x} x2={stage.x} y1="34" y2="354" /></g> : null;
+                    {customOrder ? <defs><marker id={arrowId} markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+                      <path d="M0 0L9 4.5L0 9Z" fill="var(--foreground)" />
+                    </marker></defs> : <>
+                      <rect className="won-zone" x="920" y="50" width="475" height="300" rx="18" />
+                      <text className="won-zone-label" x="940" y="72">ZONA GANADA</text>
+                    </>}
+                    {levelOrder.order.map((level, index) => {
+                      const x = LEVEL_X[index]!;
+                      return <g key={level}>
+                        {customOrder && Number(level) >= 5 && <rect className="won-zone" x={x - 62} y="50" width="124" height="300" rx="14" />}
+                        <text className="level-label" x={x} y="25" textAnchor="middle">NIVEL {level}</text>
+                        <line className="level-guide" x1={x} x2={x} y1="34" y2="354" />
+                      </g>;
                     })}
                     {model.flows.map((flow, index) => {
+                      const { path, labelX, labelY } = flowGeometry(flow, positions, customOrder, showComparison);
                       const width = Math.max(2, Math.min(38, flow.count * 0.28));
                       const isLoss = flow.to === "Perdido" || flow.to === "Perdido desarrollo";
                       const previousCount = previousCounts.losses.get(flow.id) ?? 0;
@@ -451,14 +473,15 @@ export function StageVelocity({
                       const labelWidth = showComparison && isLoss ? 112 : 40;
                       return <g className="flow-hit" data-kind={flow.kind} key={flow.id} onClick={() => setActiveFlow(flow)}>
                         <title>{`${flow.from} → ${flow.to} · ${flow.count} deals · clic para ver`}</title>
-                        <path className="flow-base" d={flow.path} style={{ strokeWidth: width }} />
-                        <path className="flow-shimmer" d={flow.path} style={{ strokeWidth: Math.max(2, width * 0.45), animationDelay: `${index * -0.34}s` }} />
-                        <path className="flow-click-target" d={flow.path} />
-                        <rect className="flow-percent-bg" x={flow.labelX - labelWidth / 2} y={flow.labelY - 13} width={labelWidth} height="18" rx="8" />
-                        <text className="flow-percent" data-comparison={showComparison && isLoss ? (comparison.delta > 0 ? "worse" : comparison.delta < 0 ? "better" : "same") : undefined} x={flow.labelX} y={flow.labelY} textAnchor="middle">{label}</text>
+                        <path className="flow-base" d={path} style={{ strokeWidth: width }} markerEnd={customOrder ? `url(#${arrowId})` : undefined} />
+                        <path className="flow-shimmer" d={path} style={{ strokeWidth: Math.max(2, width * 0.45), animationDelay: `${index * -0.34}s` }} />
+                        <path className="flow-click-target" d={path} />
+                        <rect className="flow-percent-bg" x={labelX - labelWidth / 2} y={labelY - 13} width={labelWidth} height="18" rx="8" />
+                        <text className="flow-percent" data-comparison={showComparison && isLoss ? (comparison.delta > 0 ? "worse" : comparison.delta < 0 ? "better" : "same") : undefined} x={labelX} y={labelY} textAnchor="middle">{label}</text>
                       </g>;
                     })}
-                    {model.stageStats.map((stage) => {
+                    {model.stageStats.map(stage => ({ ...stage, x: positions.get(stage.key)!.x }))
+                      .sort((a, b) => a.x - b.x).map((stage) => {
                       const previousCount = previousCounts.stages.get(stage.key) ?? 0;
                       const comparison = countComparison(stage.count, previousCount);
                       return (
