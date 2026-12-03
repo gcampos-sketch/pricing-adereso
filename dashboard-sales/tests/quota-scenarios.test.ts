@@ -47,6 +47,28 @@ test('missing historical coverage remains unknown instead of a zero outcome',()=
  const actual=compareQuotaScenario(saved,missing);expect(actual.available).toBe(false);expect(actual.rows[0]?.status).toBe('Sin cobertura del período');
 });
 
+test('monthly scenarios finish at the Chilean calendar boundary and stop counting later wins',()=>{
+ const saved=buildQuotaScenario(report(),{...input,simulationMonth:'2026-11'},'2026-11-13T12:00:00Z');
+ const live={...report([won,deal('2','82596016',150,'174677684','2026-12-01')]),generatedAt:'2026-12-03T15:00:00Z'};
+ const stillNovember=compareQuotaScenario(saved,live,Date.parse('2026-12-01T02:59:59Z'));
+ expect(stillNovember.finished).toBe(false);
+ const ended=compareQuotaScenario(saved,live,Date.parse('2026-12-03T16:00:00Z'));
+ expect([ended.deadlineMonth,ended.finished,ended.awaitingCloseReport,ended.actual,ended.delta,ended.won]).toEqual(['2026-11',true,false,210,-110,0]);
+ expect(ended.rows[0]?.actualCloseMonth).toBe('2026-12');
+ expect(compareQuotaScenario(saved,report(),Date.parse('2026-12-03T16:00:00Z')).awaitingCloseReport).toBe(true);
+ expect(compareQuotaScenario({...saved,simulationMonth:undefined},live).deadlineMonth).toBeNull();
+});
+
+test('E6 attribution uses the recorded entry month for the outcome cutoff',()=>{
+ const saved=buildQuotaScenario(report(),{...input,simulationMonth:'2026-11',scope:{...input.scope,basis:'stage6'}},'2026-11-13T12:00:00Z');
+ const earlyEntry=deal('2','82596016',150,'174677684','2026-12-14');
+ const lateEntry=deal('3','82596016',500,'174677684','2026-11-26');
+ const live={...report([won,earlyEntry,lateEntry]),generatedAt:'2026-12-03T15:00:00Z'};
+ live.stageJourneys[2]!.entered={E6:'2026-12-02'};
+ const outcome=compareQuotaScenario(saved,live,Date.parse('2026-12-03T16:00:00Z'));
+ expect([outcome.actual,outcome.delta,outcome.won]).toEqual([370,50,1]);
+});
+
 test('simulated month stays separate from the native CRM close date and belongs to the master period',()=>{
  const saved=buildQuotaScenario(report(),input,'2026-11-13T12:00:00Z');
  expect(saved.simulationMonth).toBe('2026-12');
@@ -66,6 +88,8 @@ test('simulated month stays separate from the native CRM close date and belongs 
 test('quarter timing persists without inventing a month and compares actual close quarters',()=>{
  const q={...input,simulationMonth:undefined,simulationQuarter:'2026-Q4'};
  const saved=buildQuotaScenario(report(),q,'2026-11-13T12:00:00Z');
+ expect(compareQuotaScenario(saved,report(),Date.parse('2026-12-20')).finished).toBe(false);
+ expect(compareQuotaScenario(saved,report(),Date.parse('2027-01-01T03:00:00Z')).finished).toBe(true);
  expect(saved.simulationQuarter).toBe('2026-Q4');expect(saved.simulationMonth).toBeUndefined();
  expect(saved.deals[0]?.simulatedCloseQuarter).toBe('2026-Q4');expect(saved.deals[0]?.simulatedCloseMonth).toBeUndefined();
  expect(saved.deals[0]?.closeDateValue).toBe('2026-11-20');

@@ -3,7 +3,8 @@ import { quotaStats, periodOfDate } from './quota-eligibility';
 import { CUSTOMER_WON_STAGES } from './customer-accounts';
 import { TASK_OPEN_STAGES } from './overdue-tasks';
 import { roleOfOwner } from './owner-roles';
-import { wonByStage6Entry } from './won-result-period';
+import { closeMonthKey, currentMonthKey } from './deal-month-summary';
+import { stage6AttributionDates, wonByStage6Entry } from './won-result-period';
 export type ScenarioScope = {owner:string;role:'all'|'AE'|'KAM';type:string;periods:string[];basis:'close'|'stage6'};
 export type ScenarioRequest = {requestId:string;scope:ScenarioScope;ids:string[];name?:string|undefined;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;expected:{target:number;baseline:number;quota:number}};
 export type QuotaScenario = {version:"quota-scenario/v1";id:string;createdAt:string;reportAt:string;name?:string|undefined;scope:ScenarioScope;ownerName:string;quota:number;baseline:number;target:number;contribution:number;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;deals:(Pick<DealDTO,'id'|'name'|'url'|'ownerId'|'amountValue'|'otfValue'|'closeDateValue'>&{simulatedCloseMonth?:string|undefined;simulatedCloseQuarter?:string|undefined})[]};
@@ -32,6 +33,12 @@ export function suggestedScenarioMonth(periods:string[],deals:Pick<DealDTO,'clos
 export const scenarioMonthLabel=(month:string)=>new Date(`${month}-01T12:00:00Z`).toLocaleDateString('es-CL',{month:'long',year:'numeric',timeZone:'UTC'});
 export const scenarioQuarterLabel=(quarter:string)=>quarter.replace(/^(20\d{2})-Q([1-4])$/, 'Q$2 $1');
 export const scenarioTimingLabel=(timing:{simulationMonth?:string|undefined;simulationQuarter?:string|undefined})=>timing.simulationQuarter?scenarioQuarterLabel(timing.simulationQuarter):timing.simulationMonth?scenarioMonthLabel(timing.simulationMonth):null;
+function scenarioDeadlineMonth(saved: QuotaScenario): string | null {
+ if(saved.simulationQuarter) return scenarioMonths([saved.simulationQuarter]).at(-1) ?? null;
+ return saved.simulationMonth && /^20\d{2}-(0[1-9]|1[0-2])$/.test(saved.simulationMonth)
+  ? saved.simulationMonth
+  : null;
+}
 export function validateScenarioTiming(input:Pick<ScenarioRequest,'scope'|'simulationMonth'|'simulationQuarter'>) {
  const {simulationMonth:month,simulationQuarter:quarter,scope}=input;
  if(month!==undefined&&quarter!==undefined)throw Error('Elige mes o trimestre, no ambos.');
@@ -40,9 +47,16 @@ export function validateScenarioTiming(input:Pick<ScenarioRequest,'scope'|'simul
 }
 const typeNames:Record<string,string>={inbound:'Inbound',outbound:'Outbound',upsell:'Upsell',crossSell:'Cross sell'};
 export const scenarioScopeMatches=(d:DealDTO,s:ScenarioScope)=>(s.owner==='team'||d.ownerId===s.owner)&&(s.role==='all'||roleOfOwner(d.ownerId)===s.role)&&(s.type==='all'||d.segment===typeNames[s.type]);
-export function scenarioWins(report:PulseReport,scope:ScenarioScope) {
- const rows=scope.basis==='stage6'?wonByStage6Entry(report.stageJourneys??[],scope.periods):scope.periods.flatMap(p=>report.periods.data[p]?.team.wonDeals??[]);
- return quotaStats(rows.filter(d=>scenarioScopeMatches(d,scope)));
+export function scenarioWins(report:PulseReport,scope:ScenarioScope,throughMonth?:string) {
+ const journeys=report.stageJourneys??[];
+ const rows=scope.basis==='stage6'?wonByStage6Entry(journeys,scope.periods):scope.periods.flatMap(p=>report.periods.data[p]?.team.wonDeals??[]);
+ const entryDates=throughMonth && scope.basis==='stage6' ? stage6AttributionDates(journeys) : null;
+ return quotaStats(rows.filter(deal=>{
+  if(!scenarioScopeMatches(deal,scope))return false;
+  if(!throughMonth)return true;
+  const month=entryDates ? entryDates[deal.id]?.slice(0,7) : closeMonthKey(deal.closeDateValue);
+  return !!month && month<=throughMonth;
+ }));
 }
 export function buildQuotaScenario(report:PulseReport,input:ScenarioRequest,createdAt:string):QuotaScenario {
  const scope=input.scope;
@@ -60,10 +74,13 @@ export function buildQuotaScenario(report:PulseReport,input:ScenarioRequest,crea
 }
 export function compareQuotaScenario(saved:QuotaScenario,report:PulseReport,now=Date.now()) {
  const available=saved.scope.basis==='close'?saved.scope.periods.every(p=>Boolean(report.periods.data[p])):Array.isArray(report.stageJourneys);
- const won=scenarioWins(report,saved.scope),actual=won.wonAmount+won.wonOtf/12;
+ const deadlineMonth=scenarioDeadlineMonth(saved);
+ const finished=deadlineMonth!==null && deadlineMonth<currentMonthKey(now);
+ const reportTime=Date.parse(report.generatedAt);
+ const awaitingCloseReport=finished && (!Number.isFinite(reportTime) || currentMonthKey(reportTime)<=deadlineMonth);
+ const won=scenarioWins(report,saved.scope,deadlineMonth??undefined),actual=won.wonAmount+won.wonOtf/12;
  const wins=new Set(won.eligible.map(d=>d.id));
  const current=new Map((report.stageJourneys??[]).map(r=>[r.deal.id,r.deal]));
  const rows=saved.deals.map(d=>{const live=current.get(d.id);const planned=d.simulatedCloseMonth??saved.simulationMonth,plannedQuarter=d.simulatedCloseQuarter??saved.simulationQuarter;const actualCloseMonth=live&&CUSTOMER_WON_STAGES.has(live.stageId)&&/^\d{4}-\d{2}-\d{2}/.test(live.closeDateValue)?live.closeDateValue.slice(0,7):null;const closedInPlannedPeriod=actualCloseMonth?(plannedQuarter?periodOfDate(`${actualCloseMonth}-01`)===plannedQuarter:planned?planned===actualCloseMonth:null):null;return {...d,actualCloseMonth,closedInPlannedPeriod,closedInPlannedMonth:planned&&actualCloseMonth?planned===actualCloseMonth:null,status:!available?'Sin cobertura del período':wins.has(d.id)?'Ganado en el período':!live?'Sin dato actual':CUSTOMER_WON_STAGES.has(live.stageId)?'Ganado fuera del criterio':TASK_OPEN_STAGES[live.stageId]?'Sigue abierto':live.stageId==='171385869'?'Perdido':'Fuera del pipeline activo'};});
- const end=Math.max(...saved.scope.periods.map(p=>{const [y,q]=p.split('-Q').map(Number);return Date.UTC(y!,q!*3,1)+3*3600000;}));
- return {available,closedInPlannedPeriod:rows.filter(d=>d.closedInPlannedPeriod===true).length,closedInPlannedMonth:rows.filter(d=>d.closedInPlannedMonth===true).length,actual,delta:actual-saved.target,attainment:saved.quota>0?actual/saved.quota*100:null,finished:now>=end,rows,won:rows.filter(d=>d.status==='Ganado en el período').length};
+ return {available,deadlineMonth,finished,awaitingCloseReport,closedInPlannedPeriod:rows.filter(d=>d.closedInPlannedPeriod===true).length,closedInPlannedMonth:rows.filter(d=>d.closedInPlannedMonth===true).length,actual,delta:Math.round((actual-saved.target)*100)/100,attainment:saved.quota>0?actual/saved.quota*100:null,rows,won:rows.filter(d=>d.status==='Ganado en el período').length};
 }
