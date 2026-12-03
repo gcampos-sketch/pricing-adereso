@@ -16,16 +16,17 @@ test('invalid saved volume normalizes; unselected and existing channels are not 
  expect(quote(10000,{existing:true,chanNew:true}).monthly).toBe(825);
 });
 test('the monthly summary shows one X line with the full contracted amount',()=>{
- const summary=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingSummaryRows('));
- const state={chan:{x:true},xVolume:12000};
+ const summary=html.slice(html.indexOf('function selectedXOverageRate('),html.indexOf('function pricingSummaryRows('));
+ const state={communicationMode:'text',chan:{x:true},xVolume:12000};
  const costs=runInNewContext(formula+summary+`pricingCostBreakdown({
    voicePools:[],addonRows:[],
  })`,{
    state,hasService:()=>true,outboundCount:(n:number)=>n.toLocaleString('es-CL'),
+   EXTRA_MARKUP:1.15,outboundRate:(n:number)=>n.toLocaleString('es-CL',{maximumFractionDigits:7}),
    conversationTarget:()=>null,extraAgentsMant:()=>0,emailOutboundActive:()=>false,
    implVisible:()=>false,waActive:()=>false,sipOutboundActive:()=>false,
  });
- expect(costs.monthlyRows).toEqual([{label:'Canal X',value:975,detail:'12.000 mensajes/mes'}]);
+ expect(costs.monthlyRows).toEqual([{label:'Canal X',value:975,detail:'12.000 mensajes/mes',overage:'USD 0,08625 por mensaje extra · unitario +15%'}]);
  expect(costs.monthlyTotal).toBe(975);
  expect(costs.pending).toEqual([]);
 });

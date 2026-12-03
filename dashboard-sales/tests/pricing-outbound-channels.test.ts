@@ -344,33 +344,16 @@ test('voice and inbound conversation volume start with the 2,000 tiles selected'
   expect(volGrid(state.volMode === 'custom')).toContain('data-vol="2000" aria-pressed="true"');
 });
 
-test('the summary shows selected overages independently and explains the Free limit', () => {
-  const summary = hub.slice(hub.indexOf('function selectedXOverageRate('), hub.indexOf('function renderSummary('));
+test('summary overage rates keep their unit, precision and markup label', () => {
+  const summary = hub.slice(hub.indexOf('function selectedXOverageRate('), hub.indexOf('function pricingCostBreakdown('));
   const markup = runInNewContext(source + xPricing + summary + `;({
-    all: usageOverageSummary({ split: true, desk: .10051, studio: .122245, total: .222755 }, [
-      { ...VOICE_POOLS[0], pack: voicePack(2000, VOICE_POOLS[0].tiers) },
-      { ...VOICE_POOLS[1], pack: voicePack(2000, VOICE_POOLS[1].tiers) }
-    ], emailOutboundPack(10000), selectedXOverageRate()),
-    desk: usageOverageSummary({ split: false, desk: .1005, studio: null, total: .1005 }, [], null),
-    studio: usageOverageSummary({ split: false, desk: null, studio: .1222, total: .1222 }, [], null),
-    free: usageOverageSummary(null, [], emailOutboundPack(1000))
+    x: summaryOverage(selectedXOverageRate(), 'mensaje extra', 7),
+    voice: summaryOverage(voicePack(2000, VOICE_POOLS[1].tiers).overage, 'minuto extra'),
+    free: summaryOverage(emailOutboundPack(1000).overage, 'envío extra', 7)
   })`,{state:{communicationMode:'both',chan:{x:true}},hasService:()=>true});
-  expect(markup.all).toContain('Conversaciones · Desk + Studio');
-  expect(markup.all).toContain('USD 0,222755');
-  expect(markup.all).toContain('USD 0,0345');
-  expect(markup.all).toContain('USD 0,207');
-  expect(markup.all).toContain('USD 0,003335');
-  expect(markup.all).toContain('Por envío adicional');
-  expect(markup.all).toContain('Canal X');
-  expect(markup.all).toContain('USD 0,08625<small>Unitario +15%</small>');
-  expect(markup.all.match(/Unitario \+15%/g)).toHaveLength(5);
-  expect(markup.desk).toContain('Conversaciones · Desk');
-  expect(markup.desk).not.toContain('Studio');
-  expect(markup.studio).toContain('Conversaciones · Studio');
-  expect(markup.studio).not.toContain('Desk');
-  expect(markup.free).toContain('Requiere una bolsa pagada');
-  expect(markup.free).toContain('Sobre 1.000 envíos al mes');
-  expect(markup.free).not.toContain('Unitario +15%');
+  expect(markup.x).toBe('USD 0,08625 por mensaje extra · unitario +15%');
+  expect(markup.voice).toBe('USD 0,207 por minuto extra · unitario +15%');
+  expect(markup.free).toBe('');
 });
 
 test('the quote reveals downstream steps after choosing a channel mode', () => {
