@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { layoutPipelineFlow } from '../src/lib/pipeline-analysis';
 import {
-  missingIndustry, missingProduct, missingSize, pipelineEntry, pipelineProductRanking, pipelineProducts,
-  productCombination, profileBusinessType, profileColumns, scopePipelineProfile, type PipelineProfileDeal,
+  defaultProfileIntermediates, missingIndustry, missingProduct, missingSize, pipelineEntry, pipelineProductRanking, pipelineProducts,
+  productCombination, profileBusinessType, profileFlowColumns, scopePipelineProfile, type PipelineProfileDeal,
 } from '../src/lib/pipeline-profile';
 import type { MeetingEvent } from '../src/lib/meeting-metrics';
 import { profileMoneyStats, profileMrrClusters, profileProductQuantities, readProfilePricing } from '../src/lib/pipeline-profile-pricing';
@@ -51,7 +51,7 @@ test('product combinations conserve deals and exact labels while the ranking cou
   const third = deal('third', { industry: missingIndustry, size: missingSize });
   const deals = [first, second, third];
   expect(productCombination(first)).toBe('Studio / Voice + Desk');
-  const graph = layoutPipelineFlow(deals, profileColumns);
+  const graph = layoutPipelineFlow(deals, profileFlowColumns(defaultProfileIntermediates, new Map()));
   for (const column of graph.columns) expect(column.nodes.reduce((sum, node) => sum + node.members.length, 0)).toBe(3);
   for (let depth = 0; depth < graph.columns.length - 1; depth++) {
     expect(graph.links.filter(link => link.depth === depth).flatMap(link => link.members.map(row => row.id)).sort())
@@ -86,6 +86,24 @@ test('MRR clusters partition the cohort at exact boundaries and keep currencies 
     { currency: 'CLF', known: 1, total: 5, typical: 5 },
     { currency: 'USD', known: 5, total: 5999.99, typical: 250 },
   ]);
+});
+
+test('selecting intermediate columns builds direct or expanded paths for the same scoped businesses', () => {
+  const first = deal('first', { products: pipelineProducts('Desk', new Map()) });
+  const second = deal('second', { products: pipelineProducts('Desk', new Map()) });
+  const rows = [first, second];
+  const labels = new Map([[first.id, { key: 'USD:500:1000', label: 'USD 500 a <1.000' }]]);
+  const direct = layoutPipelineFlow(rows, profileFlowColumns([], labels));
+  expect(direct.columns.map(column => column.title)).toEqual(['Tipo de negocio', 'Productos a contratar']);
+  expect(direct.links.map(link => link.members)).toEqual([rows]);
+  const expanded = layoutPipelineFlow(rows, profileFlowColumns(['mrr', 'industry'], labels));
+  expect(expanded.columns.map(column => column.title)).toEqual(['Tipo de negocio', 'Industria', 'Rango de MRR', 'Productos a contratar']);
+  expect(expanded.columns[2]?.nodes.map(node => [node.name, node.members.map(deal => deal.id)]))
+    .toEqual([['Sin MRR registrado', ['second']], ['USD 500 a <1.000', ['first']]]);
+  for (let depth = 0; depth < expanded.columns.length - 1; depth++) {
+    expect(expanded.links.filter(link => link.depth === depth).flatMap(link => link.members.map(deal => deal.id)).sort())
+      .toEqual(['first', 'second']);
+  }
 });
 
 test('quantities and setup use only native fields and shared quantities are never credited to multiple products', () => {

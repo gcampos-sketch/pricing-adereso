@@ -1,13 +1,15 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { layoutPipelineFlow } from '@/lib/pipeline-analysis';
 import { getPipelineProfile } from '@/lib/pipeline-profile.functions';
 import { getMeetingMetrics } from '@/lib/pulse.functions';
 import {
-  missingProduct, pipelineProductRanking, productCombination, profileBusinessType, profileColumns, profileStatus, scopePipelineProfile,
-  type PipelineProfileDeal, type PipelineProfileReport, type ProfileCohort,
+  defaultProfileIntermediates, missingProduct, pipelineProductRanking, productCombination, profileBusinessType,
+  profileFlowColumns, profileIntermediateChoices, profileStatus, scopePipelineProfile,
+  type PipelineProfileDeal, type PipelineProfileReport, type ProfileCohort, type ProfileFlowColumn, type ProfileIntermediate,
 } from '@/lib/pipeline-profile';
 import type { MeetingEvent, MeetingReport } from '@/lib/meeting-metrics';
 import type { RoleFilter } from '@/lib/owner-roles';
@@ -20,10 +22,15 @@ const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: '
 const segmentLabels: Record<string, string> = { inbound: 'Inbound', outbound: 'Outbound', upsell: 'Upsell', crossSell: 'Cross sell' };
 const cohorts = [['meetings', 'Reuniones del período'], ['entered', 'Ingresos al pipeline']] as const;
 const emptyMeetings: MeetingEvent[] = [];
-const columnWidths = [166, 174, 172, 152, 226];
-const chartWidth = columnWidths.reduce((total, width) => total + width, 0);
-const columnX = columnWidths.map((_, index) => 14 + columnWidths.slice(0, index).reduce((total, width) => total + width, 0));
-const accent = ['#9e94f8', '#8daeff', '#71c9cc', '#8bcaa9', '#e3b77f'];
+const dimensionStorage = 'adereso_pipeline_profile_intermediates_v1';
+const axis: Record<ProfileFlowColumn['key'], { width: number; color: string }> = {
+  type: { width: 166, color: '#9e94f8' },
+  industry: { width: 174, color: '#8daeff' },
+  size: { width: 172, color: '#71c9cc' },
+  status: { width: 152, color: '#8bcaa9' },
+  mrr: { width: 180, color: '#e89aa3' },
+  products: { width: 226, color: '#e3b77f' },
+};
 
 type ProfileScope = { owner: string; role: RoleFilter; periods: string[]; rangeLabel: string; segment: string; readAt: string };
 type Drill = { title: string; deals: PipelineProfileDeal[] };
@@ -44,8 +51,21 @@ function mrrClusterLabel(cluster: MrrCluster) {
   return `${cluster.currency} ${min} a <${max}`;
 }
 
+function readIntermediates(): readonly ProfileIntermediate[] {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(dimensionStorage) ?? 'null');
+    if (Array.isArray(value)) return profileIntermediateChoices.flatMap(([key]) => value.includes(key) ? [key] : []);
+  } catch { /* The chart still works if browser storage is unavailable. */ }
+  return defaultProfileIntermediates;
+}
+
 export function PipelineProfile({ owner, role, periods, rangeLabel, segment, readAt }: ProfileScope) {
   const [basis, setBasis] = useState<ProfileCohort>('meetings');
+  const [intermediates, setIntermediates] = useState(readIntermediates);
+  const updateIntermediates = (next: readonly ProfileIntermediate[]) => {
+    setIntermediates(next);
+    try { sessionStorage.setItem(dimensionStorage, JSON.stringify(next)); } catch { /* Keeps the in-memory selection. */ }
+  };
   const profile = useQuery({
     queryKey: ['pipeline-profile', owner, role, readAt],
     queryFn: async () => JSON.parse(await getPipelineProfile({ data: { owner, role } })) as PipelineProfileReport,
@@ -79,20 +99,25 @@ export function PipelineProfile({ owner, role, periods, rangeLabel, segment, rea
     </div> : pending || !profile.data ? <p className="empty-state" role="status">Cargando negocios{basis === 'meetings' ? ' y reuniones vinculadas' : ''}…</p>
       : <ProfileAnalysis key={JSON.stringify([owner, role, periods, segment, basis, profile.data.readAt, meetings.data?.fetchedAt])}
           report={profile.data} meetingReport={basis === 'meetings' ? meetings.data : undefined}
-          periods={periods} segment={segment} basis={basis} />}
+          periods={periods} segment={segment} basis={basis}
+          intermediates={intermediates} onIntermediates={updateIntermediates} />}
   </section>;
 }
 
-function ProfileAnalysis({ report, meetingReport, periods, segment, basis }: {
+function ProfileAnalysis({ report, meetingReport, periods, segment, basis, intermediates, onIntermediates }: {
   report: PipelineProfileReport;
   meetingReport: MeetingReport | undefined;
   periods: string[];
   segment: string;
   basis: ProfileCohort;
+  intermediates: readonly ProfileIntermediate[];
+  onIntermediates: (selection: readonly ProfileIntermediate[]) => void;
 }) {
   const [clusterKey, setClusterKey] = useState('all');
   const [drill, setDrill] = useState<Drill | null>(null);
   const origin = useRef<Element | null>(null);
+  const chartViewport = useRef<HTMLDivElement>(null);
+  const [viewportWidth, setViewportWidth] = useState(0);
   const population = useMemo(() => report.deals.filter(deal =>
     !segmentLabels[segment] || deal.segment === segmentLabels[segment],
   ), [report, segment]);
@@ -102,7 +127,27 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis }: {
   const clusters = useMemo(() => profileMrrClusters(scope.deals), [scope.deals]);
   const cluster = clusters.find(item => item.key === clusterKey);
   const deals = cluster?.deals ?? scope.deals;
-  const graph = useMemo(() => layoutPipelineFlow(deals, profileColumns), [deals]);
+  const mrrByDeal = useMemo(() => new Map(clusters.flatMap(group => {
+    const dimension = { key: group.key, label: mrrClusterLabel(group) };
+    return group.deals.map(deal => [deal.id, dimension] as const);
+  })), [clusters]);
+  const columns = useMemo(() => profileFlowColumns(intermediates, mrrByDeal), [intermediates, mrrByDeal]);
+  const graph = useMemo(() => layoutPipelineFlow(deals, columns), [deals, columns]);
+  const minWidth = columns.reduce((sum, column) => sum + axis[column.key].width, 0);
+  const chartWidth = Math.max(minWidth, viewportWidth);
+  const extraWidth = (chartWidth - minWidth) / (columns.length - 1);
+  const columnWidths = columns.map((column, index) => axis[column.key].width + (index === columns.length - 1 ? 0 : extraWidth));
+  const columnX = columnWidths.map((_, index) => 14 + columnWidths.slice(0, index).reduce((total, width) => total + width, 0));
+  const hasDeals = deals.length > 0;
+  useEffect(() => {
+    const viewport = chartViewport.current;
+    if (!viewport) return;
+    const measure = () => setViewportWidth(viewport.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [hasDeals]);
   const products = useMemo(() => pipelineProductRanking(deals), [deals]);
   const priced = useMemo(() => profileMoneyStats(deals), [deals]);
   const pricedCount = priced.reduce((total, row) => total + row.known, 0);
@@ -160,24 +205,48 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis }: {
     {deals.length ? <>
       <section className="pipeline-profile-panel" aria-labelledby="pipeline-profile-chart">
         <div className="pipeline-profile-panel-heading">
-          <h3 id="pipeline-profile-chart">Flujo de negocios</h3>
+          <div className="pipeline-profile-chart-heading">
+            <h3 id="pipeline-profile-chart">Flujo de negocios</h3>
+            <Popover>
+              <PopoverTrigger className="pipeline-profile-dimension-trigger" type="button">
+                Variables intermedias <small>{intermediates.length}</small><ChevronDown size={14} aria-hidden="true" />
+              </PopoverTrigger>
+              <PopoverContent align="end" focusBackdrop={false} className="pipeline-profile-dimension-menu" aria-label="Variables intermedias">
+                <fieldset>
+                  <legend>Columnas del Sankey</legend>
+                  {profileIntermediateChoices.map(([key, label]) => <label key={key}>
+                    <input type="checkbox" checked={intermediates.includes(key)} onChange={event => {
+                      onIntermediates(event.target.checked ? [...intermediates, key] : intermediates.filter(item => item !== key));
+                    }} />
+                    {label}
+                  </label>)}
+                </fieldset>
+                <div>
+                  <button type="button" className="tab" disabled={!intermediates.length} onClick={() => onIntermediates([])}>Quitar todas</button>
+                  <button type="button" className="tab" onClick={() => onIntermediates(defaultProfileIntermediates)}>Restablecer</button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
           <p>El ancho representa negocios únicos. Selecciona una barra o un flujo para abrir su detalle.</p>
           <a href="#pipeline-profile-products">Ver productos y cantidades</a>
         </div>
-        <div className="pipeline-profile-scroll" tabIndex={0} role="region" aria-label="Sankey desplazable horizontalmente">
+        <div ref={chartViewport} className="pipeline-profile-scroll" tabIndex={0} role="region" aria-label="Sankey desplazable horizontalmente">
           <div className="pipeline-profile-chart" style={{ minWidth: chartWidth }}>
             <div className="pipeline-profile-columns" style={{ gridTemplateColumns: columnWidths.map(width => `${100 * width / chartWidth}%`).join(' ') }}>
               {graph.columns.map(column => <span key={column.title}>{column.title}</span>)}
             </div>
-            <svg viewBox={`0 0 ${chartWidth} ${graph.height}`} width="100%" aria-label="Distribución del pipeline por tipo, industria, tamaño, estado y productos">
+            <svg viewBox={`0 0 ${chartWidth} ${graph.height}`} width="100%" aria-label={`Flujo de negocios · ${columns.map(column => column.title).join(' → ')}`}>
               {graph.links.map(({ depth, source, target, members, width, y1, y2 }) => {
+                const from = columns[depth]!.key;
+                const to = columns[depth + 1]!.key;
                 const start = columnX[depth]! + 9;
                 const end = columnX[depth + 1]!;
                 const center = (start + end) / 2;
                 const title = `${source.name} → ${target.name}`;
                 const path = `M${start},${y1} C${center},${y1} ${center},${y2} ${end},${y2} L${end},${y2 + width} C${center},${y2 + width} ${center},${y1 + width} ${start},${y1 + width} Z`;
-                return <path key={JSON.stringify([depth, source.key, target.key])} className="pipeline-profile-link"
-                  d={path} fill={accent[depth]} role="button" tabIndex={0} aria-haspopup="dialog"
+                return <path key={JSON.stringify([from, source.key, to, target.key])} className="pipeline-profile-link"
+                  d={path} fill={axis[from].color} role="button" tabIndex={0} aria-haspopup="dialog"
                   aria-label={`${title} · ${number.format(members.length)} negocios`}
                   onClick={event => open(title, members, event.currentTarget)}
                   onKeyDown={event => activate(event, () => open(title, members, event.currentTarget))}>
@@ -185,16 +254,17 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis }: {
                 </path>;
               })}
               {graph.columns.flatMap((column, index) => column.nodes.map(node => {
+                const axisKey = columns[index]!.key;
                 const y = node.y + node.height / 2;
-                const max = index === 4 ? 28 : 21;
+                const max = axisKey === 'products' ? 28 : 21;
                 const name = node.name.length > max ? `${node.name.slice(0, max - 1)}…` : node.name;
                 const title = `${column.title} · ${node.name}`;
-                return <g key={JSON.stringify([index, node.key])} className="pipeline-profile-node" role="button"
+                return <g key={JSON.stringify([axisKey, node.key])} className="pipeline-profile-node" role="button"
                   tabIndex={0} aria-haspopup="dialog" aria-label={`${title} · ${number.format(node.members.length)} negocios`}
                   onClick={event => open(title, node.members, event.currentTarget)}
                   onKeyDown={event => activate(event, () => open(title, node.members, event.currentTarget))}>
                   <title>{title} · {number.format(node.members.length)} negocios</title>
-                  <rect x={columnX[index]} y={node.y} width="9" height={node.height} rx="3" fill={accent[index]} />
+                  <rect x={columnX[index]} y={node.y} width="9" height={node.height} rx="3" fill={axis[axisKey].color} />
                   <rect className="pipeline-profile-label" x={columnX[index]! + 13} y={y - 16} width={Math.min(name.length * 7 + 13, columnWidths[index]! - 24)} height="32" rx="5" />
                   <text x={columnX[index]! + 19} y={y - 2}>{name}</text>
                   <text className="pipeline-profile-node-count" x={columnX[index]! + 19} y={y + 11}>{number.format(node.members.length)}</text>
