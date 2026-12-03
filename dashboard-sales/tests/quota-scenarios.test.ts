@@ -1,5 +1,6 @@
 import {test,expect} from 'bun:test';
 import {buildQuotaScenario,compareQuotaScenario,scenarioMonths,scenarioTitle,suggestedScenarioMonth,type ScenarioRequest} from '../src/lib/quota-scenarios';
+import {dealSelectionTotal} from '../src/lib/deal-selection-total';
 import type {DealDTO,PulseReport,StageJourney} from '../src/lib/pulse-types';
 const deal=(id:string,ownerId='82596016',amountValue=100,stageId='171385867',closeDateValue='2026-11-20'):DealDTO=>({id,name:id,url:'https://example.org/'+id,ownerId,owner:ownerId,amountValue,otfValue:120,stageId,closeDateValue,dealType:'Oportunidad',productToHire:'Desk',segment:'Outbound'} as DealDTO);
 const won=deal('1','82596016',200,'174677684');
@@ -27,6 +28,23 @@ test('snapshot freezes baseline, selected contribution, timestamp and owner quot
 });
 test('rejects selected won, excluded, outside owner or period records',()=>{
  for(const d of [deal('2','other'),deal('2','82596016',100,'171385869'),deal('2','82596016',100,'174677684'),deal('2','82596016',100,'171385867','2027-01-01'),{...chosen,dealType:'Renovación'}])expect(()=>buildQuotaScenario(report([won,d]),input,'x')).toThrow();
+});
+test('mixed selections save the exact deals that contribute to the preview',()=>{
+ const eligible={...chosen,closeDateValue:'2026-12-15'};
+ const wallet={...deal('3'),productToHire:'Billetera Engage'};
+ const outside=deal('4','82596016',300,'171385867','2026-09-30');
+ const rows=[eligible,wallet,won,outside];
+ const context={quota:1000,won:210,label:'Gonza · Q4',periods:input.scope.periods,wonIds:['1'],openIds:['2','3','4']};
+ const preview=dealSelectionTotal(rows,rows.map(d=>d.id),context);
+ const ids=preview.eligibleDeals.map(d=>d.id);
+ expect(ids).toEqual(['2']);
+ expect(preview).toMatchObject({count:4,excluded:3,contribution:110,total:320});
+ expect(dealSelectionTotal(rows,['1','3','4'],context).eligibleDeals).toEqual([]);
+ const simulationMonth=suggestedScenarioMonth(context.periods,preview.eligibleDeals,new Date('2026-11-13T15:00:00Z'));
+ expect(simulationMonth).toBe('2026-12');
+ const saved=buildQuotaScenario(report(rows),{...input,ids,simulationMonth,expected:{...input.expected,target:preview.total!}},'2026-11-13T15:00:00Z');
+ expect(saved.deals.map(d=>d.id)).toEqual(ids);
+ expect(saved.target).toBe(preview.total!);
 });
 test('comparison uses live outcomes while retaining the saved projection and unknowns',()=>{
  const saved=buildQuotaScenario(report(),input,'2026-11-13T12:00:00Z');

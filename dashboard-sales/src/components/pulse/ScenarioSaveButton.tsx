@@ -3,7 +3,7 @@ import {CalendarPlus,Check} from 'lucide-react';
 import {saveQuotaScenario} from '@/lib/quota-scenarios.functions';
 import {SCENARIO_NAME_MAX_LENGTH,scenarioMonths,scenarioMonthLabel,scenarioQuarterLabel,scenarioTitle,type ScenarioScope} from '@/lib/quota-scenarios';
 import {Popover,PopoverTrigger,PopoverContent} from '@/components/ui/popover';
-export function ScenarioSaveButton({scope,ids,expected,simulationMonth,onSaved,removedId}:{scope:ScenarioScope;ids:string[];simulationMonth:string;onSaved?:()=>void;removedId:string|null;expected:{target:number;baseline:number;quota:number}}) {
+export function ScenarioSaveButton({scope,ids,excludedCount,expected,simulationMonth,onSaved,removedId}:{scope:ScenarioScope;ids:string[];excludedCount:number;simulationMonth:string;onSaved?:()=>void;removedId:string|null;expected:{target:number;baseline:number;quota:number}}) {
  const [state,setState]=useState<'idle'|'saving'|'saved'|'error'>('idle');
  const [open,setOpen]=useState(false),[chosenMonth,setChosenMonth]=useState(simulationMonth);
  const [timing,setTiming]=useState<'month'|'quarter'>('month'),[chosenQuarter,setChosenQuarter]=useState(scope.periods[0]??'');
@@ -19,6 +19,7 @@ export function ScenarioSaveButton({scope,ids,expected,simulationMonth,onSaved,r
  const key=JSON.stringify({scope,ids:[...ids].sort(),expected,...timingData,name:normalizedName});
  const [savedKey,setSavedKey]=useState('');
  const saved=state==='saved'&&savedKey===key;
+ const unavailable=!ids.length || state==='saving';
  useEffect(()=>{
   if(!removedId||attempt.current?.id!==removedId)return;
   attempt.current=null;
@@ -27,19 +28,19 @@ export function ScenarioSaveButton({scope,ids,expected,simulationMonth,onSaved,r
   setMessage('');
  },[removedId]);
  const confirm=async()=>{
-  if(state==='saving'||saved)return;
+  if(unavailable||saved)return;
   if(!attempt.current||attempt.current.key!==key)attempt.current={key,id:crypto.randomUUID()};
   setState('saving');setMessage('');
   try{
    const result=await saveQuotaScenario({data:{requestId:attempt.current.id,scope,ids,expected,...timingData,name:normalizedName||undefined}});
-   if(!result){attempt.current=null;throw Error('Ese escenario ya se eliminó. Pulsa Crear escenario para guardarlo de nuevo.');}
+   if(!result){attempt.current=null;throw Error('Ese escenario ya se eliminó. Pulsa Guardar escenario para guardarlo de nuevo.');}
    setSavedKey(key);setState('saved');onSaved?.();setOpen(false);setMessage(`Guardado · ${scenarioTitle(result)}`);
   }
   catch(error){setState('error');setMessage(error instanceof Error?error.message:'No se pudo guardar. Reintenta.');}
  };
  return <div className="scenario-save"><Popover open={open} onOpenChange={value=>{if(state==='saving')return;setOpen(value);if(value&&savedKey!==key){setChosenMonth(simulationMonth);setChosenQuarter(scope.periods[0]??'');setMessage('');}}}>
-  <PopoverTrigger asChild><button className="pill scenario-create-trigger" type="button" disabled={state==='saving'}>{saved?<Check size={15}/>:<CalendarPlus size={15}/>} {saved?'Escenario guardado':'Crear escenario'}</button></PopoverTrigger>
-  <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Crear escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()}>
+  <PopoverTrigger asChild><button className="pill scenario-create-trigger" type="button" disabled={unavailable} title={!ids.length?'Marca al menos un deal que aporte a la proyección.':undefined}>{saved?<Check size={15}/>:<CalendarPlus size={15}/>} {saved?'Escenario guardado':'Guardar escenario'}</button></PopoverTrigger>
+  <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Guardar escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()}>
    <h4>¿Para cuándo?</h4>
    <div className="scenario-timing-toggle" role="group" aria-label="Alcance del escenario">
     <button type="button" aria-pressed={timing==='month'} disabled={state==='saving'} onClick={()=>setTiming('month')}>Mes</button>
@@ -50,11 +51,12 @@ export function ScenarioSaveButton({scope,ids,expected,simulationMonth,onSaved,r
     <input id={nameId} value={name} maxLength={SCENARIO_NAME_MAX_LENGTH} placeholder={scenarioTitle({createdAt:new Date().toISOString()})} disabled={state==='saving'} onChange={event=>setName(event.target.value)}/>
    </div>
    <p className="scenario-month-hint">{timing==='month'?'Cierre en el mes elegido.':'Cierre durante el trimestre, sin fijar un mes.'}</p>
+   {excludedCount > 0 && ids.length > 0 && <p className="scenario-month-hint">Se {ids.length === 1 ? 'guardará el deal que aporta' : `guardarán los ${ids.length} deals que aportan`} a la proyección.</p>}
    <div className={`scenario-month-grid ${timing==='quarter'?'scenario-quarter-grid':''}`} role="group" aria-label={timing==='month'?'Mes de cierre del escenario':'Trimestre de cierre del escenario'}>
     {timing==='month'?months.map(m=><button key={m} ref={month===m?selectedMonth:undefined} type="button" aria-label={scenarioMonthLabel(m)} aria-pressed={month===m} disabled={state==='saving'} onClick={()=>setChosenMonth(m)}><span>{new Date(`${m}-01T12:00:00Z`).toLocaleDateString('es-CL',{month:'long',timeZone:'UTC'})}</span><small>{m.slice(0,4)}</small></button>):scope.periods.map(q=><button key={q} ref={quarter===q?selectedMonth:undefined} type="button" aria-label={scenarioQuarterLabel(q)} aria-pressed={quarter===q} disabled={state==='saving'} onClick={()=>setChosenQuarter(q)}><span>{scenarioQuarterLabel(q)}</span><small>Trimestre completo</small></button>)}
    </div>
    {state==='error'&&message?<p role="alert">{message}</p>:null}
-   <div className="scenario-confirm-actions"><button type="button" disabled={state==='saving'} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" disabled={state==='saving'||saved||(timing==='month'?!months.includes(month):!scope.periods.includes(quarter))} onClick={()=>void confirm()}>{state==='saving'?'Creando…':saved?'Creado':'Crear escenario'}</button></div>
+   <div className="scenario-confirm-actions"><button type="button" disabled={state==='saving'} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" disabled={unavailable||saved||(timing==='month'?!months.includes(month):!scope.periods.includes(quarter))} onClick={()=>void confirm()}>{state==='saving'?'Guardando…':saved?'Guardado':'Guardar escenario'}</button></div>
   </PopoverContent>
  </Popover><span role="status">{savedKey===key&&state==='saved'?message:''}</span></div>;
 }

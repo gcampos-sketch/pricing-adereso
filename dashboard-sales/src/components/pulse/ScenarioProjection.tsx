@@ -1,18 +1,26 @@
 import {useState} from 'react';
 import {List,ArrowUpRight} from 'lucide-react';
-import type {DealDTO,PulseReport} from '@/lib/pulse-types';
+import type {PulseReport} from '@/lib/pulse-types';
 import {suggestedScenarioMonth,type ScenarioScope} from '@/lib/quota-scenarios';
 import type {dealSelectionTotal,SelectionQuota} from '@/lib/deal-selection-total';
 import {DealSelectionSummary} from './DealSelectionSummary';
 import {ScenarioSaveButton} from './ScenarioSaveButton';
 import {QuotaScenarios} from './QuotaScenarios';
 import {ScenarioDrawer} from './ScenarioDrawer';
-export function ScenarioProjection({summary,quota,scope,deals,onClear,onSaved,removedId}:{summary:ReturnType<typeof dealSelectionTotal>;quota:SelectionQuota;scope:ScenarioScope;deals:DealDTO[];onClear:()=>void;onSaved:()=>void;removedId:string|null}) {
- const actions=summary.contribution!==null&&summary.excluded===0&&summary.total!==null
-  ? <div className="scenario-inline-actions">
-    <ScenarioSaveButton simulationMonth={suggestedScenarioMonth(scope.periods,deals)} scope={scope} ids={deals.map(d=>d.id)} expected={{target:summary.total,baseline:quota.won,quota:quota.quota}} onSaved={onSaved} removedId={removedId}/>
+export function ScenarioProjection({summary,quota,scope,onClear,onSaved,removedId}:{summary:ReturnType<typeof dealSelectionTotal>;quota:SelectionQuota;scope:ScenarioScope;onClear:()=>void;onSaved:()=>void;removedId:string|null}) {
+ const actions = summary.count > 0 && summary.total !== null ? (
+   <div className="scenario-inline-actions">
+     <ScenarioSaveButton
+       simulationMonth={suggestedScenarioMonth(scope.periods, summary.eligibleDeals)}
+       scope={scope}
+       ids={summary.eligibleDeals.map(deal => deal.id)}
+       excludedCount={summary.excluded}
+       expected={{ target:summary.total, baseline:quota.won, quota:quota.quota }}
+       onSaved={onSaved}
+       removedId={removedId}
+     />
    </div>
-  : undefined;
+ ) : undefined;
  return <DealSelectionSummary compact summary={summary} quota={quota} onClear={onClear} actions={actions}/>;
 }
 
