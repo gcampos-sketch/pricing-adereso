@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wiki comercial de producto · Adereso</title>
+  <link rel="stylesheet" href="/hub-content/brand-system.css">
+  <link rel="stylesheet" href="/hub-content/wiki/wiki.css">
+  <script defer src="/hub-content/wiki/wiki.js"></script>
+  <script defer src="/hub-content/commercial-guides.js?v=2" data-guide="wiki"></script>
+</head>
+<body>
+  <main class="wiki-shell">
+    <header class="wiki-header">
+      <img class="adereso-wordmark" src="/hub-content/logoadereso.webp" alt="Adereso" width="142" height="34">
+      <a class="wiki-source" id="wiki-source" target="_blank" rel="noopener noreferrer" hidden>Abrir en Notion <span aria-hidden="true">↗</span></a>
+    </header>
+    <section class="wiki-hero" aria-labelledby="wiki-title">
+      <div>
+        <h1 id="wiki-title">Wiki comercial de producto</h1>
+        <p>Encuentra el producto adecuado para cada conversación y revisa su alcance antes de una demo o propuesta.</p>
+        <form id="wiki-search" role="search" hidden>
+          <label for="wiki-query">Buscar en la wiki</label>
+          <div class="wiki-input">
+            <input id="wiki-query" type="search" placeholder="Ej. WhatsApp, integraciones, SLA">
+            <button type="submit">Buscar</button>
+          </div>
+        </form>
+      </div>
+      <div class="wiki-map" id="wiki-map" hidden>
+        <h2>¿Qué necesita el cliente?</h2>
+        <div class="wiki-goals" id="wiki-goals" role="group" aria-label="Necesidades del cliente"></div>
+        <div class="wiki-preview" id="wiki-preview" aria-live="polite"></div>
+      </div>
+    </section>
+    <div class="wiki-sync">
+      <span id="wiki-status" role="status">Cargando la versión de Notion…</span>
+      <button id="wiki-reload" type="button">Recargar</button>
+    </div>
+    <section class="wiki-results" id="wiki-results" aria-label="Resultados de búsqueda" hidden>
+      <h2 id="wiki-result-count" aria-live="polite"></h2>
+      <ul id="wiki-result-list"></ul>
+      <button id="wiki-more" type="button" hidden>Ver más resultados</button>
+    </section>
+    <section class="wiki-workflow" id="wiki-workflow" aria-labelledby="wiki-workflow-title" hidden>
+      <div class="wiki-workflow-header">
+        <h2 id="wiki-workflow-title">Cómo se combinan los productos</h2>
+        <div><label for="wiki-example">Caso de uso</label><select id="wiki-example"></select></div>
+      </div>
+      <div class="wiki-steps" id="wiki-steps" aria-live="polite"></div>
+    </section>
+    <div class="wiki-layout">
+      <nav id="wiki-index" aria-label="Capítulos de la wiki" hidden></nav>
+      <article id="wiki-content" aria-label="Contenido de la wiki"></article>
+    </div>
+  </main>
+</body>
+</html>

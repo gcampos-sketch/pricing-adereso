@@ -39,6 +39,9 @@ export const HUB_FILES: Record<string, string> = {
   'argumentaciones/index.html': 'text/html; charset=utf-8',
   'operativa/adobo-flow.css': 'text/css; charset=utf-8',
   'operativa/index.html': 'text/html; charset=utf-8',
+  'wiki/index.html': 'text/html; charset=utf-8',
+  'wiki/wiki.css': 'text/css; charset=utf-8',
+  'wiki/wiki.js': 'text/javascript; charset=utf-8',
   'playbook/index.html': 'text/html; charset=utf-8',
   'dashboard/index.html': 'text/html; charset=utf-8',
 };

@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { load } from 'cheerio';
 import { ACADEMY_WIKI_ID, validSourceUrl } from './academy-content';
 import type { AcademyDocument, AcademySnapshot } from './academy-content';
+import type { GuideBlock, GuideDocument } from './commercial-guides';
+import { notionGuideBlock } from './notion-guide-blocks';
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const iso = (value: unknown): string | null => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
@@ -91,6 +93,7 @@ export async function fetchNotionSnapshot(token: string, fetcher = fetch, now = 
   if (!token) throw new AcademySyncError('notion_not_configured');
   let requests = 0, blocks = 0; const seen = new Set<string>(); const documents: AcademyDocument[] = [];
   const seenDatabases = new Set<string>(); let pages = 0;
+  const wiki: GuideDocument[] = [];
   async function api(path: string, body?: Record<string, unknown>): Promise<any> {
     if (++requests > 100) throw new AcademySyncError('notion_read_limit');
     if (requests > 1) await new Promise(resolve => setTimeout(resolve, 350));
@@ -104,16 +107,21 @@ export async function fetchNotionSnapshot(token: string, fetcher = fetch, now = 
     const meta = databaseRow ?? await api('pages/' + encodeURIComponent(id));
     if (meta.archived || meta.in_trash) throw new AcademySyncError('notion_page_unavailable');
     const title = Object.values(meta.properties ?? {}).map((v: any) => richText(v.title)).find(Boolean) || 'Wiki comercial';
-    const body = await children(id, depth);
+    const guideBlocks: GuideBlock[] = [];
+    const body = await children(id, depth, id, guideBlocks);
     // Database rows may intentionally contain only their title, e.g. a weekly topic.
     const text = databaseRow ? title + (body ? '\n' + body : '') : body;
     if ((!databaseRow && text.trim().length < 30) || !text.trim() || text.length > 250_000) throw new AcademySyncError('notion_content_invalid');
     const url = 'https://www.notion.so/' + id.replaceAll('-', '');
-    documents.push({ id, source: 'notion', title, url, text, sourceEditedAt: iso(meta.last_edited_time), hash: digest(title + '\n' + text) });
+    const sourceEditedAt = iso(meta.last_edited_time);
+    documents.push({ id, source: 'notion', title, url, text, sourceEditedAt, hash: digest(title + '\n' + text) });
+    wiki.push({ id, title, url, sourceEditedAt, hash: digest(JSON.stringify([title, guideBlocks])), blocks: guideBlocks });
+    return { id, type: 'child_page', text: [{ text: title }], children: [], url } satisfies GuideBlock;
   }
   async function database(id: string, depth: number) {
     if (depth > 8 || seenDatabases.has(id)) throw new AcademySyncError('notion_tree_limit');
     seenDatabases.add(id); let cursor = '';
+    const entries: GuideBlock[] = [];
     // Deliberately use the same pinned 2022 API as the block reader. Only query
     // child_database IDs found in the fixed wiki tree, never search the workspace.
     do {
@@ -124,16 +132,17 @@ export async function fetchNotionSnapshot(token: string, fetcher = fetch, now = 
         if (row.archived || row.in_trash) continue;
         if (row.object === 'page') {
           if (row.parent?.database_id?.replaceAll('-', '') !== id.replaceAll('-', '')) throw new AcademySyncError('notion_unsupported_reference');
-          await page(row.id, depth + 1, row);
+          entries.push(await page(row.id, depth + 1, row));
         } else if (row.object === 'database') {
-          await database(row.id, depth + 1);
+          entries.push(...await database(row.id, depth + 1));
         } else throw new AcademySyncError('notion_format_changed');
       }
       if (result.has_more && typeof result.next_cursor !== 'string') throw new AcademySyncError('notion_pagination_invalid');
       cursor = result.has_more ? result.next_cursor : '';
     } while (cursor);
+    return entries;
   }
-  async function children(id: string, depth: number): Promise<string> {
+  async function children(id: string, depth: number, pageId: string, output: GuideBlock[]): Promise<string> {
     if (depth > 16) throw new AcademySyncError('notion_tree_limit');
     const lines: string[] = []; let cursor = '';
     do {
@@ -141,13 +150,21 @@ export async function fetchNotionSnapshot(token: string, fetcher = fetch, now = 
       if (!Array.isArray(result.results)) throw new AcademySyncError('notion_format_changed');
       for (const block of result.results as NotionBlock[]) {
         if (++blocks > 5000) throw new AcademySyncError('notion_read_limit');
-        const content = block[block.type] as any;
-        if (block.type === 'child_database') { await database(block.id, depth + 1); continue; }
+        if (typeof block.id !== 'string' || typeof block.type !== 'string') throw new AcademySyncError('notion_format_changed');
+        const content = (block[block.type] ?? {}) as any;
+        if (block.type === 'unsupported') throw new AcademySyncError('notion_unsupported_reference');
+        if (block.type === 'child_database') {
+          output.push({ id: block.id, type: block.type, text: [{ text: content.title || 'Documentos relacionados' }],
+            children: await database(block.id, depth + 1) });
+          continue;
+        }
         if (block.type === 'synced_block' && content?.synced_from) throw new AcademySyncError('notion_unsupported_reference');
-        if (block.type === 'child_page') { await page(block.id, depth + 1); continue; }
+        if (block.type === 'child_page') { output.push(await page(block.id, depth + 1)); continue; }
+        const guideBlock = notionGuideBlock(block.id, block.type, content, pageId);
+        output.push(guideBlock);
         const value = richText(content?.rich_text ?? content?.caption) || (Array.isArray(content?.cells) ? content.cells.map(richText).join(' | ') : '');
         if (value) lines.push(value);
-        if (block.has_children) lines.push(await children(block.id, depth + 1));
+        if (block.has_children) lines.push(await children(block.id, depth + 1, pageId, guideBlock.children));
       }
       if (result.has_more && typeof result.next_cursor !== 'string') throw new AcademySyncError('notion_pagination_invalid');
       cursor = result.has_more ? result.next_cursor : '';
@@ -155,5 +172,6 @@ export async function fetchNotionSnapshot(token: string, fetcher = fetch, now = 
     return lines.join('\n');
   }
   await page(ACADEMY_WIKI_ID, 0);
-  return { schema: 'academy-sources/v1', source: 'notion', fetchedAt: now.toISOString(), fullScanAt: now.toISOString(), documents };
+  wiki.sort((a, b) => Number(b.id === ACADEMY_WIKI_ID) - Number(a.id === ACADEMY_WIKI_ID) || a.id.localeCompare(b.id));
+  return { schema: 'academy-sources/v1', source: 'notion', fetchedAt: now.toISOString(), fullScanAt: now.toISOString(), documents, wiki };
 }

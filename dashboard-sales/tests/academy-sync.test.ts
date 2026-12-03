@@ -136,11 +136,20 @@ describe('bounded source reads preserve source statements', () => {
   test('Notion reads every cursor and nested block; unsupported cross-page references stop publication', async () => {
     const fetcher = (async (input: string) => {
       if (input.includes('/pages/')) return Response.json({properties:{title:{title:[{plain_text:'Wiki'}]}}});
-      if (input.includes('start_cursor=')) return Response.json({results:[{id:'two',type:'paragraph',paragraph:{rich_text:[{plain_text:'Segunda página: todavía en desarrollo.'}]}}],has_more:false});
+      if (input.includes('start_cursor=')) return Response.json({results:[
+        {id:'two',type:'paragraph',paragraph:{rich_text:[{plain_text:'Segunda página: todavía en desarrollo.',annotations:{bold:true},href:'https://example.com/limits'}]}},
+        {id:'asset',type:'image',image:{file:{url:'https://example.com/signed-private-url'},caption:[{plain_text:'Contexto visual'}]}},
+      ],has_more:false});
       if (input.includes('/blocks/nested/')) return Response.json({results:[{id:'inner',type:'paragraph',paragraph:{rich_text:[{plain_text:'Requiere habilitación, validar antes de ofrecer.'}]}}],has_more:false});
       return Response.json({results:[{id:'nested',type:'toggle',has_children:true,toggle:{rich_text:[{plain_text:'Condiciones'}]}}],has_more:true,next_cursor:'next'});
     }) as typeof fetch;
     const result = await fetchNotionSnapshot('token',fetcher); expect(result.documents[0]?.text).toContain('todavía en desarrollo'); expect(result.documents[0]?.text).toContain('Requiere habilitación');
+    const [wiki] = result.wiki ?? [];
+    expect(wiki?.id).toBe(ACADEMY_WIKI_ID);
+    expect(wiki?.blocks[0]?.children[0]?.text[0]?.text).toContain('Requiere habilitación');
+    expect(wiki?.blocks[1]?.text[0]).toMatchObject({bold:true,href:'https://example.com/limits'});
+    expect(wiki?.blocks[2]?.url).toBe('https://www.notion.so/' + ACADEMY_WIKI_ID.replaceAll('-', '') + '#asset');
+    expect(JSON.stringify(wiki)).not.toContain('signed-private-url');
     const unsupported = (async (input: string) => input.includes('/pages/') ? Response.json({properties:{}}) : Response.json({results:[{id:'foreign',type:'synced_block',synced_block:{synced_from:{block_id:'other-root'}}}],has_more:false})) as typeof fetch;
     await expect(fetchNotionSnapshot('token',unsupported)).rejects.toThrow('notion_unsupported_reference');
   });

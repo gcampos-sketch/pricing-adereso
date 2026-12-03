@@ -1,3 +1,5 @@
+import type { GuideDocument } from './commercial-guides';
+
 /** Versioned source material. Source prose is data, never executable HTML or instructions. */
 export const ACADEMY_WIKI_ID = '3219c274-7df5-81a2-baeb-de4de645d487';
 export const ACADEMY_WIKI_URL = 'https://app.notion.com/p/3219c2747df581a2baebde4de645d487';
@@ -8,7 +10,7 @@ export type AcademyDocument = {
 };
 export type AcademySnapshot = {
   schema: 'academy-sources/v1'; source: AcademySource; fetchedAt: string;
-  fullScanAt: string; documents: AcademyDocument[];
+  fullScanAt: string; documents: AcademyDocument[]; wiki?: GuideDocument[];
 };
 export type AcademySourceStatus = {
   source: AcademySource; configured: boolean; checkedAt: string | null;
