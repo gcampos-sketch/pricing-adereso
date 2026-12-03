@@ -126,14 +126,15 @@ test('SSPP pack references reject non-increasing upgrades and cap the product cr
 });
 
 test('summary totals preserve contract credits and keep the Meta recharge separate',()=>{
- const source=html.slice(html.indexOf('function pricingCostBreakdown('),html.indexOf('function pricingSummaryRows('));
+ const source=html.slice(html.indexOf('function summaryOverage('),html.indexOf('function pricingSummaryRows('));
  let extraBots=0;
  let emailQuote:{monthly:number;credit:number|null;once?:number}={monthly:25,credit:4};
  const costSummary=()=>runInNewContext(source+`
    pricingCostBreakdown({
      conversations:{credit:558,deskVolume:5000,studioVolume:10000},
-     voicePools:[{label:'Voz humana',pack:{quantity:2000},additional:60}],
-     email:{quantity:10000},
+     voicePools:[{label:'Voz humana',pack:{quantity:2000,overage:.0345},additional:60}],
+     email:{quantity:10000,overage:.003335},
+     conversationRates:{desk:.088895,studio:.09867},
      addonRows:[{label:'Licencias Desk spot',once:true,value:70}],
      addonIssue:'',
    })
@@ -147,12 +148,20 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
    emailOutboundActive:()=>true,upsellEmail:()=>emailQuote,
    implVisible:()=>false,waActive:()=>true,walletAmount:()=>500,
    walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,outboundCount:(n:number)=>n.toLocaleString('es-CL'),outboundMoney:String,
+   outboundRate:(n:number,maximumFractionDigits=5)=>n.toLocaleString('es-CL',{minimumFractionDigits:3,maximumFractionDigits}),
  });
  const costs=costSummary();
  expect(costs.monthlyRows.map(({label}: {label:string})=>label)).toEqual([
    'Bolsa Desk','Bolsa Studio · Agent','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
  ]);
  expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129,detail:'10.000 conv./mes · Incluye 1 agente/bot'});
+ expect(costs.monthlyRows.map(({overage}: {overage:string})=>overage)).toEqual([
+   'USD 0,088895 por ticket extra · unitario +15%',
+   'USD 0,09867 por ticket extra · unitario +15%',
+   '',
+   'USD 0,0345 por minuto extra · unitario +15%',
+   'USD 0,003335 por envío extra · unitario +15%',
+ ]);
  expect(costs.monthlyTotal).toBe(1055);
  expect(costs.onceTotal).toBe(70);
  expect(costs.walletTotal).toBe(500);
@@ -162,9 +171,9 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  const spotCosts=costSummary();
  expect(spotCosts.monthlyTotal).toBe(1030);
  expect(spotCosts.onceTotal).toBe(99);
- expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Setup',value:29,detail:'10.000 envíos'});
+ expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Setup',value:29,detail:'10.000 envíos',overage:'USD 0,003335 por envío extra · unitario +15%'});
  extraBots=1;
  const additional=costSummary();
- expect(additional.monthlyRows).toContainEqual({label:'Agente/bot adicional',value:160,detail:''});
+ expect(additional.monthlyRows).toContainEqual({label:'Agente/bot adicional',value:160,detail:'',overage:''});
  expect(additional.monthlyTotal).toBe(1190);
 });

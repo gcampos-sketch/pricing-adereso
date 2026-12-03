@@ -1805,11 +1805,6 @@
   .summary-detail[open] .summary-show,.summary-detail:not([open]) .summary-hide{display:none}
   .summary-detail-body{max-height:12rem;overflow:auto;scrollbar-gutter:stable;padding-inline-end:4px;border-bottom:1px solid var(--b-subtle)}
   .summary-detail-body h4{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--z100)}
-  .usage-overages .cost-row{row-gap:4px}
-  .usage-overages .cost-row:has(.overage-status){grid-template-columns:minmax(0,1fr)}
-  .usage-overages .overage-status{text-align:start;white-space:normal;color:var(--z300);font-weight:400}
-  .cost-row .overage-breakdown{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 10px;white-space:normal;text-align:start;font-weight:400}
-  .overage-breakdown small{margin:0}
   .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding-top:8px}
   .summary-edit{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--z300)}
   .summary-edit :is(input,select){max-width:100%;padding:4px 7px;background:var(--surface);color:#fff;border:1px solid var(--b-default);border-radius:var(--r2);font:inherit}
@@ -9668,7 +9663,7 @@ function upsellIssue(){
 }
 function upsellRows(){
   const q=state.upsell,rows=[];
-  const add=(label,value,once=false,detail='')=>{if(validUsd(value))rows.push({label,value:Math.round(value*100)/100,once,detail});};
+  const add=(label,value,once=false,detail='',overage='')=>{if(validUsd(value))rows.push({label,value:Math.round(value*100)/100,once,detail,overage});};
   const packDetail=(quantity,unit,quote)=>outboundCount(quantity)+' '+unit+'/mes'+(quote.credit!=null?' · Bolsa actual −USD '+outboundMoney(quote.credit):'');
   function license(label,quantity,price,once){
     if(positiveInteger(quantity)&&validUsd(price,.01))add(label,quantity*price,once,quantity+' × '+usd2(price));
@@ -9689,7 +9684,7 @@ function upsellRows(){
   }
   if(state.chan.x&&positiveInteger(state.xVolume,X_MSGS)){
     const quote=upsellPack('x',xBagCost(),xVolume(),xBagCost,X_MSGS);
-    add('Canal X',quote.monthly,false,packDetail(xVolume(),'mensajes',quote));
+    add('Canal X',quote.monthly,false,packDetail(xVolume(),'mensajes',quote),summaryOverage(selectedXOverageRate(),'mensaje extra',7));
   }
   return rows;
 }
@@ -10638,43 +10633,12 @@ function selectedXOverageRate(){
     :xVolumeVisible();
   return active?X_BAG_RATE*EXTRA_MARKUP:null;
 }
-function usageOverageSummary(conversation,voicePools,email,xRate){
-  const rows=[];
-  const row=(key,label,value,unit,breakdown=[])=>{
-    const status=value==null;
-    return `<div class="cost-row" data-usage-overage="${key}">
-      <dt>${label}<small>${unit}</small></dt>
-      <dd${status?' class="overage-status"':''}>${status?'Requiere una bolsa pagada':`${value}<small>Unitario +15%</small>`}</dd>
-      ${breakdown.length?`<dd class="overage-breakdown">${breakdown.map(part=>`<small>${part}</small>`).join('')}</dd>`:''}
-    </div>`;
-  };
-  if(conversation){
-    const product=conversation.split?'Desk + Studio':conversation.desk!=null?'Desk':'Studio';
-    if(conversation.separate){
-      rows.push(row('desk','Conversaciones · Desk','USD '+outboundRate(conversation.desk,6),'Por conversación adicional'));
-      rows.push(row('studio','Conversaciones · Studio','USD '+outboundRate(conversation.studio,6),'Por conversación adicional'));
-    }else{
-      const breakdown=conversation.split?[`Desk USD ${outboundRate(conversation.desk,6)}`,`Studio USD ${outboundRate(conversation.studio,6)}`]:[];
-      rows.push(row('conversations','Conversaciones · '+product,'USD '+outboundRate(conversation.total,6),'Por conversación adicional',breakdown));
-    }
-  }
-  voicePools.forEach(({key,label,pack})=>{
-    if(pack)rows.push(row(key,'Llamadas · '+label,'USD '+outboundRate(pack.overage),'Por minuto adicional'));
-  });
-  if(email){
-    rows.push(email.overage==null
-      ?row('email','Correo masivo',null,`Sobre ${outboundCount(email.quantity)} envíos al mes`)
-      :row('email','Correo masivo','USD '+outboundRate(email.overage,7),'Por envío adicional'));
-  }
-  if(xRate!=null)rows.push(row('x','Canal X','USD '+outboundRate(xRate,7),'Por mensaje adicional'));
-  return rows.length?`<section class="usage-overages">
-    <h4>Excedentes por uso</h4>
-    <dl class="summary-rows">${rows.join('')}</dl>
-  </section>`:'';
+function summaryOverage(rate,unit,precision){
+  return rate==null?'':`USD ${outboundRate(rate,precision)} por ${unit} · unitario +15%`;
 }
-function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue}){
+function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue,conversationRates}){
   const monthlyRows=[],onceRows=[],walletRows=[];
-  const row=(label,value,detail='')=>({label,value,detail});
+  const row=(label,value,detail='',overage='')=>({label,value,detail,overage});
   const scoped=conversations?.pending?null:conversations;
   const plan=state.existing&&scoped?conversationPlan():null;
   if(conversationTarget()&&(!state.existing||scoped)){
@@ -10685,7 +10649,7 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
     const deskSupport=!state.studio&&deskInteg()?BOT_MANT:0;
     if(state.desk){
       monthlyRows.push(kept&&plan.profile==='desk'?row('Bolsa Desk',0,'Mantiene su contrato actual'):
-        row('Bolsa Desk',priceForVolume(deskVolume,DESK_BAG),volumeLabel(deskVolume)));
+        row('Bolsa Desk',priceForVolume(deskVolume,DESK_BAG),volumeLabel(deskVolume),summaryOverage(conversationRates?.desk,'ticket extra',6)));
       if(deskSupport)monthlyRows.push(row('Soporte de integraciones Desk',deskSupport));
     }
     if(state.studio){
@@ -10694,7 +10658,8 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
         const multiplier=studioMultiplier();
         monthlyRows.push(row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
           (priceForVolume(studioVolume,studioOnlyBag())+BOT_MANT)*multiplier,
-          volumeLabel(studioVolume)+' · Incluye 1 agente/bot'+(multiplier>1?' · incluye recargo sin Desk':'')));
+          volumeLabel(studioVolume)+' · Incluye 1 agente/bot'+(multiplier>1?' · incluye recargo sin Desk':''),
+          summaryOverage(conversationRates?.studio,'ticket extra',6)));
       }
     }
     if(scoped?.credit>0)monthlyRows.push(row('Crédito por bolsa actual · '+CONVERSATION_PRODUCTS[plan.profile],-scoped.credit));
@@ -10710,20 +10675,21 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   }
   if(!state.upsell){
     const xMonthly=xCost();
-    if(xMonthly>0)monthlyRows.push(row('Canal X',xMonthly,outboundCount(xVolume())+' mensajes/mes'));
+    if(xMonthly>0)monthlyRows.push(row('Canal X',xMonthly,outboundCount(xVolume())+' mensajes/mes',summaryOverage(selectedXOverageRate(),'mensaje extra',7)));
     if(state.cassper)monthlyRows.push(row('Cassper · '+casspPlan().name,casspM()));
   }
   addonRows.forEach(item=>(item.once?onceRows:monthlyRows).push(item));
   voicePools.forEach(({label,pack,additional,credit})=>{
     const quantity=pack?outboundCount(pack.quantity)+' min/mes':'';
-    monthlyRows.push(row('Bolsa de llamadas · '+label,additional,quantity+(credit>0?' · crédito USD '+outboundMoney(credit):'')));
+    monthlyRows.push(row('Bolsa de llamadas · '+label,additional,quantity+(credit>0?' · crédito USD '+outboundMoney(credit):''),summaryOverage(pack?.overage,'minuto extra')));
   });
   if(emailOutboundActive()){
     const priced=state.upsell?upsellEmail():null;
     const spot=priced?.once!=null;
     const detail=email?outboundCount(email.quantity)+(spot?' envíos':' envíos/mes'):'';
-    if(spot)onceRows.push(row('Correo masivo · Setup',priced.once,detail));
-    else monthlyRows.push(row('Correo masivo',priced?priced.monthly:email?.monthly,detail+(priced?.credit>0?' · crédito USD '+outboundMoney(priced.credit):'')));
+    const overage=email?(email.overage==null?'Envíos extra requieren una bolsa pagada':summaryOverage(email.overage,'envío extra',7)):'';
+    if(spot)onceRows.push(row('Correo masivo · Setup',priced.once,detail,overage));
+    else monthlyRows.push(row('Correo masivo',priced?priced.monthly:email?.monthly,detail+(priced?.credit>0?' · crédito USD '+outboundMoney(priced.credit):''),overage));
   }
   if(implVisible()){
     const endpoints=epExtraN();
@@ -10756,8 +10722,8 @@ function pricingSummaryRows(rows){
     const hasFraction=Math.abs(amount*100-Math.round(amount*100))>1e-6;
     return (value<0?'−':'')+'USD '+(hasFraction?outboundRate(amount,5):outboundMoney(amount));
   };
-  return `<dl class="summary-rows">${rows.map(({label,value,detail})=>`<div class="cost-row">
-    <dt>${label}${detail?`<small>${detail}</small>`:''}</dt><dd>${money(value)}</dd>
+  return `<dl class="summary-rows">${rows.map(({label,value,detail,overage})=>`<div class="cost-row">
+    <dt>${label}${detail?`<small>${detail}</small>`:''}${overage?`<small>${overage}</small>`:''}</dt><dd>${money(value)}</dd>
   </div>`).join('')}</dl>`;
 }
 function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',details='',actions=''}){
@@ -10785,7 +10751,8 @@ function renderSummary(){
   const email=selectedEmailPack();
   const addonIssue=state.upsell?upsellIssue():'';
   const addonRows=state.upsell?upsellRows():[];
-  const costs=pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue});
+  const overages=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
+  const costs=pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue,conversationRates:overages});
   const copyButton=document.getElementById('copyBtn');
   if(copyButton){
     copyButton.hidden=!state.upsell||!UPSELL_GROUPS.some(([,keys])=>keys.some(upsellSelected));
@@ -10795,9 +10762,6 @@ function renderSummary(){
   const summary=document.getElementById('sumCard');
   const openDetails=new Map([...summary.querySelectorAll('.summary-detail[open]')].map(el=>[el.dataset.summaryDetail,el.querySelector('.summary-detail-body').scrollTop]));
   const editButton=(destination,label)=>`<button type="button" class="summary-card-edit" data-goto="${destination}" aria-label="${label}" title="${label}"><span data-i="edit" data-sz="16" aria-hidden="true"></span></button>`;
-  const overages=scopeBag()&&conversationTarget()&&!conversationIncomplete?extraTicket():null;
-  const emailSetup=state.upsell?.emailOffering==='setup';
-  const usage=usageOverageSummary(overages&&{...overages,separate:overages.split&&conversations?.deskVolume!==conversations?.studioVolume},voicePools,emailSetup?null:email,selectedXOverageRate());
   const volume=conversationVolumeVisible()||voicePools.length||emailOutboundActive()||xVolumeVisible();
   const monthlyIncomplete=conversationIncomplete||voiceIncomplete||!!addonIssue;
   const monthlyWarnings=[
@@ -10817,7 +10781,7 @@ function renderSummary(){
       state.upsell?.currency==='UF'?'Propuesta en UF · base USD':'',
     ].filter(Boolean).join('<br>'),
     rows:costs.monthlyRows,edit:volume?editButton('s2','Editar volumen'):state.upsell?editButton('s1','Editar servicios'):'',actions:monthlyActions,
-    details:usage+(monthlyWarnings.length?`<h4>Valores pendientes</h4><ul class="cost-pending">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:''),
+    details:monthlyWarnings.length?`<h4>Valores pendientes</h4><ul class="cost-pending">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:'',
   });
 
   const walletActive=waActive();
@@ -10840,7 +10804,7 @@ function renderSummary(){
   const pagoCard=pricingSummaryCard({
     key:'one-time',title:'Pago único',icon:'bill',unit:'USD',
     total:oneTimeRows.length?costs.onceTotal:addonIssue&&(state.upsell?.spot||state.upsell?.licenses||state.hhCustom)?'Por definir':'Sin pago único',
-    rows:oneTimeRows,details:emailSetup?usageOverageSummary(null,[],email,null):'',edit:implementation?editButton('s3','Editar implementación'):oneTimeRows.length?editButton(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
+    rows:oneTimeRows,edit:implementation?editButton('s3','Editar implementación'):oneTimeRows.length?editButton(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
   });
   summary.innerHTML=`<div class="result-cards">${mensualCard}${prepagoCard}${pagoCard}</div>`;
   summary.querySelectorAll('.summary-detail').forEach(el=>{
