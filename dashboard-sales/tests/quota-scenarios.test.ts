@@ -1,5 +1,5 @@
 import {test,expect} from 'bun:test';
-import {buildQuotaScenario,compareQuotaScenario,scenarioMonths,suggestedScenarioMonth,type ScenarioRequest} from '../src/lib/quota-scenarios';
+import {buildQuotaScenario,compareQuotaScenario,scenarioMonths,scenarioTitle,suggestedScenarioMonth,type ScenarioRequest} from '../src/lib/quota-scenarios';
 import type {DealDTO,PulseReport,StageJourney} from '../src/lib/pulse-types';
 const deal=(id:string,ownerId='82596016',amountValue=100,stageId='171385867',closeDateValue='2026-11-20'):DealDTO=>({id,name:id,url:'https://example.org/'+id,ownerId,owner:ownerId,amountValue,otfValue:120,stageId,closeDateValue,dealType:'Oportunidad',productToHire:'Desk',segment:'Outbound'} as DealDTO);
 const won=deal('1','82596016',200,'174677684');
@@ -7,6 +7,17 @@ const chosen=deal('2');
 const journey=(deal:DealDTO,entry='2026-11-01'):StageJourney=>({deal,entered:{E6:entry},days:{},createdAt:'2026-01-01'});
 const report=(deals=[won,chosen]):PulseReport=>({generatedAt:'2026-11-13T10:00:00Z',stageJourneys:deals.map(d=>journey(d)),periods:{owners:{'82596016':'Gonza','331766554':'Otro'},quotas:{'2026-Q4':{'82596016':1000,'331766554':2000}},data:{'2026-Q4':{team:{wonDeals:deals.filter(d=>d.stageId==='174677684'),lostDeals:[]},owners:{}}}}} as unknown as PulseReport);
 const input:ScenarioRequest={requestId:'a',scope:{owner:'82596016',role:'all',type:'all',periods:['2026-Q4'],basis:'close'},ids:['2'],simulationMonth:'2026-12',expected:{baseline:210,target:320,quota:1000}};
+test('scenario names use a trimmed label or the local month of creation, including older snapshots',()=>{
+ const createdAt='2026-12-01T01:30:00Z';
+ const custom=buildQuotaScenario(report(),{...input,name:'  Renovaciones priorizadas  '},createdAt);
+ expect(scenarioTitle(custom)).toBe('Renovaciones priorizadas');
+ const unnamed=buildQuotaScenario(report(),{...input,name:'  '},createdAt);
+ expect(unnamed.name).toBeUndefined();
+ expect(unnamed.simulationMonth).toBe('2026-12');
+ expect(scenarioTitle(unnamed)).toBe('Escenario · noviembre de 2026');
+ expect(scenarioTitle({createdAt})).toBe(scenarioTitle(unnamed));
+ expect(()=>buildQuotaScenario(report(),{...input,name:'x'.repeat(81)},createdAt)).toThrow('hasta 80');
+});
 test('snapshot freezes baseline, selected contribution, timestamp and owner quota without team widening',()=>{
  const saved=buildQuotaScenario(report(),input,'2026-11-13T12:00:00Z');
  expect([saved.baseline,saved.contribution,saved.target,saved.quota]).toEqual([210,110,320,1000]);

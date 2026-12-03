@@ -1,7 +1,7 @@
 import { ExpandableCellText } from "./ExpandableCellText";
 import { dealOwnerOptions, filterDealsByOwner } from "@/lib/deal-owner-filter";
 import type {ScenarioScope} from '@/lib/quota-scenarios';
-import {ScenarioProjection} from './ScenarioProjection';
+import {ScenarioHistoryButton,ScenarioProjection} from './ScenarioProjection';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trash2, CheckCircle2, ChevronDown, Pencil, ListChecks, Zap, Search, X, MoreHorizontal, TriangleAlert } from "lucide-react";
 import type { DealDTO, Drilldown, PulseReport } from "@/lib/pulse-types";
@@ -1259,7 +1259,10 @@ export function DealModal({
 }) {
   const isWonView = Boolean(executiveSummary);
   const [scenarioOwner,setScenarioOwner]=useState(scenarioScope?.owner ?? "team");
+  const [scenarioRevision,setScenarioRevision]=useState(0);
+  const [removedScenarioId,setRemovedScenarioId]=useState<string|null>(null);
   const selectionQuota=scenarioScope && selectionQuotaForOwner ? selectionQuotaForOwner(scenarioOwner) : baseSelectionQuota;
+  const scopedScenario=scenarioScope ? {...scenarioScope,owner:scenarioOwner} : null;
   const [reviewOwner, setReviewOwner] = useState<string | null>(null);
   const [summaryOwner, setSummaryOwner] = useState<string | null>(null);
   const [fixState, setFixState] = useState<"idle" | "loading" | "ok" | "error">("idle");
@@ -1927,6 +1930,8 @@ export function DealModal({
                 options={[{ value: '__all', label: 'Todos' }, ...[...new Set(baseDeals.map(deal => deal.owner || 'Sin comercial'))].sort().map(owner => ({ value: owner, label: owner }))]}
                 activeValues={[summaryOwner ?? '__all']} onSelect={owner => { setSummaryOwner(owner === '__all' ? null : owner); setOpenMenu(null); }}
                 open={openMenu === 'won-owner'} onToggle={() => setOpenMenu(openMenu === 'won-owner' ? null : 'won-owner')} /> : null}
+              {scopedScenario && selectionQuota && scenarioReport ? <ScenarioHistoryButton scope={scopedScenario} quota={selectionQuota} report={scenarioReport} revision={scenarioRevision}
+                onRemoved={setRemovedScenarioId} onViewScenarios={()=>onViewScenarios?.()} /> : null}
               {!compactWonList ? <Popover open={searchOpen} onOpenChange={next=>{setSearchOpen(next);if(next)setOpenMenu(null);}}>
                 <PopoverTrigger asChild><button type="button" className="deal-search-trigger" aria-label="Buscar deals" title={query ? `Buscar deals · filtro: ${query}` : 'Buscar deals'} data-active={!!query}><Search size={16} aria-hidden="true"/></button></PopoverTrigger>
                 <PopoverContent align="start" sideOffset={10} focusBackdrop={false} className="deal-search-popover" onEscapeKeyDown={event=>event.stopPropagation()}>
@@ -2113,7 +2118,8 @@ export function DealModal({
           <p className="deal-month-filter-status" aria-live="polite">{summaryDateFilter ? "Filtro por fecha activo · vuelve a pulsar el cuadro seleccionado para quitarlo" : "Pulsa un cuadro para filtrar la tabla por fecha de cierre"}</p>
         </section> : null)}
         {detailContent?.(deals)}
-        {scenarioScope && selectionQuota && scenarioReport ? <ScenarioProjection report={scenarioReport} onViewScenarios={()=>onViewScenarios?.()} summary={selectionTotal} quota={selectionQuota} scope={{...scenarioScope,owner:scenarioOwner}} deals={deals.filter(deal=>selectedIds.includes(deal.id))} onClear={()=>setSelected([])} /> : <DealSelectionSummary compact={!!selectionQuota} summary={selectionTotal} quota={selectionQuota ?? null} onClear={()=>setSelected([])} />}
+        {scopedScenario && selectionQuota && scenarioReport ? <ScenarioProjection summary={selectionTotal} quota={selectionQuota} scope={scopedScenario} deals={deals.filter(deal=>selectedIds.includes(deal.id))}
+          onClear={()=>setSelected([])} onSaved={()=>setScenarioRevision(revision=>revision+1)} removedId={removedScenarioId} /> : <DealSelectionSummary compact={!!selectionQuota} summary={selectionTotal} quota={selectionQuota ?? null} onClear={()=>setSelected([])} />}
         {selectedIds.length > 0 ? (
           <details className="deal-selection-actions"><summary>Acciones para seleccionados</summary>
           <div className="bulk-bar" role="group" aria-label="Herramientas para los deals seleccionados">
