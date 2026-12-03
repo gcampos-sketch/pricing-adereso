@@ -3726,19 +3726,19 @@
   font-size: 12px;
 }
 .selection-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 20px; flex-wrap: wrap; }
-.deal-selection-total[data-compact="true"] { width:calc(100% - 48px); padding:7px 12px; gap:4px; }
-.deal-selection-total[data-compact="true"] .selection-heading { justify-content:flex-start; gap:4px 14px; }
+.deal-selection-total[data-compact="true"] {
+  --scenario-widget-width: 448px;
+  width: min(var(--scenario-widget-width), calc(100% - 48px));
+  padding: 10px 12px;
+  gap: 8px;
+}
+.deal-selection-total[data-compact="true"] .selection-heading { gap:4px 12px; }
 .deal-selection-total[data-compact="true"] .selection-heading > button { margin-left:auto; }
-.selection-preview { min-width:0; padding:4px 0; }
+.selection-preview { min-width:0; }
 .selection-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; }
 .selection-tools > .selection-expand { min-height:28px; }
 .deal-selection-total[data-compact="true"] .selection-tools .scenario-inline-actions { margin:0; padding:0; border:0; gap:8px; }
 .selection-breakdown:not([hidden]) { display:flex; flex-direction:column; gap:7px; max-height:min(150px, 20dvh); overflow:auto; padding:8px 0 2px; border-top:1px solid var(--border-subtle); }
-@media (min-width:1000px) {
-  .deal-selection-total[data-compact="true"] { display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:16px; align-items:center; }
-  .deal-selection-total[data-compact="true"] .selection-tools { grid-column:2; grid-row:1; flex-wrap:nowrap; }
-  .deal-selection-total[data-compact="true"] :is(.selection-preview,.selection-breakdown) { grid-column:1 / -1; }
-}
 .deal-selection-total .selection-heading strong { font-size: 11px; font-weight: 600; color: var(--foreground); }
 .selection-equation { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .selection-term { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
@@ -3771,6 +3771,27 @@
   .selection-term { white-space: normal; flex-wrap: wrap; gap: 2px 6px; }
   .selection-term > strong { font-size: 16px; }
 }
+.selection-preview .selection-equation {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
+  gap: 3px 8px;
+  align-items: end;
+}
+.selection-preview .selection-equation > .selection-term {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  white-space: normal;
+}
+.selection-preview .selection-equation > .selection-term:first-child { grid-column: auto; }
+.selection-preview .selection-equation > .selection-operator { grid-row: 2; grid-column: auto; }
+.selection-preview .selection-term > span { line-height: 1.2; }
+.selection-preview .selection-term > strong { overflow-wrap: anywhere; }
+.selection-preview .selection-result > strong { font-size: clamp(14px, 4.45vw, 19px); }
+.selection-preview .selection-forecast-attainment { margin-inline-start: 0; }
 .deal-selection-actions { flex: 0 0 auto; margin: 0 24px 8px; font-size: 11px; color: var(--muted); }
 .deal-selection-actions > summary { cursor: pointer; width: fit-content; }
 .deal-selection-actions > .bulk-bar { margin: 8px 0 0; }
@@ -5759,8 +5780,7 @@ body[data-report-navigation="embedded"] .filter-panel-compact { top: 76px; }
 .deal-modal-motion[data-quarter-pipeline="true"] .deal-month-bucket { flex:0 0 clamp(210px, 18vw, 244px); }
 .deal-modal-motion[data-quarter-pipeline="true"] .sort-button[data-active="true"] { color:var(--muted); border-color:transparent; }
 @media (max-width:640px) {
-  .deal-selection-total[data-compact="true"] { margin-left:16px; margin-right:16px; max-width:calc(100% - 32px); width:calc(100% - 32px); }
-  .deal-selection-total[data-compact="true"] .selection-heading > span { flex-basis:100%; }
+  .deal-selection-total[data-compact="true"] { margin-inline:16px; max-width:calc(100% - 32px); width:min(var(--scenario-widget-width), calc(100% - 32px)); }
 }
 @media (max-width:640px) { .deal-modal-motion > .modal-head { padding-left:16px; padding-right:16px; } }
 .commission-inline {display:flex;align-items:center;margin:12px 0;color:var(--muted);font-size:12px;}
