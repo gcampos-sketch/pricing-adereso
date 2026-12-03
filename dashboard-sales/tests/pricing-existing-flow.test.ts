@@ -152,7 +152,7 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  expect(costs.monthlyRows.map(({label}: {label:string})=>label)).toEqual([
    'Bolsa Desk','Bolsa Studio · Agent','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
  ]);
- expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129});
+ expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129,detail:'10.000 conv./mes · Incluye 1 agente/bot'});
  expect(costs.monthlyTotal).toBe(1055);
  expect(costs.onceTotal).toBe(70);
  expect(costs.walletTotal).toBe(500);

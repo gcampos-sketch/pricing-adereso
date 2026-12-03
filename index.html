@@ -10694,7 +10694,7 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
         const multiplier=studioMultiplier();
         monthlyRows.push(row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
           (priceForVolume(studioVolume,studioOnlyBag())+BOT_MANT)*multiplier,
-          volumeLabel(studioVolume)+(multiplier>1?' · incluye recargo sin Desk':'')));
+          volumeLabel(studioVolume)+' · Incluye 1 agente/bot'+(multiplier>1?' · incluye recargo sin Desk':'')));
       }
     }
     if(scoped?.credit>0)monthlyRows.push(row('Crédito por bolsa actual · '+CONVERSATION_PRODUCTS[plan.profile],-scoped.credit));
