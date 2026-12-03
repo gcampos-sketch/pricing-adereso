@@ -1,4 +1,5 @@
 import { PipelineAnalysis } from './PipelineAnalysis';
+import { PipelineProfile } from './PipelineProfile';
 import { reportTitlePeriod } from "@/lib/report-title-scope";
 import { ReportTitleScope } from "./ReportTitleScope";
 import { AdoboQuality } from "./AdoboQuality";
@@ -1601,6 +1602,14 @@ export function PulseDashboard({
         <PriceConversion role={role} owner={ownerFilter} ownerName={ownerName} periods={selectedPeriods} rangeLabel={rangeLabel} refreshKey={report.generatedAt} matchesType={matchesType} />
       </Fold>
       </>}
+      {section === "perfil-pipeline" && <PipelineProfile
+        owner={ownerFilter}
+        role={role}
+        periods={selectedPeriods}
+        rangeLabel={rangeLabel}
+        segment={dealType}
+        readAt={report.generatedAt}
+      />}
       {section === "pipeline" && <>
       <Fold defaultOpen title="Generación y gestión del pipeline" subtitle={`Creación, valorización, activación y pérdidas · ${rangeLabel}`}>
       <MeetingsWidget includeUnlinked={dealType === 'all'} ownerFilter={ownerFilter} deals={(report.stageJourneys ?? []).map(row => row.deal).filter(deal => matchesType(deal))} periods={selectedPeriods} rangeLabel={rangeLabel} isTeam={isTeam} owners={ownerOptions} role={role} readAt={report.generatedAt}/>
