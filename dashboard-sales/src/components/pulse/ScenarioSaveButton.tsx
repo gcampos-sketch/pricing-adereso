@@ -16,7 +16,7 @@ export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simu
  const [message,setMessage]=useState('');
  const [name,setName]=useState('');
  const nameId=useId();
- const selectedMonth=useRef<HTMLButtonElement>(null);
+ const nameInput=useRef<HTMLInputElement>(null);
  const attempt=useRef<{key:string;id:string}|null>(null);
  const normalizedName=name.trim();
  const selectionKey=JSON.stringify({scope,ids:[...ids].sort()});
@@ -57,27 +57,32 @@ export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simu
     {savedScenario?'Guardar otro':<><CalendarPlus size={15} aria-hidden="true"/> Guardar escenario</>}
    </button>
   </PopoverTrigger>
-  <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Guardar escenario" align="start" sideOffset={8} data-scenario-confirm="" onOpenAutoFocus={event=>{event.preventDefault();selectedMonth.current?.focus();}} onEscapeKeyDown={event=>event.stopPropagation()} onCloseAutoFocus={event=>{
+  <PopoverContent originMotion={false} className="scenario-confirm-popover scenario-month-popover" aria-label="Guardar escenario" align="start" sideOffset={8} collisionPadding={12} data-scenario-confirm="" onOpenAutoFocus={event=>{
+   event.preventDefault();
+   nameInput.current?.focus({preventScroll:true});
+  }} onEscapeKeyDown={event=>event.stopPropagation()} onCloseAutoFocus={event=>{
    if(!focusShortcutOnClose.current)return;
    focusShortcutOnClose.current=false;
    if(!openSavedTrigger.current)return;
    event.preventDefault();
    openSavedTrigger.current.focus({preventScroll:true});
   }}>
-   <h4>¿Para cuándo?</h4>
-   <div className="scenario-timing-toggle" role="group" aria-label="Alcance del escenario">
-    <button type="button" aria-pressed={timing==='month'} disabled={state==='saving'} onClick={()=>setTiming('month')}>Mes</button>
-    <button type="button" aria-pressed={timing==='quarter'} disabled={state==='saving'} onClick={()=>setTiming('quarter')}>Trimestre</button>
-   </div>
    <div className="scenario-name-field">
-    <label htmlFor={nameId}>Nombre <span>(opcional)</span></label>
-    <input id={nameId} value={name} maxLength={SCENARIO_NAME_MAX_LENGTH} placeholder={scenarioTitle({createdAt:new Date().toISOString()})} disabled={state==='saving'} onChange={event=>setName(event.target.value)}/>
+    <label htmlFor={nameId}>Nombre del escenario <span>(opcional)</span></label>
+    <input ref={nameInput} id={nameId} value={name} maxLength={SCENARIO_NAME_MAX_LENGTH} placeholder={scenarioTitle({createdAt:new Date().toISOString()})} disabled={state==='saving'} onChange={event=>setName(event.target.value)}/>
    </div>
-   <p className="scenario-month-hint">{timing==='month'?'Cierre en el mes elegido.':'Cierre durante el trimestre, sin fijar un mes.'}</p>
+   <div className="scenario-timing-field">
+    <h4>¿Para cuándo?</h4>
+    <div className="scenario-timing-toggle" role="group" aria-label="Alcance del escenario">
+     <button type="button" aria-pressed={timing==='month'} disabled={state==='saving'} onClick={()=>setTiming('month')}>Mes</button>
+     <button type="button" aria-pressed={timing==='quarter'} disabled={state==='saving'} onClick={()=>setTiming('quarter')}>Trimestre</button>
+    </div>
+    <p className="scenario-month-hint">{timing==='month'?'Cierre en el mes elegido.':'Cierre durante el trimestre, sin fijar un mes.'}</p>
+    <div className={`scenario-month-grid ${timing==='quarter'?'scenario-quarter-grid':''}`} role="group" aria-label={timing==='month'?'Mes de cierre del escenario':'Trimestre de cierre del escenario'}>
+     {timing==='month'?months.map(m=><button key={m} type="button" aria-label={scenarioMonthLabel(m)} aria-pressed={month===m} disabled={state==='saving'} onClick={()=>setChosenMonth(m)}><span>{new Date(`${m}-01T12:00:00Z`).toLocaleDateString('es-CL',{month:'long',timeZone:'UTC'})}</span><small>{m.slice(0,4)}</small></button>):scope.periods.map(q=><button key={q} type="button" aria-label={scenarioQuarterLabel(q)} aria-pressed={quarter===q} disabled={state==='saving'} onClick={()=>setChosenQuarter(q)}><span>{scenarioQuarterLabel(q)}</span><small>Trimestre completo</small></button>)}
+    </div>
+   </div>
    {excludedCount > 0 && ids.length > 0 && <p className="scenario-month-hint">Se {ids.length === 1 ? 'guardará el deal que aporta' : `guardarán los ${ids.length} deals que aportan`} a la proyección.</p>}
-   <div className={`scenario-month-grid ${timing==='quarter'?'scenario-quarter-grid':''}`} role="group" aria-label={timing==='month'?'Mes de cierre del escenario':'Trimestre de cierre del escenario'}>
-    {timing==='month'?months.map(m=><button key={m} ref={month===m?selectedMonth:undefined} type="button" aria-label={scenarioMonthLabel(m)} aria-pressed={month===m} disabled={state==='saving'} onClick={()=>setChosenMonth(m)}><span>{new Date(`${m}-01T12:00:00Z`).toLocaleDateString('es-CL',{month:'long',timeZone:'UTC'})}</span><small>{m.slice(0,4)}</small></button>):scope.periods.map(q=><button key={q} ref={quarter===q?selectedMonth:undefined} type="button" aria-label={scenarioQuarterLabel(q)} aria-pressed={quarter===q} disabled={state==='saving'} onClick={()=>setChosenQuarter(q)}><span>{scenarioQuarterLabel(q)}</span><small>Trimestre completo</small></button>)}
-   </div>
    {state==='error'&&message?<p role="alert">{message}</p>:null}
    <div className="scenario-confirm-actions"><button type="button" disabled={state==='saving'} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" disabled={unavailable||saved||(timing==='month'?!months.includes(month):!scope.periods.includes(quarter))} onClick={()=>void confirm()}>{state==='saving'?'Guardando…':saved?'Guardado':'Guardar escenario'}</button></div>
   </PopoverContent>

@@ -6753,31 +6753,42 @@ button.won-card-mix-chip:focus-visible { outline:2px solid var(--brand); outline
 
 /* Scenario creation: compact trigger and direct month choices. */
 .deal-selection-total .scenario-inline-actions .scenario-save button.pill,.scenario-save button.scenario-create-trigger{border-radius:8px;padding:8px 11px}
-.scenario-month-popover{width:300px;max-width:calc(100vw - 24px);padding:16px;border-radius:12px}
-.scenario-month-popover h4{margin:0 0 5px;font-size:14px}
+.scenario-month-popover {
+  display:grid;
+  gap:20px;
+  width:min(336px,calc(100vw - 24px));
+  max-height:min(90dvh,var(--radix-popover-content-available-height,90dvh));
+  overflow-y:auto;
+  padding:20px;
+  border-radius:12px;
+}
+.scenario-name-field,.scenario-timing-field { display:grid; gap:10px; }
+.scenario-month-popover h4,.scenario-month-popover .scenario-name-field label { margin:0; color:var(--foreground); font-size:13px; font-weight:500; }
+.scenario-month-popover p[role=alert] { margin:0; }
 .scenario-month-popover .scenario-month-hint{margin:0;color:#a5a7b0;font-size:11px;line-height:1.5}
-.scenario-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:14px;max-height:210px;overflow-y:auto}
+.scenario-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:210px;overflow-y:auto}
 .scenario-month-grid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 4px;border:1px solid #ffffff20;border-radius:8px;background:transparent;color:#bfc0c8;font-size:11px;text-transform:capitalize;cursor:pointer}
 .scenario-month-grid button small{margin:0;color:#8f919c;font-size:10px}
 .scenario-month-grid button:hover{background:#ffffff06;border-color:#ffffff40}
 .scenario-month-grid button[aria-pressed=true]{border-color:#d4b94599;background:#d4b94512;color:#efcf50}
 .scenario-month-grid button[aria-pressed=true] small{color:#c4ae62}
 .scenario-month-grid button:focus-visible,.scenario-month-popover button:focus-visible{outline:2px solid #dfc447;outline-offset:3px}
+.scenario-month-popover .scenario-month-grid button:focus-visible{outline-offset:-3px}
 .scenario-month-grid button:disabled{opacity:.5;cursor:default}
-.scenario-month-popover .scenario-confirm-actions{margin-top:14px;gap:8px}
-.scenario-month-popover .scenario-confirm-actions button{padding:8px 10px}
+.scenario-month-popover .scenario-confirm-actions{margin:0;gap:10px}
+.scenario-month-popover .scenario-confirm-actions button{padding:9px 12px}
 .scenario-month-popover .scenario-confirm-actions button:first-child{border-color:transparent}
 
-.scenario-timing-toggle{display:flex;gap:3px;padding:3px;border:1px solid #ffffff16;border-radius:9px;background:#ffffff04;margin:12px 0}
+.scenario-timing-toggle{display:flex;gap:3px;padding:3px;border:1px solid #ffffff16;border-radius:9px;background:#ffffff04}
 .scenario-timing-toggle button{flex:1;padding:7px 9px;border:0;border-radius:6px;background:none;color:#9699a5;font-size:11px;cursor:pointer}
 .scenario-timing-toggle button[aria-pressed=true]{background:#ffffff0d;color:#e5d585;box-shadow:0 1px 3px #0003}
 .scenario-timing-toggle button:disabled{opacity:.5;cursor:default}
 .scenario-quarter-grid{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
 .deal-filter-toolbar .scenario-history-trigger { color:var(--body); white-space:nowrap; }
-.scenario-name-field { margin-top:14px; }
-.scenario-name-field label span { color:var(--muted); }
-.scenario-name-field input { width:100%; padding:8px 10px; border:1px solid var(--border-default); border-radius:8px; background:var(--background); color:var(--foreground); font-size:12px; }
+.scenario-name-field label span { margin-inline-start:3px; color:var(--muted); font-size:11px; font-weight:400; }
+.scenario-name-field input { width:100%; min-height:42px; padding:9px 12px; border:1px solid var(--border-default); border-radius:8px; background:var(--background); color:var(--foreground); font-size:14px; }
 .scenario-name-field input::placeholder { color:var(--muted); }
+@media (pointer:coarse) { .scenario-name-field input { font-size:16px; } }
 .scenario-tile-actions { position:relative; }
 .scenario-tile-actions > .scenario-history-tile { width:100%; height:100%; padding-right:40px; }
 .scenario-tile-name { overflow-wrap:anywhere; max-width:100%; }
