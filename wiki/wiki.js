@@ -3,6 +3,7 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
   const byId = id => document.getElementById(id);
   const content = byId('wiki-content');
   const index = byId('wiki-index');
+  const chapterSelect = byId('wiki-chapter-select');
   const form = byId('wiki-search');
   const query = byId('wiki-query');
   const results = byId('wiki-results');
@@ -25,6 +26,21 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
     return link;
   };
   const blockId = block => 'guide-block-' + block.id;
+  const modeNav = byId('wiki-modes');
+  const learning = byId('wiki-learning');
+  const reference = byId('wiki-reference');
+  const study = window.mountWikiStudy({ el, jump });
+  const mountById = new Map();
+  let mode = 'learn';
+
+  function setMode(value) {
+    mode = value;
+    learning.hidden = value !== 'learn';
+    reference.hidden = value !== 'reference';
+    if (learning.hidden) study.pause();
+    results.hidden = learning.hidden ? !activeQuery : true;
+    for (const button of modeNav.children) button.setAttribute('aria-pressed', String(button.dataset.wikiMode === mode));
+  }
   const formatter = new Intl.DateTimeFormat('es-CL', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Coyhaique',
   });
@@ -127,12 +143,13 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
     }
   }
 
-  function addSearchEntries(section, blocks, heading) {
+  function addSearchEntries(section, blocks, heading, mount) {
     for (const block of blocks) {
       const value = [plain(block), ...(block.cells ?? []).map(cell => cell.map(run => run.text).join(''))].join(' ').trim();
       if (value && block.type.startsWith('heading_')) heading = stripIcon(value);
+      mountById.set(blockId(block), mount);
       if (value) terms.push({ id: blockId(block), label: heading || section.title, section: section.title, value, search: normalize(value) });
-      addSearchEntries(section, block.children ?? [], heading);
+      addSearchEntries(section, block.children ?? [], heading, mount);
     }
   }
 
@@ -142,7 +159,7 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
       matches = words.length ? terms.filter(term => words.every(word => term.search.includes(word))) : [];
       shown = 0;
       resultList.replaceChildren();
-      results.hidden = !words.length;
+      results.hidden = !words.length || mode !== 'reference';
       const count = matches.length;
       byId('wiki-result-count').textContent = count === 0 ? 'Sin resultados' : count === 1 ? '1 resultado' : count + ' resultados';
     }
@@ -164,7 +181,32 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
     if (!reset) firstNewResult?.focus();
   }
 
-  function render(documents) {
+  function chapterContent(section, open) {
+    const part = el('div', 'wiki-part');
+    const groups = [{ title: '', blocks: [] }];
+    for (const block of section.blocks) {
+      if (['heading_1', 'heading_2'].includes(block.type) && plain(block).trim()) {
+        groups.push({ title: plain(block), id: blockId(block), blocks: [...block.children] });
+      } else groups.at(-1).blocks.push(block);
+    }
+    for (const group of groups) {
+      if (!group.id) {
+        for (const block of group.blocks) part.append(node(block));
+        continue;
+      }
+      const fold = el('details', 'wiki-topic');
+      fold.id = group.id;
+      fold.open = open.has(fold.id);
+      const body = el('div', 'wiki-topic-body');
+      for (const block of group.blocks) body.append(node(block));
+      fold.append(el('summary', '', group.title), body);
+      part.append(fold);
+    }
+    for (const detail of part.querySelectorAll('.guide-fold')) detail.open = open.has(detail.id);
+    return part;
+  }
+
+  function render(documents, studyScope) {
     const oldAnchor = [...content.querySelectorAll('summary,.guide-heading')].find(element => {
       const rect = element.getBoundingClientRect();
       return rect.height && rect.top >= 0 && rect.top < innerHeight;
@@ -177,27 +219,41 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
     const sections = chapters(documents);
     setDocuments(documents);
     terms = [];
+    mountById.clear();
     const navList = el('div', 'wiki-index-links');
     const fragment = document.createDocumentFragment();
-    for (const [position, section] of sections.entries()) {
+    for (const section of sections) {
       const detail = el('details', 'wiki-chapter');
       detail.id = section.id;
-      detail.open = version ? open.has(section.id) : position === 0;
+      detail.open = open.has(section.id);
       const summary = el('summary', '', section.title);
-      const body = el('div', 'wiki-part');
-      for (const block of section.blocks) body.append(node(block));
-      detail.append(summary, body);
+      const mount = () => { if (!detail.querySelector('.wiki-part')) detail.append(chapterContent(section, open)); };
+      detail.append(summary);
+      detail.addEventListener('toggle', () => { if (detail.open) mount(); });
+      if (detail.open) mount();
       fragment.append(detail);
       navList.append(jump(section.id, section.title));
+      mountById.set(section.id, mount);
       terms.push({ id: section.id, label: section.title, section: section.title, value: section.title, search: normalize(section.title) });
-      addSearchEntries(section, section.blocks);
+      addSearchEntries(section, section.blocks, undefined, mount);
     }
     const latest = sections[0].blocks.find(block => block.type === 'callout' && normalize(plain(block)).includes('ultima actualizacion'));
     if (latest) navList.prepend(jump(blockId(latest), 'Últimas novedades'));
     index.replaceChildren(el('h2', '', 'Capítulos'), navList);
     index.hidden = false;
+    const placeholder = el('option', '', 'Seleccionar capítulo');
+    placeholder.value = '';
+    const options = [...navList.children].map(link => {
+      const option = el('option', '', link.textContent);
+      option.value = link.dataset.wikiJump;
+      return option;
+    });
+    chapterSelect.replaceChildren(placeholder, ...options);
+    chapterSelect.parentElement.hidden = false;
     content.replaceChildren(fragment);
-    content.querySelectorAll('.guide-fold').forEach(detail => { detail.open = open.has(detail.id); });
+    study.update(sections, studyScope);
+    modeNav.hidden = false;
+    setMode(mode);
     renderMap(sections, sections[0]);
     renderWorkflow(sections[0]);
     const source = byId('wiki-source');
@@ -230,7 +286,7 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
       const documents = data.snapshot?.documents;
       if (data.version !== version) {
         if (!documents?.length) throw Error('wiki edition unavailable');
-        render(documents);
+        render(documents, data.studyScope);
         version = data.version;
       }
       if (data.error) status.textContent = 'Última versión guardada. No se pudo consultar Notion.';
@@ -246,10 +302,16 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
     }
   }
 
+  modeNav.addEventListener('click', event => {
+    const wanted = event.target.closest('[data-wiki-mode]');
+    if (wanted) setMode(wanted.dataset.wikiMode);
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     activeQuery = query.value.trim();
+    if (activeQuery) setMode('reference');
     showResults();
+    if (activeQuery) byId('wiki-result-count').focus();
   });
   query.addEventListener('input', () => {
     if (!query.value.trim() && activeQuery) {
@@ -259,12 +321,13 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
   });
   more.addEventListener('click', () => showResults(false));
   reload.addEventListener('click', load);
-  document.addEventListener('click', event => {
-    const anchor = event.target.closest('a[href^="#guide-"]');
-    if (!anchor) return;
-    const target = byId(anchor.hash.slice(1));
+  function jumpTo(targetId) {
+    const mount = mountById.get(targetId);
+    if (!mount) return;
+    if (mode !== 'reference') setMode('reference');
+    mount();
+    const target = byId(targetId);
     if (!target) return;
-    event.preventDefault();
     for (let parent = target; parent; parent = parent.parentElement) {
       if (parent.tagName === 'DETAILS') parent.open = true;
     }
@@ -272,6 +335,16 @@ window.mountCommercialWiki = ({ el, node, plain, setDocuments }) => {
     if (!focus.matches('summary')) focus.tabIndex = -1;
     focus.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+  document.addEventListener('click', event => {
+    const anchor = event.target.closest('a[href^="#guide-"]');
+    if (!anchor || !mountById.has(anchor.hash.slice(1))) return;
+    event.preventDefault();
+    jumpTo(anchor.hash.slice(1));
+  });
+  chapterSelect.addEventListener('change', () => {
+    jumpTo(chapterSelect.value);
+    chapterSelect.value = '';
   });
   window.aderesoContentReady = load();
   setInterval(() => {

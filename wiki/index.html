@@ -6,6 +6,8 @@
   <title>Wiki comercial de producto · Adereso</title>
   <link rel="stylesheet" href="/hub-content/brand-system.css">
   <link rel="stylesheet" href="/hub-content/wiki/wiki.css">
+  <link rel="stylesheet" href="/hub-content/wiki/learning.css">
+  <script defer src="/hub-content/wiki/learning.js"></script>
   <script defer src="/hub-content/wiki/wiki.js"></script>
   <script defer src="/hub-content/commercial-guides.js?v=2" data-guide="wiki"></script>
 </head>
@@ -26,6 +28,38 @@
           <button type="submit">Buscar</button>
         </form>
       </div>
+    </section>
+    <div class="wiki-toolbar">
+      <nav class="wiki-modes" aria-label="Cómo usar la wiki" id="wiki-modes" hidden>
+        <button type="button" data-wiki-mode="learn" aria-pressed="true">Ruta de 7 días</button>
+        <button type="button" data-wiki-mode="reference" aria-pressed="false">Consultar wiki</button>
+      </nav>
+      <div class="wiki-sync">
+        <span id="wiki-status" role="status">Cargando la versión de Notion…</span>
+        <button id="wiki-reload" type="button">Recargar</button>
+      </div>
+    </div>
+    <section id="wiki-learning" aria-label="Ruta de aprendizaje" hidden>
+      <div class="wiki-week">
+        <div class="wiki-week-meter">
+          <span id="wiki-progress-text" role="status"></span>
+          <progress id="wiki-week-progress" max="7" value="0" aria-labelledby="wiki-progress-text"></progress>
+        </div>
+        <nav id="wiki-days" aria-label="Días de la ruta"></nav>
+      </div>
+      <div id="wiki-lesson" class="wiki-lesson"></div>
+      <section id="wiki-study-media" aria-label="Demos de producto" hidden></section>
+      <section class="wiki-study-references" aria-labelledby="wiki-study-references-title" hidden>
+        <h3 id="wiki-study-references-title">Para profundizar</h3>
+        <div id="wiki-study-sources"></div>
+      </section>
+    </section>
+    <section class="wiki-results" id="wiki-results" aria-label="Resultados de búsqueda" hidden>
+      <h2 id="wiki-result-count" aria-live="polite" tabindex="-1"></h2>
+      <ul id="wiki-result-list"></ul>
+      <button id="wiki-more" type="button" hidden>Ver más resultados</button>
+    </section>
+    <div id="wiki-reference" hidden>
       <div class="wiki-map" id="wiki-map" hidden>
         <div class="wiki-map-nav">
           <h2 id="wiki-goals-title">¿Qué necesita el cliente?</h2>
@@ -33,26 +67,21 @@
         </div>
         <div class="wiki-preview" id="wiki-preview" aria-live="polite"></div>
       </div>
-    </section>
-    <div class="wiki-sync">
-      <span id="wiki-status" role="status">Cargando la versión de Notion…</span>
-      <button id="wiki-reload" type="button">Recargar</button>
-    </div>
-    <section class="wiki-results" id="wiki-results" aria-label="Resultados de búsqueda" hidden>
-      <h2 id="wiki-result-count" aria-live="polite"></h2>
-      <ul id="wiki-result-list"></ul>
-      <button id="wiki-more" type="button" hidden>Ver más resultados</button>
-    </section>
-    <section class="wiki-workflow" id="wiki-workflow" aria-labelledby="wiki-workflow-title" hidden>
-      <div class="wiki-workflow-header">
-        <h2 id="wiki-workflow-title">Cómo se combinan los productos</h2>
-        <div><label for="wiki-example">Caso de uso</label><select id="wiki-example"></select></div>
+      <details class="wiki-workflow wiki-workflow-fold" id="wiki-workflow" hidden>
+        <summary>Cómo se combinan los productos</summary>
+        <div class="wiki-workflow-header">
+          <div><label for="wiki-example">Caso de uso</label><select id="wiki-example"></select></div>
+        </div>
+        <div class="wiki-steps" id="wiki-steps" aria-live="polite"></div>
+      </details>
+      <div class="wiki-mobile-chapters" hidden>
+        <label for="wiki-chapter-select">Ir a un capítulo</label>
+        <select id="wiki-chapter-select"></select>
       </div>
-      <div class="wiki-steps" id="wiki-steps" aria-live="polite"></div>
-    </section>
-    <div class="wiki-layout">
-      <nav id="wiki-index" aria-label="Capítulos de la wiki" hidden></nav>
-      <article id="wiki-content" aria-label="Contenido de la wiki"></article>
+      <div class="wiki-layout">
+        <nav id="wiki-index" aria-label="Capítulos de la wiki" hidden></nav>
+        <article id="wiki-content" aria-label="Contenido de la wiki"></article>
+      </div>
     </div>
   </main>
 </body>

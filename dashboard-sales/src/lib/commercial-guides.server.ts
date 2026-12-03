@@ -6,8 +6,18 @@ import { notionSourceConfigured, notionSourceToken, refreshNotionSourceToken } f
 import { fetchCommercialGuide } from './commercial-guides-fetch.server';
 import { createCommercialGuidesGateway } from './commercial-guides-gateway';
 import { COMMERCIAL_GUIDES, INDEPENDENT_GUIDES } from './commercial-guides';
-import type { CommercialGuide, GuideSnapshot } from './commercial-guides';
+import type { CommercialGuide, GuideDocument, GuideSnapshot } from './commercial-guides';
+import { readTicket } from './hub-gateway';
+import { createWikiVideoGateway, wikiVideoIn } from './wiki-video.server';
+
 const db = supabaseAdmin as unknown as SupabaseClient;
+
+async function readWikiDocuments(version: string): Promise<GuideDocument[]> {
+  const result = await db.from('academy_source_versions').select('wiki:payload->wiki')
+    .eq('source', 'notion').eq('version', version).single();
+  if (result.error || !Array.isArray(result.data?.wiki) || !result.data.wiki.length) throw new Error('guide_unavailable');
+  return result.data.wiki as unknown as GuideDocument[];
+}
 export async function readCommercialGuide(guide: CommercialGuide, knownVersion?: string) {
   // Academy and the Wiki share one read, lease and publication of the same Notion tree.
   const source = guide === 'wiki' ? 'notion' : guide;
@@ -19,10 +29,8 @@ export async function readCommercialGuide(guide: CommercialGuide, knownVersion?:
     pending: state.data.pending, error: Boolean(state.data.error_code) };
   if (guide === 'wiki') {
     if (knownVersion === version) return metadata;
-    const result = await db.from('academy_source_versions').select('wiki:payload->wiki')
-      .eq('source', source).eq('version', version).single();
-    if (result.error || !Array.isArray(result.data?.wiki) || !result.data.wiki.length) throw new Error('guide_unavailable');
-    return { ...metadata, snapshot: { schema: 'academy-sources/v1', source: guide, documents: result.data.wiki } };
+    const documents = await readWikiDocuments(version);
+    return { ...metadata, snapshot: { schema: 'academy-sources/v1', source: guide, documents } };
   }
   const result = await db.from('academy_source_versions').select('payload').eq('source', source).eq('version', version).single();
   if (result.error) throw new Error('guide_unavailable');
@@ -55,4 +63,17 @@ export async function runCommercialGuidesSync() {
   }
   return results;
 }
-export const handleCommercialGuidesRequest = createCommercialGuidesGateway({ verify: verifyHubIdentity, read: readCommercialGuide });
+const handleContent = createCommercialGuidesGateway({ verify: verifyHubIdentity, read: readCommercialGuide });
+const handleWikiVideo = createWikiVideoGateway({
+  verify: verifyHubIdentity,
+  readTicket,
+  notionToken: notionSourceToken,
+  async allowed(id) {
+    const state = await db.from('academy_source_state').select('version').eq('source', 'notion').single();
+    if (state.error || !state.data?.version) throw new Error('guide_unavailable');
+    return wikiVideoIn(await readWikiDocuments(state.data.version), id);
+  },
+});
+export async function handleCommercialGuidesRequest(request: Request) {
+  return await handleContent(request) ?? handleWikiVideo(request);
+}

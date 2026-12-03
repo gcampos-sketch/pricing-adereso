@@ -36,6 +36,8 @@ dashboard-sales/*.log
 !wiki/index.html
 !wiki/wiki.css
 !wiki/wiki.js
+!wiki/learning.js
+!wiki/learning.css
 !playbook/
 !playbook/index.html
 !dashboard/

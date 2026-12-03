@@ -18,7 +18,7 @@ COPY demo-catalog.css demo-catalog.js brochure.css brochure.js brochure-pdf.js b
 COPY academy/index.html ./private-hub/academy/index.html
 COPY argumentaciones/index.html ./private-hub/argumentaciones/index.html
 COPY operativa/index.html operativa/adobo-flow.css ./private-hub/operativa/
-COPY wiki/index.html wiki/wiki.css wiki/wiki.js ./private-hub/wiki/
+COPY wiki/index.html wiki/wiki.css wiki/wiki.js wiki/learning.js wiki/learning.css ./private-hub/wiki/
 COPY playbook/index.html ./private-hub/playbook/index.html
 COPY dashboard/index.html ./private-hub/dashboard/index.html
 
