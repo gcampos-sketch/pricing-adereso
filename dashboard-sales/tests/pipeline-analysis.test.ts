@@ -8,7 +8,7 @@ import {
   contactRole, creationPeriod, currentOutcome, inboundAdCoverage, isProspectingCandidate, layoutPipelineFlow, meetingBooked, meetingHeld,
   pipelineColumns, serviceToChurn, trackedMetaAd, wasWon, type PipelineDeal,
 } from '../src/lib/pipeline-analysis';
-import { layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace } from '../src/lib/pipeline-trace';
+import { layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace, togglePipelineTraceNode, traceStageJourneys } from '../src/lib/pipeline-trace';
 
 const deal = (id: string, overrides: Partial<PipelineDeal> = {}): PipelineDeal => ({
   id, name: id, stage: '171385866', entries: {}, commercial: true, createdAt: '2026-01-03T12:00:00Z',
@@ -183,6 +183,32 @@ describe('pipeline trace', () => {
       [1, 'Retail', ['1']], [1, 'Salud', ['3']],
     ]);
     expect(layoutPipelineTrace(graph, new Set(['1']), 2).links).toEqual([]);
+  });
+
+  test('clicking a different box selects only that route and an added route starts at its own depth', () => {
+    const first = { key: 'source', label: 'Fuente', depth: 0, ids: new Set(['1', '2']) };
+    const later = { key: 'industry', label: 'Industria', depth: 1, ids: new Set(['2', '3']) };
+    const previous = togglePipelineTraceNode([], first, false);
+    const replacement = togglePipelineTraceNode(previous, later, false);
+    expect([...pipelineTraceIds(replacement)]).toEqual(['2', '3']);
+    expect([...pipelineTraceIds(replacement, 0)]).toEqual([]);
+    expect(togglePipelineTraceNode(replacement, later, false)).toEqual([]);
+    const combined = togglePipelineTraceNode(previous, later, true);
+    expect([...pipelineTraceIds(combined, 0)]).toEqual(['1', '2']);
+    expect([...pipelineTraceIds(combined, 1)]).toEqual(['1', '2', '3']);
+  });
+
+  test('a meeting route follows only connected journeys and keeps loss branches for those same deals', () => {
+    const flows = [
+      { id: 'close', from: 'E4', to: 'E6', deals: ['a', 'c'] },
+      { id: 'lost', from: 'E4', to: 'Perdido', deals: ['b', 'd'] },
+      { id: 'proposal', from: 'E1', to: 'E4', deals: ['a', 'b'] },
+      { id: 'entry', from: 'E0', to: 'E1', deals: ['a'] },
+    ];
+    const trace = traceStageJourneys(['E0', 'E1', 'E4', 'E6'], flows, 'E1', ['a', 'b', 'c'], id => id);
+    expect([...trace.links.entries()]).toEqual([['proposal', ['a', 'b']], ['close', ['a']], ['lost', ['b']]]);
+    expect([...trace.stages.get('E4')!]).toEqual(['a', 'b']);
+    expect(trace.stages.has('E0')).toBe(false);
   });
 });
 

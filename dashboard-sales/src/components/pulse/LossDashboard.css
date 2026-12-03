@@ -52,7 +52,12 @@
 .loss-sankey-count { fill:var(--muted); font-size:10px; paint-order:stroke; stroke:var(--card); stroke-width:3px; }
 .loss-sankey-label-card { fill:var(--card); fill-opacity:.96; }
 .loss-sankey-node,.loss-sankey-link { cursor:pointer; }
-.loss-sankey-node:hover rect:not([fill="transparent"]),.loss-sankey-node:focus-visible rect:not([fill="transparent"]) { stroke:var(--foreground); stroke-width:2px; }
+.loss-sankey-scroll:focus,.loss-sankey-node:focus { outline:none; }
+.loss-sankey-scroll:focus-visible .loss-sankey-columns { box-shadow:inset 0 2px var(--brand); }
+.loss-sankey-node:is(:hover,:focus-visible,[aria-pressed=true]) .loss-sankey-label-card { fill:var(--elevated); }
+.loss-sankey-node:focus-visible .loss-sankey-bar { stroke:var(--brand); stroke-width:2px; }
+.loss-sankey-node[data-faded=true] { opacity:.22; }
+.loss-sankey-node[data-faded=true]:focus-visible { opacity:.72; }
 .loss-sankey-link:hover,.loss-sankey-link:focus-visible { stroke-opacity:.85; outline:none; }
 .loss-sankey-footnote { border-top:1px solid var(--border); padding-top:12px; margin-top:12px; font-size:10px; }
 .loss-sankey-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 24px; margin:8px 0 0; }

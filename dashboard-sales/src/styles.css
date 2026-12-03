@@ -1908,10 +1908,9 @@
   .flow-percent[data-comparison="better"] { fill: var(--success); }
   .flow-percent[data-comparison="worse"] { fill: var(--danger); }
   .flow-percent[data-comparison="same"] { fill: var(--muted); }
-  .stage-node rect:not(.mandatory-ring) { fill: var(--info); }
-  .stage-node[data-kind="won"] rect:not(.mandatory-ring) { fill: oklch(0.61 0.16 147); }
-  .stage-node[data-kind="warning"] rect:not(.mandatory-ring) { fill: oklch(0.68 0.15 65); }
-  .mandatory-ring { fill: none; stroke: var(--warning); stroke-width: 2; stroke-dasharray: 5 4; }
+  .stage-node .stage-node-card { fill: var(--info); }
+  .stage-node[data-kind="won"] .stage-node-card { fill: oklch(0.61 0.16 147); }
+  .stage-node[data-kind="warning"] .stage-node-card { fill: oklch(0.68 0.15 65); }
   .node-key, .node-count { fill: var(--foreground); font-weight: 700; }
   .node-key { font-size: 14px; }
   .node-count { font-size: 10px; }
@@ -6464,7 +6463,22 @@ button.won-card-mix-chip:focus-visible { outline:2px solid var(--brand); outline
 
 /* Timing belongs to the pipeline journey; the formula stays compact. */
 .stage-node[role="button"] {cursor:pointer;outline:none;}
-.stage-node[role="button"]:hover > rect:not(.mandatory-ring),.stage-node[role="button"]:focus-visible > rect:not(.mandatory-ring) {stroke:var(--foreground);stroke-width:2;}
+.stage-node:is(:hover,:focus-visible,[aria-pressed=true]) .stage-node-card { filter:brightness(1.15); }
+.stage-node-selection { fill:var(--foreground); opacity:0; }
+.stage-node:is(:focus-visible,[aria-pressed=true]) .stage-node-selection { opacity:1; }
+.stage-node-required { fill:var(--warning); }
+.stage-svg-scroll:focus,.flow-hit:focus { outline:none; }
+.stage-svg-scroll:focus-visible { box-shadow:inset 0 2px var(--brand); }
+.flow-hit:focus-visible .flow-percent { fill:var(--brand); }
+.stage-flow-svg[data-tracing=true] .flow-base { opacity:.14; animation:none; }
+.stage-flow-svg[data-tracing=true] .stage-trace-ribbon { opacity:.86; }
+.stage-flow-svg :is(.stage-node,.flow-hit)[data-faded=true] { opacity:.22; }
+.stage-flow-svg .flow-hit[data-faded=true] { pointer-events:none; }
+.stage-flow-svg .stage-node[data-faded=true]:focus-visible { opacity:.72; }
+.stage-trace-controls { display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; margin:5px 0; min-height:25px; }
+.stage-trace-controls p { margin:0; color:var(--muted); font-size:12px; }
+.stage-trace-controls button { font-size:12px; color:var(--brand); text-decoration:underline; text-underline-offset:3px; }
+.stage-trace-controls button:disabled { opacity:.5; }
 .node-duration {fill:var(--body);font-size:10px;font-weight:500;}
 .pipeline-time-caption {margin:0 0 12px;color:var(--muted);font-size:10px;}
 .pipeline-velocity-widgets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(210px,1.7fr);gap:10px;margin-bottom:18px;}

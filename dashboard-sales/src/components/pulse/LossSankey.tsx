@@ -31,6 +31,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   const columns = order.order;
   const [channel, setChannel] = useState<LossActivityChannel>('all');
   const [reasonFilter, setReasonFilter] = useState<{ reason: string; scope: string } | null>(null);
+  const [selection, setSelection] = useState<{ key: string; scope: string } | null>(null);
   const reasonSelect = useRef<HTMLSelectElement>(null);
   const columnLabels = {
     owner: grouping === 'team' ? 'Equipo' : 'Comercial',
@@ -72,6 +73,10 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   const loadingActivity = activityMode && activity.isPending && activityDeals.length > 0;
   const graph = useMemo(() => buildLossSankey(activityDeals, grouping, { evidence, channel }, columns),
     [activityDeals, grouping, evidence, channel, columns]);
+  const selectionScope = JSON.stringify([scope, periods, readAt, basis, selectedMonth, grouping, channel, selectedReason]);
+  const anchor = selection?.scope === selectionScope ? graph.nodes.find(node => node.key === selection.key) : undefined;
+  const routeIds = useMemo(() => anchor && new Set(anchor.deals.map(deal => deal.id)), [anchor]);
+  const fromDepth = anchor ? columns.indexOf(anchor.kind) : 0;
   const trendSeries = useMemo(() => {
     const historyEvidence = { ...evidence, ...historicalActivity.data?.evidence };
     const historicalGraph = buildLossSankey(history.historyDeals, grouping, { evidence: historyEvidence, channel }, columns);
@@ -81,18 +86,25 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
     })));
     const options = { knownFrom: '2025-01-01', observedOnly: basis === 'entry' && !entryDatesAvailable };
     const simple = sankeyNodeTrend(history.bins, observations, key => key, options);
-    if (!activityMode) return (node: LossSankeyNode) => simple([node.key]);
-    const evidenceDays = history.historyDeals.filter(deal => !lossActivityFor(deal, historyEvidence)).map(dayOf);
+    const evidenceDays = activityMode ? history.historyDeals.filter(deal => !lossActivityFor(deal, historyEvidence)).map(dayOf) : [];
     const activity = sankeyNodeTrend(history.bins, observations, key => key, { ...options, uncoveredDays: evidenceDays });
-    return (node: LossSankeyNode) => (node.kind === 'reason' ? simple : activity)([node.key]);
-  }, [activityMode, basis, channel, columns, entryDatesAvailable, evidence, grouping, historicalActivity.data, history, readAt]);
-  const context = JSON.stringify([scope, readAt, origin, basis, selectedMonth, grouping, channel, selectedReason, columns, graph.deals.map(deal => deal.id)]);
-  type Inspection = { key: string; title: string; count: number; amount: number; deals: InsightDeal[]; isolatesReason?: boolean };
+    const historicalIds = new Set(historicalGraph.nodes.find(node => node.key === anchor?.key)?.deals.map(deal => deal.id));
+    const matching = observations.filter(row => historicalIds.has(row.id));
+    const selected = sankeyNodeTrend(history.bins, matching, key => key, options);
+    const selectedActivity = sankeyNodeTrend(history.bins, matching, key => key, { ...options, uncoveredDays: evidenceDays });
+    return (node: LossSankeyNode, traced: boolean) => {
+      const requiresActivity = activityMode && (node.kind !== 'reason' || (traced && anchor?.kind !== 'reason'));
+      return (traced ? requiresActivity ? selectedActivity : selected : requiresActivity ? activity : simple)([node.key]);
+    };
+  }, [activityMode, anchor, basis, channel, columns, entryDatesAvailable, evidence, grouping, historicalActivity.data, history, readAt]);
+  const context = JSON.stringify([selectionScope, columns, anchor?.key, graph.deals.map(deal => deal.id)]);
+  type Inspection = { key: string; title: string; count: number; amount: number; deals: InsightDeal[] };
   const [inspection, setInspection] = useState<(Inspection & { context: string }) | null>(null);
   const hover = inspection?.context === context ? inspection : null;
   const setHover = (value: Inspection | null) => setInspection(value ? { ...value, context } : null);
   const open = (title: string, rows: InsightDeal[], reasonDetail = false) => onOpen(title, rows, basis, reasonDetail, monthLabel);
-  const activityTotals = activityMode && evidence ? lossActivityTotals(hover?.deals ?? graph.deals, evidence) : [];
+  const activityRows = hover?.deals ?? anchor?.deals ?? graph.deals;
+  const activityTotals = activityMode && evidence ? lossActivityTotals(activityRows, evidence) : [];
   const maxNodes = Math.max(...columns.map(kind => graph.nodes.filter(node => node.kind === kind).length));
   const height = Math.max(430, maxNodes * 49 + 42);
   const keyboard = (event: React.KeyboardEvent<SVGElement>, action: () => void) => {
@@ -137,10 +149,15 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
     </div>
     <div className="loss-sankey-meta">
       <div className="loss-sankey-inspection" aria-live="polite">
-        {hover ? <><strong>{hover.title}</strong><span>{quantity(hover.count)} · {money(hover.amount)} MRR · {hover.isolatesReason ? 'clic para ver el recorrido' : 'clic para ver deals'}</span></>
+        {anchor ? <><strong>{anchor.name}</strong><span>{quantity(anchor.deals.length)} · {money(anchor.amount)} MRR</span></>
+          : hover ? <><strong>{hover.title}</strong><span>{quantity(hover.count)} · {money(hover.amount)} MRR</span></>
           : selectedReason !== null ? <span>Recorrido de {selectedReason || 'Sin motivo listado'}</span>
-          : <span>{activityMode ? 'Pulsa un motivo para ver su recorrido o una conexión para ver sus deals.' : 'Pulsa un bloque o conexión para ver sus deals.'}</span>}
+          : <span>Selecciona una caja para seguir su recorrido.</span>}
       </div>
+      {anchor && <>
+        <button type="button" className="loss-sankey-warning-link" onClick={() => open(`${columnLabels[anchor.kind]} · ${anchor.name}`, anchor.deals, anchor.kind === 'reason')}>Ver negocios</button>
+        <button type="button" className="loss-sankey-warning-link" onClick={() => setSelection(null)}>Ver todos los caminos</button>
+      </>}
       {selectedReason !== null && <button type="button" className="loss-sankey-warning-link" onClick={() => {
         selectReason(null);
         reasonSelect.current?.focus({ preventScroll: true });
@@ -157,19 +174,21 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
       La consulta de actividad quedó incompleta. <button type="button" className="loss-sankey-warning-link"
         disabled={activity.isFetching} onClick={() => void activity.refetch()}>Volver a consultar</button>
     </p>}
-    {!!activityTotals.length && <dl className="loss-sankey-activity-totals" aria-label={hover ? 'Actividad del grupo seleccionado' : 'Actividad de todos los deals del gráfico'}>
+    {!!activityTotals.length && <dl className="loss-sankey-activity-totals" aria-label={hover || anchor ? 'Actividad del grupo seleccionado' : 'Actividad de todos los deals del gráfico'}>
       {activityTotals.map(({ channel: key, total, covered }) => <div key={key}>
         <dt>{ACTIVITY_CHANNELS[key]}</dt>
-        <dd><strong>{covered ? total.toLocaleString('es-CL') : '—'}</strong> <span>{covered}/{(hover?.deals ?? graph.deals).length} deals verificados</span></dd>
+        <dd><strong>{covered ? total.toLocaleString('es-CL') : '—'}</strong> <span>{covered}/{activityRows.length} deals verificados</span></dd>
       </div>)}
     </dl>}
     {loadingActivity ? <div className="empty-state" role="status">Consultando historial y actividades en HubSpot…</div>
       : graph.deals.length ? <>
-      <div className="loss-sankey-scroll" tabIndex={0} role="region" aria-label={`Diagrama ${columns.map(kind => columnLabels[kind]).join(', ')}; desplazable horizontalmente`}>
+      <div className="loss-sankey-scroll" tabIndex={0} role="region" aria-label={`Diagrama ${columns.map(kind => columnLabels[kind]).join(', ')}; desplazable horizontalmente`}
+        onKeyDown={event => { if (event.key === 'Escape' && anchor) { event.preventDefault(); setSelection(null); } }}>
         <div className="loss-sankey-canvas">
           <div className="loss-sankey-columns">{columns.map(kind => <span key={kind}>{columnLabels[kind]}</span>)}</div>
           <ResponsiveContainer width="100%" height={height}>
-            <Sankey key={`${grouping}:${columns.join(',')}`} data={graph} nodeWidth={12} nodePadding={42} iterations={48} sort={false} margin={{ top: 22, right: 190, bottom: 22, left: activityMode ? 164 : 120 }}
+            <Sankey key={`${grouping}:${columns.join(',')}`} data={graph} role="group" aria-label="Recorrido de negocios perdidos"
+              nodeWidth={12} nodePadding={42} iterations={48} sort={false} margin={{ top: 22, right: 190, bottom: 22, left: activityMode ? 164 : 120 }}
               node={(props: NodeShape) => {
                 const { x, y, width, height: nodeHeight, payload: node } = props;
                 const title = `${columnLabels[node.kind]} · ${node.name}`;
@@ -177,42 +196,57 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
                 const center = y + nodeHeight / 2;
                 const leftLabelWidth = activityMode ? 156 : 112;
                 const labelX = first ? x - 10 : x + width + 10;
-                const series = trendSeries(node);
+                const matched = routeIds && columns.indexOf(node.kind) >= fromDepth ? node.deals.filter(deal => routeIds.has(deal.id)) : [];
+                const shown = matched.length ? matched : node.deals;
+                const faded = Boolean(anchor && !matched.length);
+                const active = anchor?.key === node.key;
+                const countLabel = matched.length && matched.length < node.deals.length ? `${matched.length} de ${quantity(node.deals.length)}` : quantity(node.deals.length);
+                const amount = shown.reduce((total, deal) => total + deal.amountValue, 0);
+                const series = trendSeries(node, matched.length > 0);
                 const trend = sankeyTrendSummary(series);
                 const maxLabel = first && !activityMode ? 17 : 26;
-                const isolatesReason = activityMode && node.kind === 'reason' && selectedReason === null;
-                const focus = () => setHover({ key: node.key, title, count: node.deals.length, amount: node.amount, deals: node.deals, isolatesReason });
-                const activate = (restoreFocus = false) => {
-                  if (isolatesReason) {
-                    selectReason(node.deals[0]?.lostReason || '');
-                    if (restoreFocus) reasonSelect.current?.focus({ preventScroll: true });
-                  } else open(title, node.deals, node.kind === 'reason');
-                };
+                const focus = () => setHover({ key: node.key, title, count: shown.length, amount, deals: shown });
+                const activate = () => setSelection(active ? null : { key: node.key, scope: selectionScope });
+                const partial = matched.length > 0 && matched.length < node.deals.length;
+                const routeHeight = nodeHeight * matched.length / node.deals.length;
                 return <g className="loss-sankey-node" role="button" tabIndex={0}
-                  aria-label={isolatesReason ? `Ver recorrido de ${node.name} · ${quantity(node.deals.length)}` : `Ver ${quantity(node.deals.length)} · ${title}`}
+                  aria-label={`${title} · ${countLabel}`} aria-pressed={active} data-faded={faded}
                   aria-description={trend}
-                  onClick={() => activate()} onKeyDown={event => keyboard(event, () => activate(true))}
+                  onClick={activate} onKeyDown={event => keyboard(event, activate)}
                   onMouseEnter={focus} onMouseLeave={() => setHover(null)} onFocus={focus} onBlur={() => setHover(null)}>
-                  <title>{`${title} · ${quantity(node.deals.length)} · ${money(node.amount)} MRR · ${trend}`}</title>
+                  <title>{`${title} · ${countLabel} · ${money(amount)} MRR · ${trend}`}</title>
                   <rect x={first ? x - leftLabelWidth : x} y={Math.min(y, center - 21)} width={first ? leftLabelWidth + width : 190} height={Math.max(nodeHeight, 42)} fill="transparent" />
                   <rect className="loss-sankey-label-card" x={first ? x - leftLabelWidth : labelX - 6} y={center - 22}
-                    width={first ? leftLabelWidth - 4 : 175} height={46} rx={5} />
-                  <rect x={x} y={y} width={width} height={Math.max(nodeHeight, 2)} rx={3} fill={COLORS[node.kind]} />
+                    width={first ? leftLabelWidth - 4 : 175} height={46} rx={7} />
+                  <rect className="loss-sankey-bar" x={x} y={y} width={width} height={Math.max(nodeHeight, 2)} rx={3}
+                    fill={COLORS[node.kind]} fillOpacity={partial ? .24 : undefined} />
+                  {partial && <rect x={x} y={center - routeHeight / 2} width={width} height={Math.max(1, routeHeight)} rx={3} fill={COLORS[node.kind]} />}
                   <text x={labelX} y={center - 9} textAnchor={first ? 'end' : 'start'} className="loss-sankey-label">{node.name.length > maxLabel ? `${node.name.slice(0, maxLabel - 1)}…` : node.name}</text>
-                  <text x={labelX} y={center + 4} textAnchor={first ? 'end' : 'start'} className="loss-sankey-count">{quantity(node.deals.length)}</text>
+                  <text x={labelX} y={center + 4} textAnchor={first ? 'end' : 'start'} className="loss-sankey-count">{countLabel}</text>
                   <SankeyTrendLine points={series} x={first ? labelX - 96 : labelX} y={center + 8} width={96} />
+                  <rect className="sankey-bar-hit" x={x - 5} y={center - Math.max(nodeHeight, 16) / 2} width={width + 10}
+                    height={Math.max(nodeHeight, 16)} fill="transparent" pointerEvents="all" aria-hidden="true" />
                 </g>;
               }}
               link={(props: LinkShape) => {
                 const { payload: link } = props;
                 const title = `${link.source.name} → ${link.target.name}`;
-                const focus = () => setHover({ key: `link:${link.key}`, title, count: link.value, amount: link.amount, deals: link.deals });
-                return <path className="loss-sankey-link" role="button" tabIndex={0} aria-label={`Ver ${quantity(link.value)} · ${title}`}
-                  d={`M${props.sourceX},${props.sourceY} C${props.sourceControlX},${props.sourceY} ${props.targetControlX},${props.targetY} ${props.targetX},${props.targetY}`}
-                  fill="none" stroke={COLORS[link.source.kind]} strokeWidth={Math.max(props.linkWidth, 2)} strokeOpacity={hover?.key === `link:${link.key}` ? .85 : .26}
-                  onClick={() => open(title, link.deals, link.source.kind === 'reason' || link.target.kind === 'reason')} onKeyDown={event => keyboard(event, () => open(title, link.deals, link.source.kind === 'reason' || link.target.kind === 'reason'))} onMouseEnter={focus} onMouseLeave={() => setHover(null)} onFocus={focus} onBlur={() => setHover(null)}>
-                  <title>{`${title} · ${quantity(link.value)} · ${money(link.amount)} MRR`}</title>
-                </path>;
+                const shown = routeIds ? columns.indexOf(link.source.kind) >= fromDepth ? link.deals.filter(deal => routeIds.has(deal.id)) : [] : link.deals;
+                const path = `M${props.sourceX},${props.sourceY} C${props.sourceControlX},${props.sourceY} ${props.targetControlX},${props.targetY} ${props.targetX},${props.targetY}`;
+                const color = COLORS[link.source.kind];
+                const width = Math.max(props.linkWidth, 2);
+                const amount = shown.reduce((total, deal) => total + deal.amountValue, 0);
+                const focus = () => setHover({ key: `link:${link.key}`, title, count: shown.length, amount, deals: shown });
+                const activate = () => open(title, shown, link.source.kind === 'reason' || link.target.kind === 'reason');
+                return <g>
+                  {anchor && <path d={path} fill="none" stroke={color} strokeWidth={width} strokeOpacity={.07} pointerEvents="none" aria-hidden="true" />}
+                  {shown.length > 0 && <path className="loss-sankey-link" role="button" tabIndex={0} aria-label={`Ver ${quantity(shown.length)} · ${title}`}
+                    d={path} fill="none" stroke={color} strokeWidth={Math.max(2, width * shown.length / link.value)}
+                    strokeOpacity={hover?.key === `link:${link.key}` ? .85 : anchor ? .72 : .26}
+                    onClick={activate} onKeyDown={event => keyboard(event, activate)} onMouseEnter={focus} onMouseLeave={() => setHover(null)} onFocus={focus} onBlur={() => setHover(null)}>
+                    <title>{`${title} · ${quantity(shown.length)} · ${money(amount)} MRR`}</title>
+                  </path>}
+                </g>;
               }} />
           </ResponsiveContainer>
         </div>

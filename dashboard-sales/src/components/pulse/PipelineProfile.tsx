@@ -349,6 +349,8 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
                   <text x={columnX[index]! + 19} y={y - 9}>{name}</text>
                   <text className="pipeline-profile-node-count" x={columnX[index]! + 19} y={y + 3}>{countLabel}</text>
                   <SankeyTrendLine points={series} x={columnX[index]! + 19} y={y + 7} width={labelWidth - 12} />
+                  <rect className="sankey-bar-hit" aria-hidden="true" x={columnX[index]! - 7} y={y - Math.max(node.height, 16) / 2}
+                    width="22" height={Math.max(node.height, 16)} fill="transparent" pointerEvents="all" />
                 </g>;
               }))}
             </svg>
