@@ -2167,91 +2167,95 @@ export function DealModal({
           <p className="deal-month-filter-status" aria-live="polite">{summaryDateFilter ? "Filtro por fecha activo · vuelve a pulsar el cuadro seleccionado para quitarlo" : "Pulsa un cuadro para filtrar la tabla por fecha de cierre"}</p>
         </section> : null)}
         {detailContent?.(deals)}
-        {scopedScenario && selectionQuota && scenarioReport ? <ScenarioProjection summary={selectionTotal} quota={selectionQuota} scope={scopedScenario} deals={deals.filter(deal=>selectedIds.includes(deal.id))}
-          onClear={()=>setSelected([])} onSaved={()=>setScenarioRevision(revision=>revision+1)} removedId={removedScenarioId} /> : <DealSelectionSummary compact={!!selectionQuota} summary={selectionTotal} quota={selectionQuota ?? null} onClear={()=>setSelected([])} />}
-        {selectedIds.length > 0 ? (
-          <details className="deal-selection-actions"><summary>Acciones para seleccionados</summary>
-          <div className="bulk-bar" role="group" aria-label="Herramientas para los deals seleccionados">
-            <strong>{selectedIds.length} deals seleccionados</strong>
-            <label>
-              Nueva fecha de cierre
-              <input type="date" value={bulkDate} onChange={(event) => setBulkDate(event.target.value)} />
-            </label>
-            <label>
-              Nuevo % de cierre
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={5}
-                placeholder="0-100"
-                value={bulkProb}
-                onChange={(event) => setBulkProb(event.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="copy-btn"
-              data-state={bulkState === "ok" ? "ok" : "idle"}
-              disabled={bulkState === "saving" || (!bulkDate && bulkProb.trim() === "")}
-              onClick={bulkSave}
-            >
-              {bulkState === "saving"
-                ? "Guardando…"
-                : bulkState === "ok"
-                  ? "¡Actualizado en HubSpot!"
-                  : `Aplicar a ${selectedIds.length}`}
-            </button>
-            <span className="bulk-divider" aria-hidden="true" />
-            <button
-              type="button"
-              className="copy-btn"
-              title="Escribir la misma nota en todos los deals seleccionados"
-              onClick={() => setNoteDeal(deals.filter((deal) => selectedIds.includes(deal.id)))}
-            >
-              <Pencil className="deal-tool-icon" /> Nota
-            </button>
-            <button
-              type="button"
-              className="copy-btn bulk-danger"
-              title="Mandar todos los seleccionados a Deal perdido"
-              onClick={() => setLostDeal(deals.filter((deal) => selectedIds.includes(deal.id)))}
-            >
-              <Trash2 className="deal-tool-icon" /> Enviar a Deal Perdido
-            </button>
-            <span className="bulk-divider" aria-hidden="true" />
-            {enrollState === "confirm" ? (
-              <>
-                <span style={{ fontSize: 13 }}>
-                  Inscribir {enrollable.length} contactos · envía el dueño de cada deal
-                  {selectedIds.length - enrollable.length ? ` · se omiten ${selectedIds.length - enrollable.length} (en secuencia o sin correo)` : ""}
-                </span>
-                <button type="button" className="copy-btn" disabled={!enrollable.length} onClick={() => void runEnroll()}>
-                  Confirmar
+        <div className="deal-selection-reveal" data-reveal={Boolean(selectionQuota && selectedIds.length)}>
+          <div className="deal-selection-reveal-body">
+            {scopedScenario && selectionQuota && scenarioReport ? <ScenarioProjection summary={selectionTotal} quota={selectionQuota} scope={scopedScenario} deals={deals.filter(deal=>selectedIds.includes(deal.id))}
+              onClear={()=>setSelected([])} onSaved={()=>setScenarioRevision(revision=>revision+1)} removedId={removedScenarioId} /> : <DealSelectionSummary compact={!!selectionQuota} summary={selectionTotal} quota={selectionQuota ?? null} onClear={()=>setSelected([])} />}
+            {selectedIds.length > 0 ? (
+              <details className="deal-selection-actions"><summary>Acciones para seleccionados</summary>
+              <div className="bulk-bar" role="group" aria-label="Herramientas para los deals seleccionados">
+                <strong>{selectedIds.length} deals seleccionados</strong>
+                <label>
+                  Nueva fecha de cierre
+                  <input type="date" value={bulkDate} onChange={(event) => setBulkDate(event.target.value)} />
+                </label>
+                <label>
+                  Nuevo % de cierre
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={5}
+                    placeholder="0-100"
+                    value={bulkProb}
+                    onChange={(event) => setBulkProb(event.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="copy-btn"
+                  data-state={bulkState === "ok" ? "ok" : "idle"}
+                  disabled={bulkState === "saving" || (!bulkDate && bulkProb.trim() === "")}
+                  onClick={bulkSave}
+                >
+                  {bulkState === "saving"
+                    ? "Guardando…"
+                    : bulkState === "ok"
+                      ? "¡Actualizado en HubSpot!"
+                      : `Aplicar a ${selectedIds.length}`}
                 </button>
-                <button type="button" className="copy-btn" onClick={() => setEnrollState("idle")}>
-                  Cancelar
+                <span className="bulk-divider" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="copy-btn"
+                  title="Escribir la misma nota en todos los deals seleccionados"
+                  onClick={() => setNoteDeal(deals.filter((deal) => selectedIds.includes(deal.id)))}
+                >
+                  <Pencil className="deal-tool-icon" /> Nota
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="copy-btn"
-                disabled={enrollState === "saving"}
-                title="Inscribe el contacto principal de cada deal en la secuencia «Touchpoint seguimiento II», enviada por el dueño del deal"
-                onClick={() => setEnrollState("confirm")}
-              >
-                {enrollState === "saving" ? "Inscribiendo…" : "Inscribir en Touchpoint II"}
-              </button>
-            )}
-            {enrollState === "done" && enrollMsg ? <span style={{ fontSize: 13 }}>{enrollMsg}</span> : null}
-            <button type="button" className="copy-btn" onClick={() => setSelected([])}>
-              Quitar selección
-            </button>
-            {bulkState === "error" ? <span style={{ color: "var(--bad)", fontSize: 13 }}>{bulkError}</span> : null}
+                <button
+                  type="button"
+                  className="copy-btn bulk-danger"
+                  title="Mandar todos los seleccionados a Deal perdido"
+                  onClick={() => setLostDeal(deals.filter((deal) => selectedIds.includes(deal.id)))}
+                >
+                  <Trash2 className="deal-tool-icon" /> Enviar a Deal Perdido
+                </button>
+                <span className="bulk-divider" aria-hidden="true" />
+                {enrollState === "confirm" ? (
+                  <>
+                    <span style={{ fontSize: 13 }}>
+                      Inscribir {enrollable.length} contactos · envía el dueño de cada deal
+                      {selectedIds.length - enrollable.length ? ` · se omiten ${selectedIds.length - enrollable.length} (en secuencia o sin correo)` : ""}
+                    </span>
+                    <button type="button" className="copy-btn" disabled={!enrollable.length} onClick={() => void runEnroll()}>
+                      Confirmar
+                    </button>
+                    <button type="button" className="copy-btn" onClick={() => setEnrollState("idle")}>
+                      Cancelar
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    disabled={enrollState === "saving"}
+                    title="Inscribe el contacto principal de cada deal en la secuencia «Touchpoint seguimiento II», enviada por el dueño del deal"
+                    onClick={() => setEnrollState("confirm")}
+                  >
+                    {enrollState === "saving" ? "Inscribiendo…" : "Inscribir en Touchpoint II"}
+                  </button>
+                )}
+                {enrollState === "done" && enrollMsg ? <span style={{ fontSize: 13 }}>{enrollMsg}</span> : null}
+                <button type="button" className="copy-btn" onClick={() => setSelected([])}>
+                  Quitar selección
+                </button>
+                {bulkState === "error" ? <span style={{ color: "var(--bad)", fontSize: 13 }}>{bulkError}</span> : null}
+              </div>
+              </details>
+            ) : null}
           </div>
-          </details>
-        ) : null}
+        </div>
         {ownerBreakdown && ownerBars.length ? (
           <OwnerBreakdownContainer className="modal-owner-bars">
             {executiveSummary ? <summary className="won-owner-toggle">GANADO POR COMERCIAL · {ownerBars.length} COMERCIALES</summary> : null}

@@ -3708,6 +3708,27 @@
   display: flex;
   align-items: center;
 }
+.deal-selection-reveal,
+.deal-selection-reveal-body { display: contents; }
+.deal-selection-reveal[data-reveal="true"] {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-rows: 1fr;
+  animation: deal-selection-reveal 280ms cubic-bezier(.25, .5, .3, 1);
+}
+.deal-selection-reveal[data-reveal="true"] > .deal-selection-reveal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+}
+@keyframes deal-selection-reveal {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal-selection-reveal[data-reveal="true"] { animation: none; }
+}
 .deal-selection-total {
   display: flex;
   flex-direction: column;
