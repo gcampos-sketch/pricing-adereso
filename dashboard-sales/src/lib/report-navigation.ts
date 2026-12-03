@@ -1,16 +1,42 @@
+import { useCallback, useEffect, useState } from 'react';
+
 export const REPORT_VIEWS = ['comercial', 'proyectos', 'partners', 'equipo', 'crecimiento', 'simulador', 'embudo', 'perdidos', 'calidad', 'diagnostico', 'pipeline', 'perfil-pipeline', 'contactabilidad', 'actividades', 'forecast', 'conversion', 'scenarios'] as const;
 export type ReportView = typeof REPORT_VIEWS[number];
 const KEY = 'adereso_report_view_v1';
+const DEFAULT_REPORT_VIEW = 'comercial';
+const HUB_DASHBOARD_ENTER = 'adereso:dashboard-enter/v1';
 
-export function readReportView(): ReportView {
+export function readReportView(embedded = false): ReportView {
+  if (embedded) return DEFAULT_REPORT_VIEW;
   try {
     const saved = sessionStorage.getItem(KEY);
-    return REPORT_VIEWS.find(view => view === saved) ?? 'comercial';
-  } catch { return 'comercial'; }
+    return REPORT_VIEWS.find(view => view === saved) ?? DEFAULT_REPORT_VIEW;
+  } catch { return DEFAULT_REPORT_VIEW; }
 }
 
 export function saveReportView(view: ReportView) {
   try { sessionStorage.setItem(KEY, view); } catch { /* Navigation still works without storage. */ }
+}
+
+export function useReportView(embedded: boolean) {
+  const [view, setView] = useState<ReportView>(() => readReportView(embedded));
+  const selectView = useCallback((next: ReportView) => {
+    if (!embedded) saveReportView(next);
+    setView(next);
+  }, [embedded]);
+
+  useEffect(() => {
+    if (!embedded || window.parent === window) return;
+    const onHubEntry = (event: MessageEvent) => {
+      if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== HUB_DASHBOARD_ENTER) return;
+      setView(DEFAULT_REPORT_VIEW);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    window.addEventListener('message', onHubEntry);
+    return () => window.removeEventListener('message', onHubEntry);
+  }, [embedded]);
+
+  return [view, selectView] as const;
 }
 
 /** These views reuse one mounted Pulse report, its filters and its query cache. */
