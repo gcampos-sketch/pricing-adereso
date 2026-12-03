@@ -7,6 +7,7 @@ import type { DealDTO, StageJourney } from "@/lib/pulse-types";
 import { flowStageDate, journeyInPeriods, stageInPeriods, type FlowDateBasis } from '@/lib/stage-date-scope';
 import { SankeyOrderControl, useSankeyColumnOrder } from './SankeyColumnOrder';
 import { sankeyNodeTrend, sankeyTrendBins, sankeyTrendSummary, utcSankeyDay } from '@/lib/sankey-trends';
+import { traceStageJourneys } from '@/lib/pipeline-trace';
 import { SankeyTrendLine } from './SankeyTrendLine';
 
 type StageKey = "E0" | "E1" | "E2" | "E4" | "E5" | "E5.1" | "E6" | "E6.1" | "E6.2" | "E8";
@@ -26,6 +27,7 @@ const STAGES: { key: StageKey; name: string; role: string; level: number; x: num
 ];
 
 const STAGE_INDEX = new Map(STAGES.map((stage, index) => [stage.key, index]));
+const STAGE_ORDER = STAGES.map(stage => stage.key);
 const LEVELS = [...new Set(STAGES.map(stage => String(stage.level)))];
 const LEVEL_X = LEVELS.map(level => STAGES.find(stage => String(stage.level) === level)!.x);
 const LEVEL_LABELS = new Map(LEVELS.map(level => [level, STAGES.filter(stage => String(stage.level) === level).map(stage => stage.key).join(' / ')]));
@@ -150,6 +152,7 @@ export function StageVelocity({
     setDetailOpen(true);
   };
   const [activeFlow, setActiveFlow] = useState<Flow | null>(null);
+  const [selectedStage, setSelectedStage] = useState<StageKey | null>(null);
   const levelOrder = useSankeyColumnOrder('stage-levels', LEVELS);
   const customOrder = levelOrder.order.some((level, index) => level !== LEVELS[index]);
   const arrowId = useId();
@@ -164,6 +167,7 @@ export function StageVelocity({
   const effectiveCompareMode = isQuarterFiltered ? compareMode : "prev";
   const periodKey = selectedPeriods.join(",");
   useEffect(() => { setActiveFlow(null); setDetailOpen(false); }, [journeys, ownerId, dealType, periodKey, dateBasis, effectiveCompareMode]);
+  useEffect(() => { setSelectedStage(null); }, [journeys, ownerId, dealType, periodKey, dateBasis]);
 
   const TYPE_SEGMENT: Record<string, string> = {
     inbound: "Inbound",
@@ -181,10 +185,12 @@ export function StageVelocity({
     const rows = ownerAndTypeScoped.flatMap(journey => STAGES.flatMap(stage => {
       if (!journey.entered[stage.key]) return [];
       const date = dateBasis === 'entry' ? flowStageDate(journey, stage.key) : journey.deal.closeDateValue;
-      return [{ row: stage.key, id: journey.deal.id, days: [utcSankeyDay(date)] }];
+      return [{ row: stage.key, id: journey.deal.id, days: [utcSankeyDay(date)], journey }];
     }));
-    return { cadence, series: sankeyNodeTrend(bins, rows, key => key) };
-  }, [dateBasis, ownerAndTypeScoped, readAt, selectedPeriods]);
+    const matching = selectedStage ? rows.filter(({ row, journey }) => utcSankeyDay(journey.entered[selectedStage]) &&
+      STAGE_INDEX.get(row)! >= STAGE_INDEX.get(selectedStage)!) : rows;
+    return { cadence, series: sankeyNodeTrend(bins, rows, key => key), selected: sankeyNodeTrend(bins, matching, key => key) };
+  }, [dateBasis, ownerAndTypeScoped, readAt, selectedPeriods, selectedStage]);
 
   const comparisonPeriods = useMemo(() => {
     const indices = selectedPeriods.map(quarterIndex).filter((value): value is number => value !== null).sort((a, b) => a - b);
@@ -324,6 +330,7 @@ export function StageVelocity({
         .map(([, values]) => median(values));
       return {
         ...stage,
+        deals: stageDeals,
         count: stageDeals.length,
         amount: stageDeals.reduce((sum, item) => sum + item.deal.amountValue, 0),
         days: median(periodDurations.current.get(stage.key) ?? []),
@@ -335,6 +342,10 @@ export function StageVelocity({
     });
     return { flows, stageStats };
   }, [periodDurations, scoped, selectedPeriods, dateBasis]);
+  const anchorStage = model.stageStats.find(stage => stage.key === selectedStage);
+  const trace = useMemo(() => anchorStage && traceStageJourneys(STAGE_ORDER, model.flows, anchorStage.key, anchorStage.deals,
+    journey => journey.deal.id), [anchorStage, model.flows]);
+  const compareNodes = showComparison && !trace;
 
   const cycle = (from: StageKey, to: StageKey, periods: Set<string>) => median(ownerAndTypeScoped
     .filter((item) => stageInPeriods(item, to, periods, dateBasis))
@@ -453,11 +464,25 @@ export function StageVelocity({
                 <div className="flow-legend"><span data-kind="advance">Avance</span><span data-kind="won">Ganado / desarrollo</span><span data-kind="lost">Perdido</span><span data-kind="anomaly">Anomalía · salta E4</span></div>
                 <SankeyOrderControl columns={levelOrder.order.map(key => ({ key, label: `Nivel ${key} · ${LEVEL_LABELS.get(key)}` }))}
                   onOrder={levelOrder.setOrder} onReset={levelOrder.resetOrder} />
-                <p className="flow-explainer"><strong>El grosor de cada corriente es proporcional a la cantidad de deals.</strong> La curva {stageTrends.cadence} de cada etapa cuenta negocios por {dateBasis === 'entry' ? 'entrada registrada' : 'fecha de cierre'} en períodos completos. Haz clic en cualquier río para revisar sus deals en HubSpot.</p>
+                <p className="flow-explainer"><strong>El grosor de cada corriente es proporcional a la cantidad de deals.</strong> La curva {stageTrends.cadence} de cada etapa cuenta negocios por {dateBasis === 'entry' ? 'entrada registrada' : 'fecha de cierre'} en períodos completos.</p>
                 <p className="stage-date-explainer">{dateBasis === 'entry' ? 'Cada nodo usa su propia fecha de entrada; cada río usa la entrada a su destino. No exige que el deal se haya creado o cerrado en el período. Los conteos por etapa no forman una misma cohorte.' : 'Solo deals con fecha de cierre en el período elegido. Se muestra su recorrido registrado completo, aunque hayan entrado a las etapas en otros períodos.'} Fechas ausentes no se sustituyen por otra fecha.
                 {dateBasis === 'entry' && ownerAndTypeScoped.some(row => DEV_LOST.has(row.deal.stageId) && !row.outcomeEntered?.[row.deal.stageId]) ? ' Hay pérdidas en desarrollo sin fecha de entrada disponible en este reporte; quedan fuera de este modo.' : null}</p>
-                <div className="stage-svg-scroll">
-                  <svg className="stage-flow-svg" viewBox="0 0 1415 410" role="img" aria-label="Flujo real de deals por etapas">
+                <div className="stage-trace-controls">
+                  <p role="status">{anchorStage ? `${anchorStage.key} · ${anchorStage.name} · ${anchorStage.count} ${anchorStage.count === 1 ? 'negocio' : 'negocios'}`
+                    : 'Selecciona una etapa para seguir su recorrido.'}</p>
+                  {anchorStage && <>
+                    <button type="button" disabled={!anchorStage.count} onClick={() => setActiveFlow(summaryFlow(
+                      `route-${anchorStage.key}`, anchorStage.name, 'Negocios de la etapa seleccionada', 'advance', anchorStage.deals, anchorStage.key, anchorStage.key,
+                    ))}>Ver negocios</button>
+                    <button type="button" onClick={event => openDetail(event.currentTarget, anchorStage.key)}>Ver tiempos</button>
+                    <button type="button" onClick={() => setSelectedStage(null)}>Ver todos los caminos</button>
+                  </>}
+                </div>
+                <div className="stage-svg-scroll" role="region" tabIndex={0} aria-label="Flujo por etapas desplazable"
+                  onKeyDown={event => {
+                    if (event.key === 'Escape' && selectedStage && !activeFlow && !detailOpen) { event.preventDefault(); setSelectedStage(null); }
+                  }}>
+                  <svg className="stage-flow-svg" viewBox="0 0 1415 410" role="group" aria-label="Flujo real de deals por etapas" data-tracing={Boolean(trace)}>
                     {customOrder ? <defs><marker id={arrowId} markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
                       <path d="M0 0L9 4.5L0 9Z" fill="var(--foreground)" />
                     </marker></defs> : <>
@@ -473,48 +498,74 @@ export function StageVelocity({
                       </g>;
                     })}
                     {model.flows.map((flow, index) => {
-                      const { path, labelX, labelY } = flowGeometry(flow, positions, customOrder, showComparison);
+                      const { path, labelX, labelY } = flowGeometry(flow, positions, customOrder, compareNodes);
                       const width = Math.max(2, Math.min(38, flow.count * 0.28));
                       const isLoss = flow.to === "Perdido" || flow.to === "Perdido desarrollo";
                       const previousCount = previousCounts.losses.get(flow.id) ?? 0;
                       const comparison = countComparison(flow.count, previousCount);
-                      const label = isLoss
-                        ? showComparison
+                      const matched = trace?.links.get(flow.id);
+                      const faded = Boolean(trace && !matched);
+                      const displayed = matched ? {
+                        ...flow, deals: matched, count: matched.length,
+                        description: 'Negocios del recorrido resaltado en esta conexión',
+                      } : flow;
+                      const label = matched ? `${isLoss ? '−' : ''}${matched.length}` : isLoss
+                        ? compareNodes
                           ? `−${flow.count} · ${comparisonLabel(flow.count, previousCount)}`
                           : `−${flow.count}`
                         : `${flow.percent}%`;
-                      const labelWidth = showComparison && isLoss ? 112 : 40;
-                      return <g className="flow-hit" data-kind={flow.kind} key={flow.id} onClick={() => setActiveFlow(flow)}>
-                        <title>{`${flow.from} → ${flow.to} · ${flow.count} deals · clic para ver`}</title>
-                        <path className="flow-base" d={path} style={{ strokeWidth: width }} markerEnd={customOrder ? `url(#${arrowId})` : undefined} />
-                        <path className="flow-shimmer" d={path} style={{ strokeWidth: Math.max(2, width * 0.45), animationDelay: `${index * -0.34}s` }} />
-                        <path className="flow-click-target" d={path} />
+                      const labelWidth = compareNodes && isLoss ? 112 : 40;
+                      const labelText = `${flow.from} → ${flow.to} · ${displayed.count} deals`;
+                      const activate = () => setActiveFlow(displayed);
+                      return <g className="flow-hit" data-kind={flow.kind} data-faded={faded} key={flow.id}
+                        aria-hidden={faded || undefined} aria-label={faded ? undefined : labelText}
+                        role={faded ? undefined : 'button'} tabIndex={faded ? undefined : 0}
+                        onClick={faded ? undefined : activate} onKeyDown={faded ? undefined : event => {
+                          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
+                        }}>
+                        <title>{labelText}</title>
+                        <path className="flow-base" d={path} style={{ strokeWidth: width }} markerEnd={customOrder && !trace ? `url(#${arrowId})` : undefined} />
+                        {matched && <path className="flow-base stage-trace-ribbon" d={path}
+                          style={{ strokeWidth: Math.max(2, width * matched.length / flow.count) }} markerEnd={customOrder ? `url(#${arrowId})` : undefined} />}
+                        {!trace && <path className="flow-shimmer" d={path} style={{ strokeWidth: Math.max(2, width * 0.45), animationDelay: `${index * -0.34}s` }} />}
+                        {!faded && <path className="flow-click-target" d={path} />}
                         <rect className="flow-percent-bg" x={labelX - labelWidth / 2} y={labelY - 13} width={labelWidth} height="18" rx="8" />
-                        <text className="flow-percent" data-comparison={showComparison && isLoss ? (comparison.delta > 0 ? "worse" : comparison.delta < 0 ? "better" : "same") : undefined} x={labelX} y={labelY} textAnchor="middle">{label}</text>
+                        <text className="flow-percent" data-comparison={compareNodes && isLoss ? (comparison.delta > 0 ? "worse" : comparison.delta < 0 ? "better" : "same") : undefined} x={labelX} y={labelY} textAnchor="middle">{label}</text>
                       </g>;
                     })}
                     {model.stageStats.map(stage => ({ ...stage, x: positions.get(stage.key)!.x }))
                       .sort((a, b) => a.x - b.x).map((stage) => {
                       const previousCount = previousCounts.stages.get(stage.key) ?? 0;
                       const comparison = countComparison(stage.count, previousCount);
-                      const series = stageTrends.series([stage.key]);
+                      const selected = stage.key === selectedStage;
+                      const reached = trace?.stages.get(stage.key)?.size ?? 0;
+                      const lit = selected || reached > 0;
+                      const countLabel = reached > 0 && reached !== stage.count ? `${reached} de ${stage.count}` : `${stage.count} deals`;
+                      const amount = reached > 0 && reached < stage.count ? stage.deals.reduce((total, journey) =>
+                        total + (trace?.stages.get(stage.key)?.has(journey.deal.id) ? journey.deal.amountValue : 0), 0) : stage.amount;
+                      const series = (lit ? stageTrends.selected : stageTrends.series)([stage.key]);
                       const trend = sankeyTrendSummary(series);
+                      const activate = () => { setActiveFlow(null); setDetailOpen(false); setSelectedStage(selected ? null : stage.key); };
                       return (
-                      <g className="stage-node" role="button" tabIndex={0} aria-label={`Ver tiempo de ${stage.key} · ${stage.name}`} aria-description={trend} onClick={event => openDetail(event.currentTarget, stage.key)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openDetail(event.currentTarget, stage.key); } }} data-comparing={showComparison || undefined} data-kind={stage.key === "E6.1" ? "warning" : (STAGE_INDEX.get(stage.key) ?? 0) >= 6 ? "won" : "open"} key={stage.key}>
-                        <title>{`${stage.key} · ${stage.name}\n${stage.count} deals · ${money(stage.amount)} MRR\n${stage.days ? `${stage.days.toFixed(1)} d de mediana` : "sin mediana"}${stage.milestone ? `\n${stage.milestone}` : ""}\n${trend}`}</title>
-                        {stage.key === "E4" ? <rect className="mandatory-ring" x={stage.x - 49} y={stage.y - (showComparison ? 34 : 30)} width="98" height={showComparison ? 68 : 60} rx="13" /> : null}
-                        <rect x={stage.x - 44} y={stage.y - (showComparison ? 29 : 25)} width="88" height={showComparison ? 58 : 50} rx="11" />
-                        <text className="node-key" x={stage.x} y={stage.y - (showComparison ? 12 : 9)} textAnchor="middle">{stage.key}</text>
-                        <text className="node-count" x={stage.x} y={stage.y + (showComparison ? 1 : 5)} textAnchor="middle">{stage.count} deals</text>
-                        {showComparison ? <text className="node-comparison" data-comparison={comparison.delta > 0 ? "better" : comparison.delta < 0 ? "worse" : "same"} x={stage.x} y={stage.y + 12} textAnchor="middle">{comparisonLabel(stage.count, previousCount)}</text> : null}
-                        <SankeyTrendLine points={series} x={stage.x - 36} y={stage.y + (showComparison ? 15 : 9)} width={72} height={11} />
+                      <g className="stage-node" role="button" tabIndex={0} aria-label={`${stage.key} · ${stage.name} · ${countLabel}`} aria-description={trend}
+                        aria-pressed={selected} data-faded={Boolean(trace && !lit)} onClick={activate}
+                        onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); } }}
+                        data-comparing={compareNodes || undefined} data-kind={stage.key === "E6.1" ? "warning" : (STAGE_INDEX.get(stage.key) ?? 0) >= 6 ? "won" : "open"} key={stage.key}>
+                        <title>{`${stage.key} · ${stage.name}\n${countLabel} · ${money(amount)} MRR\n${stage.days ? `${stage.days.toFixed(1)} d de mediana` : "sin mediana"}${stage.milestone ? `\n${stage.milestone}` : ""}\n${trend}`}</title>
+                        <rect className="stage-node-card" x={stage.x - 44} y={stage.y - (compareNodes ? 29 : 25)} width="88" height={compareNodes ? 58 : 50} rx="11" />
+                        <text className="node-key" x={stage.x} y={stage.y - (compareNodes ? 12 : 9)} textAnchor="middle">{stage.key}</text>
+                        <text className="node-count" x={stage.x} y={stage.y + (compareNodes ? 1 : 5)} textAnchor="middle">{countLabel}</text>
+                        {compareNodes ? <text className="node-comparison" data-comparison={comparison.delta > 0 ? "better" : comparison.delta < 0 ? "worse" : "same"} x={stage.x} y={stage.y + 12} textAnchor="middle">{comparisonLabel(stage.count, previousCount)}</text> : null}
+                        <SankeyTrendLine points={series} x={stage.x - 36} y={stage.y + (compareNodes ? 15 : 9)} width={72} height={11} />
+                        <circle className="stage-node-selection" cx={stage.x - 34} cy={stage.y - 15} r="2.5" />
+                        {stage.key === "E4" && <circle className="stage-node-required" cx={stage.x + 34} cy={stage.y - 15} r="2.5" />}
                         <text className="node-role" x={stage.x} y={stage.y + 44} textAnchor="middle">{stage.role}</text>
                         <text className="node-duration" x={stage.x} y={stage.y + 61} textAnchor="middle">{stage.sampleCount ? `${stage.days.toFixed(1)} d · mediana` : "Sin salidas con dato"}</text>
                       </g>
                     )})}
                   </svg>
                 </div>
-                <p className="pipeline-time-caption">Tiempos en días · mediana de quienes ya salieron de cada etapa. Pincha una etapa para ver evolución y muestra.</p>
+                <p className="pipeline-time-caption">Tiempos en días · mediana de quienes ya salieron de cada etapa. Selecciona una etapa y pulsa «Ver tiempos» para ver su evolución.</p>
                 <div className="pipeline-velocity-widgets" aria-label="Ciclos y velocidad comercial">
                   {[
                     { label: "Venta", path: "E1 → E6", value: salesCycle, previous: previousSalesCycle },

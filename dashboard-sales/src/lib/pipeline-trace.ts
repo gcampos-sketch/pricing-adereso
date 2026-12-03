@@ -1,6 +1,10 @@
-import type { FlowNode, layoutPipelineFlow } from './pipeline-analysis';
+import type { FlowNode, PipelineDeal, layoutPipelineFlow } from './pipeline-analysis';
 
-type Anchor = { key: string; label: string; ids: ReadonlySet<string> };
+export type PipelineTraceAnchor = {
+  key: string; label: string; ids: ReadonlySet<string>; depth?: number; column?: string;
+  historicalMatch?: (deal: PipelineDeal) => boolean;
+};
+type Anchor = PipelineTraceAnchor;
 type Path = Anchor[];
 export type PipelineTrace = Path[];
 
@@ -20,9 +24,16 @@ export function selectPipelineTrace(paths: PipelineTrace, anchor: Anchor, addPat
   return [...previous, compatible ? [...current, anchor] : [anchor]];
 }
 
-export function pipelineTraceIds(paths: PipelineTrace) {
+export function togglePipelineTraceNode(paths: PipelineTrace, anchor: PipelineTraceAnchor, addPath: boolean): PipelineTrace {
+  if (addPath) return [...paths, [anchor]];
+  const index = paths.findIndex(path => path.length === 1 && path[0]?.key === anchor.key);
+  return index >= 0 ? paths.filter((_, position) => position !== index) : [[anchor]];
+}
+
+export function pipelineTraceIds(paths: PipelineTrace, depth = Infinity) {
   const ids = new Set<string>();
   for (const path of paths) {
+    if ((path[0]?.depth ?? 0) > depth) continue;
     for (const id of path[0]?.ids ?? []) {
       if (follows(path, id)) ids.add(id);
     }
@@ -31,14 +42,16 @@ export function pipelineTraceIds(paths: PipelineTrace) {
 }
 
 export function layoutPipelineTrace<Deal extends { id: string }>(
-  graph: ReturnType<typeof layoutPipelineFlow<Deal>>, ids: ReadonlySet<string>, fromDepth = 0,
+  graph: ReturnType<typeof layoutPipelineFlow<Deal>>, ids: ReadonlySet<string> | ((depth: number) => ReadonlySet<string>), fromDepth = 0,
 ) {
   const counts = new Map<FlowNode<Deal>, number>();
   const incoming = new Map<FlowNode<Deal>, number>();
   const outgoing = new Map<FlowNode<Deal>, number>();
-  for (const { nodes } of graph.columns.slice(fromDepth)) {
+  const memberships = graph.columns.map((_, depth) => typeof ids === 'function' ? ids(depth) : ids);
+  for (const [relativeDepth, { nodes }] of graph.columns.slice(fromDepth).entries()) {
+    const selected = memberships[fromDepth + relativeDepth]!;
     for (const node of nodes) {
-      const count = node.members.filter(deal => ids.has(deal.id)).length;
+      const count = node.members.filter(deal => selected.has(deal.id)).length;
       const top = node.y + node.height * (1 - count / Math.max(1, node.members.length)) / 2;
       counts.set(node, count);
       incoming.set(node, top);
@@ -47,7 +60,7 @@ export function layoutPipelineTrace<Deal extends { id: string }>(
   }
   const links = graph.links.flatMap(link => {
     if (link.depth < fromDepth) return [];
-    const members = link.members.filter(deal => ids.has(deal.id));
+    const members = link.members.filter(deal => memberships[link.depth]!.has(deal.id));
     if (!members.length) return [];
     const width = link.width * members.length / link.members.length;
     const y1 = outgoing.get(link.source)!;
@@ -57,4 +70,32 @@ export function layoutPipelineTrace<Deal extends { id: string }>(
     return [{ ...link, matched: members, width, y1, y2 }];
   });
   return { counts, links };
+}
+
+/** Follow only directed transitions that contain the same record as the path so far. */
+export function traceStageJourneys<Stage extends string, Row>(
+  orderedStages: readonly Stage[], flows: readonly { id: string; from: Stage; to: string; deals: Row[] }[],
+  start: Stage, seeds: readonly Row[], idOf: (row: Row) => string,
+) {
+  const stages = new Map<string, Set<string>>([[start, new Set(seeds.map(idOf))]]);
+  const byOrigin = new Map<Stage, typeof flows[number][]>();
+  const links = new Map<string, Row[]>();
+  for (const flow of flows) {
+    const outgoing = byOrigin.get(flow.from) ?? [];
+    outgoing.push(flow);
+    byOrigin.set(flow.from, outgoing);
+  }
+  for (const stage of orderedStages) {
+    const reached = stages.get(stage);
+    if (!reached?.size) continue;
+    for (const flow of byOrigin.get(stage) ?? []) {
+      const matched = flow.deals.filter(row => reached.has(idOf(row)));
+      if (!matched.length) continue;
+      links.set(flow.id, matched);
+      const target = stages.get(flow.to) ?? new Set<string>();
+      matched.forEach(row => target.add(idOf(row)));
+      stages.set(flow.to, target);
+    }
+  }
+  return { stages, links };
 }

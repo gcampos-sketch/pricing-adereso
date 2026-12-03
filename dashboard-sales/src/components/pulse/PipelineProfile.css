@@ -271,7 +271,7 @@
   opacity: .22;
 }
 
-.pipeline-profile-node[data-faded=true]:is(:hover, :focus-visible) {
+.pipeline-profile-node[data-faded=true]:focus-visible {
   opacity: .72;
 }
 
