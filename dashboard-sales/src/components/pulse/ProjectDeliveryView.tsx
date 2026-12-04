@@ -6,7 +6,7 @@ import type { RoleFilter } from '@/lib/owner-roles';
 import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import {
-  deliveryOverdue, groupProjectDelivery, projectHealth, projectTimeline, PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_LABEL, PROJECT_DELIVERY_STAGES,
+  deliveryOverdue, groupProjectDelivery, projectStageEntry, PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_LABEL, PROJECT_DELIVERY_STAGES,
   PROJECT_HEALTH_GROUPS, PROJECT_TIMELINE_STEPS, PROJECT_WIDGET_STAGES, type ProjectDeliveryReport, type ProjectDeliveryRow,
   type ProjectDeliveryStage, type ProjectHealth,
 } from '@/lib/project-delivery';
@@ -37,14 +37,10 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
   const needle = searchText(term);
   const matching = scoped.filter(project => (activePm === 'all' || (activePm === 'unassigned' ? !project.pm : project.pm === activePm)) &&
     (!needle || searchText([project.name, project.owner, project.pm, project.csm, project.onboarder, ...project.products].join(' ')).includes(needle)));
-  const filtered = matching.filter(project => stage === 'all' || project.stage === stage);
-  const grouped = groupProjectDelivery(filtered, today);
+  const grouped = groupProjectDelivery(timeline || stage === 'all' ? matching : matching.filter(project => project.stage === stage), today);
   const visible = PROJECT_HEALTH_GROUPS.filter(group => !selected || selected === group.id);
-  const stageCounts = timeline ? matching.reduce((counts, project) => {
-    if (!selected || projectHealth(project, today) === selected) counts[project.stage] = (counts[project.stage] ?? 0) + 1;
-    return counts;
-  }, {} as Partial<Record<ProjectDeliveryStage, number>>) : {};
-  const count = selected ? grouped[selected].length : filtered.length;
+  const visibleProjects = visible.flatMap(health => grouped[health.id].map(project => ({ project, health })));
+  const count = visibleProjects.filter(({ project }) => stage === 'all' || project.stage === stage).length;
   const isFiltered = Boolean(selected || term || stage !== 'all' || activePm !== 'all');
   const risksAssessed = scoped.filter(project => project.launchRisk !== null).length;
   const reset = () => { setSelected(null); setStage('all'); setPm('all'); setTerm(''); };
@@ -65,7 +61,7 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
           <PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label="Cómo se agrupa la cartera"><Info size={16} aria-hidden="true" /></Button></PopoverTrigger>
           <PopoverContent align="end" className="project-delivery-method">
             <strong>Cómo se agrupa la cartera</strong>
-            <p>Widgets muestra Proyecto en desarrollo y Marcha blanca. Línea de tiempo incluye Deal Warning y muestra las fechas de entrada registradas en HubSpot.</p>
+            <p>Widgets muestra Proyecto en desarrollo y Marcha blanca. La línea de tiempo reúne cada negocio bajo su etapa actual e incluye Deal Warning. Las fechas de entrada vienen de HubSpot.</p>
             <p>Bloqueados usa el estado SSPP. En riesgo incluye la alerta de salida y las fechas objetivo vencidas de negocios que siguen en 6.2 sin fecha de inicio del servicio vigente. Sin riesgo reportado requiere una evaluación explícita.</p>
             <p>La fecha de entrega estimada viene del CRM SSPP. Los pendientes y el próximo hito corresponden al último valor guardado en cada campo de reunión.</p>
           </PopoverContent>
@@ -82,14 +78,7 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
       <button type="button" aria-pressed={timeline} onClick={() => setView('timeline')}><Milestone size={16} aria-hidden="true" />Línea de tiempo</button>
     </div>
 
-    {timeline ? <div className="project-timeline-stages" role="group" aria-label="Filtrar por etapa actual">
-      {PROJECT_TIMELINE_STEPS.map(step => <button type="button" key={step.stage} aria-pressed={stage === step.stage}
-        onClick={() => setStage(stage === step.stage ? 'all' : step.stage)}>
-        <span className="project-timeline-stage-code">{step.code}</span>
-        <span className="project-timeline-stage-name">{step.label}</span>
-        <strong>{stageCounts[step.stage] ?? 0}</strong>
-      </button>)}
-    </div> : <div className="project-delivery-overview" role="group" aria-label="Filtrar por estado de implementación">
+    {!timeline && <div className="project-delivery-overview" role="group" aria-label="Filtrar por estado de implementación">
       {PROJECT_HEALTH_GROUPS.map(group => {
         const Icon = groupIcons[group.id];
         return <button key={group.id} type="button" data-tone={group.tone} aria-pressed={selected === group.id}
@@ -127,44 +116,57 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
       <span>{risksAssessed} con evaluación de salida registrada</span>
     </p>
 
-    {count === 0 ? <p className="empty-state">
+    {timeline ? <ol className="project-timeline" aria-label="Negocios por etapa actual">
+      {PROJECT_TIMELINE_STEPS.map(step => {
+        const projects = visibleProjects.filter(({ project }) => project.stage === step.stage);
+        const hidden = stage !== 'all' && stage !== step.stage;
+        return <li key={step.stage} className="project-timeline-lane">
+          <h3 className="project-timeline-heading">
+            <button type="button" className="project-timeline-stage" aria-pressed={stage === step.stage}
+              onClick={() => setStage(stage === step.stage ? 'all' : step.stage)}>
+              <span className="project-timeline-stage-code">{step.code}</span>
+              <span className="project-timeline-stage-copy">
+                <span className="project-timeline-stage-name">{step.label}</span>
+                <span className="project-timeline-count">{projects.length} {projects.length === 1 ? 'negocio' : 'negocios'}</span>
+              </span>
+            </button>
+          </h3>
+          {hidden ? <p className="project-timeline-empty">Fuera del filtro de etapa</p> : projects.length
+            ? <ul className="project-timeline-deals">
+              {projects.map(({ project, health }) => <li key={project.id}>
+                <ProjectTimelineCard project={project} health={health} entry={projectStageEntry(project, step, today)} today={today} />
+              </li>)}
+            </ul>
+            : <p className="project-timeline-empty">Sin negocios en esta etapa</p>}
+        </li>;
+      })}
+    </ol> : count === 0 ? <p className="empty-state">
       {scoped.length ? 'Sin proyectos para estos filtros.' : 'No hay negocios en estas etapas para el alcance seleccionado.'}
-    </p> : timeline ? <div className="project-timeline" aria-label="Línea de tiempo por proyecto">
-      <div className="project-timeline-head" aria-hidden="true">
-        <span>Proyecto y responsables</span>
-        <div>{PROJECT_TIMELINE_STEPS.map(step => <span key={step.stage}>{step.code} · {step.label}</span>)}</div>
-      </div>
-      {visible.flatMap(group => grouped[group.id].map(project => <ProjectTimelineRow key={project.id} project={project} today={today} health={group} />))}
-    </div> : visible.map(group => grouped[group.id].length > 0 && <div className="project-delivery-group" data-tone={group.tone} key={group.id}>
+    </p> : visible.map(group => grouped[group.id].length > 0 && <div className="project-delivery-group" data-tone={group.tone} key={group.id}>
       <h3 className="pulse-h3"><span aria-hidden="true" />{group.label} <small>{grouped[group.id].length}</small></h3>
       {grouped[group.id].map(project => <ProjectDeliveryCard key={project.id} project={project} today={today} />)}
     </div>)}
   </section>;
 }
 
-function ProjectTimelineRow({ project, today, health }: {
-  project: ProjectDeliveryRow; today: string; health: typeof PROJECT_HEALTH_GROUPS[number];
+function ProjectTimelineCard({ project, today, health, entry }: {
+  project: ProjectDeliveryRow; today: string; health: typeof PROJECT_HEALTH_GROUPS[number]; entry: string | null;
 }) {
-  const milestones = projectTimeline(project, today);
-  return <article className="project-timeline-row" data-tone={health.tone}>
-    <div className="project-timeline-info">
-      <div>
-        <ProjectName project={project} />
-        {project.products.length > 0 && <p className="project-delivery-meta">{project.products.join(' · ')}</p>}
-        <p className="project-timeline-health"><span>{health.id === 'blocked' ? 'Bloqueado' : health.label}</span>
-          {project.nextParty && <span>Próxima acción · {project.nextParty}</span>}</p>
-      </div>
+  const HealthIcon = groupIcons[health.id];
+  const update = project.blocker ?? project.advanceAndMilestone;
+  return <article className="project-timeline-card" data-tone={health.tone}>
+    <div className="project-timeline-card-body">
+      <p className="project-timeline-card-status">
+        <span><HealthIcon size={13} aria-hidden="true" />{health.id === 'blocked' ? 'Bloqueado' : health.label}</span>
+        {entry && <span>Entró el <time dateTime={entry}>{dayLabel(entry)}</time></span>}
+      </p>
+      <ProjectName project={project} />
+      {project.products.length > 0 && <p className="project-delivery-meta">{project.products.join(' · ')}</p>}
       <ProjectPeople project={project} />
+      {project.nextParty && <p className="project-timeline-next">Próxima acción · <strong>{project.nextParty}</strong></p>}
+      {update && <p className="project-delivery-excerpt">{update}</p>}
     </div>
-    <ol className="project-timeline-path" aria-label={`Etapas de ${project.name}`}>
-      {milestones.map(step => <li key={step.stage} aria-current={step.current ? 'step' : undefined} data-recorded={Boolean(step.day)}>
-        <span className="project-timeline-dot" aria-hidden="true" />
-        <span className="project-timeline-step"><span className="sr-only">{step.label}</span>{step.code}</span>
-        {step.day ? <time dateTime={step.day}>{dayLabel(step.day)}</time> : <span className="project-timeline-date">{step.pending ? 'Pendiente' : 'Sin fecha'}</span>}
-        {step.current && <strong className="project-timeline-current">Etapa actual</strong>}
-      </li>)}
-    </ol>
-    <ProjectDetails project={project} />
+    <ProjectDetails project={project} timelineDay={today} />
   </article>;
 }
 
@@ -208,11 +210,13 @@ function ProjectDeliveryCard({ project, today }: { project: ProjectDeliveryRow; 
   </article>;
 }
 
-function ProjectDetails({ project }: { project: ProjectDeliveryRow }) {
+function ProjectDetails({ project, timelineDay }: { project: ProjectDeliveryRow; timelineDay?: string }) {
+  const stageEntries = timelineDay
+    ? PROJECT_TIMELINE_STEPS.map(step => ({ label: `Entrada a ${step.code}`, day: projectStageEntry(project, step, timelineDay) }))
+    : [{ label: 'Entrada a 6.2', day: project.developmentEntry }, { label: 'Entrada a Marcha blanca', day: project.rolloutEntry }];
   const entries = [
     { label: 'Kickoff', day: project.kickoff },
-    { label: 'Entrada a 6.2', day: project.developmentEntry },
-    { label: 'Entrada a Marcha blanca', day: project.rolloutEntry },
+    ...stageEntries,
     { label: 'Entrega estimada', day: project.targetDelivery },
     { label: 'Fecha registrada de entrega', day: project.recordedDelivery },
     { label: 'Inicio del servicio', day: project.serviceStart },
