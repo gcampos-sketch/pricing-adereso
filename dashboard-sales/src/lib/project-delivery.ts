@@ -10,6 +10,14 @@ export const PROJECT_DELIVERY_LABEL = {
 } as const;
 export type ProjectDeliveryStage = typeof PROJECT_DELIVERY_STAGES[number];
 
+export const PROJECT_NEXT_PARTIES = new Map([
+  ['cliente', 'Cliente'],
+  ['adereso', 'Adereso'],
+  ['ambos', 'Ambos'],
+  ['tercero', 'Tercero'],
+  ['por_definir', 'Por definir'],
+]);
+
 export const PROJECT_TIMELINE_STEPS = [
   { stage: DEAL_WARNING_STAGE, code: '6.1', label: 'Deal Warning', entry: 'warningEntry' },
   { stage: PROJECT_DEVELOPMENT_STAGE, code: '6.2', label: 'Proyecto en desarrollo', entry: 'developmentEntry' },

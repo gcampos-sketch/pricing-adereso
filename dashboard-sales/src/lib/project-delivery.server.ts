@@ -8,7 +8,7 @@ import { readProjectCompanyCsms } from './onboarding-deals.server';
 import { onboardingBillingStatus } from './onboarding-deals';
 import { roleOwnerIds, type RoleFilter } from './owner-roles';
 import { pipelineLocalDay } from './pipeline-cohorts';
-import { PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_STAGES, type ProjectAdvance, type ProjectDeliveryReport, type ProjectDeliveryRow, type ProjectDeliveryStage } from './project-delivery';
+import { PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_STAGES, PROJECT_NEXT_PARTIES, type ProjectAdvance, type ProjectDeliveryReport, type ProjectDeliveryRow, type ProjectDeliveryStage } from './project-delivery';
 import { PORTAL_ID } from './pulse.server';
 import { calendarDate } from './service-overview';
 
@@ -24,10 +24,6 @@ const properties = [
   'sspp_motivo_del_riesgo_o_bloqueo', 'sspp_de_quien_depende_el_proximo_avance',
   'sspp_pendientes_de_adereso', 'sspp_pendientes_del_cliente',
 ];
-
-const parties = new Map([
-  ['adereso', 'Adereso'], ['cliente', 'Cliente'], ['ambos', 'Ambos'], ['tercero', 'Tercero'], ['por_definir', 'Por definir'],
-]);
 
 export function readProjectDeliveryRecords(request = gateway): Promise<RawDeal[]> {
   return readCompleteCommercialRecords(properties, request, PROJECT_DELIVERY_STAGES);
@@ -74,7 +70,7 @@ export function toProjectDeliveryRow(
     advanceStatus: advance && Object.hasOwn(PROJECT_ADVANCE_LABEL, advance) ? advance as ProjectAdvance : null,
     advanceAndMilestone: text('sspp_avance_verificado_y_proximo_hito'),
     launchRisk: risk === 'true' ? true : risk === 'false' ? false : null,
-    blocker: text('sspp_motivo_del_riesgo_o_bloqueo'), nextParty: parties.get(text('sspp_de_quien_depende_el_proximo_avance') ?? '') ?? null,
+    blocker: text('sspp_motivo_del_riesgo_o_bloqueo'), nextParty: PROJECT_NEXT_PARTIES.get(text('sspp_de_quien_depende_el_proximo_avance') ?? '') ?? null,
     aderesoPending: text('sspp_pendientes_de_adereso'), customerPending: text('sspp_pendientes_del_cliente'),
   };
 }

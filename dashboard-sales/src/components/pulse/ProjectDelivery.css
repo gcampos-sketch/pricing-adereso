@@ -44,18 +44,21 @@
 
 .project-delivery-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .project-delivery-toolbar label {
-  display: flex; align-items: center; gap: .4rem; min-width: 0; min-height: 2.5rem;
+  display: flex; flex: 1 1 10rem; align-items: center; gap: .4rem; min-width: 0; min-height: 2.5rem;
   border: 1px solid var(--border-default); border-radius: .55rem; padding: 0 .65rem;
   background: var(--surface); color: var(--muted); font-size: .8125rem;
 }
 .project-delivery-toolbar label:focus-within { border-color: var(--info); }
-.project-delivery-toolbar .project-delivery-search { flex: 1 1 16rem; }
+.project-delivery-toolbar label > span { white-space: nowrap; }
+.project-delivery-toolbar .project-delivery-search { flex: 2 1 13rem; }
+.project-delivery-toolbar .project-delivery-pm { flex-basis: 7.5rem; }
+.project-delivery-toolbar .project-delivery-next-party { flex-basis: 12.5rem; }
 .project-delivery-search svg { flex: 0 0 auto; }
 .project-delivery-toolbar input, .project-delivery-toolbar select {
   color: var(--foreground); font: inherit; background: transparent; outline: none; padding: .45rem .15rem;
 }
 .project-delivery-toolbar input { width: 100%; min-width: 0; }
-.project-delivery-toolbar select { max-width: 15rem; }
+.project-delivery-toolbar select { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
 .project-delivery-toolbar select option { background: var(--surface); }
 .project-delivery-coverage { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; margin: .65rem 0 1.15rem; color: var(--muted); font-size: .75rem; }
 .project-delivery-group + .project-delivery-group { margin-top: 1.25rem; }
@@ -126,7 +129,7 @@
 @media (max-width: 560px) {
   .project-delivery-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .project-delivery-overview button { min-height: 5rem; padding: .65rem .75rem; }
-  .project-delivery-toolbar select { max-width: 11rem; }
+  .project-delivery-toolbar .project-delivery-search { flex-basis: 100%; }
   .project-delivery-row, .project-delivery-notes { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
