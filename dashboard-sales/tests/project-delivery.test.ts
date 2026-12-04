@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { DEAL_WARNING_STAGE, MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from '../src/lib/commercial-outcomes';
 import { COMMERCIAL_PIPELINE, type Props } from '../src/lib/hubspot.server';
-import { deliveryOverdue, groupProjectDelivery, projectHealth, projectStageEntry, PROJECT_TIMELINE_STEPS } from '../src/lib/project-delivery';
+import { deliveryOverdue, groupProjectDelivery, projectBillingChip, projectHealth, projectStageEntry, PROJECT_TIMELINE_STEPS } from '../src/lib/project-delivery';
 import { readProjectDeliveryRecords, toProjectDeliveryRow } from '../src/lib/project-delivery.server';
 
 const today = '2026-12-03';
@@ -79,6 +79,17 @@ test('proyectos conserva por separado las etiquetas de facturación nativas de S
   expect(project('105', { folio_primera_factura: 'F-12' })).toMatchObject({
     setupBillingStatus: null, mrrBillingStatus: 'Folio registrado',
   });
+});
+
+test('los chips separan el pago completo del parcial, de la factura y de otros cobros', () => {
+  expect(projectBillingChip('Pago recibido (Setup completo)')).toEqual({ label: 'Pago recibido', tone: 'paid' });
+  expect(projectBillingChip('Pagado MRR anticipado')).toEqual({ label: 'Pagado anticipado', tone: 'paid' });
+  expect(projectBillingChip('3.1 Pago parcial recibido')).toEqual({ label: 'Pago parcial recibido', tone: 'pending' });
+  expect(projectBillingChip('2. Factura enviada (MRR)')).toEqual({ label: 'Factura enviada', tone: 'sent' });
+  expect(projectBillingChip('Folio registrado')).toEqual({ label: 'Folio registrado', tone: 'sent' });
+  expect(projectBillingChip('Factura pagada (Otros OTF)')).toEqual({ label: 'Factura pagada · otros OTF', tone: 'neutral' });
+  expect(projectBillingChip('Sin setup')).toEqual({ label: 'Sin setup', tone: 'neutral' });
+  expect(projectBillingChip(null)).toEqual({ label: 'Sin registro', tone: 'neutral' });
 });
 
 test('la fecha de entrega precargada no acredita el inicio; el riesgo usa el estado y los hitos pertinentes', () => {
