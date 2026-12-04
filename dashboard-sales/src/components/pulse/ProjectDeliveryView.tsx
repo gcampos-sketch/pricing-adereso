@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { RoleFilter } from '@/lib/owner-roles';
 import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
+import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import {
   deliveryOverdue, groupProjectDelivery, PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_LABEL, PROJECT_DELIVERY_STAGES,
   PROJECT_HEALTH_GROUPS, type ProjectDeliveryReport, type ProjectDeliveryRow, type ProjectHealth,
@@ -40,10 +41,10 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
   const risksAssessed = scoped.filter(project => project.launchRisk !== null).length;
   const reset = () => { setSelected(null); setStage('all'); setPm('all'); setTerm(''); };
 
-  return <section className="pulse-section project-delivery" aria-labelledby="project-delivery-title">
+  return <section className="pulse-section project-delivery" aria-labelledby={ACTIVE_IMPLEMENTATIONS_ID}>
     <header className="pulse-section-head project-delivery-header">
       <div>
-        <h2 id="project-delivery-title" className="pulse-h2">Implementaciones activas</h2>
+        <h2 id={ACTIVE_IMPLEMENTATIONS_ID} className="pulse-h2">Implementaciones activas</h2>
         <p className="pulse-section-context">Cartera actual · {ownerName}{role === 'all' ? '' : ` · ${role}`} · Etapas 6.2 y 7</p>
       </div>
       <div className="project-delivery-tools">

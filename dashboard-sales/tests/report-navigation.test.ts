@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { readReportView, saveReportView } from '../src/lib/report-navigation';
+import { ACTIVE_IMPLEMENTATIONS_HASH, readReportView, saveReportView } from '../src/lib/report-navigation';
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
@@ -23,4 +23,9 @@ test('unavailable browser storage never blocks navigation or the initial overvie
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get() { throw Error('blocked'); } });
   expect(() => saveReportView('pipeline')).not.toThrow();
   expect(readReportView()).toBe('comercial');
+});
+test('the active implementations link opens won projects in either dashboard presentation', () => {
+  expect(readReportView(false, ACTIVE_IMPLEMENTATIONS_HASH)).toBe('proyectos');
+  expect(readReportView(true, ACTIVE_IMPLEMENTATIONS_HASH)).toBe('proyectos');
+  expect(readReportView(true, '#other-section')).toBe('comercial');
 });
