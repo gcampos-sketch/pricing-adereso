@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getOnboardingDeals } from "@/lib/onboarding-deals.functions";
-import { expectedStartStatus, fastTrackLabels, fiscalLabels, missingWarningReason, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, onboardingWarningContext, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
+import { compactOnboardingBillingLabel, expectedStartStatus, fastTrackLabels, fiscalLabels, missingWarningReason, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, onboardingWarningContext, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
 import { roleOfOwner } from "@/lib/owner-roles";
 import type { DealDTO, Drilldown } from "@/lib/pulse-types";
 import { LostDialog } from "./DealModal";
@@ -21,6 +21,8 @@ const price = (value: number | null, currency: string | null) => value === null 
   ? new Intl.NumberFormat("es-CL", { style: "currency", currency, currencyDisplay: "code" }).format(value)
   : new Intl.NumberFormat("es-CL").format(value);
 const signalLabel = (signal: OnboardingSignal | null, fallback: string) => signal ? `${dateLabel(signal.at)} · ${signal.source}` : fallback;
+const billingLabel = (status: string | null | undefined, info: OnboardingDeal | undefined) =>
+  status ?? (info ? "Sin estado registrado" : "Sin verificar");
 type DateField = "enteredE6" | "enteredWarning" | "closeDate" | "enteredRollout" | "expectedStart";
 type SingleFilterField = "ownerId" | "pm" | "csm" | "reason";
 type TextField = SingleFilterField | "product";
@@ -37,6 +39,13 @@ function dateOf(info: OnboardingDeal | undefined, field: DateField) {
   return info?.[field];
 }
 const filterNames: Record<SingleFilterField, string> = { ownerId: "AE/KAM", pm: "PM", csm: "CSM", reason: "Motivo Warning" };
+
+function BillingLine({ label, amount, status }: { label: string; amount: string; status: string }) {
+  return <span className="onboarding-billing-line">
+    <strong><small>{label}</small> {amount}</strong>
+    <small title={status}>{compactOnboardingBillingLabel(status)}</small>
+  </span>;
+}
 
 export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onClose, onChanged }: {
   payload: Drilldown; mode: OnboardingMode; readAt: string; ownerLabels: Record<string, string>; onClose: () => void; onChanged: () => void;
@@ -258,6 +267,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             const role = roleOfOwner(ownerId);
             const age = info?.age ?? null;
             const ageStatus = mode === "rollout" ? null : onboardingAgeStatus(mode, age);
+            const mrrStatus = billingLabel(info?.mrrBillingStatus, info);
+            const setupStatus = billingLabel(info?.setupBillingStatus, info);
             return <li key={deal.id} data-action={info?.actionable || undefined}>
               <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
                 <span className="onboarding-identity">
@@ -291,14 +302,14 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   <small>{owner}{role ? ` · ${role}` : ""}</small>
                   {info && <small>PM {info.pm ?? "—"} · CSM {info.csm ?? "—"}</small>}
                 </span>
-                <span className="onboarding-money">
+                <span className={rollout ? "onboarding-money" : "onboarding-money onboarding-billing"}>
                   {rollout ? <>
                     <small>Inicio estimado</small>
                     <strong data-risk={start === "overdue" || undefined}>{dateLabel(progress?.expectedStart ?? null)}</strong>
                     {info && start !== "scheduled" && <small data-risk={start === "overdue" || undefined}>{startLabels[start]}</small>}
                   </> : <>
-                    <strong>{price(info?.mrr ?? null, info?.currency ?? null)} <small>MRR</small></strong>
-                    <small>{price(info?.setup ?? null, info?.currency ?? null)} setup</small>
+                    <BillingLine label="MRR" amount={price(info?.mrr ?? null, info?.currency ?? null)} status={mrrStatus} />
+                    <BillingLine label="Setup" amount={price(info?.setup ?? null, info?.currency ?? null)} status={setupStatus} />
                   </>}
                 </span>
                 <ChevronDown className="onboarding-chevron" size={16} aria-hidden="true" />
@@ -323,7 +334,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   {!rollout && <div><dt>Último recordatorio</dt><dd>{signalLabel(info?.reminder ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   {!rollout && <div><dt>Última carga de documentos</dt><dd>{signalLabel(info?.uploaded ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   <div><dt>Portal Cliente</dt><dd>{info?.portalStep ?? "—"}</dd></div>
-                  {!rollout && <div><dt>Factura setup</dt><dd>{info?.invoice ?? "—"}</dd></div>}
+                  {!rollout && <div><dt>Facturación MRR</dt><dd>{mrrStatus}</dd></div>}
+                  {!rollout && <div><dt>Facturación Setup / OTF</dt><dd>{setupStatus}</dd></div>}
                   {!rollout && <div><dt>Control financiero</dt><dd>{info?.finance ?? "—"}</dd></div>}
                   {!!info?.financeAlerts.length && <div><dt>Alertas de Finanzas</dt><dd>{info.financeAlerts.join(" · ")}</dd></div>}
                   {info?.ssppAlert && <div><dt>Alerta SSPP</dt><dd>{info.ssppAlert}</dd></div>}

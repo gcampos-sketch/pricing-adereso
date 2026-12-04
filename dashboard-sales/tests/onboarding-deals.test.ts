@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningContext, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
+import { compactOnboardingBillingLabel, expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningContext, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
 
 describe("E6 onboarding", () => {
   test("uses the exact native deal type and fiscal confirmation", () => {
@@ -70,6 +70,19 @@ test("surfaces SSPP for Otro and preserves specific CRM reasons and distinct coh
       .toEqual(["Otros motivos"]);
   }
   expect(onboardingWarningContext({ warningReasons: [], ssppAlert: " " }).groups).toEqual(["Sin motivo registrado"]);
+});
+
+test("billing distinguishes CRM statuses, partial payments and an available invoice reference", () => {
+  expect(onboardingBillingStatus("Sin setup", "F-11")).toBe("Sin setup");
+  expect(onboardingBillingStatus("MRR 0", null)).toBe("MRR 0");
+  expect(onboardingBillingStatus(null, "F-11")).toBe("Folio registrado");
+  expect(onboardingBillingStatus(null, " ")).toBeNull();
+  expect(compactOnboardingBillingLabel("Factura enviada (Setup parcial)")).toBe("Factura parcial enviada");
+  expect(compactOnboardingBillingLabel("Pago recibido (Setup parcial)")).toBe("Pago parcial recibido");
+  expect(compactOnboardingBillingLabel("Pago recibido (Setup completo)")).toBe("Pago recibido");
+  expect(compactOnboardingBillingLabel("Pagado MRR anticipado")).toBe("Pagado anticipado");
+  expect(compactOnboardingBillingLabel("4. Factura enviada (MRR)")).toBe("Factura enviada");
+  expect(compactOnboardingBillingLabel("Facturación especial")).toBe("Facturación especial");
 });
 
 test("only marks exact Desk license upsells or conversation packs, with a strict 24 hour boundary", () => {

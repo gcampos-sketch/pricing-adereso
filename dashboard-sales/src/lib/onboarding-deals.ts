@@ -34,7 +34,8 @@ export type OnboardingDeal = {
   uploaded: OnboardingSignal | null;
   checkedEmails: boolean;
   checkedNotes: boolean;
-  invoice: string | null;
+  mrrBillingStatus: string | null;
+  setupBillingStatus: string | null;
   finance: string | null;
   financeAlerts: string[];
   warningReasons: string[];
@@ -149,6 +150,35 @@ export function fiscalStatus(type: string | null | undefined, value: string | nu
   if (value === "true") return "received";
   if (type === upsell) return "optional";
   return value === "false" ? "pending" : "unknown";
+}
+
+export function onboardingBillingStatus(status: string | null, folio: string | null | undefined) {
+  return status?.trim() || (folio?.trim() ? "Folio registrado" : null);
+}
+
+const compactBillingLabels = new Map([
+  ["0. No Comenzado (MRR)", "No comenzado"],
+  ["Facturado MRR anticipado", "Facturado anticipado"],
+  ["Pagado MRR anticipado", "Pagado anticipado"],
+  ["1. Nota Venta enviada (MRR)", "Nota de venta enviada"],
+  ["2. Factura enviada (MRR)", "Factura enviada"],
+  ["4. Factura enviada (MRR)", "Factura enviada"],
+  ["3. Pago recibido", "Pago recibido"],
+  ["5. Pago recibido", "Pago recibido"],
+  ["2.1 Factura parcial enviada (MRR)", "Factura parcial enviada"],
+  ["3.1 Pago parcial recibido", "Pago parcial recibido"],
+  ["Nota de venta enviada (Setup parcial)", "Nota de venta parcial"],
+  ["Factura enviada (Setup parcial)", "Factura parcial enviada"],
+  ["Pago recibido (Setup parcial)", "Pago parcial recibido"],
+  ["Nota de venta enviada (Setup completo)", "Nota de venta enviada"],
+  ["Factura enviada (Setup completo)", "Factura enviada"],
+  ["Pago recibido (Setup completo)", "Pago recibido"],
+  ["Factura enviada (otros OTF)", "Factura enviada · otros OTF"],
+  ["Factura pagada (Otros OTF)", "Factura pagada · otros OTF"],
+]);
+
+export function compactOnboardingBillingLabel(status: string) {
+  return compactBillingLabels.get(status) ?? status;
 }
 
 export const fiscalLabels = {
