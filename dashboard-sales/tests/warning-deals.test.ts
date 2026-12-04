@@ -1,6 +1,6 @@
 import type { ActivityReport, DealActivity } from "../src/lib/deal-activity-analysis";
 import { expect, test } from "bun:test";
-import { WARNING_STAGE, warningActivity, warningHealth, warningTimeline, type WarningDetail } from "../src/lib/warning-deals";
+import { WARNING_STAGE, currentWarningConversation, warningActivity, warningHealth, warningNoteTouch, warningTimeline, type WarningDetail } from "../src/lib/warning-deals";
 
 const at = (day: string) => `2026-11-${day}T12:00:00.000Z`;
 const now = Date.parse(at("24"));
@@ -85,4 +85,32 @@ test("uses connected calls as contact and distinguishes a CRM timestamp from ver
   expect(warningActivity("1", props, data, now).contact).toBe("logged");
   data.calls.events["1"] = [event("22", "Conectada · Saliente"), event("23", "Completada · Saliente")];
   expect(warningActivity("1", props, data, now)).toMatchObject({ contact: "recent", lastConnectedCall: at("22"), recentCounts: { calls: 2 } });
+});
+
+test("uses logged reminders as outreach and counts meeting notes on their actual local date", () => {
+  const reminder = warningNoteTouch(
+    "✉️ Correo enviado desde CRM SP Tipo: Recordatorio onboarding Asunto: Documentación De: sp@example.test Para: cliente@example.test ID del mensaje: correo-1",
+    at("23"),
+  );
+  const meeting = warningNoteTouch(
+    "Revisión de proyecto Esta nota fue cargada por diio Videollamada · 22 de noviembre de 2026 · ↗ Ver en diio",
+    at("24"),
+  );
+  expect(reminder).toEqual({ at: at("23"), source: "Correo automático", kind: "outreach" });
+  expect(meeting).toEqual({ at: at("22"), source: "Reunión según diio", kind: "exchange" });
+  expect(warningNoteTouch("Aviso interno: contactar al cliente", at("23"))).toBeNull();
+  const data = channels();
+  data.meetings.events["1"] = [event("20", "Realizada"), event("22", "Realizada")];
+  expect(warningActivity("1", {}, data, now, { enteredAt: at("21"), notes: [meeting!, reminder!], notesComplete: true }))
+    .toMatchObject({ contact: "recent", contactDays: 1, lastExchange: { at: at("22") }, lastOutreach: { at: at("23"), source: "Correo automático" } });
+  expect(warningActivity("1", {}, channels(), now, { enteredAt: at("21"), notes: [reminder!], notesComplete: false }))
+    .toMatchObject({ contact: "unknown", contactDays: 0, lastOutreach: { at: at("23"), source: "Correo automático" } });
+});
+
+test("only shows a dated conversation from the current Warning stay", () => {
+  expect(currentWarningConversation("2026-11-22 · Cliente confirmó la fecha.", at("21"), now))
+    .toEqual({ date: "2026-11-22", text: "Cliente confirmó la fecha." });
+  for (const value of ["2026-11-18 · Estadía anterior.", "2026-11-29 · Fecha futura.", "2026-11-31 · Fecha inválida.", "Sin fecha"]) {
+    expect(currentWarningConversation(value, at("21"), now)).toBeNull();
+  }
 });

@@ -1,6 +1,6 @@
 import { MARCHA_BLANCA_STAGE } from "./commercial-outcomes";
 import { DAY_MS } from "./deal-activity-analysis";
-import { PRE_KICKOFF_STAGE, WARNING_STAGE, WARNING_LONG_STAY_DAYS, WARNING_PRIORITY_DAYS } from "./warning-deals";
+import { PRE_KICKOFF_STAGE, WARNING_STAGE, WARNING_LONG_STAY_DAYS, WARNING_PRIORITY_DAYS, type WarningActivity } from "./warning-deals";
 
 export type OnboardingMode = "kickoff" | "warning" | "rollout";
 export type OnboardingSignal = { at: string; source: "Correo" | "Registro CRM SP" | "Portal Cliente" };
@@ -14,6 +14,8 @@ export type OnboardingDeal = {
   rollout?: RolloutProgress;
   enteredE6: string | null;
   enteredWarning: string | null;
+  warningContact?: WarningActivity;
+  warningConversation?: { date: string; text: string } | null;
   previousStage: string | null;
   closeDate: string | null;
   age: number | null;

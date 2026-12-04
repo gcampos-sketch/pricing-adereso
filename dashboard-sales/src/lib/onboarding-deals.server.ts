@@ -1,12 +1,17 @@
 import { load } from "cheerio";
 import { COMMERCIAL_PIPELINE, gateway, getCached, getPropertyOptionLabels, type RawDeal } from "./hubspot.server";
 import { MARCHA_BLANCA_STAGE } from "./commercial-outcomes";
+import { readDealActivityChannel } from "./deal-activity-analysis.server";
+import { readConnectedCallDispositions } from "./contactability.server";
 import { readDealActivityLinks } from "./deal-activity-associations.server";
 import { readPrimaryDealCompanies } from "./loss-company-size.server";
 import type { LossHistoryVersion } from "./loss-prior-score";
 import { STAGE_FULL_LABELS } from "./pulse.server";
 import { calendarDate } from "./service-overview";
-import { PRE_KICKOFF_STAGE, warningTimeline, WARNING_STAGE } from "./warning-deals";
+import {
+  PRE_KICKOFF_STAGE, WARNING_CONVERSATION, WARNING_STAGE, currentWarningConversation,
+  warningActivity, warningNoteTouch, warningTimeline,
+} from "./warning-deals";
 import {
   fiscalStatus, isCredentialsEmail, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
   type OnboardingDeal, type OnboardingMode, type OnboardingSignal,
@@ -81,6 +86,26 @@ export async function readProjectCompanyCsms(ids: string[]) {
   return byDeal;
 }
 
+const plainNote = (html: string) => load(html.replace(/<(?:br\b[^>]*|\/p|\/div|\/li|\/h[1-6])>/gi, " "), {}, false)
+  .text().replace(/\s+/g, " ").trim();
+
+async function readWarningChannels(deals: readonly { id: string }[]) {
+  const names = new Map<string, string>();
+  const [emails, communications, calls, meetings] = await Promise.all([
+    readDealActivityChannel("emails", deals, names),
+    readDealActivityChannel("communications", deals, names),
+    readConnectedCallDispositions().catch(() => null).then(async connected => {
+      const data = await readDealActivityChannel("calls", deals, names, connected ?? undefined);
+      if (!connected) for (const deal of deals) {
+        if (data.events[deal.id]?.length) data.unavailable.push(deal.id);
+      }
+      return data;
+    }),
+    readDealActivityChannel("meetings", deals, names),
+  ]);
+  return { emails, communications, calls, meetings };
+}
+
 function evidenceFor(
   id: string,
   type: keyof typeof activityFields,
@@ -98,7 +123,7 @@ function evidenceFor(
     const at = Date.parse(p["hs_timestamp"] ?? "");
     const kind = type === "emails"
       ? isCredentialsEmail(p["hs_email_subject"] ?? "", p["hs_email_direction"] ?? null, p["hs_email_status"] ?? null) ? "credentials" : null
-      : onboardingNoteType(load((p["hs_note_body"] ?? "").replace(/<(?:br\b[^>]*|\/p|\/div|\/li)>/gi, " "), {}, false).text().replace(/\s+/g, " ").trim());
+      : onboardingNoteType(plainNote(p["hs_note_body"] ?? ""));
     if (!kind) continue;
     if (!Number.isFinite(at) || at > now) { complete = false; continue; }
     if (!from || at < min || at <= Date.parse(signals[kind]?.at ?? "")) continue;
@@ -121,6 +146,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     "folio_factura_setup", "folio_primera_factura", "motivo_de_retraso", "alerta_sspp", "fecha_kickoff",
     entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
     ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),
+    ...(mode === "warning" ? ["notes_last_contacted", "notes_last_updated", WARNING_CONVERSATION] : []),
   ], mode === "warning" ? ["dealstage"] : undefined);
   const rows: Record<string, OnboardingDeal | null> = {};
   const cohort = [...records.values()].filter(({ id, properties }) => {
@@ -130,11 +156,12 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
   });
   if (!cohort.length) return rows;
   const scope = cohort.map(deal => deal.id);
-  const [options, companies, emails, notes] = await Promise.all([
+  const [options, companies, emails, notes, warningChannels] = await Promise.all([
     Promise.all(optionFields.map(async field => [field, await getPropertyOptionLabels(field).catch(() => new Map<string, string>())] as const)).then(pairs => new Map(pairs)),
     readCompanies(scope, rollout).catch(() => null),
     rollout ? null : readActivities(scope, "emails").catch(() => null),
     rollout ? null : readActivities(scope, "notes").catch(() => null),
+    mode === "warning" ? readWarningChannels(cohort) : null,
   ]);
   const now = Date.now();
   const stageDate = (raw?: string | null) => {
@@ -158,7 +185,20 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     const company = companyId && companies?.companies.get(companyId);
     const csm = company ? company.properties["csm"]?.trim() : null;
     const health = company ? company.properties["salud"]?.trim() : null;
+    const noteIds = notes?.links.get(id);
     rows[id] = {
+      ...(warningChannels ? {
+        warningContact: warningActivity(id, p, warningChannels, now, {
+          enteredAt: warning?.enteredAt ?? null,
+          notesComplete: !!noteIds && noteIds.every(noteId => notes!.records.has(noteId)),
+          notes: (noteIds ?? []).flatMap(noteId => {
+            const props = notes?.records.get(noteId)?.properties;
+            const touch = props && warningNoteTouch(plainNote(props["hs_note_body"] ?? ""), props["hs_timestamp"] ?? null);
+            return touch ? [touch] : [];
+          }),
+        }),
+        warningConversation: currentWarningConversation(p[WARNING_CONVERSATION], warning?.enteredAt ?? null, now),
+      } : {}),
       ...(rollout ? { rollout: {
         enteredAt: enteredRollout,
         expectedStart: calendarDate(p["inicio_del_servicio"]) || null,
