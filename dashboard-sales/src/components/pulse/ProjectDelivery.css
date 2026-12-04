@@ -82,11 +82,24 @@
 .project-delivery-people { display: grid; gap: .2rem; align-content: start; }
 .project-delivery-people > div { display: grid; grid-template-columns: 4.15rem minmax(0, 1fr); gap: .35rem; }
 .project-delivery-people dt, .project-delivery-milestones dt { color: var(--muted); font-size: .75rem; }
-.project-delivery-billing { display: grid; gap: .15rem; margin: .45rem 0 0; font-size: .75rem; }
-.project-delivery-billing > div { display: grid; grid-template-columns: 4.15rem minmax(0, 1fr); gap: .35rem; }
-.project-delivery-billing dt { color: var(--muted); }
-.project-delivery-billing dd { margin: 0; color: var(--body); overflow-wrap: anywhere; }
-.project-delivery-billing[data-full] { margin-top: .75rem; }
+.project-delivery-billing { display: flex; flex-wrap: wrap; gap: .28rem; margin: .5rem 0 0; font-size: .7rem; }
+.project-delivery-billing > [data-payment-tone] {
+  --payment-color: var(--muted);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .05rem .28rem;
+  max-width: 100%; padding: .17rem .48rem; border-radius: .8rem;
+  border: 1px solid color-mix(in srgb, var(--payment-color) 35%, var(--border-subtle));
+  background: color-mix(in srgb, var(--payment-color) 9%, var(--surface));
+  color: color-mix(in srgb, var(--payment-color) 64%, var(--foreground));
+}
+.project-delivery-billing > [data-payment-tone="paid"] { --payment-color: var(--success); }
+.project-delivery-billing > [data-payment-tone="pending"] { --payment-color: var(--warning); }
+.project-delivery-billing > [data-payment-tone="sent"] { --payment-color: var(--info); }
+.project-delivery-billing dt { color: var(--foreground); font-weight: 650; }
+.project-delivery-billing [data-payment-tone] dt::after { content: ' ·'; color: var(--muted); font-weight: 400; }
+.project-delivery-billing dd { margin: 0; overflow-wrap: anywhere; }
+.project-delivery-billing[data-full] { display: grid; gap: .24rem; margin-top: .75rem; font-size: .75rem; }
+.project-delivery-billing[data-full] > div { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr); gap: .35rem; }
+.project-delivery-billing[data-full] dt { color: var(--muted); font-weight: 400; }
 .project-delivery-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: .2rem 0; color: var(--muted); }
 
 .project-delivery-detail { border-top: 1px solid var(--border-subtle); }

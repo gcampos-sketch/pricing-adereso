@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { ArrowUpRight, ChevronDown, CircleAlert, CircleCheck, CircleHelp, Info, LayoutGrid, Milestone, OctagonAlert, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { compactOnboardingBillingLabel } from '@/lib/onboarding-deals';
 import type { RoleFilter } from '@/lib/owner-roles';
 import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import {
-  deliveryOverdue, groupProjectDelivery, projectStageEntry, PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_LABEL, PROJECT_DELIVERY_STAGES,
+  deliveryOverdue, groupProjectDelivery, projectBillingChip, projectStageEntry, PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_LABEL, PROJECT_DELIVERY_STAGES,
   PROJECT_HEALTH_GROUPS, PROJECT_TIMELINE_STEPS, PROJECT_WIDGET_STAGES, type ProjectDeliveryReport, type ProjectDeliveryRow,
   type ProjectDeliveryStage, type ProjectHealth,
 } from '@/lib/project-delivery';
@@ -186,14 +185,17 @@ function ProjectPeople({ project }: { project: ProjectDeliveryRow }) {
 
 function ProjectBilling({ project, full = false }: { project: ProjectDeliveryRow; full?: boolean }) {
   const entries = [
-    [full ? 'Setup / OTF' : 'Setup', project.setupBillingStatus ?? 'Sin estado registrado'],
-    ['MRR', project.mrrBillingStatus ?? 'Sin estado registrado'],
+    [full ? 'Setup / OTF' : 'Setup', project.setupBillingStatus],
+    ['Primer MRR', project.mrrBillingStatus],
   ] as const;
-  return <dl className="project-delivery-billing" aria-label="Facturación" data-full={full || undefined}>
-    {entries.map(([label, status]) => <div key={label}>
-      <dt>{label}</dt>
-      <dd title={full ? undefined : status}>{full ? status : compactOnboardingBillingLabel(status)}</dd>
-    </div>)}
+  return <dl className="project-delivery-billing" aria-label="Estado de pago" data-full={full || undefined}>
+    {entries.map(([label, status]) => {
+      const chip = projectBillingChip(status);
+      return <div key={label} data-payment-tone={full ? undefined : chip.tone}>
+        <dt>{label}</dt>
+        <dd title={full ? undefined : status ?? undefined}>{full && status ? status : chip.label}</dd>
+      </div>;
+    })}
   </dl>;
 }
 

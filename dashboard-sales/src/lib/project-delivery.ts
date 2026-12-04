@@ -1,5 +1,5 @@
 import { DEAL_WARNING_STAGE, MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from './commercial-outcomes';
-import { expectedStartStatus } from './onboarding-deals';
+import { compactOnboardingBillingLabel, expectedStartStatus } from './onboarding-deals';
 
 export const PROJECT_WIDGET_STAGES = [PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] as const;
 export const PROJECT_DELIVERY_STAGES = [DEAL_WARNING_STAGE, ...PROJECT_WIDGET_STAGES] as const;
@@ -59,6 +59,24 @@ export type ProjectDeliveryRow = {
 };
 
 export type ProjectDeliveryReport = { readAt: string; rows: ProjectDeliveryRow[] };
+
+const billingTones = new Map([
+  ['Pago recibido', 'paid'],
+  ['Pagado anticipado', 'paid'],
+  ['Pago parcial recibido', 'pending'],
+  ['No comenzado', 'pending'],
+  ['Nota de venta enviada', 'sent'],
+  ['Nota de venta parcial', 'sent'],
+  ['Factura enviada', 'sent'],
+  ['Factura parcial enviada', 'sent'],
+  ['Facturado anticipado', 'sent'],
+  ['Folio registrado', 'sent'],
+]);
+
+export function projectBillingChip(status: string | null) {
+  const label = status ? compactOnboardingBillingLabel(status) : 'Sin registro';
+  return { label, tone: billingTones.get(label) ?? 'neutral' };
+}
 
 export function projectStageEntry(project: ProjectDeliveryRow, step: typeof PROJECT_TIMELINE_STEPS[number], today: string) {
   const day = project[step.entry];
