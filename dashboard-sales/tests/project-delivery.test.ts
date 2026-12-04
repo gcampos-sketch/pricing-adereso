@@ -14,7 +14,7 @@ const raw = (id: string, properties: Props = {}) => ({ id, properties: {
 const project = (id: string, properties?: Props) => toProjectDeliveryRow(raw(id, properties), names, people, noLabels);
 
 test('el reporte pide solo las etapas actuales 6.1, 6.2 y 7 y sigue el cursor hasta el total', async () => {
-  const searches: Array<{ after?: string; filterGroups: unknown }> = [];
+  const searches: Array<{ after?: string; filterGroups: unknown; properties: string[] }> = [];
   const rows = await readProjectDeliveryRecords(async <T>(path: string, init?: RequestInit) => {
     expect(path).toBe('/crm/v3/objects/deals/search');
     const request = JSON.parse(String(init?.body));
@@ -23,6 +23,9 @@ test('el reporte pide solo las etapas actuales 6.1, 6.2 y 7 y sigue el cursor ha
       : { total: 2, results: [raw('1')], paging: { next: { after: '1' } } }) as T;
   });
   expect(searches.map(query => query.after)).toEqual([undefined, '1']);
+  expect(searches[0]?.properties).toEqual(expect.arrayContaining([
+    'status_cobranza_otf_setup', 'status_cobranzofacturacion', 'folio_factura_setup', 'folio_primera_factura',
+  ]));
   expect(searches[0]?.filterGroups).toEqual([{ filters: [
     { propertyName: 'pipeline', operator: 'EQ', value: COMMERCIAL_PIPELINE },
     { propertyName: 'dealstage', operator: 'IN', values: [DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] },
@@ -60,6 +63,22 @@ test('asignaciones y productos respetan las propiedades y etiquetas de HubSpot',
   });
   expect(project('102', { pm_version_user: '35', csm: 'CSM del deal' })).toMatchObject({ pm: 'PM Uno', csmSource: 'deal', onboarder: null });
   expect(project('103', { onboarder: '45453' }).onboarder).toBe('Asignado · nombre sin resolver');
+});
+
+test('proyectos conserva por separado las etiquetas de facturación nativas de Setup y MRR', () => {
+  const labels = new Map([
+    ['status_cobranzofacturacion', new Map([['5. Pago recibido', '3. Pago recibido']])],
+  ]);
+  const deal = raw('104', {
+    status_cobranza_otf_setup: 'Pago recibido (Setup completo)', status_cobranzofacturacion: '5. Pago recibido',
+    folio_factura_setup: 'F-11',
+  });
+  expect(toProjectDeliveryRow(deal, names, people, labels)).toMatchObject({
+    setupBillingStatus: 'Pago recibido (Setup completo)', mrrBillingStatus: '3. Pago recibido',
+  });
+  expect(project('105', { folio_primera_factura: 'F-12' })).toMatchObject({
+    setupBillingStatus: null, mrrBillingStatus: 'Folio registrado',
+  });
 });
 
 test('la fecha de entrega precargada no acredita el inicio; el riesgo usa el estado y los hitos pertinentes', () => {

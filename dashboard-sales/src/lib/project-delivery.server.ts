@@ -5,18 +5,20 @@ import {
   readCompleteCommercialRecords, TTL_DEALS, type RawDeal,
 } from './hubspot.server';
 import { readProjectCompanyCsms } from './onboarding-deals.server';
+import { onboardingBillingStatus } from './onboarding-deals';
 import { roleOwnerIds, type RoleFilter } from './owner-roles';
 import { pipelineLocalDay } from './pipeline-cohorts';
 import { PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_STAGES, type ProjectAdvance, type ProjectDeliveryReport, type ProjectDeliveryRow, type ProjectDeliveryStage } from './project-delivery';
 import { PORTAL_ID } from './pulse.server';
 import { calendarDate } from './service-overview';
 
-const CACHE = 'project-delivery/v2';
-const options = ['pm', 'csm', 'onboarder', 'productos_a_contratar'] as const;
+const CACHE = 'project-delivery/v3';
+const options = ['pm', 'csm', 'onboarder', 'productos_a_contratar', 'status_cobranza_otf_setup', 'status_cobranzofacturacion'] as const;
 const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
 const properties = [
   'dealname', 'pipeline', 'dealstage', 'hubspot_owner_id', 'dealtype', 'fuente_de_creacion', 'negocio_inbound',
-  ...options, 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega', 'entrega_a_cliente', 'inicio_del_servicio',
+  ...options, 'folio_factura_setup', 'folio_primera_factura',
+  'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega', 'entrega_a_cliente', 'inicio_del_servicio',
   ...PROJECT_DELIVERY_STAGES.map(entry), 'adobo_etapa_actual_portal_cliente', 'etapa_onboarding',
   'sspp_estado_del_avance', 'sspp_avance_verificado_y_proximo_hito', 'sspp_fecha_de_salida_a_produccion_en_riesgo',
   'sspp_motivo_del_riesgo_o_bloqueo', 'sspp_de_quien_depende_el_proximo_avance',
@@ -66,6 +68,8 @@ export function toProjectDeliveryRow(
     pm: assignment(label('pm') ?? text('pm_version_user'), people),
     csm, csmSource: csm ? companyCsm ? 'company' : 'deal' : null,
     onboarder: assignment(label('onboarder'), people), products: [...new Set(products.filter((item): item is string => Boolean(item)))],
+    setupBillingStatus: onboardingBillingStatus(label('status_cobranza_otf_setup'), p['folio_factura_setup']),
+    mrrBillingStatus: onboardingBillingStatus(label('status_cobranzofacturacion'), p['folio_primera_factura']),
     portalStep: text('adobo_etapa_actual_portal_cliente'), onboardingStep: text('etapa_onboarding'),
     advanceStatus: advance && Object.hasOwn(PROJECT_ADVANCE_LABEL, advance) ? advance as ProjectAdvance : null,
     advanceAndMilestone: text('sspp_avance_verificado_y_proximo_hito'),
