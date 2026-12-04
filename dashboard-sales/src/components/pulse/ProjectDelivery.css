@@ -60,6 +60,12 @@
 .project-delivery-toolbar input { width: 100%; min-width: 0; }
 .project-delivery-toolbar select { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
 .project-delivery-toolbar select option { background: var(--surface); }
+.project-delivery-toolbar > .cell-button {
+  min-height: 2.5rem; padding: 0 .35rem; color: var(--muted);
+  font-size: .75rem; font-weight: 500; line-height: 1.25; white-space: nowrap;
+}
+.project-delivery-toolbar > .cell-button:is(:hover, :focus-visible) { color: var(--brand); }
+.project-delivery-toolbar > .cell-button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .project-delivery-coverage { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; margin: .65rem 0 1.15rem; color: var(--muted); font-size: .75rem; }
 .project-delivery-group + .project-delivery-group { margin-top: 1.25rem; }
 .project-delivery-group > h3 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .55rem; }
