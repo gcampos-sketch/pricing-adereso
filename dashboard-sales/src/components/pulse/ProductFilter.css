@@ -1,0 +1,54 @@
+.product-filter {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.product-filter .product-filter-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12px;
+  text-align: left;
+}
+.product-filter-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.product-filter-trigger svg { flex: none; }
+.product-filter-options {
+  z-index: 1300;
+  display: grid;
+  width: min(max(220px, var(--radix-popover-trigger-width)), calc(100vw - 24px));
+  max-height: min(320px, var(--radix-popover-content-available-height));
+  overflow: auto;
+  padding: 5px;
+  background: var(--surface, var(--background));
+  color: var(--foreground);
+  font-size: 13px;
+}
+.product-filter-options label,
+.product-filter-options > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.product-filter-options label { cursor: pointer; }
+.product-filter-options label:hover,
+.product-filter-options > button:hover:enabled { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+.product-filter-options input { flex: none; accent-color: var(--brand); }
+.product-filter-options > button { border-bottom: 1px solid var(--border); }
+.product-filter-options > button:disabled, .product-filter-options p { color: var(--muted); }
+.product-filter-options p { padding: 4px 7px; }

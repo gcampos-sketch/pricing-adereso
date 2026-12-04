@@ -6,6 +6,7 @@ import { expectedStartStatus, fiscalLabels, onboardingStage, type OnboardingDeal
 import { roleOfOwner } from "@/lib/owner-roles";
 import type { DealDTO, Drilldown } from "@/lib/pulse-types";
 import { LostDialog } from "./DealModal";
+import { ProductFilter } from "./ProductFilter";
 import "./OnboardingDealsDialog.css";
 
 const timezone = "America/Coyhaique";
@@ -21,7 +22,8 @@ const price = (value: number | null, currency: string | null) => value === null 
   : new Intl.NumberFormat("es-CL").format(value);
 const signalLabel = (signal: OnboardingSignal | null, fallback: string) => signal ? `${dateLabel(signal.at)} · ${signal.source}` : fallback;
 type DateField = "enteredE6" | "enteredWarning" | "closeDate" | "enteredRollout" | "expectedStart";
-type TextField = "ownerId" | "pm" | "csm" | "product" | "reason";
+type SingleFilterField = "ownerId" | "pm" | "csm" | "reason";
+type TextField = SingleFilterField | "product";
 type Order = "priority" | "old" | "new" | TextField;
 const blank = "sin-asignar";
 const OPERATIVA = "https://app.notion.com/p/31c9c2747df581d98825fcaaff9823b7";
@@ -33,18 +35,21 @@ function dateOf(info: OnboardingDeal | undefined, field: DateField) {
   if (field === "expectedStart") return info?.rollout?.expectedStart;
   return info?.[field];
 }
-const filterNames: Record<TextField, string> = { ownerId: "AE/KAM", pm: "PM", csm: "CSM", product: "Producto", reason: "Motivo Warning" };
+const filterNames: Record<SingleFilterField, string> = { ownerId: "AE/KAM", pm: "PM", csm: "CSM", reason: "Motivo Warning" };
 
 export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onClose, onChanged }: {
   payload: Drilldown; mode: OnboardingMode; readAt: string; ownerLabels: Record<string, string>; onClose: () => void; onChanged: () => void;
 }) {
   const warning = mode === "warning";
   const rollout = mode === "rollout";
+  const filterFields: TextField[] = ["ownerId", "pm", "csm", "product"];
+  if (warning) filterFields.push("reason");
   const today = calendarFormat.format(new Date());
   const deals = [...new Map(payload.deals.map(deal => [deal.id, deal])).values()];
   const idsKey = JSON.stringify(deals.map(deal => deal.id).sort());
   const [retry, setRetry] = useState(0);
-  const [filters, setFilters] = useState<Partial<Record<TextField, string>>>({});
+  const [filters, setFilters] = useState<Partial<Record<SingleFilterField, string>>>({});
+  const [products, setProducts] = useState<string[]>([]);
   const [order, setOrder] = useState<Order>(warning ? "priority" : "old");
   const [dateField, setDateField] = useState<DateField>(rollout ? "expectedStart" : warning ? "enteredWarning" : "enteredE6");
   const [from, setFrom] = useState("");
@@ -85,13 +90,13 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     const owner = (ownerId && (ownerLabels[ownerId] || (ownerId === deal.ownerId ? deal.owner : `Usuario ${ownerId}`))) || "—";
     return [{ deal, info, ownerId: ownerId || blank, owner }];
   });
-  const options: Record<TextField, ReadonlyArray<readonly [string, string]>> = {
+  const options: Record<SingleFilterField, ReadonlyArray<readonly [string, string]>> = {
     ownerId: [...new Map(rows.map(row => [row.ownerId, row.owner])).entries()].sort((a, b) => compare(a[1], b[1])),
     pm: choices(rows.flatMap(row => row.info?.pm ? [row.info.pm] : [])),
     csm: choices(rows.flatMap(row => row.info?.csm ? [row.info.csm] : [])),
-    product: choices(rows.flatMap(row => row.info?.products ?? [])),
     reason: choices(rows.flatMap(row => row.info?.warningReasons ?? [])),
   };
+  const productOptions = choices(rows.flatMap(row => row.info?.products ?? [])).map(([value, label]) => ({ value, label }));
   function values(row: typeof rows[number], key: TextField): string[] {
     if (key === "ownerId") return [row.ownerId];
     if (key === "product") return row.info?.products ?? [];
@@ -106,6 +111,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
   }
   const visible = rows.filter(row => {
     if (onlyAction && !row.info?.actionable) return false;
+    if (products.length && !row.info?.products.some(product => products.includes(product))) return false;
     const day = dateOf(row.info, dateField);
     if ((from || until) && (!day || (from && dateKey(day) < from) || (until && dateKey(day) > until))) return false;
     return Object.entries(filters).every(([key, value]) => !value || values(row, key as TextField).includes(value));
@@ -118,7 +124,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     return (order === "new" ? compare(second, first) : compare(first, second)) || compare(a.deal.name, b.deal.name);
   });
   const missing = result ? rows.filter(row => !row.info).length : 0;
-  const selected = Object.values(filters).filter(Boolean).length + Number(!!(from || until));
+  const selected = Object.values(filters).filter(Boolean).length + Number(products.length > 0) + Number(!!(from || until));
   const actionable = rows.filter(row => row.info?.actionable).length;
   const rolloutRows = rollout ? visible.flatMap(({ info }) => info?.rollout ? [info] : []) : [];
   const ages = rolloutRows.flatMap(row => row.age === null ? [] : [row.age]).sort((a, b) => a - b);
@@ -178,12 +184,14 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
         <details className="onboarding-filters">
           <summary><SlidersHorizontal size={14} aria-hidden="true" /> Filtros{selected ? ` (${selected})` : ""}</summary>
           <div className="onboarding-filter-grid">
-            {(Object.keys(filterNames) as TextField[]).filter(key => key !== "reason" || warning).map(key => <label key={key}>{filterNames[key]}
-              <select aria-label={filterNames[key]} value={filters[key] ?? ""} onChange={event => setFilters(current => ({ ...current, [key]: event.target.value }))}>
-                <option value="">Todos</option>
-                {options[key].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>)}
+            {filterFields.map(key => key === "product"
+              ? <ProductFilter key={key} options={productOptions} selected={products} onChange={setProducts} />
+              : <label key={key}>{filterNames[key]}
+                <select aria-label={filterNames[key]} value={filters[key] ?? ""} onChange={event => setFilters(current => ({ ...current, [key]: event.target.value }))}>
+                  <option value="">Todos</option>
+                  {options[key].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>)}
             <label>Fecha para filtrar y ordenar
               <select value={dateField} onChange={event => setDateField(event.target.value as DateField)}>
                 {rollout && <option value="expectedStart">Inicio estimado de servicio</option>}
@@ -195,7 +203,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             </label>
             <label>Desde <input type="date" value={from} max={until || undefined} onChange={event => setFrom(event.target.value)} /></label>
             <label>Hasta <input type="date" value={until} min={from || undefined} onChange={event => setUntil(event.target.value)} /></label>
-            <button type="button" className="cell-button" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setFrom(""); setUntil(""); setOnlyAction(false); }}>Limpiar filtros</button>
+            <button type="button" className="cell-button" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setProducts([]); setFrom(""); setUntil(""); setOnlyAction(false); }}>Limpiar filtros</button>
           </div>
         </details>
         {(missing > 0 || moved > 0) && <p className="onboarding-message" role="status">
