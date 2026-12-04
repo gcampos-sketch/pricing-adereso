@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, ChevronDown, CircleAlert, CircleCheck, CircleHelp, Info, LayoutGrid, Milestone, OctagonAlert, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { compactOnboardingBillingLabel } from '@/lib/onboarding-deals';
 import type { RoleFilter } from '@/lib/owner-roles';
 import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
@@ -162,6 +163,7 @@ function ProjectTimelineCard({ project, today, health, entry }: {
       </p>
       <ProjectName project={project} />
       {project.products.length > 0 && <p className="project-delivery-meta">{project.products.join(' · ')}</p>}
+      <ProjectBilling project={project} />
       <ProjectPeople project={project} />
       {project.nextParty && <p className="project-timeline-next">Próxima acción · <strong>{project.nextParty}</strong></p>}
       {update && <p className="project-delivery-excerpt">{update}</p>}
@@ -182,6 +184,19 @@ function ProjectPeople({ project }: { project: ProjectDeliveryRow }) {
   </dl>;
 }
 
+function ProjectBilling({ project, full = false }: { project: ProjectDeliveryRow; full?: boolean }) {
+  const entries = [
+    ['Setup / OTF', project.setupBillingStatus ?? 'Sin estado registrado'],
+    ['MRR', project.mrrBillingStatus ?? 'Sin estado registrado'],
+  ] as const;
+  return <dl className="project-delivery-billing" aria-label="Facturación" data-full={full || undefined}>
+    {entries.map(([label, status]) => <div key={label}>
+      <dt>{label}</dt>
+      <dd title={full ? undefined : status}>{full ? status : compactOnboardingBillingLabel(status)}</dd>
+    </div>)}
+  </dl>;
+}
+
 function ProjectDeliveryCard({ project, today }: { project: ProjectDeliveryRow; today: string }) {
   const late = deliveryOverdue(project, today);
   return <article className="project-delivery-card">
@@ -190,6 +205,7 @@ function ProjectDeliveryCard({ project, today }: { project: ProjectDeliveryRow; 
         <ProjectName project={project} />
         <p className="project-delivery-meta">{PROJECT_DELIVERY_LABEL[project.stage]}</p>
         <p className="project-delivery-products">{project.products.length ? project.products.join(' · ') : 'Productos sin registrar'}</p>
+        <ProjectBilling project={project} />
       </div>
       <ProjectPeople project={project} />
       <div className="project-delivery-next">
@@ -227,6 +243,7 @@ function ProjectDetails({ project, timelineDay }: { project: ProjectDeliveryRow;
         <dl className="project-delivery-milestones" aria-label="Hitos registrados en HubSpot">
           {entries.map(({ label, day }) => <div key={label}><dt>{label}</dt><dd>{day ? <time dateTime={day}>{dayLabel(day)}</time> : 'Sin fecha'}</dd></div>)}
         </dl>
+        <ProjectBilling project={project} full />
         {project.portalStep || project.onboardingStep || project.owner || project.csmSource ? <p className="project-delivery-meta project-delivery-evidence">
           {[project.owner && `Comercial: ${project.owner}`, project.portalStep && `Portal cliente: ${project.portalStep}`,
             project.onboardingStep && `Onboarding: ${project.onboardingStep}`,

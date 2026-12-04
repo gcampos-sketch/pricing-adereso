@@ -45,6 +45,8 @@ export type ProjectDeliveryRow = {
   csmSource: 'company' | 'deal' | null;
   onboarder: string | null;
   products: string[];
+  setupBillingStatus: string | null;
+  mrrBillingStatus: string | null;
   portalStep: string | null;
   onboardingStep: string | null;
   advanceStatus: ProjectAdvance | null;

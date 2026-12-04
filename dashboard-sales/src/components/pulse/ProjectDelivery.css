@@ -82,6 +82,11 @@
 .project-delivery-people { display: grid; gap: .2rem; align-content: start; }
 .project-delivery-people > div { display: grid; grid-template-columns: 4.15rem minmax(0, 1fr); gap: .35rem; }
 .project-delivery-people dt, .project-delivery-milestones dt { color: var(--muted); font-size: .75rem; }
+.project-delivery-billing { display: grid; gap: .15rem; margin: .45rem 0 0; font-size: .75rem; }
+.project-delivery-billing > div { display: grid; grid-template-columns: 4.15rem minmax(0, 1fr); gap: .35rem; }
+.project-delivery-billing dt { color: var(--muted); }
+.project-delivery-billing dd { margin: 0; color: var(--body); overflow-wrap: anywhere; }
+.project-delivery-billing[data-full] { margin-top: .75rem; }
 .project-delivery-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: .2rem 0; color: var(--muted); }
 
 .project-delivery-detail { border-top: 1px solid var(--border-subtle); }
