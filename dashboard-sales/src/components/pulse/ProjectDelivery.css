@@ -1,4 +1,19 @@
 .project-delivery { min-width: 0; }
+.project-delivery-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  margin-block: var(--pulse-section-space) .5rem;
+  color: var(--body);
+  font-size: .75rem;
+  text-decoration: none;
+}
+.project-delivery-back:is(:hover, :focus-visible) {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.project-delivery-back + .project-delivery .project-delivery-header { margin-top: 0; }
 .project-delivery-header { align-items: flex-start; gap: .75rem; flex-wrap: wrap; }
 .project-delivery-tools { display: inline-flex; align-items: center; gap: .25rem; color: var(--muted); font-size: .75rem; }
 .project-delivery-tools > span { margin-right: .25rem; }

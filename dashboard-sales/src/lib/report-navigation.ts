@@ -7,9 +7,18 @@ const DEFAULT_REPORT_VIEW = 'comercial';
 const HUB_DASHBOARD_ENTER = 'adereso:dashboard-enter/v1';
 export const ACTIVE_IMPLEMENTATIONS_ID = 'project-delivery-title';
 export const ACTIVE_IMPLEMENTATIONS_HASH = '#' + ACTIVE_IMPLEMENTATIONS_ID;
+export const WON_SERVICE_ID = 'ganados-servicio';
+export const WON_SERVICE_HASH = '#' + WON_SERVICE_ID;
+
+function reportViewForHash(hash: string): ReportView | undefined {
+  if (hash === ACTIVE_IMPLEMENTATIONS_HASH) return 'proyectos';
+  if (hash === WON_SERVICE_HASH) return 'comercial';
+  return undefined;
+}
 
 export function readReportView(embedded = false, hash = typeof window === 'undefined' ? '' : window.location.hash): ReportView {
-  if (hash === ACTIVE_IMPLEMENTATIONS_HASH) return 'proyectos';
+  const linkedView = reportViewForHash(hash);
+  if (linkedView) return linkedView;
   if (embedded) return DEFAULT_REPORT_VIEW;
   try {
     const saved = sessionStorage.getItem(KEY);
@@ -24,7 +33,8 @@ export function saveReportView(view: ReportView) {
 export function useReportView(embedded: boolean) {
   const [view, setView] = useState<ReportView>(() => readReportView(embedded));
   const selectView = useCallback((next: ReportView) => {
-    if (next !== 'proyectos' && window.location.hash === ACTIVE_IMPLEMENTATIONS_HASH) {
+    const linkedView = reportViewForHash(window.location.hash);
+    if (linkedView && next !== linkedView) {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
     if (!embedded) saveReportView(next);
@@ -33,8 +43,10 @@ export function useReportView(embedded: boolean) {
 
   useEffect(() => {
     const onHashChange = () => {
-      if (window.location.hash === ACTIVE_IMPLEMENTATIONS_HASH) {
-        selectView('proyectos');
+      const linkedView = reportViewForHash(window.location.hash);
+      if (!linkedView) return;
+      selectView(linkedView);
+      if (linkedView === 'proyectos') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     };

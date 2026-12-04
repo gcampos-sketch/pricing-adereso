@@ -7,16 +7,16 @@ import { MetricTrend } from "./MetricTrend";
 import { trendPoints, type TrendUnit } from "@/lib/chart-trend";
 import { PriceConversion } from './PriceConversion';
 import {QuotaScenarios} from './QuotaScenarios';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { wonByStage6Entry, withWonDeals, stage6AttributionDates } from "@/lib/won-result-period";
 import { dealExposure } from "@/lib/deal-exposure";
 import { useOverdueTasks } from "@/hooks/use-overdue-tasks";
 import { OverdueTasks } from "./OverdueTasks";
 import { taskDealOutcome, type TaskOutcome, type TaskScope } from "@/lib/overdue-tasks";
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { DealActivityAnalysis } from './DealActivityAnalysis';
-import { ACTIVE_IMPLEMENTATIONS_HASH, PULSE_FOCUS_PAGES, type PulseFocusView, type PulseSection } from '@/lib/report-navigation';
+import { ACTIVE_IMPLEMENTATIONS_HASH, PULSE_FOCUS_PAGES, WON_SERVICE_HASH, WON_SERVICE_ID, type PulseFocusView, type PulseSection } from '@/lib/report-navigation';
 import { Button } from "@/components/ui/button";
 import { CommissionRate } from "./CommissionRate";
 import { quarterPace } from "@/lib/quarter-performance";
@@ -486,17 +486,25 @@ export function PulseDashboard({
   onSimulate?: (ownerId: string) => void;
   /** Overview and focused destinations share the same master filter state. */
   section?: PulseSection;
-  onNavigate?: (view: PulseFocusView | "proyectos") => void;
+  onNavigate?: (view: PulseFocusView | "comercial" | "proyectos") => void;
   /** rol comercial: todos (predeterminado), AE o KAM */
   role?: "all" | "AE" | "KAM";
   onRole?: (value: "all" | "AE" | "KAM") => void;
 }) {
   const projectsOnly = section === "proyectos";
+  const wonServiceCard = useRef<HTMLDivElement>(null);
+  const returningToWonService = useRef(false);
   useEffect(() => {
     setModalKey(null);
     setPeriodPayload(null);
     setGapInitialMonth(null);
     setGapScenario(false);
+    if (section === "general" && (returningToWonService.current || window.location.hash === WON_SERVICE_HASH)) {
+      returningToWonService.current = false;
+      wonServiceCard.current?.scrollIntoView({ block: "center", behavior: "instant" });
+      wonServiceCard.current?.focus({ preventScroll: true });
+      return;
+    }
     document.querySelector<HTMLElement>('.pulse-focus-heading h2')?.focus({ preventScroll: true });
   }, [section]);
   const [modalKey, setModalKey] = useState<string | null>(null);
@@ -1216,6 +1224,15 @@ export function PulseDashboard({
 
       {projectsOnly ? (
         <>
+          <a className="project-delivery-back" href={WON_SERVICE_HASH}
+            onClick={event => {
+              if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              returningToWonService.current = true;
+              onNavigate("comercial");
+            }}>
+            <ArrowLeft size={14} aria-hidden="true" /> Volver a visión general
+          </a>
           <ProjectDelivery owner={ownerFilter} ownerName={ownerName} role={role} matchesType={matchesType} />
           <WonCommission
             key={JSON.stringify([year, quarter, ownerFilter, role, dealType, stageFilter])}
@@ -1357,7 +1374,8 @@ export function PulseDashboard({
         </div>
         </div>
         <div className="exec-won-column">
-        <div className="exec-won">
+        <div className="exec-won" id={WON_SERVICE_ID} ref={wonServiceCard} tabIndex={-1}
+          role="region" aria-label="Ganados → Servicio">
           <div className="exec-won-heading">
             <span>Ganados → servicio</span>
             <a className="exec-implementations-link" href={ACTIVE_IMPLEMENTATIONS_HASH}

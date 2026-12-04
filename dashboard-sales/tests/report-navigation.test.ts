@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ACTIVE_IMPLEMENTATIONS_HASH, readReportView, saveReportView } from '../src/lib/report-navigation';
+import { ACTIVE_IMPLEMENTATIONS_HASH, readReportView, saveReportView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
@@ -28,4 +28,13 @@ test('the active implementations link opens won projects in either dashboard pre
   expect(readReportView(false, ACTIVE_IMPLEMENTATIONS_HASH)).toBe('proyectos');
   expect(readReportView(true, ACTIVE_IMPLEMENTATIONS_HASH)).toBe('proyectos');
   expect(readReportView(true, '#other-section')).toBe('comercial');
+});
+
+test('the won service link opens the overview even when won projects was saved', () => {
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: () => 'proyectos',
+  }});
+  expect(readReportView(false, '#other-section')).toBe('proyectos');
+  expect(readReportView(false, WON_SERVICE_HASH)).toBe('comercial');
+  expect(readReportView(true, WON_SERVICE_HASH)).toBe('comercial');
 });
