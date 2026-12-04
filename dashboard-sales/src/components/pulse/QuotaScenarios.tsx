@@ -5,9 +5,9 @@ import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import {X} from 'lucide-react';
 import type {PulseReport} from '@/lib/pulse-types';
 import {listQuotaScenarios,removeQuotaScenario} from '@/lib/quota-scenarios.functions';
-import {compareQuotaScenario,scenarioTimingLabel,scenarioTitle,type QuotaScenario} from '@/lib/quota-scenarios';
+import {compareQuotaScenario,scenarioTimingLabel,scenarioTitle,withScenarioNameOverride,type QuotaScenario,type ScenarioNameChange} from '@/lib/quota-scenarios';
 import {roleOfOwner,type RoleFilter} from '@/lib/owner-roles';
-export function QuotaScenarios({report,owner,role,compact=false,revision=0,insideDrawer=false,onRemoved}:{report:PulseReport;owner:string;role:RoleFilter;compact?:boolean;revision?:number;insideDrawer?:boolean;onRemoved?:(id:string)=>void}) {
+export function QuotaScenarios({report,owner,role,compact=false,revision=0,insideDrawer=false,onRemoved,onRenamed}:{report:PulseReport;owner:string;role:RoleFilter;compact?:boolean;revision?:number;insideDrawer?:boolean;onRemoved?:(id:string)=>void;onRenamed?:(change:ScenarioNameChange)=>void}) {
  const [opened,setOpened]=useState<string|null>(null);
  const [rows,setRows]=useState<QuotaScenario[]>([]),[state,setState]=useState('loading'),[period,setPeriod]=useState('all');
  const [reload,setReload]=useState(0);
@@ -39,6 +39,10 @@ export function QuotaScenarios({report,owner,role,compact=false,revision=0,insid
   }catch(error){setRemoveError(error instanceof Error?error.message:'No se pudo eliminar el escenario.');}
   finally{setRemoving(false);}
  };
+ const applyRename=(change:ScenarioNameChange)=>{
+  setRows(current=>current.map(row=>row.id===change.id?withScenarioNameOverride(row,change.name):row));
+  onRenamed?.(change);
+ };
  const scoped=rows.filter(s=>(owner==='team'||s.scope.owner===owner)&&(role==='all'||s.scope.role===role||(s.scope.owner!=='team'&&roleOfOwner(s.scope.owner)===role)));
  const visible=scoped.filter(s=>period==='all'||s.scope.periods.includes(period));
  const now=Date.now();
@@ -67,7 +71,7 @@ export function QuotaScenarios({report,owner,role,compact=false,revision=0,insid
      {deviation!==null&&<span className="scenario-tile-deviation"><span>Desviación</span> <b>{deviation}</b></span>}
     </span>
    </button>;
-   const detail=<SavedScenarioDetail saved={saved} compared={compared} role={role}/>;
+   const detail=<SavedScenarioDetail saved={saved} compared={compared} role={role} onRenamed={applyRename}/>;
    return <div key={saved.id} className="scenario-drawer-history-item">
     <div className="scenario-tile-actions">
      {insideDrawer ? trigger : <ScenarioDrawer open={opened===saved.id} onOpenChange={value=>setOpened(value?saved.id:null)} title={title} description={`${scopeLabel} · Guardado ${new Date(saved.createdAt).toLocaleString('es-CL')}`} trigger={trigger}>{detail}</ScenarioDrawer>}

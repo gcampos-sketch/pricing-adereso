@@ -1,12 +1,12 @@
-import {useEffect,useId,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import {ArrowUpRight,CalendarPlus} from 'lucide-react';
 import type {PulseReport} from '@/lib/pulse-types';
 import {saveQuotaScenario} from '@/lib/quota-scenarios.functions';
-import {compareQuotaScenario,SCENARIO_NAME_MAX_LENGTH,scenarioMonths,scenarioMonthLabel,scenarioQuarterLabel,scenarioTitle,type QuotaScenario,type ScenarioScope} from '@/lib/quota-scenarios';
+import {compareQuotaScenario,SCENARIO_NAME_MAX_LENGTH,scenarioMonths,scenarioMonthLabel,scenarioQuarterLabel,scenarioTitle,withScenarioNameOverride,type QuotaScenario,type ScenarioScope,type ScenarioNameChange} from '@/lib/quota-scenarios';
 import {Popover,PopoverTrigger,PopoverContent} from '@/components/ui/popover';
 import {SavedScenarioDetail} from './SavedScenarioDetail';
 import {ScenarioDrawer} from './ScenarioDrawer';
-export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simulationMonth,onSaved,removedId}:{scope:ScenarioScope;report:PulseReport;ids:string[];excludedCount:number;simulationMonth:string;onSaved?:()=>void;removedId:string|null;expected:{target:number;baseline:number;quota:number}}) {
+export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simulationMonth,onSaved,removedId,nameChange}:{scope:ScenarioScope;report:PulseReport;ids:string[];excludedCount:number;simulationMonth:string;onSaved?:()=>void;removedId:string|null;nameChange:ScenarioNameChange|null;expected:{target:number;baseline:number;quota:number}}) {
  const [state,setState]=useState<'idle'|'saving'|'error'>('idle');
  const [open,setOpen]=useState(false),[chosenMonth,setChosenMonth]=useState(simulationMonth);
  const [timing,setTiming]=useState<'month'|'quarter'>('month'),[chosenQuarter,setChosenQuarter]=useState(scope.periods[0]??'');
@@ -29,6 +29,14 @@ export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simu
  const saved=savedAttempt?.key===key&&savedScenario!==null;
  const comparison=useMemo(()=>savedScenario?compareQuotaScenario(savedScenario,report):null,[savedScenario,report]);
  const unavailable=!ids.length || state==='saving';
+ const applyRename=useCallback((change:ScenarioNameChange)=>{
+  setSavedAttempt(current=>current?.scenario.id===change.id
+   ? {...current,scenario:withScenarioNameOverride(current.scenario,change.name)}
+   : current);
+ },[]);
+ useEffect(()=>{
+  if(nameChange)applyRename(nameChange);
+ },[applyRename,nameChange]);
  useEffect(()=>{
   if(!removedId)return;
   setSavedAttempt(current=>current?.scenario.id===removedId?null:current);
@@ -94,7 +102,7 @@ export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simu
    description={`${savedScenario.ownerName} · ${savedScenario.scope.periods.join(' · ')} · Guardado ${new Date(savedScenario.createdAt).toLocaleString('es-CL')}`}
    trigger={<button ref={openSavedTrigger} className="pill scenario-create-trigger" type="button"><ArrowUpRight size={15} aria-hidden="true"/> Abrir escenario</button>}
   >
-   <SavedScenarioDetail saved={savedScenario} compared={comparison} role={scope.role}/>
+   <SavedScenarioDetail saved={savedScenario} compared={comparison} role={scope.role} onRenamed={applyRename}/>
   </ScenarioDrawer>}
   <span className="sr-only" role="status">{savedScenario?`Escenario guardado · ${scenarioTitle(savedScenario)}`:''}</span>
  </div>;
