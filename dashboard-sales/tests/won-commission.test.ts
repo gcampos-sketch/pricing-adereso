@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { evaluateCommission } from "../src/lib/won-commission";
+import { MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
+import { evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -32,5 +33,18 @@ describe("won deal commission milestones", () => {
     expect(evaluateCommission()).toMatchObject({ progress: 0, group: "unverifiedPayment", states: { firstMrr: "Sin dato" } });
     expect(evaluateCommission({ ...complete, firstMrr: "Pago no verificado" }))
       .toMatchObject({ progress: 85, group: "unverifiedPayment", states: { firstMrr: "Por verificar" } });
+  });
+
+  test("tracks deals with all three milestones and either a service date or stage 8", () => {
+    const ready = evaluateCommission(complete).group;
+    const paidWithGaps = evaluateCommission({ ...complete, contract: null }).group;
+    const scheduled = { stageId: MARCHA_BLANCA_STAGE, serviceStartDate: "2026-12-15" };
+    const inService = { stageId: SERVICE_STARTED_STAGE, serviceStartDate: null };
+    expect(shouldTrackServiceCommission(scheduled, ready)).toBe(true);
+    expect(shouldTrackServiceCommission(inService, ready)).toBe(true);
+    expect(shouldTrackServiceCommission({ ...scheduled, stageId: SERVICE_STARTED_STAGE }, ready)).toBe(true);
+    expect(shouldTrackServiceCommission({ ...scheduled, serviceStartDate: null }, ready)).toBe(false);
+    expect(shouldTrackServiceCommission(scheduled, paidWithGaps)).toBe(false);
+    expect(shouldTrackServiceCommission(inService, "awaitingPayment")).toBe(false);
   });
 });

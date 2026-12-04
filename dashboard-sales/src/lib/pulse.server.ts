@@ -1,4 +1,6 @@
-import { WON_STAGES, LOST_STAGES } from "./commercial-outcomes";
+import { WON_STAGES, LOST_STAGES, SERVICE_STARTED_STAGE as SERVICE_STAGE } from "./commercial-outcomes";
+import { calendarDate } from "./service-overview";
+import { WON_COMMISSION_VERSION } from "./won-commission";
 import { readCustomerEvidence } from "./customer-directory.server";
 import { reconcileCustomerAccounts } from "./customer-accounts";
 import { segmentOf, acquisitionWarning } from "./deal-segment";
@@ -364,6 +366,7 @@ export function toDTO(deal: RawDeal, ownerNames: Map<string, string>, now: numbe
     ssppAlert: p["alerta_sspp"]?.trim() || null,
     contractStatus: p["status_contrato"]?.trim() ? CONTRACT_LABELS.get(p["status_contrato"]!.trim()) ?? p["status_contrato"]!.trim() : null,
     ...(WON_STAGES.has(stageId) ? {
+      serviceStartDate: calendarDate(p["inicio_del_servicio"]) || null,
       commissionEvidence: {
         projectType: p["tipo_proyecto"]?.trim() || null,
         contract: p["status_contrato"]?.trim() || null,
@@ -518,7 +521,6 @@ function buildPlanBot(
 
 /* ---------------- Entrega: ganados en desarrollo, contratos y finanzas ---------------- */
 
-const SERVICE_STAGE = "173990327";
 const WARNING_STAGE = "1278792585";
 const PILOT_STAGE = "213244763";
 const ONBOARDING_STAGE = "171385868";
@@ -2017,7 +2019,7 @@ export async function buildPulseReport(previous?: PulseReport, role?: RoleFilter
     monthly,
     stageJourneys,
     generatedAt: new Date(now).toISOString(),
-    wonCommissionVersion: 1,
+    wonCommissionVersion: WON_COMMISSION_VERSION,
     adoboQualityVersion: "adobo-quality/v1",
     currentPeriod,
     currentLabel: `${shortPeriod(currentPeriod)} QTD`,

@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
-import { WON_STAGES } from "@/lib/commercial-outcomes";
+import { MARCHA_BLANCA_STAGE, WON_STAGES } from "@/lib/commercial-outcomes";
 import type { DealDTO } from "@/lib/pulse-types";
-import { commissionGroups, commissionMilestones, evaluateCommission } from "@/lib/won-commission";
+import { commissionGroups, commissionMilestones, evaluateCommission, shouldTrackServiceCommission } from "@/lib/won-commission";
 import { CopySectionButton } from "./CopyControls";
 import { ReportTitleScope } from "./ReportTitleScope";
 import "./WonCommission.css";
 
 type Group = (typeof commissionGroups)[number]["key"];
 type Selection = { stage?: string; group?: Group };
+const serviceDateFormat = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
 
 export function WonCommission({ deals, period, owner }: {
   deals: DealDTO[];
@@ -19,6 +20,9 @@ export function WonCommission({ deals, period, owner }: {
   const rows = deals.map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }));
   const stages = new Map([...WON_STAGES].map(stage => [stage, rows.filter(({ deal }) => deal.stageId === stage)]));
   const groups = new Map(commissionGroups.map(({ key }) => [key, rows.filter(row => row.group === key)]));
+  const serviceRows = rows.filter(({ deal, group }) => shouldTrackServiceCommission(deal, group))
+    .map(({ deal }) => deal)
+    .sort((a, b) => (b.serviceStartDate ?? "").localeCompare(a.serviceStartDate ?? "") || a.name.localeCompare(b.name, "es"));
   const selectedRows = selection ? rows.filter(row =>
     (!selection.stage || row.deal.stageId === selection.stage) &&
     (!selection.group || row.group === selection.group),
@@ -86,8 +90,8 @@ export function WonCommission({ deals, period, owner }: {
               </tr></thead>
               <tbody>
                 {[...stages].map(([stage, stageRows]) => {
-                  if (!stageRows?.length) return null;
-                  const label = stageRows[0]!.deal.stageFull;
+                  if (!stageRows.length && stage !== MARCHA_BLANCA_STAGE) return null;
+                  const label = stage === MARCHA_BLANCA_STAGE ? "7. Marcha blanca" : stageRows[0]!.deal.stageFull;
                   return <tr key={stage}>
                     <th scope="row">{label}</th>
                     <td>{countButton(stageRows.length, { stage }, label)}</td>
@@ -144,6 +148,34 @@ export function WonCommission({ deals, period, owner }: {
           </div>
         </section>
       )}
+      <section className="won-commission-detail" aria-labelledby="won-commission-service-title">
+        <h3 id="won-commission-service-title" className="pulse-h3">Inicio de servicio y comisión</h3>
+        <p className="pulse-section-context">Negocios del período con los tres hitos cumplidos que tienen fecha de inicio registrada o están en etapa 8.</p>
+        {serviceRows.length ? (
+          <div className="table-wrap">
+            <table className="pulse-table">
+              <caption className="sr-only">{serviceRows.length} {serviceRows.length === 1 ? "negocio" : "negocios"}</caption>
+              <thead><tr>
+                <th scope="col">Negocio</th>
+                <th scope="col">Etapa actual</th>
+                <th scope="col">Fecha de inicio registrada</th>
+              </tr></thead>
+              <tbody>
+                {serviceRows.map(deal => <tr key={deal.id}>
+                  <th scope="row">
+                    <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={13} aria-hidden="true" /></a>
+                    <small>{deal.owner}</small>
+                  </th>
+                  <td>{deal.stageFull}</td>
+                  <td>{deal.serviceStartDate
+                    ? <time dateTime={deal.serviceStartDate}>{serviceDateFormat.format(new Date(`${deal.serviceStartDate}T00:00:00Z`))}</time>
+                    : deal.serviceStartDate === null ? "Sin fecha registrada" : "Fecha sin verificar"}</td>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="empty-state">Sin negocios que cumplan estas condiciones en este corte.</p>}
+      </section>
     </section>
   );
 }
