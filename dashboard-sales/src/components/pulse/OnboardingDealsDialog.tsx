@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getOnboardingDeals } from "@/lib/onboarding-deals.functions";
 import { compactOnboardingBillingLabel, expectedStartStatus, fastTrackLabels, fiscalLabels, missingWarningReason, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, onboardingWarningContext, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
+import { WARNING_CONTACT, type WarningActivity } from "@/lib/warning-deals";
 import { roleOfOwner } from "@/lib/owner-roles";
 import type { DealDTO, Drilldown } from "@/lib/pulse-types";
 import { LostDialog } from "./DealModal";
@@ -44,6 +45,29 @@ function BillingLine({ label, amount, status }: { label: string; amount: string;
   return <span className="onboarding-billing-line">
     <strong><small>{label}</small> {amount}</strong>
     <small title={status}>{compactOnboardingBillingLabel(status)}</small>
+  </span>;
+}
+
+function WarningContactRow({ contact, conversation }: {
+  contact: WarningActivity;
+  conversation?: OnboardingDeal["warningConversation"];
+}) {
+  const latest = contact.lastExchange;
+  const outreach = contact.lastOutreach;
+  const days = contact.contactDays;
+  return <span className="onboarding-contact">
+    <span className="onboarding-contact-line">
+      {latest ? <small><strong>Último contacto</strong> {dateLabel(latest.at)} · {latest.source}</small>
+        : contact.lastContact ? <small><strong>Último contacto en HubSpot</strong> {dateLabel(contact.lastContact)}</small>
+          : <small><strong>{contact.complete ? "Sin intercambio registrado" : "Contacto sin verificar"}</strong></small>}
+      {outreach && <small><strong>Última gestión</strong> {dateLabel(outreach.at)} · {outreach.source}</small>}
+      {days > 0 && <small data-contact-days={days > 1 ? "continuous" : "recent"}>
+        {WARNING_CONTACT[days > 1 ? "continuous" : "recent"]} · {days === 1 ? "1 día con contacto" : `${days} días con contacto`}
+      </small>}
+      {days === 0 && latest && contact.complete && <small>Sin intercambio reciente en Warning</small>}
+      {!contact.complete && <small>Historial parcial</small>}
+    </span>
+    {conversation && <small className="onboarding-conversation"><strong>{dateLabel(conversation.date)} ·</strong> {conversation.text}</small>}
   </span>;
 }
 
@@ -313,6 +337,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   </>}
                 </span>
                 <ChevronDown className="onboarding-chevron" size={16} aria-hidden="true" />
+                {warning && info?.warningContact && <WarningContactRow contact={info.warningContact} conversation={info.warningConversation} />}
               </button>
               {open && <div className="onboarding-details">
                 {rollout && <ol className="rollout-path" aria-label="Hitos hacia el inicio de servicio">
@@ -344,6 +369,13 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                 {rollout && <p className="rollout-process">
                   El PM lidera la validación de la entrega. CS acompaña y recibe el traspaso al inicio de servicio validado.
                   {" "}<a href={OPERATIVA} target="_blank" rel="noreferrer">Ver Operativa comercial <ArrowUpRight size={13} aria-hidden="true" /></a>
+                </p>}
+                {warning && info?.warningConversation && <section className="onboarding-conversation-detail" aria-label="Última conversación en Warning">
+                  <strong>Última conversación en Warning · {dateLabel(info.warningConversation.date)}</strong>
+                  <p>{info.warningConversation.text}</p>
+                </section>}
+                {warning && info?.warningContact && <p className="onboarding-contact-context">
+                  La frecuencia considera los días con intercambio registrado en los últimos 14 días de esta estadía en Warning.
                 </p>}
                 <div className="onboarding-actions">
                   <a href={deal.url} target="_blank" rel="noreferrer">Abrir en HubSpot <ArrowUpRight size={14} aria-hidden="true" /></a>
