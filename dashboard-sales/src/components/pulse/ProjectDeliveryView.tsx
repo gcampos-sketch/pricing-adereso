@@ -7,7 +7,7 @@ import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import {
   deliveryOverdue, groupProjectDelivery, projectBillingChip, projectStageEntry, PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_LABEL, PROJECT_DELIVERY_STAGES,
-  PROJECT_HEALTH_GROUPS, PROJECT_TIMELINE_STEPS, PROJECT_WIDGET_STAGES, type ProjectDeliveryReport, type ProjectDeliveryRow,
+  PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, PROJECT_TIMELINE_STEPS, PROJECT_WIDGET_STAGES, type ProjectDeliveryReport, type ProjectDeliveryRow,
   type ProjectDeliveryStage, type ProjectHealth,
 } from '@/lib/project-delivery';
 import './ProjectDelivery.css';
@@ -27,6 +27,7 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
   const [selected, setSelected] = useState<ProjectHealth | null>(null);
   const [stage, setStage] = useState('all');
   const [pm, setPm] = useState('all');
+  const [nextParty, setNextParty] = useState('all');
   const [term, setTerm] = useState('');
   const today = pipelineLocalDay(report.readAt);
   const timeline = view === 'timeline';
@@ -36,14 +37,15 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
   const activePm = pm === 'unassigned' || managers.includes(pm) ? pm : 'all';
   const needle = searchText(term);
   const matching = scoped.filter(project => (activePm === 'all' || (activePm === 'unassigned' ? !project.pm : project.pm === activePm)) &&
+    (nextParty === 'all' || (project.nextParty ?? 'unassigned') === nextParty) &&
     (!needle || searchText([project.name, project.owner, project.pm, project.csm, project.onboarder, ...project.products].join(' ')).includes(needle)));
   const grouped = groupProjectDelivery(timeline || stage === 'all' ? matching : matching.filter(project => project.stage === stage), today);
   const visible = PROJECT_HEALTH_GROUPS.filter(group => !selected || selected === group.id);
   const visibleProjects = visible.flatMap(health => grouped[health.id].map(project => ({ project, health })));
   const count = visibleProjects.filter(({ project }) => stage === 'all' || project.stage === stage).length;
-  const isFiltered = Boolean(selected || term || stage !== 'all' || activePm !== 'all');
+  const isFiltered = Boolean(selected || term || stage !== 'all' || activePm !== 'all' || nextParty !== 'all');
   const risksAssessed = scoped.filter(project => project.launchRisk !== null).length;
-  const reset = () => { setSelected(null); setStage('all'); setPm('all'); setTerm(''); };
+  const reset = () => { setSelected(null); setStage('all'); setPm('all'); setNextParty('all'); setTerm(''); };
   const showWidgets = () => {
     if (!PROJECT_WIDGET_STAGES.some(value => value === stage)) setStage('all');
     setView('widgets');
@@ -93,20 +95,25 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
     <div className="project-delivery-toolbar">
       <label className="project-delivery-search">
         <Search size={16} aria-hidden="true" />
-        <input type="search" aria-label="Buscar proyectos, responsables o productos" placeholder="Buscar proyecto, responsable o producto" value={term} onChange={event => setTerm(event.target.value)} />
+        <input type="search" aria-label="Buscar proyectos, responsables o productos" placeholder="Buscar proyecto, PM o producto" value={term} onChange={event => setTerm(event.target.value)} />
       </label>
       <label><span>Etapa</span><select value={stage} onChange={event => setStage(event.target.value)}>
-        <option value="all">{timeline ? 'Todas las etapas' : 'Ambas etapas'}</option>
+        <option value="all">{timeline ? 'Todas' : 'Ambas'}</option>
         {stages.map(value => <option key={value} value={value}>{PROJECT_DELIVERY_LABEL[value]}</option>)}
       </select></label>
       {timeline && <label><span>Estado</span><select value={selected ?? ''} onChange={event => setSelected((event.target.value || null) as ProjectHealth | null)}>
-        <option value="">Todos los estados</option>
+        <option value="">Todos</option>
         {PROJECT_HEALTH_GROUPS.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
       </select></label>}
-      <label><span>PM</span><select value={activePm} onChange={event => setPm(event.target.value)}>
-        <option value="all">Todos los PM</option>
+      <label className="project-delivery-pm"><span>PM</span><select value={activePm} onChange={event => setPm(event.target.value)}>
+        <option value="all">Todos</option>
         <option value="unassigned">Sin PM registrado</option>
         {managers.map(manager => <option key={manager} value={manager}>{manager}</option>)}
+      </select></label>
+      <label className="project-delivery-next-party"><span>Próxima acción</span><select value={nextParty} onChange={event => setNextParty(event.target.value)}>
+        <option value="all">Cualquiera</option>
+        {[...PROJECT_NEXT_PARTIES.values()].map(party => <option key={party} value={party}>{party}</option>)}
+        <option value="unassigned">Sin registro</option>
       </select></label>
       {isFiltered && <button className="cell-button" type="button" onClick={reset}>Limpiar filtros</button>}
     </div>
