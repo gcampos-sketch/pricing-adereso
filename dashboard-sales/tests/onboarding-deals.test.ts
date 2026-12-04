@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingNoteType, onboardingStage, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
+import { expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingNoteType, onboardingStage, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
 
 describe("E6 onboarding", () => {
   test("uses the exact native deal type and fiscal confirmation", () => {
@@ -39,6 +39,17 @@ describe("E6 onboarding", () => {
     expect(shouldActOnGhosting(["Ghosting en desarrollo"], null)).toBe(false);
     expect(shouldActOnGhosting(["Pago setup pendiente"], 45)).toBe(false);
   });
+});
+
+test("uses separate age thresholds for E6 and Warning and leaves unverified ages neutral", () => {
+  expect([0, 2, 3, 6, 7, 30].map(days => onboardingAgeStatus("kickoff", days)))
+    .toEqual(["recent", "recent", "review", "review", "priority", "priority"]);
+  expect([0, 6, 7, 29, 30].map(days => onboardingAgeStatus("warning", days)))
+    .toEqual(["recent", "recent", "review", "review", "priority"]);
+  for (const days of [null, -1, 0.5, NaN]) {
+    expect(onboardingAgeStatus("kickoff", days)).toBe("unknown");
+    expect(onboardingAgeStatus("warning", days)).toBe("unknown");
+  }
 });
 
 describe("Marcha blanca", () => {

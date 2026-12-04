@@ -1,5 +1,5 @@
 import { MARCHA_BLANCA_STAGE } from "./commercial-outcomes";
-import { PRE_KICKOFF_STAGE, WARNING_STAGE } from "./warning-deals";
+import { PRE_KICKOFF_STAGE, WARNING_STAGE, WARNING_LONG_STAY_DAYS, WARNING_PRIORITY_DAYS } from "./warning-deals";
 
 export type OnboardingMode = "kickoff" | "warning" | "rollout";
 export type OnboardingSignal = { at: string; source: "Correo" | "Registro CRM SP" | "Portal Cliente" };
@@ -49,6 +49,19 @@ const stagesByMode: Record<OnboardingMode, string> = {
 };
 export const stageFor = (mode: OnboardingMode) => stagesByMode[mode];
 
+const RECENT_WON_MAX_DAYS = 2;
+export const onboardingAgeLimits = {
+  kickoff: { reviewFrom: RECENT_WON_MAX_DAYS + 1, priorityFrom: 7 },
+  warning: { reviewFrom: WARNING_PRIORITY_DAYS, priorityFrom: WARNING_LONG_STAY_DAYS },
+} as const;
+
+export function onboardingAgeStatus(mode: keyof typeof onboardingAgeLimits, days: number | null) {
+  if (days === null || !Number.isInteger(days) || days < 0) return "unknown";
+  const { reviewFrom, priorityFrom } = onboardingAgeLimits[mode];
+  if (days >= priorityFrom) return "priority";
+  return days >= reviewFrom ? "review" : "recent";
+}
+
 export function expectedStartStatus(date: string | null, today: string) {
   if (!date) return "missing";
   if (date < today) return "overdue";
@@ -96,7 +109,7 @@ export function onboardingStage(row: OnboardingDeal) {
   if (row.credentials) return "Credenciales enviadas";
   if (row.credentialsFlag) return "Credenciales registradas";
   if (row.reminder) return "Recordatorio enviado";
-  if (row.age !== null && row.age <= 2 && !row.enteredWarning && row.checkedEmails && row.checkedNotes) return "Recién ganado";
+  if (row.age !== null && row.age <= RECENT_WON_MAX_DAYS && !row.enteredWarning && row.checkedEmails && row.checkedNotes) return "Recién ganado";
   return row.portalStep ?? "Avance sin confirmar";
 }
 
