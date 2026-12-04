@@ -1200,8 +1200,8 @@ export function PulseDashboard({
         ownerId={ownerFilter}
         stages={stageFilter}
         showStages={false}
-        onYear={item => setPeriod({ year: item, quarter })}
-        onQuarter={item => setPeriod({ year, quarter: item })}
+        onYear={year => setPeriod(current => ({ ...current, year }))}
+        onQuarter={quarter => setPeriod(current => ({ ...current, quarter }))}
         onOwner={setOwnerFilter}
         onStages={setStageFilter}
         role={role}
