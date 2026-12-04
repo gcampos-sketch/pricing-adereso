@@ -1880,6 +1880,22 @@
   .modal-x{width:34px;height:34px;border-radius:999px;border:1px solid var(--b-default);display:grid;place-items:center;color:var(--z400);flex:none;font-size:15px}
   .modal-x:hover{background:rgba(255,255,255,0.05);color:#fff}
   .modal-body{padding:16px 24px 24px;font-size:14px;color:var(--z300);line-height:1.55}
+  .call-ticket-flow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 14px}
+  .call-ticket-step{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--b-subtle);border-radius:var(--r2);background:var(--glass);color:var(--text)}
+  .call-ticket-step:last-child{border-color:rgba(255,213,64,.24)}
+  .call-ticket-step [data-i],.call-ticket-outcomes [data-i]{display:flex;flex:none;color:var(--brand)}
+  .call-ticket-outcomes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .call-ticket-outcomes li{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border:1px solid var(--b-subtle);border-radius:var(--r2);line-height:1.45}
+  .call-ticket-outcomes [data-i]{margin-top:2px}
+  .call-ticket-outcomes b{display:block;color:var(--text)}
+  @media (prefers-reduced-motion:no-preference){
+    .modal-back.open:not(.closing) :is(.call-ticket-flow > *, .call-ticket-outcomes li){animation:callTicketIn .34s var(--ease) both}
+    .modal-back.open:not(.closing) .call-ticket-flow > :nth-child(2){animation-delay:.08s}
+    .modal-back.open:not(.closing) .call-ticket-flow > :last-child{animation-delay:.16s}
+    .modal-back.open:not(.closing) .call-ticket-outcomes li{animation-delay:.24s}
+    .modal-back.open:not(.closing) .call-ticket-outcomes li+li{animation-delay:.32s}
+    @keyframes callTicketIn{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+  }
   .inbound-warning{margin:auto;width:min(420px,calc(100% - 32px));padding:22px;border:1px solid rgba(255,213,64,.42);border-radius:var(--r4);background:var(--surface);color:var(--z300);box-shadow:var(--e2)}
   .inbound-warning::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
   .inbound-warning h3{margin-bottom:8px;font:500 20px/1.25 var(--font-head);color:var(--brand)}
@@ -11857,10 +11873,14 @@ window.addEventListener('resize',onScroll,{passive:true});
 })();
 const POPS={
  derivacionLlamada:{title:'¿Qué pasa si la llamada se deriva a un ejecutivo?',html:`
-   <p>Toda llamada genera un ticket con su transcripción.</p>
-   <ul>
-     <li><b>Si la atención es 100% por voz</b>, solo se descuentan minutos de la bolsa de llamadas contratada.</li>
-     <li><b>Si un ejecutivo continúa el mismo ticket por texto</b>, también se descuenta un ticket de la bolsa principal de conversaciones.</li>
+   <p class="call-ticket-flow">
+     <span class="call-ticket-step"><span data-i="phone" data-sz="15" aria-hidden="true"></span>Cada llamada</span>
+     <span>genera un</span>
+     <span class="call-ticket-step"><span data-i="doc" data-sz="15" aria-hidden="true"></span>ticket con transcripción</span>
+   </p>
+   <ul class="call-ticket-outcomes">
+     <li><span data-i="clock" data-sz="16" aria-hidden="true"></span><span><b>Atención 100% por voz</b>Solo se descuentan minutos de la bolsa contratada.</span></li>
+     <li><span data-i="msg" data-sz="16" aria-hidden="true"></span><span><b>Un ejecutivo continúa el mismo ticket por texto</b>Además de los minutos, se descuenta 1 ticket de la bolsa principal de conversaciones.</span></li>
    </ul>`},
  shopifyScope:{title:'Alcance de la conexión Shopify',html:`
    <p>Incluida en los planes 1, 2, 3 y 4, si utilizas Shopify, mediante <b>integración nativa y MCP</b> para <b>una tienda</b>.</p>
@@ -11956,7 +11976,7 @@ const POPS={
    <div class="mrow"><span class="mn">05</span><div><div class="mt">Respetar el alcance pactado en la propuesta</div><div class="md">Lo fuera de alcance se cotiza aparte, después del inicio.</div></div></div>
    <div class="mrow"><span class="mn">06</span><div><div class="mt">Medir los KPIs dentro del portal</div><div class="md">Seguimiento del éxito con las métricas definidas en el kick off.</div></div></div>`}
 };
-function openModal(key,from){const p=POPS[key];if(!p)return;document.getElementById('modalTitle').textContent=p.title;document.getElementById('modalBody').innerHTML=p.html;if(key==='conversacion'&&!iaSetup())convDeskOnly();const b=document.getElementById('modalBack');b.classList.remove('closing');delete b.dataset.closing;b.classList.add('open');if(key==='conversacion')playConversation();if(key==='simx')openSim();modalFrom=from||null;modalMorph(true);}
+function openModal(key,from){const p=POPS[key];if(!p)return;document.getElementById('modalTitle').textContent=p.title;const body=document.getElementById('modalBody');body.innerHTML=p.html;paintIcons(body);if(key==='conversacion'&&!iaSetup())convDeskOnly();const b=document.getElementById('modalBack');b.classList.remove('closing');delete b.dataset.closing;b.classList.add('open');if(key==='conversacion')playConversation();if(key==='simx')openSim();modalFrom=from||null;modalMorph(true);}
 /* el popup nace desde el link que lo abrió y vuelve a esconderse ahí mismo */
 let modalFrom=null;
 function modalMorph(opening,done){
