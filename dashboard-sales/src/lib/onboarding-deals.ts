@@ -137,6 +137,14 @@ export function onboardingWarningContext(info: Pick<OnboardingDeal, "warningReas
   return { reasons, sspp, hasOther, groups: [...groups] };
 }
 
+export function onboardingWarningAlerts(info: Pick<OnboardingDeal, "warningReasons" | "ssppAlert" | "financeAlerts">) {
+  const sspp = info.ssppAlert?.trim() || null;
+  const kickoff = (sspp !== null && ssppReasonGroup(sspp) === kickoffPending)
+    || info.warningReasons.some(reason => ssppReasonGroup(reason) === kickoffPending);
+  const finance = info.financeAlerts.filter(alert => alert !== "Deal en warning");
+  return { kickoff, sspp, finance };
+}
+
 export function shouldActOnGhosting(rawReasons: string[], days: number | null) {
   return days !== null && days > 20 && rawReasons.some(reason => ghostingReasons.has(reason));
 }

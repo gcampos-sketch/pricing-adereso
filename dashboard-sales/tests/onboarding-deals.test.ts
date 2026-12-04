@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { compactOnboardingBillingLabel, expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningContext, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
+import { compactOnboardingBillingLabel, expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningAlerts, onboardingWarningContext, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
 
 describe("E6 onboarding", () => {
   test("uses the exact native deal type and fiscal confirmation", () => {
@@ -70,6 +70,21 @@ test("surfaces SSPP for Otro and preserves specific CRM reasons and distinct coh
       .toEqual(["Otros motivos"]);
   }
   expect(onboardingWarningContext({ warningReasons: [], ssppAlert: " " }).groups).toEqual(["Sin motivo registrado"]);
+});
+
+test("shows a pending kick off and specific finance alerts alongside a different warning reason", () => {
+  const alerts = onboardingWarningAlerts({
+    warningReasons: ["Pago setup pendiente"],
+    ssppAlert: "Kick off pendiente (si es un error actualizar etapa)",
+    financeAlerts: ["Deal en warning", "Filial de facturacion indeterminada"],
+  });
+  expect(alerts).toEqual({
+    kickoff: true,
+    sspp: "Kick off pendiente (si es un error actualizar etapa)",
+    finance: ["Filial de facturacion indeterminada"],
+  });
+  expect(onboardingWarningAlerts({ warningReasons: ["Kick off pendiente"], ssppAlert: null, financeAlerts: [] }).kickoff).toBe(true);
+  expect(onboardingWarningAlerts({ warningReasons: [], ssppAlert: "Kick off realizado", financeAlerts: [] }).kickoff).toBe(false);
 });
 
 test("billing distinguishes CRM statuses, partial payments and an available invoice reference", () => {
