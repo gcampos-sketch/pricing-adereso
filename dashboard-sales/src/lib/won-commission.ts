@@ -1,3 +1,7 @@
+import { SERVICE_STARTED_STAGE } from "./commercial-outcomes";
+
+export const WON_COMMISSION_VERSION = 2;
+
 export type CommissionEvidence = {
   projectType: string | null;
   contract: string | null;
@@ -53,4 +57,11 @@ export function evaluateCommission(evidence?: CommissionEvidence) {
   const group = progress === 100 ? "ready" : states.firstMrr === "Cumple" ? "paidWithGaps"
     : states.firstMrr === "Pendiente" ? "awaitingPayment" : "unverifiedPayment";
   return { states, progress, group } as const;
+}
+
+export function shouldTrackServiceCommission(
+  deal: { stageId: string; serviceStartDate?: string | null },
+  group: ReturnType<typeof evaluateCommission>["group"],
+) {
+  return group === "ready" && (deal.stageId === SERVICE_STARTED_STAGE || Boolean(deal.serviceStartDate));
 }
