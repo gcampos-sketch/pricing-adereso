@@ -1,4 +1,5 @@
 import { MARCHA_BLANCA_STAGE } from "./commercial-outcomes";
+import { DAY_MS } from "./deal-activity-analysis";
 import { PRE_KICKOFF_STAGE, WARNING_STAGE, WARNING_LONG_STAY_DAYS, WARNING_PRIORITY_DAYS } from "./warning-deals";
 
 export type OnboardingMode = "kickoff" | "warning" | "rollout";
@@ -39,6 +40,8 @@ export type OnboardingDeal = {
   warningReasons: string[];
   warningDelay: string | null;
   ssppAlert: string | null;
+  kickoffDate: string | null;
+  fastTrack: OnboardingFastTrack | null;
   actionable: boolean;
 };
 
@@ -76,20 +79,75 @@ export function rolloutMilestones(enteredAt: string | null, entries: { label: st
 }
 export const ghostingReasons = new Set(["Ghosting en desarrollo", "Ghosting en QA", "Ghosting en salida a prod"]);
 
+const deskLicense = "Desk (Licencia adicional)";
+const conversationPacks = new Set(["Desk", "Studio Agent"]);
+const upsell = "Upsell (mas de los mismo)";
+export type OnboardingFastTrack = {
+  kind: "desk-licenses" | "conversation-packs";
+  overOneDay: boolean | null;
+};
+export const fastTrackLabels: Record<OnboardingFastTrack["kind"], string> = {
+  "desk-licenses": "Upsell de licencias Desk",
+  "conversation-packs": "Solo bolsas de conversaciones Desk o Studio Agent",
+};
+
+/** Uses exact native values and the current stage entry. This does not determine service readiness. */
+export function onboardingFastTrack(
+  products: readonly string[], dealtype: string | null | undefined, stageEnteredAt: string | null, now: number,
+): OnboardingFastTrack | null {
+  if (!products.length) return null;
+  const at = Date.parse(stageEnteredAt ?? "");
+  const overOneDay = Number.isFinite(at) && at <= now ? now - at > DAY_MS : null;
+  if (dealtype === upsell && products.every(product => product === deskLicense)) {
+    return { kind: "desk-licenses", overOneDay };
+  }
+  if (products.every(product => conversationPacks.has(product))) {
+    return { kind: "conversation-packs", overOneDay };
+  }
+  return null;
+}
+
+const kickoffPending = "Kick off pendiente";
+const ghosting = "Ghosting";
+const otherReason = "Otro";
+const otherReasons = "Otros motivos";
+export const missingWarningReason = "Sin motivo registrado";
+
+function ssppReasonGroup(alert: string) {
+  const value = alert.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+  if (/^ghosting(?:\s|[:.,-]|$)/.test(value)) return ghosting;
+  if (/^kick[\s-]*off(?:\s|[:–-])+(?:pendiente|por (?:agendar|coordinar|realizar)|no (?:realizado|agendado))\b/.test(value)
+    || /^(?:aun )?(?:sin|falta(?: realizar)?|pendiente(?: de)?|no ha llegado a(?:l)?) (?:el )?kick[\s-]*off\b/.test(value)) {
+    return kickoffPending;
+  }
+  return otherReasons;
+}
+
+export function onboardingWarningContext(info: Pick<OnboardingDeal, "warningReasons" | "ssppAlert">) {
+  const reasons = info.warningReasons.filter(reason => reason !== otherReason);
+  const hasOther = info.warningReasons.includes(otherReason);
+  const sspp = (hasOther || !reasons.length) ? info.ssppAlert?.trim() || null : null;
+  const groups = new Set(reasons.map(reason => ghostingReasons.has(reason) ? ghosting : reason));
+  if (sspp) groups.add(ssppReasonGroup(sspp));
+  else if (hasOther) groups.add(otherReasons);
+  if (!groups.size) groups.add(missingWarningReason);
+  return { reasons, sspp, hasOther, groups: [...groups] };
+}
+
 export function shouldActOnGhosting(rawReasons: string[], days: number | null) {
   return days !== null && days > 20 && rawReasons.some(reason => ghostingReasons.has(reason));
 }
 
 export function onboardKind(type: string | null | undefined) {
   if (type === "newbusiness") return "Cliente nuevo";
-  if (type === "Upsell (mas de los mismo)") return "Upsell";
+  if (type === upsell) return "Upsell";
   if (type === "Cross sell (producto nuevo)") return "Cross sell";
   return null;
 }
 
 export function fiscalStatus(type: string | null | undefined, value: string | null | undefined): OnboardingDeal["fiscal"] {
   if (value === "true") return "received";
-  if (type === "Upsell (mas de los mismo)") return "optional";
+  if (type === upsell) return "optional";
   return value === "false" ? "pending" : "unknown";
 }
 

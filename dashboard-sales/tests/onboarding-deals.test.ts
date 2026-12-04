@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingNoteType, onboardingStage, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
+import { expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningContext, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
 
 describe("E6 onboarding", () => {
   test("uses the exact native deal type and fiscal confirmation", () => {
@@ -49,6 +49,44 @@ test("uses separate age thresholds for E6 and Warning and leaves unverified ages
   for (const days of [null, -1, 0.5, NaN]) {
     expect(onboardingAgeStatus("kickoff", days)).toBe("unknown");
     expect(onboardingAgeStatus("warning", days)).toBe("unknown");
+  }
+});
+
+test("surfaces SSPP for Otro and preserves specific CRM reasons and distinct cohorts", () => {
+  const alert = "Kick off pendiente (si es un error actualizar etapa)";
+  expect(onboardingWarningContext({ warningReasons: ["Otro"], ssppAlert: alert })).toEqual({
+    reasons: [], sspp: alert, hasOther: true, groups: ["Kick off pendiente"],
+  });
+  expect(onboardingWarningContext({
+    warningReasons: ["Ghosting en QA", "Ghosting en desarrollo", "Kick off pendiente", "Otro"], ssppAlert: alert,
+  }).groups).toEqual(["Ghosting", "Kick off pendiente"]);
+  expect(onboardingWarningContext({ warningReasons: ["Pago setup pendiente"], ssppAlert: alert })).toMatchObject({
+    groups: ["Pago setup pendiente"], sspp: null,
+  });
+  expect(onboardingWarningContext({ warningReasons: [], ssppAlert: "Aún no ha llegado a kick off" }).groups)
+    .toEqual(["Kick off pendiente"]);
+  for (const text of ["Kick off realizado", "Sin ghosting", "Cliente respondió y se agendó el kick off"]) {
+    expect(onboardingWarningContext({ warningReasons: ["Otro"], ssppAlert: text }).groups)
+      .toEqual(["Otros motivos"]);
+  }
+  expect(onboardingWarningContext({ warningReasons: [], ssppAlert: " " }).groups).toEqual(["Sin motivo registrado"]);
+});
+
+test("only marks exact Desk license upsells or conversation packs, with a strict 24 hour boundary", () => {
+  const at = "2026-12-01T13:00:00Z";
+  const oneDay = Date.parse("2026-12-02T13:00:00Z");
+  const upsell = "Upsell (mas de los mismo)";
+  expect(onboardingFastTrack(["Desk (Licencia adicional)"], upsell, at, oneDay))
+    .toEqual({ kind: "desk-licenses", overOneDay: false });
+  expect(onboardingFastTrack(["Desk", "Studio Agent"], "newbusiness", at, oneDay + 1))
+    .toEqual({ kind: "conversation-packs", overOneDay: true });
+  expect(onboardingFastTrack(["Studio Agent"], null, null, oneDay))
+    .toEqual({ kind: "conversation-packs", overOneDay: null });
+  expect(onboardingFastTrack(["Desk"], null, "2026-12-03T13:00:00Z", oneDay))
+    .toEqual({ kind: "conversation-packs", overOneDay: null });
+  expect(onboardingFastTrack(["Desk (Licencia adicional)"], "newbusiness", at, oneDay + 1)).toBeNull();
+  for (const products of [[], ["Desk+Studio"], ["Desk", "Desarrollo custom"], ["Desk", "Desk (Licencia adicional)"], ["Studio Agent", "Billetera Adereso-Meta"]]) {
+    expect(onboardingFastTrack(products, upsell, at, oneDay + 1)).toBeNull();
   }
 });
 
