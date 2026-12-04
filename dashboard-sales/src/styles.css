@@ -6803,6 +6803,14 @@ button.won-card-mix-chip:focus-visible { outline:2px solid var(--brand); outline
 .scenario-name-field input { width:100%; min-height:42px; padding:9px 12px; border:1px solid var(--border-default); border-radius:8px; background:var(--background); color:var(--foreground); font-size:14px; }
 .scenario-name-field input::placeholder { color:var(--muted); }
 @media (pointer:coarse) { .scenario-name-field input { font-size:16px; } }
+.scenario-detail-name { margin-bottom:16px; }
+.scenario-rename-button { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid var(--border-default); border-radius:8px; color:var(--body); font-size:11px; }
+.scenario-rename-button:hover { color:var(--brand); }
+.scenario-rename-form { display:grid; gap:12px; padding:12px; border:1px solid var(--border-default); border-radius:10px; }
+.scenario-rename-form label { color:var(--foreground); font-size:12px; }
+.scenario-rename-form label small { margin-inline-start:3px; color:var(--muted); font-size:11px; }
+.scenario-rename-form .scenario-confirm-actions { margin-top:0; }
+.scenario-rename-form [role=alert] { color:var(--warning); font-size:11px; }
 .scenario-tile-actions { position:relative; }
 .scenario-tile-actions > .scenario-history-tile { width:100%; height:100%; padding-right:40px; }
 .scenario-tile-name { overflow-wrap:anywhere; max-width:100%; }

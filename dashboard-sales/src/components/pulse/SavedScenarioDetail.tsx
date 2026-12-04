@@ -1,5 +1,8 @@
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Pencil } from 'lucide-react';
 import { roleOfOwner, type RoleFilter } from '@/lib/owner-roles';
-import { scenarioTimingLabel, type compareQuotaScenario, type QuotaScenario } from '@/lib/quota-scenarios';
+import { SCENARIO_NAME_MAX_LENGTH, scenarioTimingLabel, scenarioTitle, type compareQuotaScenario, type QuotaScenario, type ScenarioNameChange } from '@/lib/quota-scenarios';
+import { renameQuotaScenario } from '@/lib/quota-scenarios.functions';
 
 type ScenarioComparison = ReturnType<typeof compareQuotaScenario>;
 
@@ -34,11 +37,47 @@ export function scenarioComparisonDisplay(saved: QuotaScenario, compared: Scenar
   };
 }
 
-export function SavedScenarioDetail({ saved, compared, role }: {
+export function SavedScenarioDetail({ saved, compared, role, onRenamed }: {
   saved: QuotaScenario;
   compared: ScenarioComparison;
   role: RoleFilter;
+  onRenamed: (change: ScenarioNameChange) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [renameError, setRenameError] = useState('');
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const restoreRenameFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (editing) nameInput.current?.focus({ preventScroll: true });
+    else if (restoreRenameFocus.current) {
+      restoreRenameFocus.current = false;
+      renameButton.current?.focus({ preventScroll: true });
+    }
+  }, [editing]);
+  const closeRename = () => {
+    setRenameError('');
+    restoreRenameFocus.current = true;
+    setEditing(false);
+  };
+  const canRename = !saving && draft.trim() !== (saved.name ?? '');
+  const submitRename = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canRename) return;
+    setSaving(true);
+    setRenameError('');
+    try {
+      const change = await renameQuotaScenario({ data: { id: saved.id, name: draft } });
+      onRenamed(change);
+      closeRename();
+    } catch (error) {
+      setRenameError(error instanceof Error ? error.message : 'No se pudo cambiar el nombre. Reintenta.');
+    } finally {
+      setSaving(false);
+    }
+  };
   const { comparisonAvailable, outcome, deviation, tone, actualAmount, projectedAmount } =
     scenarioComparisonDisplay(saved, compared, role);
   const timing = scenarioTimingLabel(saved);
@@ -48,6 +87,35 @@ export function SavedScenarioDetail({ saved, compared, role }: {
 
   return (
     <article className="scenario-history-card">
+      <div className="scenario-detail-name">
+        {editing ? (
+          <form className="scenario-rename-form" onSubmit={event => void submitRename(event)}>
+            <label className="scenario-name-field">
+              <span>Nombre del escenario <small>(opcional)</small></span>
+              <input
+                ref={nameInput}
+                value={draft}
+                onChange={event => setDraft(event.target.value)}
+                maxLength={SCENARIO_NAME_MAX_LENGTH}
+                placeholder={scenarioTitle({ createdAt: saved.createdAt })}
+                readOnly={saving}
+              />
+            </label>
+            {renameError && <p role="alert">{renameError}</p>}
+            <div className="scenario-confirm-actions">
+              <button type="button" onClick={closeRename} disabled={saving}>Cancelar</button>
+              <button type="submit" disabled={!canRename}>{saving ? 'Guardando…' : 'Guardar nombre'}</button>
+            </div>
+          </form>
+        ) : (
+          <button ref={renameButton} className="scenario-rename-button" type="button" onClick={() => {
+            setDraft(saved.name ?? '');
+            setEditing(true);
+          }}>
+            <Pencil size={13} aria-hidden="true" /> Cambiar nombre
+          </button>
+        )}
+      </div>
       {timing && <p className="scenario-saved-month">
         Cierre simulado · <strong>{timing}</strong>
         <small>{compared.closedInPlannedPeriod} / {saved.deals.length} negocios con cierre registrado en ese {saved.simulationQuarter ? 'trimestre' : 'mes'}</small>

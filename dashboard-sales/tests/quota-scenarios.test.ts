@@ -1,5 +1,5 @@
 import {test,expect} from 'bun:test';
-import {buildQuotaScenario,compareQuotaScenario,scenarioMonths,scenarioTitle,suggestedScenarioMonth,type ScenarioRequest} from '../src/lib/quota-scenarios';
+import {buildQuotaScenario,compareQuotaScenario,scenarioMonths,scenarioTitle,suggestedScenarioMonth,withScenarioNameOverride,type ScenarioRequest} from '../src/lib/quota-scenarios';
 import {dealSelectionTotal} from '../src/lib/deal-selection-total';
 import type {DealDTO,PulseReport,StageJourney} from '../src/lib/pulse-types';
 const deal=(id:string,ownerId='82596016',amountValue=100,stageId='171385867',closeDateValue='2026-11-20'):DealDTO=>({id,name:id,url:'https://example.org/'+id,ownerId,owner:ownerId,amountValue,otfValue:120,stageId,closeDateValue,dealType:'Oportunidad',productToHire:'Desk',segment:'Outbound'} as DealDTO);
@@ -18,6 +18,13 @@ test('scenario names use a trimmed label or the local month of creation, includi
  expect(scenarioTitle(unnamed)).toBe('Escenario · noviembre de 2026');
  expect(scenarioTitle({createdAt})).toBe(scenarioTitle(unnamed));
  expect(()=>buildQuotaScenario(report(),{...input,name:'x'.repeat(81)},createdAt)).toThrow('hasta 80');
+});
+test('renaming a saved scenario keeps its snapshot and supports the original creation-month title',()=>{
+ const snapshot=buildQuotaScenario(report(),{...input,name:'Proyección original'},'2026-11-13T12:00:00Z');
+ expect(withScenarioNameOverride(snapshot,null)).toBe(snapshot);
+ expect(withScenarioNameOverride(snapshot,'Nuevo nombre')).toEqual({...snapshot,name:'Nuevo nombre'});
+ expect(scenarioTitle(withScenarioNameOverride(snapshot,''))).toBe('Escenario · noviembre de 2026');
+ expect(snapshot.name).toBe('Proyección original');
 });
 test('snapshot freezes baseline, selected contribution, timestamp and owner quota without team widening',()=>{
  const saved=buildQuotaScenario(report(),input,'2026-11-13T12:00:00Z');

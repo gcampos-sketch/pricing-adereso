@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireMfa } from './require-mfa';
-import { normalizeScenarioName,validateScenarioTiming,type ScenarioRequest,type QuotaScenario } from './quota-scenarios';
+import { normalizeScenarioName,validateScenarioTiming,type ScenarioRequest,type QuotaScenario,type ScenarioNameChange } from './quota-scenarios';
 const scenarioIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const listQuotaScenarios=createServerFn({method:'GET'}).middleware([requireMfa]).handler(async({context}):Promise<QuotaScenario[]>=>{
  const {listScenarios}=await import('./quota-scenarios.server');return listScenarios(context.userId);
@@ -23,4 +23,13 @@ export const removeQuotaScenario=createServerFn({method:'POST'}).middleware([req
  const {removeScenario}=await import('./quota-scenarios.server');
  await removeScenario(context.userId,data.id);
  return {id:data.id};
+});
+
+export const renameQuotaScenario=createServerFn({method:'POST'}).middleware([requireMfa]).inputValidator((input:ScenarioNameChange)=>{
+ if(typeof input?.id!=='string'||!scenarioIdPattern.test(input.id))throw Error('Escenario inválido.');
+ if(typeof input.name!=='string')throw Error('El nombre debe ser texto.');
+ return {id:input.id,name:normalizeScenarioName(input.name)??''};
+}).handler(async({context,data}):Promise<ScenarioNameChange>=>{
+ const {renameScenario}=await import('./quota-scenarios.server');
+ return renameScenario(context.userId,data);
 });

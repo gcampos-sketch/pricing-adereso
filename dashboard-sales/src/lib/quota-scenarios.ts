@@ -11,6 +11,12 @@ export type ScenarioRequest = {requestId:string;scope:ScenarioScope;ids:string[]
 export type QuotaScenario = {version:"quota-scenario/v1";id:string;createdAt:string;reportAt:string;name?:string|undefined;scope:ScenarioScope;ownerName:string;quota:number;baseline:number;target:number;contribution:number;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;deals:(Pick<DealDTO,'id'|'name'|'url'|'ownerId'|'amountValue'|'otfValue'|'closeDateValue'>&{simulatedCloseMonth?:string|undefined;simulatedCloseQuarter?:string|undefined})[]};
 
 export const SCENARIO_NAME_MAX_LENGTH = 80;
+export type ScenarioNameChange = { id: string; name: string };
+
+export function withScenarioNameOverride(scenario: QuotaScenario, name: string | null): QuotaScenario {
+ return name === null ? scenario : {...scenario, name:name || undefined};
+}
+
 export function normalizeScenarioName(value: unknown): string | undefined {
  if(value === undefined) return undefined;
  if(typeof value !== 'string') throw Error('El nombre debe ser texto.');

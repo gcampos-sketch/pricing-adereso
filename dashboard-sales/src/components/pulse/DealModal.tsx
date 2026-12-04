@@ -1,6 +1,6 @@
 import { ExpandableCellText } from "./ExpandableCellText";
 import { dealOwnerOptions, filterDealsByOwner } from "@/lib/deal-owner-filter";
-import type {ScenarioScope} from '@/lib/quota-scenarios';
+import type {ScenarioScope,ScenarioNameChange} from '@/lib/quota-scenarios';
 import {ScenarioHistoryButton,ScenarioProjection} from './ScenarioProjection';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Trash2, CheckCircle2, ChevronDown, Pencil, ListChecks, Zap, Search, X, MoreHorizontal, TriangleAlert } from "lucide-react";
@@ -1261,6 +1261,7 @@ export function DealModal({
   const [scenarioOwner,setScenarioOwner]=useState(scenarioScope?.owner ?? "team");
   const [scenarioRevision,setScenarioRevision]=useState(0);
   const [removedScenarioId,setRemovedScenarioId]=useState<string|null>(null);
+  const [scenarioNameChange,setScenarioNameChange]=useState<ScenarioNameChange|null>(null);
   const selectionQuota=scenarioScope && selectionQuotaForOwner ? selectionQuotaForOwner(scenarioOwner) : baseSelectionQuota;
   const scopedScenario=scenarioScope ? {...scenarioScope,owner:scenarioOwner} : null;
   const [reviewOwner, setReviewOwner] = useState<string | null>(null);
@@ -1935,7 +1936,7 @@ export function DealModal({
             <div className="deal-filter-toolbar" aria-label="Filtros del listado">
               <div className="deal-filter-options">
                 {scopedScenario && selectionQuota && scenarioReport ? <ScenarioHistoryButton scope={scopedScenario} quota={selectionQuota} report={scenarioReport} revision={scenarioRevision}
-                  onRemoved={setRemovedScenarioId} onViewScenarios={()=>onViewScenarios?.()} /> : null}
+                  onRemoved={setRemovedScenarioId} onRenamed={setScenarioNameChange} onViewScenarios={()=>onViewScenarios?.()} /> : null}
                 {showOwnerFilter && !isWonView && !scenarioScope ? <GlassSelect id="review-owner" label="Comercial" staticPanel={quarterPipeline}
                   display={reviewOwnerOptions.find(option => option.value === reviewOwner)?.label ?? 'Todos'}
                   options={[{ value: '__all', label: 'Todos' }, ...reviewOwnerOptions]}
@@ -2170,7 +2171,7 @@ export function DealModal({
         <div className="deal-selection-reveal" data-reveal={Boolean(selectionQuota && selectedIds.length)}>
           <div className="deal-selection-reveal-body">
             {scopedScenario && selectionQuota && scenarioReport ? <ScenarioProjection summary={selectionTotal} quota={selectionQuota} scope={scopedScenario} report={scenarioReport}
-              onClear={()=>setSelected([])} onSaved={()=>setScenarioRevision(revision=>revision+1)} removedId={removedScenarioId} /> : <DealSelectionSummary compact={!!selectionQuota} summary={selectionTotal} quota={selectionQuota ?? null} onClear={()=>setSelected([])} />}
+              onClear={()=>setSelected([])} onSaved={()=>setScenarioRevision(revision=>revision+1)} removedId={removedScenarioId} nameChange={scenarioNameChange} /> : <DealSelectionSummary compact={!!selectionQuota} summary={selectionTotal} quota={selectionQuota ?? null} onClear={()=>setSelected([])} />}
             {selectedIds.length > 0 ? (
               <details className="deal-selection-actions"><summary>Acciones para seleccionados</summary>
               <div className="bulk-bar" role="group" aria-label="Herramientas para los deals seleccionados">
