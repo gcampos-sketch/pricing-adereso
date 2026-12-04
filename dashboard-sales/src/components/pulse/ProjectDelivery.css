@@ -169,7 +169,8 @@
   display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .5rem;
   padding: .75rem 0 .7rem .85rem; min-width: 0; overflow-wrap: anywhere;
 }
-.project-timeline-info .project-delivery-people > div { grid-template-columns: 3.6rem minmax(0, 1fr); font-size: .75rem; }
+.project-timeline-info .project-delivery-people > div { grid-template-columns: 4.25rem minmax(0, 1fr); font-size: .75rem; }
+.project-timeline-info .project-delivery-people dt { white-space: nowrap; }
 .project-timeline-health { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; margin-top: .4rem; font-size: .72rem; color: var(--muted); }
 .project-timeline-health > span:first-child { color: var(--project-tone); font-weight: 700; }
 .project-timeline-path { align-items: start; padding: .85rem .85rem .55rem 0; }
