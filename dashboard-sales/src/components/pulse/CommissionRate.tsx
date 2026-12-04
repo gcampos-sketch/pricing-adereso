@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { X } from 'lucide-react';
-import { useAccountEmail } from '@/components/AuthGate';
+import { useCommissionTarget } from '@/hooks/use-commission-preference';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { COMMISSION_BANDS, commissionRate } from '@/lib/quarter-performance';
@@ -9,19 +9,10 @@ const percent = (value: number) => `${value.toLocaleString('es-CL', { minimumFra
 const factor = (value: number) => `×${value.toLocaleString('es-CL', { maximumFractionDigits: 5 })}`;
 
 export function CommissionRate({ attainment, scope, simulated = false, chipLabel }: { attainment: number | null; scope: string; simulated?: boolean; chipLabel?: string }) {
-  const account = useAccountEmail();
-  const key = `commission-target/v1:${account ?? 'unknown'}:${scope}`;
-  const [target, setTarget] = useState('');
+  const [target, setTarget] = useCommissionTarget(scope);
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const targetId = useId();
-  useEffect(() => {
-    const read = () => { try { setTarget(localStorage.getItem(key) ?? ''); } catch { setTarget(''); } };
-    read();
-    window.addEventListener('commission-target-changed', read);
-    return () => window.removeEventListener('commission-target-changed', read);
-  }, [key]);
-
   // Attainment determines the factor even when no personal target is configured.
   const current = commissionRate(attainment, 0);
   const targetValue = target.trim() ? Number(target) : null;
@@ -57,8 +48,7 @@ export function CommissionRate({ attainment, scope, simulated = false, chipLabel
           <div className="commission-target">
             <label htmlFor={targetId}>Tu comisión objetivo</label>
             <div><input id={targetId} aria-label={`Comisión objetivo de ${scope}`} type="number" min="0" max="100" step=".01" placeholder="Sin definir" value={target} onChange={e => {
-              setTarget(e.target.value);
-              try { localStorage.setItem(key, e.target.value); window.dispatchEvent(new Event('commission-target-changed')); } catch { /* optional preference */ }
+              try { setTarget(e.target.value); } catch { /* optional preference */ }
             }} /><span>%</span></div>
           </div>
           {target.trim() && !validTarget ? <p className="commission-note" role="alert">Ingresa un objetivo entre 0% y 100%.</p> : null}

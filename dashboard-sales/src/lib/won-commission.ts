@@ -1,6 +1,57 @@
 import { SERVICE_STARTED_STAGE } from "./commercial-outcomes";
+import { commissionRate } from "./quarter-performance";
 
-export const WON_COMMISSION_VERSION = 2;
+export const WON_COMMISSION_VERSION = 3;
+
+export type CommissionFinancials = {
+  contractValue: number | null;
+  currency: string | null;
+  eligible: boolean | null;
+  exclusionReason: string | null;
+};
+
+export function commissionFinancialsOf(properties: Record<string, string | null | undefined>): CommissionFinancials {
+  const currency = properties["deal_currency_code"]?.trim().toUpperCase();
+  return {
+    contractValue: commissionNumber(properties["hs_tcv"]),
+    currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : null,
+    eligible: properties["comisionable_"] === "true" ? true : properties["comisionable_"] === "false" ? false : null,
+    exclusionReason: properties["motivo_de_no_comisionabilidad"]?.trim() || null,
+  };
+}
+
+export function commissionNumber(raw?: string | null): number | null {
+  if (!raw?.trim()) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+export function commissionForecast(
+  deals: { ready: boolean; arr: number | null }[],
+  attainment: number | null,
+  target: number | null,
+) {
+  const band = commissionRate(attainment, 0);
+  const rate = commissionRate(attainment, target);
+  // Estimate the base payout per deal. Finance settles marginal accelerators at quarter close.
+  const dealRate = rate?.asterisk ? commissionRate(100, target) : rate;
+  const ready = deals.filter(deal => deal.ready);
+  const pending = deals.filter(deal => !deal.ready);
+  const verified = (items: typeof deals) => items.filter(deal => deal.arr !== null);
+  const known = verified(deals).length;
+  const ratePercent = dealRate?.rate ?? null;
+  const estimate = (items: typeof deals) => {
+    const available = verified(items);
+    if (ratePercent === null || (items.length > 0 && !available.length)) return null;
+    const annualBase = available.reduce((sum, deal) => sum + (deal.arr ?? 0), 0);
+    return Math.round(annualBase * ratePercent) / 100;
+  };
+  return {
+    band, appliedRate: dealRate?.rate ?? null, known,
+    estimate: dealRate && known ? { ready: estimate(ready), pending: estimate(pending) } : null,
+  };
+}
+
 
 export type CommissionEvidence = {
   projectType: string | null;

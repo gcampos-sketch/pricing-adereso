@@ -809,6 +809,14 @@ export function PulseDashboard({
     .flatMap(p => report.drilldowns[p.wonModal]?.deals ?? [])
     .filter(d => (ownerFilter === 'team' || d.ownerId === ownerFilter) && (role === 'all' || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
     .map(d => [d.id,d])).values()], [deliveryScope,selectedPeriods,report.drilldowns,ownerFilter,role,matchesType,stageFilter]);
+  const commissionAttainment = useMemo(() => Object.fromEntries(selectedPeriods.map(period => [
+    period, Object.fromEntries(Object.entries(report.periods.quotas[period] ?? {}).map(([id, quota]) => {
+      const stats = quotaStats(report.periods.data[period]?.owners[id]?.wonDeals ?? []);
+      const attained = (stats.wonAmount + stats.wonOtf / 12) / quota * 100;
+      return [id, quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null];
+    })),
+  ])), [selectedPeriods, report.periods.quotas, report.periods.data]);
+
   // Snapshot de pipeline abierto (siempre la foto actual, independiente del año/Q).
   const openAmount = isTeam ? report.team.openAmount : ownerRow?.openAmount ?? 0;
   const openCount = isTeam ? report.team.openCount : ownerRow?.openCount ?? 0;
@@ -1237,6 +1245,7 @@ export function PulseDashboard({
           <WonCommission
             key={JSON.stringify([year, quarter, ownerFilter, role, dealType, stageFilter])}
             deals={adoboProjects}
+            attainmentByQuarter={commissionAttainment}
             period={titlePeriod}
             {...(titleOwner ? { owner: titleOwner } : {})}
           />
