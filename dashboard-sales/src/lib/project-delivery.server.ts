@@ -1,4 +1,5 @@
 import { segmentOf } from './deal-segment';
+import { DEAL_WARNING_STAGE, MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from './commercial-outcomes';
 import {
   COMMERCIAL_PIPELINE, gateway, getCached, getOwners, getPropertyOptionLabels, invalidateCache,
   readCompleteCommercialRecords, TTL_DEALS, type RawDeal,
@@ -10,7 +11,7 @@ import { PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_STAGES, type ProjectAdvance, ty
 import { PORTAL_ID } from './pulse.server';
 import { calendarDate } from './service-overview';
 
-const CACHE = 'project-delivery/v1';
+const CACHE = 'project-delivery/v2';
 const options = ['pm', 'csm', 'onboarder', 'productos_a_contratar'] as const;
 const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
 const properties = [
@@ -58,7 +59,8 @@ export function toProjectDeliveryRow(
     id, stage, name: text('dealname') ?? `Negocio ${id}`,
     url: `https://app.hubspot.com/contacts/${PORTAL_ID}/record/0-3/${id}`,
     ownerId: text('hubspot_owner_id') ?? '', owner: owners.get(text('hubspot_owner_id') ?? '') ?? null,
-    segment: segmentOf(p), developmentEntry: stageDay(PROJECT_DELIVERY_STAGES[0]), rolloutEntry: stageDay(PROJECT_DELIVERY_STAGES[1]),
+    segment: segmentOf(p), warningEntry: stageDay(DEAL_WARNING_STAGE), developmentEntry: stageDay(PROJECT_DEVELOPMENT_STAGE),
+    rolloutEntry: stageDay(MARCHA_BLANCA_STAGE),
     kickoff: date('fecha_kickoff'), targetDelivery: date('fecha_estimada_de_entrega'),
     recordedDelivery: date('entrega_a_cliente'), serviceStart: date('inicio_del_servicio'),
     pm: assignment(label('pm') ?? text('pm_version_user'), people),

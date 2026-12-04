@@ -1,12 +1,20 @@
-import { MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from './commercial-outcomes';
+import { DEAL_WARNING_STAGE, MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from './commercial-outcomes';
 import { expectedStartStatus } from './onboarding-deals';
 
-export const PROJECT_DELIVERY_STAGES = [PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] as const;
+export const PROJECT_WIDGET_STAGES = [PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] as const;
+export const PROJECT_DELIVERY_STAGES = [DEAL_WARNING_STAGE, ...PROJECT_WIDGET_STAGES] as const;
 export const PROJECT_DELIVERY_LABEL = {
+  [DEAL_WARNING_STAGE]: '6.1 · Deal Warning',
   [PROJECT_DEVELOPMENT_STAGE]: '6.2 · Proyecto en desarrollo',
   [MARCHA_BLANCA_STAGE]: '7 · Marcha blanca',
 } as const;
 export type ProjectDeliveryStage = typeof PROJECT_DELIVERY_STAGES[number];
+
+export const PROJECT_TIMELINE_STEPS = [
+  { stage: DEAL_WARNING_STAGE, code: '6.1', label: 'Deal Warning', entry: 'warningEntry' },
+  { stage: PROJECT_DEVELOPMENT_STAGE, code: '6.2', label: 'Proyecto en desarrollo', entry: 'developmentEntry' },
+  { stage: MARCHA_BLANCA_STAGE, code: '7', label: 'Marcha blanca', entry: 'rolloutEntry' },
+] as const satisfies readonly { stage: ProjectDeliveryStage; code: string; label: string; entry: string }[];
 
 export const PROJECT_ADVANCE_LABEL = {
   en_desarrollo: 'En desarrollo',
@@ -25,6 +33,7 @@ export type ProjectDeliveryRow = {
   owner: string | null;
   segment: string;
   stage: ProjectDeliveryStage;
+  warningEntry: string | null;
   developmentEntry: string | null;
   rolloutEntry: string | null;
   kickoff: string | null;
@@ -48,6 +57,16 @@ export type ProjectDeliveryRow = {
 };
 
 export type ProjectDeliveryReport = { readAt: string; rows: ProjectDeliveryRow[] };
+
+export function projectTimeline(project: ProjectDeliveryRow, today: string) {
+  const currentIndex = PROJECT_DELIVERY_STAGES.indexOf(project.stage);
+  return PROJECT_TIMELINE_STEPS.map((step, index) => {
+    const entry = project[step.entry];
+    const day = entry && entry <= today ? entry : null;
+    const current = step.stage === project.stage;
+    return { ...step, day, current, pending: !day && index > currentIndex };
+  });
+}
 
 export const PROJECT_HEALTH_GROUPS = [
   { id: 'blocked', label: 'Bloqueados', tone: 'bad' },
