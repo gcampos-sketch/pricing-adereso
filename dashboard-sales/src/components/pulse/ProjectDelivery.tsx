@@ -22,7 +22,7 @@ export function ProjectDelivery(props: ProjectDeliveryScope) {
   if (!query.data) return <section className="pulse-section project-delivery" aria-labelledby={ACTIVE_IMPLEMENTATIONS_ID}>
     <h2 id={ACTIVE_IMPLEMENTATIONS_ID} className="pulse-h2">Implementaciones activas</h2>
     {query.isError ? <div className="empty-state" role="alert">
-      <p>No se pudo completar la lectura de las etapas 6.2 y 7.</p>
+      <p>No se pudieron cargar las implementaciones de HubSpot.</p>
       <Button variant="outline" size="sm" onClick={refresh} disabled={query.isFetching}>Reintentar</Button>
     </div> : <p className="empty-state" role="status">Consultando las implementaciones en HubSpot…</p>}
   </section>;

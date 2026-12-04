@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from '../src/lib/commercial-outcomes';
+import { DEAL_WARNING_STAGE, MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from '../src/lib/commercial-outcomes';
 import { COMMERCIAL_PIPELINE, type Props } from '../src/lib/hubspot.server';
-import { deliveryOverdue, groupProjectDelivery, projectHealth } from '../src/lib/project-delivery';
+import { deliveryOverdue, groupProjectDelivery, projectHealth, projectTimeline } from '../src/lib/project-delivery';
 import { readProjectDeliveryRecords, toProjectDeliveryRow } from '../src/lib/project-delivery.server';
 
 const today = '2026-12-03';
@@ -13,7 +13,7 @@ const raw = (id: string, properties: Props = {}) => ({ id, properties: {
 } });
 const project = (id: string, properties?: Props) => toProjectDeliveryRow(raw(id, properties), names, people, noLabels);
 
-test('el reporte pide solo las etapas actuales 6.2 y 7 y sigue el cursor hasta el total', async () => {
+test('el reporte pide solo las etapas actuales 6.1, 6.2 y 7 y sigue el cursor hasta el total', async () => {
   const searches: Array<{ after?: string; filterGroups: unknown }> = [];
   const rows = await readProjectDeliveryRecords(async <T>(path: string, init?: RequestInit) => {
     expect(path).toBe('/crm/v3/objects/deals/search');
@@ -25,11 +25,25 @@ test('el reporte pide solo las etapas actuales 6.2 y 7 y sigue el cursor hasta e
   expect(searches.map(query => query.after)).toEqual([undefined, '1']);
   expect(searches[0]?.filterGroups).toEqual([{ filters: [
     { propertyName: 'pipeline', operator: 'EQ', value: COMMERCIAL_PIPELINE },
-    { propertyName: 'dealstage', operator: 'IN', values: [PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] },
+    { propertyName: 'dealstage', operator: 'IN', values: [DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] },
   ] }]);
   expect(rows.map(row => row.id)).toEqual(['1', '2']);
   await expect(readProjectDeliveryRecords(async <T>() => ({ total: 2, results: [raw('1')] }) as T)).rejects.toThrow('Faltan negocios');
   expect(() => project('3', { dealstage: '173990327' })).toThrow('fuera de las etapas');
+});
+
+test('el recorrido distingue etapa actual, entradas registradas y etapas sin evidencia', () => {
+  const warning = project('1', {
+    dealstage: DEAL_WARNING_STAGE, hs_v2_date_entered_1278792585: '2026-12-03T01:30:00Z',
+    hs_v2_date_entered_171385868: '2026-12-07T15:00:00Z',
+  });
+  expect(projectTimeline(warning, today).map(({ current, day, pending }) => [current, day, pending])).toEqual([
+    [true, '2026-12-02', false], [false, null, true], [false, null, true],
+  ]);
+  const rollout = project('2', { dealstage: MARCHA_BLANCA_STAGE, hs_v2_date_entered_1086544542: '2026-11-24T16:00:00Z' });
+  expect(projectTimeline(rollout, today).map(({ current, day, pending }) => [current, day, pending])).toEqual([
+    [false, null, false], [false, '2026-11-24', false], [true, null, false],
+  ]);
 });
 
 test('asignaciones y productos respetan las propiedades y etiquetas de HubSpot', () => {
