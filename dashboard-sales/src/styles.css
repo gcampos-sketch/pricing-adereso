@@ -5488,6 +5488,9 @@ body[data-report-navigation="collapsed"] { --report-sidebar-width: 52px; }
 .ot-ring-no { stroke: color-mix(in oklch, var(--danger) 70%, transparent); }
 
 .exec-won { align-content: start; }
+.exec-won-heading { display:flex; align-items:baseline; justify-content:space-between; gap:4px 12px; flex-wrap:wrap; }
+.exec-implementations-link { display:inline-flex; align-items:center; gap:4px; margin-inline-start:auto; color:var(--body); font-size:11px; text-decoration:none; white-space:nowrap; }
+.exec-implementations-link:is(:hover,:focus-visible) { color:var(--brand); text-decoration:underline; text-underline-offset:3px; }
 .exec-won button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .exec-won .ex-link:hover { text-decoration: underline; }
 .exec-won .ex-warn { color: var(--warning); }

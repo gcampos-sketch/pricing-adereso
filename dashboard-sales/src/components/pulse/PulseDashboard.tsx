@@ -16,7 +16,7 @@ import { OverdueTasks } from "./OverdueTasks";
 import { taskDealOutcome, type TaskOutcome, type TaskScope } from "@/lib/overdue-tasks";
 import { ArrowUpRight } from 'lucide-react';
 import { DealActivityAnalysis } from './DealActivityAnalysis';
-import { PULSE_FOCUS_PAGES, type PulseFocusView, type PulseSection } from '@/lib/report-navigation';
+import { ACTIVE_IMPLEMENTATIONS_HASH, PULSE_FOCUS_PAGES, type PulseFocusView, type PulseSection } from '@/lib/report-navigation';
 import { Button } from "@/components/ui/button";
 import { CommissionRate } from "./CommissionRate";
 import { quarterPace } from "@/lib/quarter-performance";
@@ -486,7 +486,7 @@ export function PulseDashboard({
   onSimulate?: (ownerId: string) => void;
   /** Overview and focused destinations share the same master filter state. */
   section?: PulseSection;
-  onNavigate?: (view: PulseFocusView) => void;
+  onNavigate?: (view: PulseFocusView | "proyectos") => void;
   /** rol comercial: todos (predeterminado), AE o KAM */
   role?: "all" | "AE" | "KAM";
   onRole?: (value: "all" | "AE" | "KAM") => void;
@@ -1358,7 +1358,19 @@ export function PulseDashboard({
         </div>
         <div className="exec-won-column">
         <div className="exec-won">
-          <span>Ganados → servicio</span>
+          <div className="exec-won-heading">
+            <span>Ganados → servicio</span>
+            <a className="exec-implementations-link" href={ACTIVE_IMPLEMENTATIONS_HASH}
+              title="Reportes → Proyectos ganados → Implementaciones activas"
+              onClick={event => {
+                if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onNavigate("proyectos");
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}>
+              Implementaciones activas <ArrowUpRight size={12} aria-hidden="true" />
+            </a>
+          </div>
           <strong>
             <button type="button" className="ex-link" onClick={() => openList(`Ganados en servicio · E8 · histórico`, "Todos los negocios con servicio iniciado (E8), incluidos los de monto cero · filtros del informe · sin filtro de fecha", wonJourney.service, undefined, { key: "closeDate", dir: "desc" })}>
               {wonJourney.service.length} en servicio

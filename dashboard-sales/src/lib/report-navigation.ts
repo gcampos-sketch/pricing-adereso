@@ -5,8 +5,11 @@ export type ReportView = typeof REPORT_VIEWS[number];
 const KEY = 'adereso_report_view_v1';
 const DEFAULT_REPORT_VIEW = 'comercial';
 const HUB_DASHBOARD_ENTER = 'adereso:dashboard-enter/v1';
+export const ACTIVE_IMPLEMENTATIONS_ID = 'project-delivery-title';
+export const ACTIVE_IMPLEMENTATIONS_HASH = '#' + ACTIVE_IMPLEMENTATIONS_ID;
 
-export function readReportView(embedded = false): ReportView {
+export function readReportView(embedded = false, hash = typeof window === 'undefined' ? '' : window.location.hash): ReportView {
+  if (hash === ACTIVE_IMPLEMENTATIONS_HASH) return 'proyectos';
   if (embedded) return DEFAULT_REPORT_VIEW;
   try {
     const saved = sessionStorage.getItem(KEY);
@@ -21,20 +24,34 @@ export function saveReportView(view: ReportView) {
 export function useReportView(embedded: boolean) {
   const [view, setView] = useState<ReportView>(() => readReportView(embedded));
   const selectView = useCallback((next: ReportView) => {
+    if (next !== 'proyectos' && window.location.hash === ACTIVE_IMPLEMENTATIONS_HASH) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
     if (!embedded) saveReportView(next);
     setView(next);
   }, [embedded]);
 
   useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash === ACTIVE_IMPLEMENTATIONS_HASH) {
+        selectView('proyectos');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [selectView]);
+
+  useEffect(() => {
     if (!embedded || window.parent === window) return;
     const onHubEntry = (event: MessageEvent) => {
       if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== HUB_DASHBOARD_ENTER) return;
-      setView(DEFAULT_REPORT_VIEW);
+      selectView(DEFAULT_REPORT_VIEW);
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
     window.addEventListener('message', onHubEntry);
     return () => window.removeEventListener('message', onHubEntry);
-  }, [embedded]);
+  }, [embedded, selectView]);
 
   return [view, selectView] as const;
 }
