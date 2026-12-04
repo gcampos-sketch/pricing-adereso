@@ -280,7 +280,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             </label>
             <label>Desde <input type="date" value={from} max={until || undefined} onChange={event => setFrom(event.target.value)} /></label>
             <label>Hasta <input type="date" value={until} min={from || undefined} onChange={event => setUntil(event.target.value)} /></label>
-            <button type="button" className="cell-button" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setProducts([]); setFrom(""); setUntil(""); setOnlyAction(false); setReasonCluster(null); setOnlyFastTrack(false); }}>Limpiar filtros</button>
+            <button type="button" className="cell-button filter-clear" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setProducts([]); setFrom(""); setUntil(""); setOnlyAction(false); setReasonCluster(null); setOnlyFastTrack(false); }}>Limpiar filtros</button>
           </div>
         </details>
         {(missing > 0 || moved > 0) && <p className="onboarding-message" role="status">

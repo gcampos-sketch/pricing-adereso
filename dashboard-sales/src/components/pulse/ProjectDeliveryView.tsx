@@ -115,7 +115,7 @@ export function ProjectDeliveryView({ report, owner, ownerName, role, matchesTyp
         {[...PROJECT_NEXT_PARTIES.values()].map(party => <option key={party} value={party}>{party}</option>)}
         <option value="unassigned">Sin registro</option>
       </select></label>
-      {isFiltered && <button className="cell-button" type="button" onClick={reset}>Limpiar filtros</button>}
+      {isFiltered && <button className="cell-button filter-clear" type="button" onClick={reset}>Limpiar filtros</button>}
     </div>
 
     <p className="project-delivery-coverage" role="status">
