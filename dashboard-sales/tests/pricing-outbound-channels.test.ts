@@ -337,6 +337,7 @@ test('voice and inbound conversation volume start with the 2,000 tiles selected'
   renderOutboundVolume();
   expect(calls.innerHTML).toContain('data-out-pack="voice-human" data-qty="2000" aria-pressed="true"');
   expect(calls.innerHTML).toContain('data-out-pack="voice" data-qty="2000" aria-pressed="true"');
+  expect(calls.innerHTML.match(/data-pop="derivacionLlamada"/g)).toHaveLength(2);
   expect(email.hidden).toBe(true);
   expect(textGroup.hidden).toBe(false);
   expect(callGroup.hidden).toBe(false);

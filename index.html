@@ -10244,6 +10244,7 @@ function renderOutboundVolume(){
       ${upgrading?`<label>¿Cuánto pagas hoy al mes por esta bolsa? (USD)<input type="number" data-voice-pay="${key}" min="0" step="0.01" value="${credit??''}" required></label>`:''}`:''}
       ${outboundVolumeGrid(key,'minutos',tiers,quantity)}
       <div class="out-quote" data-out-quote="${key}" aria-live="polite"></div>
+      <div class="head-links"><button type="button" class="pop-link" data-pop="derivacionLlamada" aria-haspopup="dialog"><span data-i="info" data-sz="16" aria-hidden="true"></span> ¿Qué pasa si la llamada se deriva a un ejecutivo?</button></div>
     </section>`).join('');
   const emailTiers=[[EMAIL_FREE_QUANTITY,0],...EMAIL_PACKS];
   const emailSetup=state.upsell?.emailOffering==='setup';
@@ -11855,6 +11856,12 @@ window.addEventListener('resize',onScroll,{passive:true});
   window.addEventListener('touchend',()=>{ty=null;if(acc>0)release();},{passive:true});
 })();
 const POPS={
+ derivacionLlamada:{title:'¿Qué pasa si la llamada se deriva a un ejecutivo?',html:`
+   <p>Toda llamada genera un ticket con su transcripción.</p>
+   <ul>
+     <li><b>Si la atención es 100% por voz</b>, solo se descuentan minutos de la bolsa de llamadas contratada.</li>
+     <li><b>Si un ejecutivo continúa el mismo ticket por texto</b>, también se descuenta un ticket de la bolsa principal de conversaciones.</li>
+   </ul>`},
  shopifyScope:{title:'Alcance de la conexión Shopify',html:`
    <p>Incluida en los planes 1, 2, 3 y 4, si utilizas Shopify, mediante <b>integración nativa y MCP</b> para <b>una tienda</b>.</p>
    <h4>Incluye</h4><ul>
