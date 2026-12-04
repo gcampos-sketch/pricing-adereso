@@ -162,14 +162,17 @@ export const WARNING_HEALTH = {
   unknown: "Sin evaluar",
 } as const;
 
+export const WARNING_PRIORITY_DAYS = 7;
+export const WARNING_LONG_STAY_DAYS = 30;
+
 export function warningHealth(detail?: WarningDetail): keyof typeof WARNING_HEALTH {
   if (!detail) return "unknown";
   const operationalAlert = detail.fields.alerta_finanazas_negocio?.some(value => value !== "Deal en warning")
     || detail.fields.alerta_sspp?.length;
   const contact = detail.activity?.contact;
-  if (detail.days !== null && detail.days >= 30 && (contact === "stale" || contact === "attempts" || contact === "none")) {
+  if (detail.days !== null && detail.days >= WARNING_LONG_STAY_DAYS && (contact === "stale" || contact === "attempts" || contact === "none")) {
     return "critical";
   }
-  if (operationalAlert || (detail.days !== null && detail.days >= 7)) return "priority";
+  if (operationalAlert || (detail.days !== null && detail.days >= WARNING_PRIORITY_DAYS)) return "priority";
   return detail.days === null ? "unknown" : "watch";
 }

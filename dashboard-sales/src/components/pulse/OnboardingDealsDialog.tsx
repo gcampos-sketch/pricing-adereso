@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getOnboardingDeals } from "@/lib/onboarding-deals.functions";
-import { expectedStartStatus, fiscalLabels, onboardingStage, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
+import { expectedStartStatus, fiscalLabels, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
 import { roleOfOwner } from "@/lib/owner-roles";
 import type { DealDTO, Drilldown } from "@/lib/pulse-types";
 import { LostDialog } from "./DealModal";
@@ -29,6 +29,7 @@ const blank = "sin-asignar";
 const OPERATIVA = "https://app.notion.com/p/31c9c2747df581d98825fcaaff9823b7";
 const riskLabels = new Set(["Bajo", "Riesgo Fuga", "Churn"]);
 const startLabels = { missing: "Sin fecha registrada", overdue: "Fecha vencida", today: "Previsto para hoy", scheduled: "Fecha prevista" };
+const ageLabels = { recent: "Reciente", review: "Revisar", priority: "Prioritario" };
 
 function dateOf(info: OnboardingDeal | undefined, field: DateField) {
   if (field === "enteredRollout") return info?.rollout?.enteredAt;
@@ -42,6 +43,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
 }) {
   const warning = mode === "warning";
   const rollout = mode === "rollout";
+  const ageLimits = mode === "rollout" ? null : onboardingAgeLimits[mode];
   const filterFields: TextField[] = ["ownerId", "pm", "csm", "product"];
   if (warning) filterFields.push("reason");
   const today = calendarFormat.format(new Date());
@@ -176,6 +178,12 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             </select>
           </label>
         </div>
+        {ageLimits && <div className="onboarding-age-legend" role="group" aria-label="Semáforo de días en etapa">
+          <span>Días en etapa</span>
+          <span data-age-status="recent">{ageLabels.recent} · 0–{ageLimits.reviewFrom - 1}</span>
+          <span data-age-status="review">{ageLabels.review} · {ageLimits.reviewFrom}–{ageLimits.priorityFrom - 1}</span>
+          <span data-age-status="priority">{ageLabels.priority} · {ageLimits.priorityFrom}+</span>
+        </div>}
         {rolloutRows.length > 0 && <div className="rollout-summary" aria-label="Métricas de marcha blanca">
           <span>Mediana en E7 <strong>{median === 0 ? "0 días" : duration(median)}</strong></span>
           <span data-risk={pastDue > 0 || undefined}>Fechas vencidas <strong>{pastDue}</strong></span>
@@ -220,6 +228,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             const projectAlerts = info && (info.ssppAlert || info.financeAlerts.length);
             const reasons = info?.warningReasons ?? [];
             const role = roleOfOwner(ownerId);
+            const age = info?.age ?? null;
+            const ageStatus = mode === "rollout" ? null : onboardingAgeStatus(mode, age);
             return <li key={deal.id} data-action={info?.actionable || undefined}>
               <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
                 <span className="onboarding-identity">
@@ -238,7 +248,11 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   </>}
                 </span>
                 <span className="onboarding-overview">
-                  <strong>{duration(info?.age ?? null)} <small>{rollout ? "en E7" : warning ? "en Warning" : "en E6"}</small></strong>
+                  <strong className="onboarding-age" data-age-status={ageStatus ?? undefined}>
+                    <span>{ageStatus === "unknown" ? "Sin dato" : duration(age)} <small>{rollout ? "en E7" : warning ? "en Warning" : "en E6"}</small>
+                      {ageStatus && ageStatus !== "unknown" && <span className="sr-only"> · {ageLabels[ageStatus]}</span>}
+                    </span>
+                  </strong>
                   <small>{owner}{role ? ` · ${role}` : ""}</small>
                   {info && <small>PM {info.pm ?? "—"} · CSM {info.csm ?? "—"}</small>}
                 </span>
