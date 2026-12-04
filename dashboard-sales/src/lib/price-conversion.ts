@@ -101,7 +101,7 @@ export function priceDistribution(rows: PriceObservation[], field: 'industry' | 
 
 export type PriceFilters = {
   metric?: PriceMetric; dealTypes?: string[];
-  currency: string; product: string; plan: string; pricingModel: string; volume: string;
+  currency: string; products: string[]; plan: string; pricingModel: string; volume: string;
   cohort: 'all' | PriceCohort;
   period: 'rolling' | 'master'; periods: string[];
 };
@@ -151,7 +151,7 @@ export function analyzePrices(rows: PriceObservation[], readAt: string, filters:
   const dated = unique.filter(row => priceInWindow(row.deal.closeDateValue, readAt, filters));
   const scoped = dated.filter(row =>
     (!filters.dealTypes || filters.dealTypes.includes(priceTypeKey(row))) &&
-    (filters.product === 'all' || (filters.product === 'unknown' ? !row.product : row.product === filters.product)) &&
+    (!filters.products.length || filters.products.includes(row.product)) &&
     (filters.plan === 'all' || (filters.plan === 'unknown' ? !row.plan : row.plan === filters.plan)) &&
     (filters.pricingModel === 'all' || (filters.pricingModel === 'unknown' ? !row.pricingModel : row.pricingModel === filters.pricingModel)) &&
     (filters.volume === 'all' || (filters.volume === 'unknown' ? row.volume === null : row.volume === Number(filters.volume))) &&

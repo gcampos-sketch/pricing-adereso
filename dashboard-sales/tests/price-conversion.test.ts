@@ -4,7 +4,7 @@ import { readPriceRecords } from '../src/lib/price-conversion.server';
 import type { DealDTO } from '../src/lib/pulse-types';
 
 const readAt = '2026-11-18T01:00:00Z';
-const filters: PriceFilters = { currency: 'USD', product: 'all', plan: 'all', pricingModel: 'all', volume: 'all', cohort: 'all', period: 'rolling', periods: ['2026-Q4'] };
+const filters: PriceFilters = { currency: 'USD', products: [], plan: 'all', pricingModel: 'all', volume: 'all', cohort: 'all', period: 'rolling', periods: ['2026-Q4'] };
 const observation = (id: string, monthly = 558, extra: Partial<PriceObservation> = {}): PriceObservation => ({
   deal: { id, closeDateValue: '2026-10-10T00:00:00Z', ownerId: 'a' } as DealDTO,
   monthly, setup: 990, currency: 'USD', quotationCurrency: 'USD', product: 'Desk;Studio', plan: 'Plan 2', pricingModel: 'Tráfico', volume: 2000,
@@ -41,14 +41,20 @@ test('currency, valid proposal chronology and positive MRR have exclusive visibl
 });
 test('package/plan/volume/model/cohort and local date windows all narrow the same population', () => {
   const rows = [observation('a'), observation('b', 558, { volume: 3000 }), observation('c', 558, { product: '' }), observation('d', 558, { cohort: 'unknown' })];
-  expect(analyzePrices(rows, readAt, { ...filters, volume: '2000', cohort: 'acquisition', product: 'Desk;Studio', plan: 'Plan 2', pricingModel: 'Tráfico' }).eligible.map(row => row.deal.id)).toEqual(['a']);
-  expect(analyzePrices(rows, readAt, { ...filters, product: 'unknown' }).eligible.map(row => row.deal.id)).toEqual(['c']);
+  expect(analyzePrices(rows, readAt, { ...filters, volume: '2000', cohort: 'acquisition', products: ['Desk;Studio'], plan: 'Plan 2', pricingModel: 'Tráfico' }).eligible.map(row => row.deal.id)).toEqual(['a']);
+  expect(analyzePrices(rows, readAt, { ...filters, products: [''] }).eligible.map(row => row.deal.id)).toEqual(['c']);
   expect(priceInWindow('2025-11-18T01:00:00Z', readAt, filters)).toBe(true);
   expect(priceInWindow('2025-11-18T00:59:59Z', readAt, filters)).toBe(false);
   expect(priceInWindow('2026-12-01', readAt, { ...filters, period: 'master' })).toBe(false);
   expect(priceInWindow('2026-08-01', readAt, { ...filters, period: 'master' })).toBe(false);
   expect(priceInWindow('2026-10-01', readAt, { ...filters, period: 'master' })).toBe(true);
   expect(priceInWindow('2023-03-01', '2024-02-29T12:00:00Z', filters)).toBe(true);
+});
+test('multiple package selections match any exact package, including records with no product', () => {
+  const rows = [observation('bundle'), observation('desk', 558, { product: 'Desk' }),
+    observation('studio', 558, { product: 'Studio' }), observation('missing', 558, { product: '' })];
+  const result = analyzePrices(rows, readAt, { ...filters, products: ['Desk;Studio', '', 'Desk;Studio'] });
+  expect(result.eligible.map(row => row.deal.id)).toEqual(['bundle', 'missing']);
 });
 const record = (id: string, properties: Record<string, string | null> = {}): PriceRecord => ({ id, properties: { dealstage: '171385869', dealtype: 'newbusiness', hs_v2_date_entered_171385867: '2026-09-01', ...properties } });
 test('Oportunidad at an exact company with a prior recorded win is expansion; newbusiness alone never establishes acquisition', () => {

@@ -9,6 +9,7 @@ import { getPriceConversion } from '@/lib/price-conversion.functions';
 import { analyzePrices, priceInWindow, priceDistribution, priceTypeKey, priceTypeLabel, type PriceMetric, type PriceBand, type PriceFilters, type PriceObservation, type PriceReport } from '@/lib/price-conversion';
 import type { DealDTO } from '@/lib/pulse-types';
 import type { RoleFilter } from '@/lib/owner-roles';
+import { ProductFilter } from './ProductFilter';
 import './PriceConversion.css';
 
 const number = (value: number) => new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(value);
@@ -45,7 +46,7 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
   const [facet, setFacet] = useState<{ field: 'industry' | 'companySize'; label: string } | null>(null);
   const [currency, setCurrency] = useState('USD');
   const [period, setPeriod] = useState<PriceFilters['period']>('rolling');
-  const [product, setProduct] = useState('all');
+  const [products, setProducts] = useState<string[]>([]);
   const [plan, setPlan] = useState('all');
   const [pricingModel, setPricingModel] = useState('all');
   const [volume, setVolume] = useState('all');
@@ -53,7 +54,7 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
   const [selected, setSelected] = useState<{ title: string; rows: PriceObservation[] } | null>(null);
   const [narrowChart, setNarrowChart] = useState(false);
   const rows = useMemo(() => report.rows.filter(row => (props.owner === 'team' || row.deal.ownerId === props.owner) && props.matchesType(row.deal)), [report.rows, props.owner, props.matchesType]);
-  const filters: PriceFilters = { metric, ...(dealTypes === null ? {} : { dealTypes }), currency, period, product, plan, pricingModel, volume, cohort, periods: props.periods };
+  const filters: PriceFilters = { metric, ...(dealTypes === null ? {} : { dealTypes }), currency, period, products, plan, pricingModel, volume, cohort, periods: props.periods };
   const result = analyzePrices(rows, report.readAt, filters);
   const available = rows.filter(row => priceInWindow(row.deal.closeDateValue, report.readAt, filters));
   const currencies = options(rows.map(row => row.currency));
@@ -62,7 +63,7 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
   const cohortMissing = result.eligible.filter(row => row.cohort === 'unknown').length;
   const chartData = result.bands.map(band => ({ ...band, label: bandLabel(band), count: band.rows.length, won: band.wonRows.length }));
   const demandData = chartData.filter(band => band.count > 0).map(band => ({ ...band, price: metric === 'setup' ? band.setupMedian : band.monthlyMedian, quantity: band.won }));
-  useEffect(() => { setSelected(null); }, [props.owner, props.role, props.periods, props.matchesType, report.readAt, currency, period, product, plan, pricingModel, volume, cohort, metric, dealTypes]);
+  useEffect(() => { setSelected(null); }, [props.owner, props.role, props.periods, props.matchesType, report.readAt, currency, period, products, plan, pricingModel, volume, cohort, metric, dealTypes]);
   const show = (title: string, selectedRows: PriceObservation[]) => { setFacet(null); setSelected({ title, rows: selectedRows }); };
   const unit = metric === 'mrr' ? '/mes' : ' · setup';
   const metricLabel = metric === 'mrr' ? 'MRR' : 'Setup/OTF';
@@ -113,7 +114,10 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
       </div>
       {filter('Período por cierre', period, value => setPeriod(value as PriceFilters['period']), [{ value: 'rolling', label: 'Últimos 12 meses' }, { value: 'master', label: `Período principal · ${props.rangeLabel}` }])}
       {filter('Moneda del importe', currency, setCurrency, options(['USD', ...currencies]).map(value => ({ value, label: value })))}
-      {filter('Productos / paquete', product, setProduct, fieldOptions(available.map(row => row.product)))}
+      <ProductFilter label="Productos / paquete"
+        options={[...options([...available.map(row => row.product), ...products]).map(value => ({ value, label: valueLabel(value) })),
+          { value: '', label: 'Sin dato registrado' }]}
+        selected={products} onChange={setProducts} />
       {filter('Plan de setup', plan, setPlan, fieldOptions(available.map(row => row.plan)))}
       {filter('Modelo de pricing', pricingModel, setPricingModel, fieldOptions(available.map(row => row.pricingModel)))}
       {filter('Conversaciones base', volume, setVolume, fieldOptions(available.flatMap(row => row.volume === null ? [] : [String(row.volume)])))}
