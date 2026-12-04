@@ -8,7 +8,7 @@ import { STAGE_FULL_LABELS } from "./pulse.server";
 import { calendarDate } from "./service-overview";
 import { PRE_KICKOFF_STAGE, warningTimeline, WARNING_STAGE } from "./warning-deals";
 import {
-  fiscalStatus, isCredentialsEmail, onboardingFastTrack, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
+  fiscalStatus, isCredentialsEmail, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
   type OnboardingDeal, type OnboardingMode, type OnboardingSignal,
 } from "./onboarding-deals";
 
@@ -16,7 +16,7 @@ type DealWithHistory = RawDeal & { propertiesWithHistory?: { dealstage?: LossHis
 type Batch<T> = { results?: T[]; status?: string; errors?: unknown[]; numErrors?: number };
 const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
 const optionFields = [
-  "pm", "csm", "productos_a_contratar", "motivo_deal_warning", "status_cobranza_otf_setup",
+  "pm", "csm", "productos_a_contratar", "motivo_deal_warning", "status_cobranza_otf_setup", "status_cobranzofacturacion",
   "estado_setup_en_control_financiero", "alerta_finanazas_negocio", "dealtype",
 ] as const;
 const activityFields = {
@@ -118,7 +118,8 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
   const records = await batch<DealWithHistory>("deals", ids, [
     "pipeline", "dealstage", "hubspot_owner_id", "closedate", "deal_currency_code", "hs_mrr", "otf",
     "datos_fiscales_recibidos", "crerdenciales_portal_clientes", "adobo_etapa_actual_portal_cliente",
-    "folio_factura_setup", "motivo_de_retraso", "alerta_sspp", "fecha_kickoff", entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
+    "folio_factura_setup", "folio_primera_factura", "motivo_de_retraso", "alerta_sspp", "fecha_kickoff",
+    entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
     ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),
   ], mode === "warning" ? ["dealstage"] : undefined);
   const rows: Record<string, OnboardingDeal | null> = {};
@@ -180,7 +181,8 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
       credentials, credentialsFlag: p["crerdenciales_portal_clientes"] === "true",
       reminder: log.reminder ?? null, uploaded: log.uploaded ?? null,
       checkedEmails: sent.complete, checkedNotes: log.complete,
-      invoice: value("status_cobranza_otf_setup") ?? (p["folio_factura_setup"]?.trim() ? "Folio registrado" : null),
+      mrrBillingStatus: onboardingBillingStatus(value("status_cobranzofacturacion"), p["folio_primera_factura"]),
+      setupBillingStatus: onboardingBillingStatus(value("status_cobranza_otf_setup"), p["folio_factura_setup"]),
       finance: value("estado_setup_en_control_financiero"), financeAlerts: list("alerta_finanazas_negocio"),
       warningReasons: list("motivo_deal_warning"), warningDelay: p["motivo_de_retraso"]?.trim() || null,
       ssppAlert: p["alerta_sspp"]?.trim() || null,

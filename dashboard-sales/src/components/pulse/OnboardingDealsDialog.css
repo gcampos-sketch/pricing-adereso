@@ -125,6 +125,15 @@
 .onboarding-fast-track > strong { font-size: 11px; }
 .onboarding-fast-track[data-delayed="true"] > small { color: var(--warning); }
 .onboarding-money { text-align: right; font-variant-numeric: tabular-nums; }
+.onboarding-row > .onboarding-billing { width: 9rem; max-width: 100%; justify-self: end; gap: 5px; }
+.onboarding-billing-line { display: grid; min-width: 0; }
+.onboarding-billing-line > strong { font-size: 12px; }
+.onboarding-row .onboarding-billing-line > small {
+  overflow: hidden;
+  color: var(--body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .onboarding-chevron { margin-top: 1px; color: var(--muted); }
 .onboarding-row[aria-expanded="true"] .onboarding-chevron { transform: rotate(180deg); }
 .onboarding-message { margin: 9px 0; }
