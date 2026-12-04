@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getOnboardingDeals } from "@/lib/onboarding-deals.functions";
-import { expectedStartStatus, fiscalLabels, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
+import { expectedStartStatus, fastTrackLabels, fiscalLabels, missingWarningReason, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, onboardingWarningContext, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
 import { roleOfOwner } from "@/lib/owner-roles";
 import type { DealDTO, Drilldown } from "@/lib/pulse-types";
 import { LostDialog } from "./DealModal";
@@ -57,6 +57,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
   const [from, setFrom] = useState("");
   const [until, setUntil] = useState("");
   const [onlyAction, setOnlyAction] = useState(false);
+  const [reasonCluster, setReasonCluster] = useState<string | null>(null);
+  const [onlyFastTrack, setOnlyFastTrack] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [closing, setClosing] = useState<DealDTO | null>(null);
   const [closed, setClosed] = useState<string[]>([]);
@@ -90,7 +92,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     if (info === null || closed.includes(deal.id)) return [];
     const ownerId = info?.ownerId ?? deal.ownerId;
     const owner = (ownerId && (ownerLabels[ownerId] || (ownerId === deal.ownerId ? deal.owner : `Usuario ${ownerId}`))) || "—";
-    return [{ deal, info, ownerId: ownerId || blank, owner }];
+    const context = !rollout && info ? onboardingWarningContext(info) : null;
+    return [{ deal, info, context, ownerId: ownerId || blank, owner }];
   });
   const options: Record<SingleFilterField, ReadonlyArray<readonly [string, string]>> = {
     ownerId: [...new Map(rows.map(row => [row.ownerId, row.owner])).entries()].sort((a, b) => compare(a[1], b[1])),
@@ -111,13 +114,25 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     if (order === "ownerId") return row.ownerId === blank ? "" : row.owner;
     return [...values(row, order)].sort(compare)[0] ?? "";
   }
-  const visible = rows.filter(row => {
+  const filtered = rows.filter(row => {
     if (onlyAction && !row.info?.actionable) return false;
     if (products.length && !row.info?.products.some(product => products.includes(product))) return false;
     const day = dateOf(row.info, dateField);
     if ((from || until) && (!day || (from && dateKey(day) < from) || (until && dateKey(day) > until))) return false;
     return Object.entries(filters).every(([key, value]) => !value || values(row, key as TextField).includes(value));
-  }).sort((a, b) => {
+  });
+  const reasonCounts = new Map<string, number>();
+  if (reasonCluster) reasonCounts.set(reasonCluster, 0);
+  for (const row of filtered) {
+    if (onlyFastTrack && !row.info?.fastTrack) continue;
+    for (const group of row.context?.groups ?? []) {
+      if (warning || group !== missingWarningReason) reasonCounts.set(group, (reasonCounts.get(group) ?? 0) + 1);
+    }
+  }
+  const reasonClusters = [...reasonCounts].sort(([a, countA], [b, countB]) => countB - countA || compare(a, b));
+  const inReasonCluster = (row: typeof rows[number]) => !reasonCluster || row.context?.groups.includes(reasonCluster);
+  const fastTrackCount = filtered.filter(row => row.info?.fastTrack && inReasonCluster(row)).length;
+  const visible = filtered.filter(row => inReasonCluster(row) && (!onlyFastTrack || row.info?.fastTrack)).sort((a, b) => {
     if (a.info?.actionable !== b.info?.actionable && order === "priority") {
       return Number(!!b.info?.actionable) - Number(!!a.info?.actionable);
     }
@@ -126,7 +141,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     return (order === "new" ? compare(second, first) : compare(first, second)) || compare(a.deal.name, b.deal.name);
   });
   const missing = result ? rows.filter(row => !row.info).length : 0;
-  const selected = Object.values(filters).filter(Boolean).length + Number(products.length > 0) + Number(!!(from || until));
+  const selected = Object.values(filters).filter(Boolean).length + Number(products.length > 0) + Number(!!(from || until))
+    + Number(!!reasonCluster) + Number(onlyFastTrack);
   const actionable = rows.filter(row => row.info?.actionable).length;
   const rolloutRows = rollout ? visible.flatMap(({ info }) => info?.rollout ? [info] : []) : [];
   const ages = rolloutRows.flatMap(row => row.age === null ? [] : [row.age]).sort((a, b) => a - b);
@@ -184,6 +200,18 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
           <span data-age-status="review">{ageLabels.review} · {ageLimits.reviewFrom}–{ageLimits.priorityFrom - 1}</span>
           <span data-age-status="priority">{ageLabels.priority} · {ageLimits.priorityFrom}+</span>
         </div>}
+        {!rollout && (reasonClusters.length > 0 || fastTrackCount > 0 || onlyFastTrack) && (
+          <div className="onboarding-clusters" role="group" aria-label="Filtros rápidos de onboarding">
+            {(fastTrackCount > 0 || onlyFastTrack) && <button type="button" data-fast-track aria-pressed={onlyFastTrack}
+              onClick={() => setOnlyFastTrack(value => !value)}>
+              Candidatos E8 <strong>{fastTrackCount}</strong>
+            </button>}
+            {reasonClusters.map(([reason, total]) => <button type="button" key={reason} aria-pressed={reasonCluster === reason}
+              onClick={() => setReasonCluster(current => current === reason ? null : reason)}>
+              {reason} <strong>{total}</strong>
+            </button>)}
+          </div>
+        )}
         {rolloutRows.length > 0 && <div className="rollout-summary" aria-label="Métricas de marcha blanca">
           <span>Mediana en E7 <strong>{median === 0 ? "0 días" : duration(median)}</strong></span>
           <span data-risk={pastDue > 0 || undefined}>Fechas vencidas <strong>{pastDue}</strong></span>
@@ -211,7 +239,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             </label>
             <label>Desde <input type="date" value={from} max={until || undefined} onChange={event => setFrom(event.target.value)} /></label>
             <label>Hasta <input type="date" value={until} min={from || undefined} onChange={event => setUntil(event.target.value)} /></label>
-            <button type="button" className="cell-button" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setProducts([]); setFrom(""); setUntil(""); setOnlyAction(false); }}>Limpiar filtros</button>
+            <button type="button" className="cell-button" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setProducts([]); setFrom(""); setUntil(""); setOnlyAction(false); setReasonCluster(null); setOnlyFastTrack(false); }}>Limpiar filtros</button>
           </div>
         </details>
         {(missing > 0 || moved > 0) && <p className="onboarding-message" role="status">
@@ -219,14 +247,14 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
           {moved > 0 && <> {moved} ya cambiaron de etapa.</>}
         </p>}
         {visible.length ? <ul className="onboarding-list">
-          {visible.map(({ deal, info, ownerId, owner }) => {
+          {visible.map(({ deal, info, context, ownerId, owner }) => {
             const open = expanded === deal.id;
             const stage = info ? onboardingStage(info) : result ? "Sin verificar" : "Consultando…";
             const progress = info?.rollout;
             const start = expectedStartStatus(progress?.expectedStart ?? null, today);
             const health = progress?.companyHealth;
             const projectAlerts = info && (info.ssppAlert || info.financeAlerts.length);
-            const reasons = info?.warningReasons ?? [];
+            const fastTrack = info?.fastTrack;
             const role = roleOfOwner(ownerId);
             const age = info?.age ?? null;
             const ageStatus = mode === "rollout" ? null : onboardingAgeStatus(mode, age);
@@ -235,7 +263,11 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                 <span className="onboarding-identity">
                   <strong>{deal.name}</strong>
                   <small>{[info?.kind, ...(info?.products ?? [])].filter(Boolean).join(" · ") || "—"}</small>
-                  {warning && reasons.length > 0 && <small className="onboarding-reasons">{reasons.join(" · ")}</small>}
+                  {!!context?.reasons.length && <small className="onboarding-reasons">Motivo · {context.reasons.join(" · ")}</small>}
+                  {context?.sspp && <small className="onboarding-reasons onboarding-sspp-reason">Alerta SSPP · {context.sspp}</small>}
+                  {context?.hasOther && !context.sspp && <small>Otro · sin detalle en SSPP</small>}
+                  {warning && context?.groups.includes(missingWarningReason) && <small>{missingWarningReason}</small>}
+                  {info?.kickoffDate && context?.groups.includes("Kick off pendiente") && <small>Fecha de kick off registrada · {dateLabel(info.kickoffDate)}</small>}
                 </span>
                 <span className="onboarding-progress">
                   {info?.actionable && <small className="onboarding-priority">Tomar acción</small>}
@@ -245,6 +277,9 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   </> : <>
                     <strong>{stage}</strong>
                     <small>{info ? `Datos fiscales · ${fiscalLabels[info.fiscal]}` : "Datos fiscales · —"}</small>
+                    {fastTrack && <span className="onboarding-fast-track" data-delayed={fastTrack.overOneDay || undefined}>
+                      <strong>Candidato E8</strong><small>{fastTrackLabels[fastTrack.kind]}{fastTrack.overOneDay && " · más de 24 h"}</small>
+                    </span>}
                   </>}
                 </span>
                 <span className="onboarding-overview">
@@ -281,7 +316,9 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   {warning && info?.previousStage && <div><dt>Etapa anterior</dt><dd>{info.previousStage}</dd></div>}
                   {!rollout && <div><dt>Fecha de cierre</dt><dd>{dateLabel(info?.closeDate ?? null)}</dd></div>}
                   <div><dt>PM</dt><dd>{info?.pm ?? "—"}</dd></div>
-                  <div><dt>CSM</dt><dd>{info?.companyChecked ? info.csm ?? "—" : "Sin verificar"}</dd></div>
+                  <div><dt>CSM</dt><dd>{info?.csm ?? (info?.companyChecked ? "—" : "Sin verificar")}</dd></div>
+                  {info?.kickoffDate && !rollout && <div><dt>Fecha de kick off</dt><dd>{dateLabel(info.kickoffDate)}</dd></div>}
+                  {warning && !!info?.warningReasons.length && <div><dt>Motivo Warning</dt><dd>{info.warningReasons.join(" · ")}</dd></div>}
                   {!rollout && <div><dt>Credenciales</dt><dd>{signalLabel(info?.credentials ?? null, info?.credentialsFlag ? "Registradas en CRM · envío sin verificar" : info?.checkedEmails && info.checkedNotes ? "Sin envío registrado" : "Sin verificar")}</dd></div>}
                   {!rollout && <div><dt>Último recordatorio</dt><dd>{signalLabel(info?.reminder ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   {!rollout && <div><dt>Última carga de documentos</dt><dd>{signalLabel(info?.uploaded ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}

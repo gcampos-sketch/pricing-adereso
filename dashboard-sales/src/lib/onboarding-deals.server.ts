@@ -8,7 +8,7 @@ import { STAGE_FULL_LABELS } from "./pulse.server";
 import { calendarDate } from "./service-overview";
 import { PRE_KICKOFF_STAGE, warningTimeline, WARNING_STAGE } from "./warning-deals";
 import {
-  fiscalStatus, isCredentialsEmail, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
+  fiscalStatus, isCredentialsEmail, onboardingFastTrack, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
   type OnboardingDeal, type OnboardingMode, type OnboardingSignal,
 } from "./onboarding-deals";
 
@@ -16,7 +16,7 @@ type DealWithHistory = RawDeal & { propertiesWithHistory?: { dealstage?: LossHis
 type Batch<T> = { results?: T[]; status?: string; errors?: unknown[]; numErrors?: number };
 const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
 const optionFields = [
-  "pm", "productos_a_contratar", "motivo_deal_warning", "status_cobranza_otf_setup",
+  "pm", "csm", "productos_a_contratar", "motivo_deal_warning", "status_cobranza_otf_setup",
   "estado_setup_en_control_financiero", "alerta_finanazas_negocio", "dealtype",
 ] as const;
 const activityFields = {
@@ -118,7 +118,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
   const records = await batch<DealWithHistory>("deals", ids, [
     "pipeline", "dealstage", "hubspot_owner_id", "closedate", "deal_currency_code", "hs_mrr", "otf",
     "datos_fiscales_recibidos", "crerdenciales_portal_clientes", "adobo_etapa_actual_portal_cliente",
-    "folio_factura_setup", "motivo_de_retraso", "alerta_sspp", entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
+    "folio_factura_setup", "motivo_de_retraso", "alerta_sspp", "fecha_kickoff", entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
     ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),
   ], mode === "warning" ? ["dealstage"] : undefined);
   const rows: Record<string, OnboardingDeal | null> = {};
@@ -172,7 +172,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
       previousStage: warning?.previousStageId ? STAGE_FULL_LABELS[warning.previousStageId] ?? null : null,
       closeDate: calendarDate(p["closedate"] ?? "") || null, age, kind: onboardKind(p["dealtype"]) ?? value("dealtype"),
       products: list("productos_a_contratar"), ownerId: p["hubspot_owner_id"] ?? "",
-      pm: value("pm"), csm: csm ? companies?.csm.get(csm) ?? csm : null,
+      pm: value("pm"), csm: csm ? companies?.csm.get(csm) ?? csm : value("csm"),
       companyChecked: rollout ? !!company : !!companies && (!companyId || !!company), currency: p["deal_currency_code"] || null,
       mrr: moneyOf(p["hs_mrr"]), setup: moneyOf(p["otf"]),
       fiscal: fiscalStatus(p["dealtype"], p["datos_fiscales_recibidos"]),
@@ -184,6 +184,8 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
       finance: value("estado_setup_en_control_financiero"), financeAlerts: list("alerta_finanazas_negocio"),
       warningReasons: list("motivo_deal_warning"), warningDelay: p["motivo_de_retraso"]?.trim() || null,
       ssppAlert: p["alerta_sspp"]?.trim() || null,
+      kickoffDate: calendarDate(p["fecha_kickoff"]) || null,
+      fastTrack: rollout ? null : onboardingFastTrack(valuesOf(p["productos_a_contratar"]), p["dealtype"], warning ? warning.enteredAt : enteredE6, now),
       actionable: mode === "warning" && shouldActOnGhosting(valuesOf(p["motivo_deal_warning"]), age),
     };
   }
