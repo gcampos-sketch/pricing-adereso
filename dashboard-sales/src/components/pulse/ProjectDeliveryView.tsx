@@ -186,7 +186,7 @@ function ProjectPeople({ project }: { project: ProjectDeliveryRow }) {
 
 function ProjectBilling({ project, full = false }: { project: ProjectDeliveryRow; full?: boolean }) {
   const entries = [
-    ['Setup / OTF', project.setupBillingStatus ?? 'Sin estado registrado'],
+    [full ? 'Setup / OTF' : 'Setup', project.setupBillingStatus ?? 'Sin estado registrado'],
     ['MRR', project.mrrBillingStatus ?? 'Sin estado registrado'],
   ] as const;
   return <dl className="project-delivery-billing" aria-label="Facturación" data-full={full || undefined}>
