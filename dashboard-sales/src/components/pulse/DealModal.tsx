@@ -13,6 +13,7 @@ import { DealSelectionSummary } from "./DealSelectionSummary";
 import { TrendLine } from "./MiniCharts";
 import { addDealNote, addDealTask, enrollTouchpoint, getDealContacts, getAdoboHistory, markDealLostFn, updateDeals } from "@/lib/pulse.functions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -253,8 +254,49 @@ function RichTextArea({
   );
 }
 
+type ActivityDialogOptions = {
+  onClose: () => void;
+  returnFocus?: (() => void) | undefined;
+};
+
+function ActivityDialogFrame({ title, subtitle, label, onClose, returnFocus, onKeyDown, children }: ActivityDialogOptions & {
+  title: string;
+  subtitle: string;
+  label: string;
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLElement>) => void;
+  children: ReactNode;
+}) {
+  if (returnFocus) return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent className="deal-activity-dialog" overlayClassName="deal-activity-backdrop" onKeyDown={onKeyDown}
+      onCloseAutoFocus={event => { event.preventDefault(); returnFocus(); }}>
+      <div className="modal-head">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <DialogTitle className="pulse-h3">{title}</DialogTitle>
+          <DialogDescription>{subtitle}</DialogDescription>
+        </div>
+      </div>
+      {children}
+    </DialogContent>
+  </Dialog>;
+
+  return <div className="modal-backdrop" style={{ zIndex: 90 }} onClick={event => {
+    if (event.target === event.currentTarget) onClose();
+  }}>
+    <section className="modal note-modal" role="dialog" aria-modal="true" aria-label={label} onKeyDown={onKeyDown}>
+      <div className="modal-head">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3 className="pulse-h3">{title}</h3>
+          <p style={{ margin: "8px 0 0", color: "var(--muted)", fontSize: 14 }}>{subtitle}</p>
+        </div>
+        <button className="modal-close" type="button" onClick={onClose} aria-label="Cerrar">×</button>
+      </div>
+      {children}
+    </section>
+  </div>;
+}
+
 /** Popup de bitácora: escribe una nota y la envía a uno o varios deals en HubSpot. */
-function NoteDialog({ deals, onClose }: { deals: DealDTO[]; onClose: () => void }) {
+export function NoteDialog({ deals, onClose, returnFocus }: { deals: DealDTO[] } & ActivityDialogOptions) {
   const request = useRef({body:'',id:crypto.randomUUID()});
   const saving = useRef(false);
   const [text, setText] = useState("");
@@ -266,7 +308,7 @@ function NoteDialog({ deals, onClose }: { deals: DealDTO[]; onClose: () => void 
     : `${deals[0]?.name ?? ""} · ${deals[0]?.owner ?? ""}`;
 
   const save = async () => {
-    if (!text.trim() || saving.current) return;
+    if (!text.trim() || saving.current || state === "ok") return;
     saving.current=true;
     if(request.current.body!==text.trim()) request.current={body:text.trim(),id:crypto.randomUUID()};
     setState("saving");
@@ -284,85 +326,63 @@ function NoteDialog({ deals, onClose }: { deals: DealDTO[]; onClose: () => void 
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      style={{ zIndex: 90 }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        className="modal note-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Nota para ${subtitle}`}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            void save();
-          }
-        }}
-      >
-        <div className="modal-head">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h3 className="pulse-h3">{many ? "Nota para varios deals" : "Nota de bitácora"}</h3>
-            <p style={{ margin: "8px 0 0", color: "var(--muted)", fontSize: 14 }}>{subtitle}</p>
-          </div>
-          <button className="modal-close" type="button" onClick={onClose} aria-label="Cerrar">
-            ×
+    <ActivityDialogFrame title={many ? "Nota para varios deals" : "Nota de bitácora"} subtitle={subtitle}
+      label={`Nota para ${subtitle}`} onClose={onClose} returnFocus={returnFocus} onKeyDown={event => {
+        if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          void save();
+        }
+      }}>
+      <div style={{ padding: "0 24px 24px" }}>
+        <RichTextArea
+          label="la nota"
+          autoFocus
+          rows={8}
+          placeholder="Qué pasó en la conversación, próximos pasos, riesgos…"
+          value={text}
+          onChange={setText}
+          saveHint={state === "saving" ? undefined : "⌘ / Ctrl + Enter guarda la nota"}
+        />
+        {state === "error" ? (
+          <p style={{ color: "var(--bad)", fontSize: 13, margin: "8px 0 0" }}>{error}</p>
+        ) : null}
+        <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 16 }}>
+          <button className="copy-btn" type="button" onClick={onClose}>
+            Cancelar
+          </button>
+          <button
+            className="copy-btn"
+            type="button"
+            data-state={state === "ok" ? "ok" : "idle"}
+            disabled={state === "saving" || state === "ok" || !text.trim()}
+            onClick={save}
+            title={
+              state === "saving"
+                ? undefined
+                : state === "ok"
+                  ? undefined
+                  : many
+                    ? `Guardar nota en ${deals.length} deals (⌘ / Ctrl + Enter)`
+                    : "Guardar nota en HubSpot (⌘ / Ctrl + Enter)"
+            }
+          >
+            {state === "saving"
+              ? "Guardando…"
+              : state === "ok"
+                ? "¡Nota guardada!"
+                : many
+                  ? `Guardar en ${deals.length} deals`
+                  : "Guardar en HubSpot"}
           </button>
         </div>
-        <div style={{ padding: "0 24px 24px" }}>
-          <RichTextArea
-            label="la nota"
-            autoFocus
-            rows={8}
-            placeholder="Qué pasó en la conversación, próximos pasos, riesgos…"
-            value={text}
-            onChange={setText}
-            saveHint={state === "saving" ? undefined : "⌘ / Ctrl + Enter guarda la nota"}
-          />
-          {state === "error" ? (
-            <p style={{ color: "var(--bad)", fontSize: 13, margin: "8px 0 0" }}>{error}</p>
-          ) : null}
-          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 16 }}>
-            <button className="copy-btn" type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button
-              className="copy-btn"
-              type="button"
-              data-state={state === "ok" ? "ok" : "idle"}
-              disabled={state === "saving" || !text.trim()}
-              onClick={save}
-              title={
-                state === "saving"
-                  ? undefined
-                  : state === "ok"
-                    ? undefined
-                    : many
-                      ? `Guardar nota en ${deals.length} deals (⌘ / Ctrl + Enter)`
-                      : "Guardar nota en HubSpot (⌘ / Ctrl + Enter)"
-              }
-            >
-              {state === "saving"
-                ? "Guardando…"
-                : state === "ok"
-                  ? "¡Nota guardada!"
-                  : many
-                    ? `Guardar en ${deals.length} deals`
-                    : "Guardar en HubSpot"}
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
+      </div>
+    </ActivityDialogFrame>
   );
 }
 
 
 /** Popup de tarea: crea una tarea en HubSpot asociada al deal. */
-function TaskDialog({ deal, onClose }: { deal: DealDTO; onClose: () => void }) {
+export function TaskDialog({ deal, onClose, returnFocus }: { deal: DealDTO } & ActivityDialogOptions) {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -370,7 +390,7 @@ function TaskDialog({ deal, onClose }: { deal: DealDTO; onClose: () => void }) {
   const [error, setError] = useState("");
 
   const save = async () => {
-    if (!subject.trim()) return;
+    if (!subject.trim() || state === "saving" || state === "ok") return;
     setState("saving");
     try {
       await addDealTask({ data: { dealId: deal.id, subject: subject.trim(), body: body.trim(), dueDate } });
@@ -383,70 +403,54 @@ function TaskDialog({ deal, onClose }: { deal: DealDTO; onClose: () => void }) {
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      style={{ zIndex: 90 }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section className="modal note-modal" role="dialog" aria-modal="true" aria-label={`Tarea para ${deal.name}`}>
-        <div className="modal-head">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h3 className="pulse-h3">Nueva tarea</h3>
-            <p style={{ margin: "8px 0 0", color: "var(--muted)", fontSize: 14 }}>{deal.name} · {deal.owner}</p>
-          </div>
-          <button className="modal-close" type="button" onClick={onClose} aria-label="Cerrar">
-            ×
-          </button>
-        </div>
-        <div style={{ padding: "0 24px 24px" }}>
+    <ActivityDialogFrame title="Nueva tarea" subtitle={`${deal.name} · ${deal.owner}`}
+      label={`Tarea para ${deal.name}`} onClose={onClose} returnFocus={returnFocus}>
+      <div style={{ padding: "0 24px 24px" }}>
+        <input
+          className="modal-search"
+          style={{ width: "100%", marginBottom: 10 }}
+          autoFocus
+          placeholder="Título de la tarea (ej. Llamar para cerrar propuesta)"
+          value={subject}
+          onChange={(event) => setSubject(event.target.value)}
+          aria-label="Título de la tarea"
+        />
+        <label style={{ display: "block", color: "var(--muted)", fontSize: 13, marginBottom: 10 }}>
+          Fecha de vencimiento
           <input
             className="modal-search"
-            style={{ width: "100%", marginBottom: 10 }}
-            autoFocus
-            placeholder="Título de la tarea (ej. Llamar para cerrar propuesta)"
-            value={subject}
-            onChange={(event) => setSubject(event.target.value)}
-            aria-label="Título de la tarea"
+            style={{ width: "100%", marginTop: 6 }}
+            type="date"
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
           />
-          <label style={{ display: "block", color: "var(--muted)", fontSize: 13, marginBottom: 10 }}>
-            Fecha de vencimiento
-            <input
-              className="modal-search"
-              style={{ width: "100%", marginTop: 6 }}
-              type="date"
-              value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
-            />
-          </label>
-          <RichTextArea
-            label="el detalle de la tarea"
-            rows={6}
-            placeholder="Detalle de la tarea (opcional)…"
-            value={body}
-            onChange={setBody}
-          />
-          {state === "error" ? (
-            <p style={{ color: "var(--bad)", fontSize: 13, margin: "8px 0 0" }}>{error}</p>
-          ) : null}
-          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 16 }}>
-            <button className="copy-btn" type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button
-              className="copy-btn"
-              type="button"
-              data-state={state === "ok" ? "ok" : "idle"}
-              disabled={state === "saving" || !subject.trim()}
-              onClick={save}
-            >
-              {state === "saving" ? "Creando…" : state === "ok" ? "¡Tarea creada!" : "Crear en HubSpot"}
-            </button>
-          </div>
+        </label>
+        <RichTextArea
+          label="el detalle de la tarea"
+          rows={6}
+          placeholder="Detalle de la tarea (opcional)…"
+          value={body}
+          onChange={setBody}
+        />
+        {state === "error" ? (
+          <p style={{ color: "var(--bad)", fontSize: 13, margin: "8px 0 0" }}>{error}</p>
+        ) : null}
+        <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 16 }}>
+          <button className="copy-btn" type="button" onClick={onClose}>
+            Cancelar
+          </button>
+          <button
+            className="copy-btn"
+            type="button"
+            data-state={state === "ok" ? "ok" : "idle"}
+            disabled={state === "saving" || state === "ok" || !subject.trim()}
+            onClick={save}
+          >
+            {state === "saving" ? "Creando…" : state === "ok" ? "¡Tarea creada!" : "Crear en HubSpot"}
+          </button>
         </div>
-      </section>
-    </div>
+      </div>
+    </ActivityDialogFrame>
   );
 }
 
@@ -1155,7 +1159,7 @@ function GlassSelect({
 }
 
 
-function DealActionMenu({name,children}:{name:string;children:React.ReactNode}) {
+export function DealActionMenu({name,children,triggerId}:{name:string;children:React.ReactNode;triggerId?:string}) {
   const [open,setOpen]=useState(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const hovering=useRef(false);
@@ -1170,12 +1174,25 @@ function DealActionMenu({name,children}:{name:string;children:React.ReactNode}) 
   };
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
   return <Popover open={open} onOpenChange={next=>{cancel();setOpen(next);}}>
-    <PopoverTrigger asChild><button type="button" className="deal-action-trigger" aria-label={`Acciones de ${name}`} onPointerEnter={event=>{if(event.pointerType!=='mouse')return;cancel();hovering.current=true;timer.current=setTimeout(()=>setOpen(true),80);}} onPointerLeave={event=>{if(event.pointerType==='mouse')leave();}} onPointerDown={()=>{hovering.current=false;}} onKeyDown={()=>{hovering.current=false;}}><MoreHorizontal size={16} aria-hidden="true"/></button></PopoverTrigger>
+    <PopoverTrigger asChild><button type="button" id={triggerId} className="deal-action-trigger" aria-label={`Acciones de ${name}`} onPointerEnter={event=>{if(event.pointerType!=='mouse')return;cancel();hovering.current=true;timer.current=setTimeout(()=>setOpen(true),80);}} onPointerLeave={event=>{if(event.pointerType==='mouse')leave();}} onPointerDown={()=>{hovering.current=false;}} onKeyDown={()=>{hovering.current=false;}}><MoreHorizontal size={16} aria-hidden="true"/></button></PopoverTrigger>
     <PopoverContent ref={content} originMotion={false} focusBackdrop={false} className="deal-action-popup" side="right" align="center" sideOffset={-28} collisionPadding={12} role="dialog" aria-label={`Herramientas de ${name}`} data-deal-action-popup="true" onPointerEnter={cancel} onPointerLeave={event=>{if(event.pointerType==='mouse')leave();}} onOpenAutoFocus={event=>{if(hovering.current)event.preventDefault();}} onCloseAutoFocus={event=>{if(hovering.current)event.preventDefault();}} onEscapeKeyDown={event=>{event.preventDefault();event.stopPropagation();close();}} onClick={close}>
       <button type="button" className="deal-action-collapse" aria-label="Contraer herramientas"><MoreHorizontal size={16} aria-hidden="true"/></button>
       {children}
     </PopoverContent>
   </Popover>;
+}
+
+export function DealActivityActions({ onNote, onTask }: { onNote: () => void; onTask: () => void }) {
+  return <>
+    <button type="button" className="deal-tool" title="Escribir una nota de bitácora en este deal"
+      aria-label="Escribir una nota" onClick={onNote}>
+      <Pencil className="deal-tool-icon" aria-hidden="true" />
+    </button>
+    <button type="button" className="deal-tool" title="Crear una tarea en HubSpot para este deal"
+      aria-label="Crear una tarea" onClick={onTask}>
+      <ListChecks className="deal-tool-icon" aria-hidden="true" />
+    </button>
+  </>;
 }
 
 function WonDealAlerts({ deal }: { deal: DealDTO }) {
@@ -2398,24 +2415,7 @@ export function DealModal({
                         {column.key === "name" ? (
                           <DealActionMenu name={deal.name}>
                           <div className="deal-actions" role="group" aria-label={`Herramientas de ${deal.name}`}>
-                            <button
-                              type="button"
-                              className="deal-tool"
-                              title="Escribir una nota de bitácora en este deal"
-                              aria-label="Escribir una nota"
-                              onClick={() => setNoteDeal([deal])}
-                            >
-                              <Pencil className="deal-tool-icon" />
-                            </button>
-                            <button
-                              type="button"
-                              className="deal-tool"
-                              title="Crear una tarea en HubSpot para este deal"
-                              aria-label="Crear una tarea"
-                              onClick={() => setTaskDeal(deal)}
-                            >
-                              <ListChecks className="deal-tool-icon" />
-                            </button>
+                            <DealActivityActions onNote={() => setNoteDeal([deal])} onTask={() => setTaskDeal(deal)} />
                             <CopyTextButton compact getText={() => dealLine(deal)} title="Copiar esta fila con su link" />
                             <button
                               type="button"

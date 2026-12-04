@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, ChevronDown, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getOnboardingDeals } from "@/lib/onboarding-deals.functions";
-import { compactOnboardingBillingLabel, expectedStartStatus, fastTrackLabels, fiscalLabels, missingWarningReason, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, onboardingWarningContext, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
+import { compactOnboardingBillingLabel, expectedStartStatus, fastTrackLabels, fiscalLabels, missingWarningReason, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, onboardingWarningAlerts, onboardingWarningContext, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
 import { WARNING_CONTACT, type WarningActivity } from "@/lib/warning-deals";
 import { roleOfOwner } from "@/lib/owner-roles";
 import type { DealDTO, Drilldown } from "@/lib/pulse-types";
-import { LostDialog } from "./DealModal";
+import { DealActionMenu, DealActivityActions, LostDialog, NoteDialog, TaskDialog } from "./DealModal";
+import { CopyTextButton } from "./CopyControls";
 import { ProductFilter } from "./ProductFilter";
 import "./OnboardingDealsDialog.css";
 
@@ -30,6 +31,7 @@ type TextField = SingleFilterField | "product";
 type Order = "priority" | "old" | "new" | TextField;
 const blank = "sin-asignar";
 const OPERATIVA = "https://app.notion.com/p/31c9c2747df581d98825fcaaff9823b7";
+const toolsId = (dealId: string) => `warning-tools-${dealId}`;
 const riskLabels = new Set(["Bajo", "Riesgo Fuga", "Churn"]);
 const startLabels = { missing: "Sin fecha registrada", overdue: "Fecha vencida", today: "Previsto para hoy", scheduled: "Fecha prevista" };
 const ageLabels = { recent: "Reciente", review: "Revisar", priority: "Prioritario" };
@@ -94,6 +96,12 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
   const [onlyFastTrack, setOnlyFastTrack] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [closing, setClosing] = useState<DealDTO | null>(null);
+  const [activity, setActivity] = useState<{ kind: "note" | "task"; deal: DealDTO } | null>(null);
+  const returnToTools = () => {
+    if (!activity) return;
+    const id = toolsId(activity.deal.id);
+    requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
+  };
   const [closed, setClosed] = useState<string[]>([]);
   const trigger = useRef<HTMLElement | null>(null);
   const changingDialog = useRef(false);
@@ -287,6 +295,12 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             const start = expectedStartStatus(progress?.expectedStart ?? null, today);
             const health = progress?.companyHealth;
             const projectAlerts = info && (info.ssppAlert || info.financeAlerts.length);
+            const alerts = warning && info ? onboardingWarningAlerts(info) : null;
+            const alertLabels = alerts ? [
+              ...(alerts.kickoff ? ["Kick off pendiente"] : alerts.sspp ? [`SSPP · ${alerts.sspp}`] : []),
+              ...alerts.finance.map(value => `Finanzas · ${value}`),
+            ] : [];
+            const reasons = context?.reasons.filter(reason => !alertLabels.includes(reason)) ?? [];
             const fastTrack = info?.fastTrack;
             const role = roleOfOwner(ownerId);
             const age = info?.age ?? null;
@@ -294,51 +308,69 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             const mrrStatus = billingLabel(info?.mrrBillingStatus, info);
             const setupStatus = billingLabel(info?.setupBillingStatus, info);
             return <li key={deal.id} data-action={info?.actionable || undefined}>
-              <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
-                <span className="onboarding-identity">
-                  <strong>{deal.name}</strong>
-                  <small>{[info?.kind, ...(info?.products ?? [])].filter(Boolean).join(" · ") || "—"}</small>
-                  {!!context?.reasons.length && <small className="onboarding-reasons">Motivo · {context.reasons.join(" · ")}</small>}
-                  {context?.sspp && <small className="onboarding-reasons onboarding-sspp-reason">Alerta SSPP · {context.sspp}</small>}
-                  {context?.hasOther && !context.sspp && <small>Otro · sin detalle en SSPP</small>}
-                  {warning && context?.groups.includes(missingWarningReason) && <small>{missingWarningReason}</small>}
-                  {info?.kickoffDate && context?.groups.includes("Kick off pendiente") && <small>Fecha de kick off registrada · {dateLabel(info.kickoffDate)}</small>}
-                </span>
-                <span className="onboarding-progress">
-                  {info?.actionable && <small className="onboarding-priority">Tomar acción</small>}
-                  {rollout ? <>
-                    <strong>Salud · <span data-risk={!!health && riskLabels.has(health) || undefined}>{health ?? (info?.companyChecked ? "Sin registro" : "Sin verificar")}</span></strong>
-                    {!!projectAlerts && <small>Con alertas del proyecto</small>}
-                  </> : <>
-                    <strong>{stage}</strong>
-                    <small>{info ? `Datos fiscales · ${fiscalLabels[info.fiscal]}` : "Datos fiscales · —"}</small>
-                    {fastTrack && <span className="onboarding-fast-track" data-delayed={fastTrack.overOneDay || undefined}>
-                      <strong>Candidato E8</strong><small>{fastTrackLabels[fastTrack.kind]}{fastTrack.overOneDay && " · más de 24 h"}</small>
+              <div className="onboarding-row-wrap" data-tools={warning || undefined}>
+                <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
+                  <span className="onboarding-identity">
+                    <strong>{deal.name}</strong>
+                    <small>{[info?.kind, ...(info?.products ?? [])].filter(Boolean).join(" · ") || "—"}</small>
+                    {alertLabels.length > 0 && <span className="onboarding-row-alerts">
+                      <span><TriangleAlert size={13} aria-hidden="true" /> Alertas</span>
+                      {alertLabels.map(value => <small key={value} title={value}>{value}</small>)}
                     </span>}
-                  </>}
-                </span>
-                <span className="onboarding-overview">
-                  <strong className="onboarding-age" data-age-status={ageStatus ?? undefined}>
-                    <span>{ageStatus === "unknown" ? "Sin dato" : duration(age)} <small>{rollout ? "en E7" : warning ? "en Warning" : "en E6"}</small>
-                      {ageStatus && ageStatus !== "unknown" && <span className="sr-only"> · {ageLabels[ageStatus]}</span>}
-                    </span>
-                  </strong>
-                  <small>{owner}{role ? ` · ${role}` : ""}</small>
-                  {info && <small>PM {info.pm ?? "—"} · CSM {info.csm ?? "—"}</small>}
-                </span>
-                <span className={rollout ? "onboarding-money" : "onboarding-money onboarding-billing"}>
-                  {rollout ? <>
-                    <small>Inicio estimado</small>
-                    <strong data-risk={start === "overdue" || undefined}>{dateLabel(progress?.expectedStart ?? null)}</strong>
-                    {info && start !== "scheduled" && <small data-risk={start === "overdue" || undefined}>{startLabels[start]}</small>}
-                  </> : <>
-                    <BillingLine label="MRR" amount={price(info?.mrr ?? null, info?.currency ?? null)} status={mrrStatus} />
-                    <BillingLine label="Setup" amount={price(info?.setup ?? null, info?.currency ?? null)} status={setupStatus} />
-                  </>}
-                </span>
-                <ChevronDown className="onboarding-chevron" size={16} aria-hidden="true" />
-                {warning && info?.warningContact && <WarningContactRow contact={info.warningContact} conversation={info.warningConversation} />}
-              </button>
+                    {reasons.length > 0 && <small className="onboarding-reasons">Motivo · {reasons.join(" · ")}</small>}
+                    {!warning && context?.sspp && <small className="onboarding-reasons onboarding-sspp-reason">Alerta SSPP · {context.sspp}</small>}
+                    {context?.hasOther && !context.sspp && <small>Otro · sin detalle en SSPP</small>}
+                    {warning && context?.groups.includes(missingWarningReason) && <small>{missingWarningReason}</small>}
+                    {info?.kickoffDate && (alerts?.kickoff || context?.groups.includes("Kick off pendiente")) && <small>Fecha de kick off registrada · {dateLabel(info.kickoffDate)}</small>}
+                  </span>
+                  <span className="onboarding-progress">
+                    {info?.actionable && <small className="onboarding-priority">Tomar acción</small>}
+                    {rollout ? <>
+                      <strong>Salud · <span data-risk={!!health && riskLabels.has(health) || undefined}>{health ?? (info?.companyChecked ? "Sin registro" : "Sin verificar")}</span></strong>
+                      {!!projectAlerts && <small>Con alertas del proyecto</small>}
+                    </> : <>
+                      <strong>{stage}</strong>
+                      <small>{info ? `Datos fiscales · ${fiscalLabels[info.fiscal]}` : "Datos fiscales · —"}</small>
+                      {fastTrack && <span className="onboarding-fast-track" data-delayed={fastTrack.overOneDay || undefined}>
+                        <strong>Candidato E8</strong><small>{fastTrackLabels[fastTrack.kind]}{fastTrack.overOneDay && " · más de 24 h"}</small>
+                      </span>}
+                    </>}
+                  </span>
+                  <span className="onboarding-overview">
+                    <strong className="onboarding-age" data-age-status={ageStatus ?? undefined}>
+                      <span>{ageStatus === "unknown" ? "Sin dato" : duration(age)} <small>{rollout ? "en E7" : warning ? "en Warning" : "en E6"}</small>
+                        {ageStatus && ageStatus !== "unknown" && <span className="sr-only"> · {ageLabels[ageStatus]}</span>}
+                      </span>
+                    </strong>
+                    <small>{owner}{role ? ` · ${role}` : ""}</small>
+                    {info && <small>PM {info.pm ?? "—"} · CSM {info.csm ?? "—"}</small>}
+                  </span>
+                  <span className={rollout ? "onboarding-money" : "onboarding-money onboarding-billing"}>
+                    {rollout ? <>
+                      <small>Inicio estimado</small>
+                      <strong data-risk={start === "overdue" || undefined}>{dateLabel(progress?.expectedStart ?? null)}</strong>
+                      {info && start !== "scheduled" && <small data-risk={start === "overdue" || undefined}>{startLabels[start]}</small>}
+                    </> : <>
+                      <BillingLine label="MRR" amount={price(info?.mrr ?? null, info?.currency ?? null)} status={mrrStatus} />
+                      <BillingLine label="Setup" amount={price(info?.setup ?? null, info?.currency ?? null)} status={setupStatus} />
+                    </>}
+                  </span>
+                  <ChevronDown className="onboarding-chevron" size={16} aria-hidden="true" />
+                  {warning && info?.warningContact && <WarningContactRow contact={info.warningContact} conversation={info.warningConversation} />}
+                </button>
+                {warning && <div className="onboarding-row-tools">
+                  <DealActionMenu name={deal.name} triggerId={toolsId(deal.id)}>
+                    <div className="deal-actions" role="group" aria-label={`Herramientas de ${deal.name}`}>
+                      <DealActivityActions onNote={() => setActivity({ kind: "note", deal })}
+                        onTask={() => setActivity({ kind: "task", deal })} />
+                      <CopyTextButton compact getText={() => deal.url} title="Copiar enlace del deal">Copiar enlace</CopyTextButton>
+                      <a className="deal-tool" href={deal.url} target="_blank" rel="noreferrer" title="Abrir en HubSpot" aria-label="Abrir en HubSpot">
+                        <ArrowUpRight className="deal-tool-icon" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </DealActionMenu>
+                </div>}
+              </div>
               {open && <div className="onboarding-details">
                 {rollout && <ol className="rollout-path" aria-label="Hitos hacia el inicio de servicio">
                   {progress?.milestones.map(event => <li key={event.label}><small>{event.label}</small><strong>{dateLabel(event.at)}</strong></li>)}
@@ -362,14 +394,24 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   {!rollout && <div><dt>Facturación MRR</dt><dd>{mrrStatus}</dd></div>}
                   {!rollout && <div><dt>Facturación Setup / OTF</dt><dd>{setupStatus}</dd></div>}
                   {!rollout && <div><dt>Control financiero</dt><dd>{info?.finance ?? "—"}</dd></div>}
-                  {!!info?.financeAlerts.length && <div><dt>Alertas de Finanzas</dt><dd>{info.financeAlerts.join(" · ")}</dd></div>}
-                  {info?.ssppAlert && <div><dt>Alerta SSPP</dt><dd>{info.ssppAlert}</dd></div>}
-                  {(warning || rollout) && info?.warningDelay && <div><dt>Motivo de retraso</dt><dd>{info.warningDelay}</dd></div>}
+                  {!warning && !!info?.financeAlerts.length && <div><dt>Alertas de Finanzas</dt><dd>{info.financeAlerts.join(" · ")}</dd></div>}
+                  {!warning && info?.ssppAlert && <div><dt>Alerta SSPP</dt><dd>{info.ssppAlert}</dd></div>}
+                  {rollout && info?.warningDelay && <div><dt>Motivo de retraso</dt><dd>{info.warningDelay}</dd></div>}
                 </dl>
                 {rollout && <p className="rollout-process">
                   El PM lidera la validación de la entrega. CS acompaña y recibe el traspaso al inicio de servicio validado.
                   {" "}<a href={OPERATIVA} target="_blank" rel="noreferrer">Ver Operativa comercial <ArrowUpRight size={13} aria-hidden="true" /></a>
                 </p>}
+                {alerts && (alerts.kickoff || alerts.sspp || alerts.finance.length > 0 || info?.warningDelay) &&
+                  <section className="onboarding-alert-detail" aria-label="Alertas del deal">
+                    <strong>Alertas del deal</strong>
+                    <dl>
+                      {alerts.kickoff && <div><dt>Kick off pendiente</dt><dd>{info?.kickoffDate ? dateLabel(info.kickoffDate) : "Sin fecha registrada"}</dd></div>}
+                      {alerts.sspp && <div><dt>Alerta SSPP</dt><dd>{alerts.sspp}</dd></div>}
+                      {!!alerts.finance.length && <div><dt>Alertas de Finanzas</dt><dd>{alerts.finance.join(" · ")}</dd></div>}
+                      {info?.warningDelay && <div><dt>Motivo de retraso</dt><dd>{info.warningDelay}</dd></div>}
+                    </dl>
+                  </section>}
                 {warning && info?.warningConversation && <section className="onboarding-conversation-detail" aria-label="Última conversación en Warning">
                   <strong>Última conversación en Warning · {dateLabel(info.warningConversation.date)}</strong>
                   <p>{info.warningConversation.text}</p>
@@ -386,6 +428,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
           })}
         </ul> : <p className="onboarding-message">{rows.length ? "No hay deals que coincidan con los filtros." : "No hay deals en esta vista."}</p>}
       </div>
+      {activity?.kind === "note" && <NoteDialog deals={[activity.deal]} onClose={() => setActivity(null)} returnFocus={returnToTools} />}
+      {activity?.kind === "task" && <TaskDialog deal={activity.deal} onClose={() => setActivity(null)} returnFocus={returnToTools} />}
     </DialogContent>
   </Dialog>;
 }
