@@ -58,14 +58,9 @@ export type ProjectDeliveryRow = {
 
 export type ProjectDeliveryReport = { readAt: string; rows: ProjectDeliveryRow[] };
 
-export function projectTimeline(project: ProjectDeliveryRow, today: string) {
-  const currentIndex = PROJECT_DELIVERY_STAGES.indexOf(project.stage);
-  return PROJECT_TIMELINE_STEPS.map((step, index) => {
-    const entry = project[step.entry];
-    const day = entry && entry <= today ? entry : null;
-    const current = step.stage === project.stage;
-    return { ...step, day, current, pending: !day && index > currentIndex };
-  });
+export function projectStageEntry(project: ProjectDeliveryRow, step: typeof PROJECT_TIMELINE_STEPS[number], today: string) {
+  const day = project[step.entry];
+  return day && day <= today ? day : null;
 }
 
 export const PROJECT_HEALTH_GROUPS = [
