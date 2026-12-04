@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
+import { commissionFinancialsOf, commissionForecast, evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -46,5 +46,40 @@ describe("won deal commission milestones", () => {
     expect(shouldTrackServiceCommission({ ...scheduled, serviceStartDate: null }, ready)).toBe(false);
     expect(shouldTrackServiceCommission(scheduled, paidWithGaps)).toBe(false);
     expect(shouldTrackServiceCommission(inService, "awaitingPayment")).toBe(false);
+  });
+});
+
+describe("commission outlook", () => {
+  test("keeps an explicit zero contract and excludes a CRM-marked noncommissionable deal", () => {
+    expect(commissionFinancialsOf({
+      hs_tcv: "0", deal_currency_code: "clp", comisionable_: "false", motivo_de_no_comisionabilidad: "Renovación",
+    })).toEqual({ contractValue: 0, currency: "CLP", eligible: false, exclusionReason: "Renovación" });
+    expect(commissionFinancialsOf({ amount: "500", hs_tcv: " ", deal_currency_code: "" }))
+      .toEqual({ contractValue: null, currency: null, eligible: null, exclusionReason: null });
+  });
+
+  test("uses the upper attainment band at the threshold and applies it only to verified ARR", () => {
+    expect(commissionForecast([
+      { ready: true, arr: 12_000 }, { ready: false, arr: 8_000 }, { ready: false, arr: null },
+    ], 80, 6.5)).toMatchObject({
+      band: { from: 80, factor: 0.8 },
+      known: 2,
+      appliedRate: 5.2,
+      estimate: { ready: 624, pending: 416 },
+    });
+    expect(commissionForecast([{ ready: true, arr: 12_000 }], null, 6.5).estimate).toBeNull();
+    expect(commissionForecast([{ ready: true, arr: 12_000 }], 80, null).estimate).toBeNull();
+    expect(commissionForecast([{ ready: true, arr: null }], 80, 6.5).estimate).toBeNull();
+  });
+
+  test("caps the deal rate at base for accelerators and preserves an unknown subtotal", () => {
+    expect(commissionForecast([
+      { ready: true, arr: null }, { ready: false, arr: 18_000 },
+    ], 150, 6.5)).toMatchObject({
+      band: { from: 150, factor: 1.5, asterisk: true },
+      known: 1,
+      appliedRate: 6.5,
+      estimate: { ready: null, pending: 1170 },
+    });
   });
 });

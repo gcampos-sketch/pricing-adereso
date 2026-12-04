@@ -1,4 +1,4 @@
-import type { CommissionEvidence } from "./won-commission";
+import type { CommissionEvidence, CommissionFinancials } from "./won-commission";
 import type { RoleFilter } from "./owner-roles";
 import type { AdoboPropertyValues, AdoboVerifiedContextV1, PropertyHistoryV1 } from './adobo-intelligence';
 import type { ContactSnapshotV1, ContactAggregateEvidenceV1 } from './contact-aggregate';
@@ -47,6 +47,7 @@ export type DealDTO = {
   /** etiqueta de status_contrato (null = en blanco) */
   contractStatus?: string | null;
   commissionEvidence?: CommissionEvidence;
+  commissionFinancials?: CommissionFinancials;
   /** Fecha de inicio de servicio registrada en HubSpot, en formato YYYY-MM-DD. */
   serviceStartDate?: string | null;
   /** valor crudo de productos_a_contratar */
@@ -582,7 +583,7 @@ export type ContactTempScope = {
 };
 
 export type PulseReport = {
-  wonCommissionVersion?: 1 | 2;
+  wonCommissionVersion?: 1 | 2 | 3;
   adoboQualityVersion?: "adobo-quality/v1";
   /** Global executive cards, independent of the report's selected role. */
   executiveStrip?: import('./executive-strip').ExecutiveStrip;

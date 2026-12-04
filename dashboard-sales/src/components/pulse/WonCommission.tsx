@@ -1,46 +1,73 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { MARCHA_BLANCA_STAGE, WON_STAGES } from "@/lib/commercial-outcomes";
 import type { DealDTO } from "@/lib/pulse-types";
 import { commissionGroups, commissionMilestones, evaluateCommission, shouldTrackServiceCommission } from "@/lib/won-commission";
+import { useVerifiedCommissionArr } from "@/hooks/use-commission-preference";
+import { CommissionDealAmount, CommissionOutlook, ContractTotals, commissionQuarter } from "./CommissionOutlook";
 import { CopySectionButton } from "./CopyControls";
 import { ReportTitleScope } from "./ReportTitleScope";
 import "./WonCommission.css";
 
 type Group = (typeof commissionGroups)[number]["key"];
-type Selection = { stage?: string; group?: Group };
+const readiness = [
+  { key: "ready", label: "Listo para comisionar" },
+  { key: "pending", label: "Por comisionar" },
+  { key: "total", label: "Valor total de contratos" },
+] as const;
+type Selection = { stage?: string; group?: Group; readiness?: (typeof readiness)[number]["key"]; ownerId?: string; quarter?: string };
+const sameSelection = (a: Selection | null, b: Selection) => !!a && a.stage === b.stage && a.group === b.group &&
+  a.readiness === b.readiness && a.ownerId === b.ownerId && a.quarter === b.quarter;
 const serviceDateFormat = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
 
-export function WonCommission({ deals, period, owner }: {
+export function WonCommission({ deals, period, owner, attainmentByQuarter }: {
   deals: DealDTO[];
   period: string;
   owner?: string;
+  attainmentByQuarter: Record<string, Record<string, number | null>>;
 }) {
   const [selection, setSelection] = useState<Selection | null>(null);
+  const detail = useRef<HTMLElement>(null);
+  const { amounts, save } = useVerifiedCommissionArr(deals.map(deal => deal.id));
+  useEffect(() => {
+    if (selection?.readiness || selection?.quarter !== undefined)
+      detail.current?.scrollIntoView({ block: "nearest" });
+  }, [selection]);
   const rows = deals.map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }));
   const stages = new Map([...WON_STAGES].map(stage => [stage, rows.filter(({ deal }) => deal.stageId === stage)]));
-  const groups = new Map(commissionGroups.map(({ key }) => [key, rows.filter(row => row.group === key)]));
+  const outlookRows = rows.filter(({ deal }) => deal.commissionFinancials?.eligible !== false);
+  const ready = outlookRows.filter(row => row.group === "ready");
+  const pending = outlookRows.filter(row => row.group !== "ready");
+  const readinessRows = { ready, pending, total: outlookRows };
+  const excluded = rows.length - outlookRows.length;
   const serviceRows = rows.filter(({ deal, group }) => shouldTrackServiceCommission(deal, group))
     .map(({ deal }) => deal)
     .sort((a, b) => (b.serviceStartDate ?? "").localeCompare(a.serviceStartDate ?? "") || a.name.localeCompare(b.name, "es"));
   const selectedRows = selection ? rows.filter(row =>
     (!selection.stage || row.deal.stageId === selection.stage) &&
-    (!selection.group || row.group === selection.group),
+    (!selection.group || row.group === selection.group) &&
+    (selection.ownerId === undefined || row.deal.ownerId === selection.ownerId) &&
+    (selection.quarter === undefined || commissionQuarter(row.deal) === selection.quarter) &&
+    (!selection.readiness || (row.deal.commissionFinancials?.eligible !== false &&
+      (selection.readiness === "total" || (row.group === "ready") === (selection.readiness === "ready")))),
   ) : [];
   const selectedLabel = selection && [
     selection.stage && stages.get(selection.stage)?.[0]?.deal.stageFull,
     selection.group && commissionGroups.find(item => item.key === selection.group)?.label,
+    selection.quarter !== undefined && selectedRows[0]?.deal.owner,
+    selection.quarter,
+    selection.readiness && readiness.find(item => item.key === selection.readiness)?.label,
   ].filter(Boolean).join(" · ");
 
   function select(next: Selection) {
-    setSelection(current => current && current.stage === next.stage && current.group === next.group ? null : next);
+    setSelection(current => sameSelection(current, next) ? null : next);
   }
 
   function countButton(count: number, next: Selection, label: string) {
     return count ? (
       <button type="button" className="cell-button" onClick={() => select(next)}
         aria-label={`${label}, ${count} deals`}
-        aria-pressed={!!selection && selection.stage === next.stage && selection.group === next.group}>
+        aria-pressed={sameSelection(selection, next)}>
         {count}
       </button>
     ) : <span>0</span>;
@@ -59,18 +86,20 @@ export function WonCommission({ deals, period, owner }: {
       </header>
 
       <div className="won-commission-overview" aria-label="Resumen de comisión">
-        <button type="button" onClick={() => select({})} disabled={!rows.length}
-          aria-pressed={!!selection && !selection.stage && !selection.group}>
-          <strong>{rows.length}</strong><span>Deals ganados</span>
-        </button>
-        {commissionGroups.map(({ key, label }) => (
-          <button key={key} type="button" onClick={() => select({ group: key })}
-            aria-pressed={!selection?.stage && selection?.group === key}
-            disabled={!groups.get(key)?.length}>
-            <strong>{groups.get(key)?.length ?? 0}</strong><span>{label}</span>
+        {readiness.map(({ key, label }) => (
+          <button key={key} type="button" onClick={() => select({ readiness: key })}
+            data-ready={key === "ready"} aria-pressed={selection?.readiness === key && selection.ownerId === undefined}
+            disabled={!readinessRows[key].length}>
+            <span>{label}</span>
+            <ContractTotals rows={readinessRows[key]} />
           </button>
         ))}
       </div>
+      {excluded > 0 && <p className="pulse-section-context">
+        {excluded} {excluded === 1 ? "negocio marcado como no comisionable" : "negocios marcados como no comisionables"} en HubSpot.
+      </p>}
+      {outlookRows.length > 0 && <CommissionOutlook rows={outlookRows} amounts={amounts} attainmentByQuarter={attainmentByQuarter}
+        onShowDeals={(ownerId, quarter) => select({ ownerId, quarter, readiness: "total" })} />}
 
       {rows.some(({ deal }) => !deal.commissionEvidence) && (
         <p className="pulse-section-context" role="status">
@@ -108,7 +137,7 @@ export function WonCommission({ deals, period, owner }: {
       ) : <p className="empty-state">Sin deals ganados en este corte.</p>}
 
       {selection && (
-        <section className="won-commission-detail" aria-label="Detalle por deal">
+        <section ref={detail} className="won-commission-detail" aria-label="Detalle por deal">
           <header className="pulse-section-head">
             <div>
               <h3 className="pulse-h3">{selectedLabel || "Todos los deals ganados"}</h3>
@@ -124,6 +153,7 @@ export function WonCommission({ deals, period, owner }: {
                   <th scope="col" key={key}>{label}<small>{weight}%{key === "firstMrr" ? " · gatillo de pago" : ""}</small></th>
                 ))}
                 <th scope="col">Avance de hitos</th>
+                <th scope="col">Valor de contrato y base</th>
               </tr></thead>
               <tbody>
                 {selectedRows.map(({ deal, states, progress }) => (
@@ -141,6 +171,7 @@ export function WonCommission({ deals, period, owner }: {
                       </td>
                     ))}
                     <td><strong>{progress}%</strong><small>{states.firstMrr === "Cumple" ? "Gatillo cumplido" : "Pago de comisión sin habilitar"}</small></td>
+                    <td><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
                   </tr>
                 ))}
               </tbody>
