@@ -12279,6 +12279,7 @@ const TI={
  billing:'<path d="M5 3h14v18l-3.5-2L12 21l-3.5-2L5 21zM8 8h8M8 12h8M8 16h4"/>',
  comisiones:'<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M15 9H11a1.5 1.5 0 0 0 0 3h2a1.5 1.5 0 0 1 0 3H9"/>',
  academy:'<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/>',
+ casos:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18m-11 0v2h4v-2"/>',
  todas:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>'
 };
 // Local and hosted dashboards share this hub; no Lovable runtime fallback.
@@ -12287,6 +12288,7 @@ const DASHBOARD_SALES_URL=window.ADERESO_DASHBOARD_URL || (['localhost','127.0.0
   : 'dashboard/');
 const TOOLS=[
  {g:'Para reunión',items:[
+  {k:'casos',name:'Casos de negocio',desc:'Automotriz · Simula el embudo, las ventas y el costo de los leads sin contactar.',view:'embed',url:'https://simulador-inmobiliario-adereso.adereso-3974.chatgpt.site/',embedTitle:'Casos de negocio · Automotriz',copyLink:true},
   {k:'brochure',name:'Brochure',desc:'Una plataforma para conectar y mejorar tu operación.',view:'brochure',construction:true,openWhileBuilding:true,shareDeal:true},
   {k:'pricing',name:'Pricing a tu medida',desc:'Cotiza servicios, canales, implementación y ROI.',view:'pricing'},
   {k:'progpartners',name:'Prog. Partners',desc:'Explicación del funcionamiento y fee asociado.',view:'progpartners',url:'https://adereso-partners.onrender.com/partners/',copyLink:true},
@@ -12483,8 +12485,8 @@ function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';
   document.body.classList.toggle('v-pp',v==='progpartners');
   if(v==='progpartners'){const f=document.getElementById('ppFrame'),tp=document.getElementById('ppTpl');if(f&&tp&&!f.srcdoc){f.dataset.hubNavigating='true';f.srcdoc='<!DOCTYPE html><html lang="es" data-hub-mail="true">'+tp.innerHTML+'</html>';}}
   if(v==='embed'){const t=ALL_TOOLS.find(x=>x.k===k);const f=document.getElementById('evFrame');
-    document.getElementById('evTitle').textContent=t.name;document.getElementById('evOpen').href=t.url;
-    document.querySelector('.ev-note').hidden=k==='dashboard';
+    document.getElementById('evTitle').textContent=t.embedTitle||t.name;document.getElementById('evOpen').href=t.url;
+    document.querySelector('.ev-note').hidden=k==='dashboard'||k==='casos';
     document.getElementById('evOpen').textContent=k==='dashboard'?'Abrir dashboard ↗':'Abrir en pestaña nueva ↗';
     if(f.dataset.src!==t.url){f.dataset.src=t.url;delete f.dataset.hubReady;delete f.dataset.hubLoaded;f.dataset.hubNavigating='true';f.src=t.url;}
     else if(enteringDashboard)f.contentWindow?.postMessage({type:'adereso:dashboard-enter/v1'},location.origin);
