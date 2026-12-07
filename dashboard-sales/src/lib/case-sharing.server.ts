@@ -26,6 +26,11 @@ const eventInput = z.discriminatedUnion('kind', [
 const shareInput = z.object({
  requestId: z.string().uuid(), caseKey: z.literal(caseKey), dealId: z.string().regex(/^\d{1,20}$/),
 }).strict();
+const feedbackInput = z.object({
+ requestId: z.string().uuid(),
+ body: z.string().trim().min(1).max(1000),
+}).strict();
+const feedbackFields = 'id,body,created_at,review_state';
 
 const publicScript = `
 (() => {
@@ -67,7 +72,7 @@ const scriptHash = createHash('sha256').update(publicScript).digest('base64');
 const publicDocument = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Simulador automotriz · Adereso</title><style>body{margin:0;background:#0e0f12;color:#d4d4d8;font:14px/1.4 system-ui;min-height:100dvh;display:grid;grid-template-rows:auto 1fr}p{margin:0;padding:.7rem 1rem;border-bottom:1px solid #303136}iframe{display:block;width:100%;height:100%;border:0;min-height:75dvh}</style></head><body><p>Este enlace registra aperturas y los resultados de los escenarios que simules. Adereso puede ver esa actividad asociada al negocio.</p><iframe title="Simulador automotriz" referrerpolicy="no-referrer"></iframe><script>${publicScript}</script></body></html>`;
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
-async function input(request: Request) {
+async function input(request: Request, maxBytes = 4096) {
  const stream = request.body?.getReader();
  if (!stream) throw new RoiError(400, 'invalid_input');
  const decoder = new TextDecoder();
@@ -76,7 +81,7 @@ async function input(request: Request) {
   const item = await stream.read();
   if (item.done) break;
   size += item.value.byteLength;
-  if (size > 4096) { await stream.cancel(); throw new RoiError(413, 'invalid_input'); }
+  if (size > maxBytes) { await stream.cancel(); throw new RoiError(413, 'invalid_input'); }
   raw += decoder.decode(item.value, { stream: true });
  }
  try { return JSON.parse(raw + decoder.decode()); } catch { throw new RoiError(400, 'invalid_input'); }
@@ -96,7 +101,7 @@ export async function handleCaseSharingRequest(request: Request): Promise<Respon
  const publicEvent = url.pathname === '/api/casos/automotriz/eventos';
  if (!publicEvent && !url.pathname.startsWith('/api/hub/casos/')) return null;
  const route = publicEvent ? 'events' : url.pathname.slice('/api/hub/casos/'.length);
- const methods = { deals:'GET', shares:'GET', create:'POST', events:'POST' } as const;
+ const methods = { deals:'GET', shares:'GET', create:'POST', events:'POST', comments:'GET', comment:'POST' } as const;
  if (!Object.hasOwn(methods,route) || (!publicEvent && route === 'events')) return json({ error:'not_found' },404);
  if (request.method !== methods[route as keyof typeof methods]) return json({ error:'method_not_allowed' },405);
  const origin = process.env['HUB_PUBLIC_ORIGIN'] || process.env['RENDER_EXTERNAL_URL'] || url.origin;
@@ -117,6 +122,28 @@ export async function handleCaseSharingRequest(request: Request): Promise<Respon
   const ticket = readTicket(request);
   const user = ticket ? await verifyHubIdentity(ticket.accessToken,ticket.trustToken) : null;
   if (!user || user.expiresAt <= Date.now()) return json({error:'authentication_required'},401);
+  if (route === 'comments') {
+   const {data,error} = await db.from('hub_case_feedback').select(feedbackFields)
+    .eq('user_id',user.userId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(20);
+   check(error);
+   return json({comments:data ?? []});
+  }
+  if (route === 'comment') {
+   const parsed = feedbackInput.safeParse(await input(request,8192));
+   if (!parsed.success) throw new RoiError(400,'invalid_input');
+   const {requestId,body} = parsed.data;
+   const table = db.from('hub_case_feedback');
+   const inserted = await table.insert({id:requestId,user_id:user.userId,body})
+    .select(feedbackFields).single();
+   if (inserted.error?.code === '23505') {
+    const prior = await table.select(feedbackFields).eq('user_id',user.userId).eq('id',requestId).maybeSingle();
+    check(prior.error);
+    if (!prior.data || prior.data.body !== body) throw new RoiError(409,'comment_conflict');
+    return json({comment:prior.data});
+   }
+   check(inserted.error);
+   return json({comment:inserted.data},201);
+  }
   if (route === 'deals') {
    const query = (url.searchParams.get('q') ?? '').trim();
    if (query.length < 2 || query.length > 100) throw new RoiError(400,'invalid_input');
