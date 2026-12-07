@@ -574,7 +574,7 @@
   .channel-panel .chan{min-width:0;height:112px;padding:20px 5px 6px;gap:5px;justify-content:center;text-align:center}
   .channel-panel .chan.call-channel{gap:4px}
   .channel-panel .chan-lbl{line-height:1.2}
-  .channel-panel .chan-logo svg{width:24px;height:24px}
+  .channel-panel .chan-logo :is(svg,img){width:24px;height:24px;object-fit:contain}
   .channel-development{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:8px 0 0;padding-inline:2px}
   .channel-development strong{font-size:11px;font-weight:600;color:#8FB6FF}
   .channel-panel :is(.chan-pago,.chan-free){top:5px;right:5px}
@@ -9207,8 +9207,8 @@ const CHANNELS=[
  {k:'app_store',label:'App Store',color:'#2998FF'},
  {k:'google_play',label:'Google Play',color:'#34A853'},
  {k:'linkedin',label:'LinkedIn',color:'#0A66C2'},
- {k:'gmb',label:'Google My Business',color:'#4285F4'},
- {k:'youtube',label:'YouTube',color:'#FF0000'},
+ {k:'gmb',label:'Google My Business',image:'assets/pricing-channels/google-my-business.svg'},
+ {k:'youtube',label:'YouTube',image:'assets/pricing-channels/youtube.png'},
  {k:'meli',label:'Mercado Libre',color:'#FFE600',soon:true}
 ];
 const COMMUNICATION_MODES=[
@@ -9218,7 +9218,6 @@ const COMMUNICATION_MODES=[
 ];
 /* logos en más de un color (el resto usa un solo trazo de CHAN_SVG) */
 const CHAN_ART={
- youtube:'<rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#fff"/>',
  app_store:'<rect x="2" y="2" width="20" height="20" rx="5" fill="#2998FF"/><path d="M6.4 15h8.1m2.2 0h.9M8.1 18l6-11.5m-4.2 0L16 18" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
  google_play:'<path d="M3 2l11 10L3 22z" fill="#32BBF5"/><path d="M3 2l15 8-4 2z" fill="#34A853"/><path d="M3 22l15-8-4-2z" fill="#EA4335"/><path d="M14 12l4-2 4 2-4 2z" fill="#FBBC05"/>',
  meli:'<ellipse cx="12" cy="12" rx="11" ry="7.8" fill="#FFE600"/><ellipse cx="12" cy="12" rx="11" ry="7.8" fill="none" stroke="#2D3277" stroke-width="1.1"/><g fill="none" stroke="#2D3277" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 11.2 7.6 8.8l3.1 1.6"/><path d="M20.4 11.2 16.4 8.8l-6 3.6c-.7.4-.3 1.4.5 1.2l2.6-1.3 3.8 2.8"/><path d="m6.6 13.4 4.6 3.4"/><path d="m15.4 15.8-1.6-1.2M13.6 16.8l-1.4-1"/></g>'
@@ -9234,7 +9233,6 @@ const CHAN_SVG={
  linkedin:'M20 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM8.3 18.3H5.7V10h2.6v8.3zM7 8.8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11.3 9.5h-2.6v-4c0-1-.4-1.6-1.3-1.6-.7 0-1.1.5-1.3 1v4.6h-2.6V10h2.5v1.1h.1c.3-.5 1-1.3 2.4-1.3 1.7 0 3 1.1 3 3.6v4.9z',
  voip:'M7.2 3.2c.6-.3 1.3-.1 1.6.5l1.6 3.2c.3.6.1 1.3-.4 1.7l-1.3 1c.9 1.9 2.4 3.4 4.3 4.3l1-1.3c.4-.5 1.1-.7 1.7-.4l3.2 1.6c.6.3.8 1 .5 1.6l-.9 2c-.5 1.1-1.7 1.8-2.9 1.6C9.4 18.2 5.8 14.6 4.9 9.4c-.2-1.2.5-2.4 1.6-2.9l.7-3.3zM15 3.5a5.5 5.5 0 0 1 5.5 5.5h-1.6A3.9 3.9 0 0 0 15 5.1V3.5zm0 3a2.5 2.5 0 0 1 2.5 2.5h-1.6a.9.9 0 0 0-.9-.9V6.5z',
  tiktok:'M14 3h2.5c.3 1.9 1.4 3.4 3.5 3.6V9c-1.3 0-2.5-.4-3.5-1.1v5.9a5.4 5.4 0 1 1-5.4-5.4c.3 0 .6 0 .9.1v2.6a2.8 2.8 0 1 0 2 2.7V3z',
- gmb:'M4 4h16l1.5 5a2.6 2.6 0 0 1-4.9 1.4A2.6 2.6 0 0 1 12 10.4a2.6 2.6 0 0 1-4.6 0A2.6 2.6 0 0 1 2.5 9L4 4zm1 8.6c.9.3 1.9.3 2.8-.1.8.4 1.7.6 2.6.5.5 0 1-.2 1.6-.4.9.5 2 .6 3 .3.5.2 1 .3 1.6.3.5 0 1 0 1.4-.2V20H5v-7.4zm8.5 2.4v1.2h1.8c-.2.6-.7 1-1.5 1a1.6 1.6 0 1 1 1-2.9l.9-.9a2.9 2.9 0 1 0-1.9 5.1c1.6 0 2.8-1.1 2.8-2.8l-.1-.7h-3z',
  meli:'M12 5C6.5 5 2 8.1 2 12s4.5 7 10 7 10-3.1 10-7-4.5-7-10-7zm-5.6 5.2 2.4-1.3c.6-.3 1.3-.3 1.9 0l1.5.8 1.6-.8c.6-.3 1.3-.3 1.9 0l2.3 1.3-.7 1.2-2.3-1.3h-.6l-3.3 1.8c-.3.2-.3.5 0 .7.3.1.6.1.9 0l1.7-.9 3.6 2.6-.6.9-.5-.4-.6.8-.6-.4-.6.7-.7-.5-.6.6-.9-.6c-.2-.1-.3-.4-.2-.6l-.3-.2-.5.6-.8-.5-.5.5-.8-.5-.5.4-.9-.6.4-.6-1-.7.5-.8 1.8 1.2.5-.6-2.3-1.6.2-1.3z'
 };
 const SECTIONS=['sCustomer','s0','s1','sc','s2','s4','s3','sp','s5','s6','s7','s8'];
@@ -9976,7 +9974,13 @@ document.getElementById('agentBox')?.addEventListener('input',e=>{const f=e.targ
 function renderOpts(openCall=''){
   const el=document.getElementById('optWa');if(!el)return;
   if(!channelsAvailable()){el.innerHTML='';return;}
-  const logo=(c)=>{const icon=c.icon||c.k;return `<span class="chan-logo" style="color:${c.color}"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" fill-rule="evenodd">${CHAN_ART[icon]||`<path d="${CHAN_SVG[icon]}"/>`}</svg></span><span class="chan-lbl">${c.label}</span>`;};
+  const logo=(c)=>{
+    const icon=c.icon||c.k;
+    const artwork=c.image
+      ? `<img src="${c.image}" width="24" height="24" alt="">`
+      : `<svg viewBox="0 0 24 24" width="28" height="28" style="color:${c.color}" fill="currentColor" fill-rule="evenodd">${CHAN_ART[icon]||`<path d="${CHAN_SVG[icon]}"/>`}</svg>`;
+    return `<span class="chan-logo">${artwork}</span><span class="chan-lbl">${c.label}</span>`;
+  };
   const unavailable=(c,status='En desarrollo')=>`<button type="button" class="chan soon" disabled><span class="chan-status">${status}</span>${logo(c)}</button>`;
   const priceBadge=(tag,paid)=>`<span class="${paid?'chan-pago':'chan-free'}">${tag}</span>`;
   const inChip=(c)=>{

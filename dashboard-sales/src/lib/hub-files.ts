@@ -24,6 +24,8 @@ export const HUB_FILES: Record<string, string> = {
   'logoadereso.webp': 'image/webp',
   'e6e8672e.webp': 'image/webp',
   'assets/adereso-symbol.svg': 'image/svg+xml',
+  'assets/pricing-channels/google-my-business.svg': 'image/svg+xml',
+  'assets/pricing-channels/youtube.png': 'image/png',
   'assets/brochure-credentials/meta-business-partner.webp': 'image/webp',
   'assets/brochure-credentials/nyce-iso-27001.png': 'image/png',
   'assets/brochure-credentials/iqnet-recognized-certification.png': 'image/png',
