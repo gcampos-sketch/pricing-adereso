@@ -107,11 +107,22 @@
   dialog.showModal();$('deal-query').focus();
  }
  $('catalog-cards').innerHTML=cases.map(item=>'<article class="case-card"><h2>'+item.icon+escape(item.name)+'</h2><p>'+escape(item.description)+'</p><div class="case-actions"><button type="button" data-run="'+item.key+'">Abrir simulador</button><button type="button" class="primary" data-share="'+item.key+'">Compartir con cliente</button></div></article>').join('');
+ function openCase(key){
+  const item=cases.find(c=>c.key===key);
+  if(!item)return;
+  const frame=$('case-preview');
+  frame.title=item.title;
+  if(frame.src!==item.url)frame.src=item.url;
+  frame.hidden=false;
+  frame.scrollIntoView({block:'start'});
+ }
  $('catalog-cards').onclick=event=>{
   const run=event.target.closest('[data-run]'), share=event.target.closest('[data-share]');
-  if(run){const item=cases.find(c=>c.key===run.dataset.run), frame=$('case-preview');if(frame.src!==item.url)frame.src=item.url;frame.hidden=false;frame.scrollIntoView({block:'start'});}
+  if(run)openCase(run.dataset.run);
   if(share)openShare(cases.find(c=>c.key===share.dataset.share));
  };
+ const linkedCase=new URLSearchParams(location.search).get('case');
+ if(linkedCase)openCase(linkedCase);
  $('deal-query').oninput=()=>{
   clearTimeout(timer);controller?.abort();const turn=++revision;const query=$('deal-query').value.trim();
   selection=undefined;requestId=undefined;$('generate-link').disabled=true;$('deal-results').replaceChildren();
