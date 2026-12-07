@@ -12,6 +12,7 @@ RUN npm run build
 WORKDIR /app
 COPY index.html case-hub.html starfield.js roi-standalone.js roi-share.js wallet-standalone.js wallet-share.js brand-system.css chapter-index.js academy-sync.js academy-missions.js academy-curriculum.js academy-missions.css commercial-guides.js dashboard-settings.js logoadereso.webp e6e8672e.webp ./private-hub/
 COPY assets/adereso-symbol.svg ./private-hub/assets/adereso-symbol.svg
+COPY assets/pricing-channels/ ./private-hub/assets/pricing-channels/
 COPY assets/brochure-logos/ ./private-hub/assets/brochure-logos/
 COPY assets/brochure-credentials/ ./private-hub/assets/brochure-credentials/
 COPY demo-catalog.css demo-catalog.js brochure.css brochure.js brochure-pdf.js brochure-share.js brochure-activity.js brochure-releases.js brochure-releases.json ./private-hub/
