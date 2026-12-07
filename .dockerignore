@@ -11,6 +11,7 @@ dashboard-sales/.env.*
 dashboard-sales/.migration-backups/
 dashboard-sales/*.log
 !index.html
+!case-hub.html
 !brand-system.css
 !demo-catalog.css
 !demo-catalog.js

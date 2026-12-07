@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casos de negocio · Hub Comercial</title>
+<link rel="stylesheet" href="/hub-content/brand-system.css">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--font-body)}
+  main{width:min(100% - 2rem,72rem);margin:2rem auto}
+  h1,h2,h3,p{margin:0} h1{color:var(--white);font-size:clamp(2rem,5vw,3.25rem)}
+  h2,h3{color:var(--white)}
+  nav,.case-actions{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}
+  nav{margin:1rem 0;border-bottom:1px solid var(--border);padding-bottom:.7rem}
+  section[hidden],dialog [hidden]{display:none}
+  button,.case-link,input{font:inherit;border-radius:var(--r2);border:1px solid var(--border);padding:.5rem .8rem;background:var(--bg2);color:var(--white)}
+  button,.case-link{cursor:pointer;text-decoration:none}
+  button:disabled{opacity:.45;cursor:default}
+  button[aria-pressed=true],button.primary{background:var(--brand);color:var(--bg);border-color:var(--brand)}
+  .case-card,.activity-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:1rem;display:grid;gap:.7rem}
+  .case-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.75rem}
+  .case-icon{color:var(--brand);display:inline-block;width:24px;height:24px;vertical-align:middle;margin-right:.5rem}
+  iframe{width:100%;border:1px solid var(--border);border-radius:var(--r3);min-height:75vh;margin-top:1rem;background:var(--bg)}
+  .activity-tools{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;margin-bottom:1rem}
+  label{display:grid;gap:.3rem}
+  .activity-list,.deal-results{display:grid;gap:.6rem}
+  .activity-card summary{cursor:pointer}
+  .scenarios{padding-left:1.25rem;margin:.4rem 0}
+  .scenarios li{margin-bottom:.65rem}
+  .muted{color:var(--text-secondary);font-size:.9rem}
+  dialog{background:var(--surface);color:var(--text);width:min(32rem,calc(100% - 2rem));border:1px solid var(--border);border-radius:var(--r4);padding:1.25rem}
+  dialog::backdrop{background:#000a}
+  dialog [role=status]{min-height:1.5em}
+  dialog form,.share-fields{display:grid;gap:.7rem}
+  .deal-results button{text-align:left}
+</style>
+</head>
+<body>
+<main>
+  <h1>Casos de negocio</h1>
+  <nav aria-label="Casos y seguimiento">
+    <button type="button" data-tab="catalog" aria-pressed="true">Catálogo</button>
+    <button type="button" data-tab="activity" aria-pressed="false">Actividad</button>
+  </nav>
+  <section id="catalog" aria-label="Catálogo de casos">
+    <div id="catalog-cards" class="case-catalog"></div>
+    <iframe id="case-preview" title="Simulador del caso" hidden></iframe>
+  </section>
+  <section id="activity" aria-label="Actividad de los negocios" hidden>
+    <div class="activity-tools">
+      <label>Buscar negocio o caso<input id="activity-query" type="search"></label>
+      <button type="button" id="refresh-activity">Actualizar actividad</button>
+    </div>
+    <p class="muted">Actividad anónima asociada al enlace del negocio. El registro distingue las aperturas de las simulaciones.</p>
+    <p id="activity-status" role="status"></p>
+    <div id="activity-list" class="activity-list"></div>
+  </section>
+</main>
+<dialog id="share-dialog" aria-labelledby="share-heading">
+  <form method="dialog">
+    <h2 id="share-heading">Compartir caso</h2>
+    <div class="share-fields">
+      <label>Vincular negocio<input id="deal-query" type="search" autocomplete="off" placeholder="Nombre o ID del negocio"></label>
+      <div id="deal-results" class="deal-results" aria-live="polite"></div>
+      <p id="selected-deal"></p>
+      <label id="share-link-field" hidden>Enlace para el cliente<input id="share-link" type="url" readonly></label>
+      <p id="share-status" role="status"></p>
+      <div class="case-actions">
+        <button type="button" class="primary" id="generate-link" disabled>Generar enlace</button>
+        <button type="button" id="copy-link" hidden>Copiar enlace</button>
+        <a class="case-link" id="preview-link" target="_blank" rel="noopener noreferrer" hidden>Vista sin seguimiento</a>
+        <button>Cerrar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+<script>
+(() => {
+ const cases = [{
+  key:'automotriz', name:'Automotriz', title:'Embudo automotriz',
+  description:'Simula el impacto de la contactabilidad, el agendamiento, la asistencia y el cierre.',
+  url:'https://simulador-inmobiliario-adereso.adereso-3974.chatgpt.site/',
+  icon:'<svg class="case-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16H3v-3l2.4-2.2L7.2 7h9.6l1.8 3.8L21 13v3h-2M9 16h6M5.4 10.8h13.2"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg>'
+ }];
+ const labels = {contacto:'Contacto',agenda:'Agenda',asistencia:'Asistencia',compra:'Cierre',leads:'Leads captados',ticket:'Ticket medio',cpl:'Costo por lead',reset:'Restableció el escenario'};
+ const $ = id => document.getElementById(id);
+ const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ const date = value => value ? new Intl.DateTimeFormat('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Coyhaique'}).format(new Date(value)) : 'Sin actividad';
+ const number = value => new Intl.NumberFormat('es-CL').format(value ?? 0);
+ const dollars = value => 'USD '+number(value);
+ const errors = {authentication_required:'Vuelve a ingresar al Hub.',request_conflict:'Vuelve a seleccionar el negocio.',rate_limit:'Intenta nuevamente más tarde.',invalid_deal:'Selecciona un negocio del pipeline Comercial Adereso.'};
+ async function api(path,data,signal) {
+  const response = await fetch('/api/hub/casos/'+path,{method:data?'POST':'GET',signal,credentials:'same-origin',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+  const result=await response.json();
+  if(!response.ok)throw Error(errors[result.error]||'No pudimos completar la acción. Intenta nuevamente.');
+  return result;
+ }
+ const dialog=$('share-dialog');
+ let selection, chosen, requestId, timer, controller, revision=0;
+ function openShare(item) {
+  selection=undefined;chosen=item;requestId=undefined;revision++;
+  $('share-heading').textContent='Compartir '+item.name;
+  $('deal-query').value='';$('deal-results').replaceChildren();$('selected-deal').textContent='';
+  $('share-status').textContent='';$('share-link-field').hidden=true;$('copy-link').hidden=true;
+  $('generate-link').disabled=true;$('preview-link').href=item.url;$('preview-link').hidden=false;
+  dialog.showModal();$('deal-query').focus();
+ }
+ $('catalog-cards').innerHTML=cases.map(item=>'<article class="case-card"><h2>'+item.icon+escape(item.name)+'</h2><p>'+escape(item.description)+'</p><div class="case-actions"><button type="button" data-run="'+item.key+'">Abrir simulador</button><button type="button" class="primary" data-share="'+item.key+'">Compartir con cliente</button></div></article>').join('');
+ $('catalog-cards').onclick=event=>{
+  const run=event.target.closest('[data-run]'), share=event.target.closest('[data-share]');
+  if(run){const item=cases.find(c=>c.key===run.dataset.run), frame=$('case-preview');if(frame.src!==item.url)frame.src=item.url;frame.hidden=false;frame.scrollIntoView({block:'start'});}
+  if(share)openShare(cases.find(c=>c.key===share.dataset.share));
+ };
+ $('deal-query').oninput=()=>{
+  clearTimeout(timer);controller?.abort();const turn=++revision;const query=$('deal-query').value.trim();
+  selection=undefined;requestId=undefined;$('generate-link').disabled=true;$('deal-results').replaceChildren();
+  $('selected-deal').textContent='';$('share-link-field').hidden=true;$('copy-link').hidden=true;$('share-status').textContent='';
+  if(query.length<2)return;
+  controller=new AbortController();const signal=controller.signal;
+  timer=setTimeout(async()=>{
+   try{
+    const {deals}=await api('deals?q='+encodeURIComponent(query),undefined,signal);
+    if(turn!==revision||signal.aborted||!dialog.open)return;
+    $('share-status').textContent=deals.length?'':'No encontramos negocios.';
+    for(const deal of deals){
+     const button=document.createElement('button');
+     button.type='button';button.textContent=deal.name+' · '+deal.id;
+     button.onclick=()=>{selection=deal;requestId=crypto.randomUUID();$('selected-deal').textContent='Negocio: '+deal.name;$('generate-link').disabled=false;$('deal-results').replaceChildren();};
+     $('deal-results').append(button);
+    }
+   }catch(error){if(turn===revision&&!signal.aborted)$('share-status').textContent=error.message;}
+  },250);
+ };
+ $('generate-link').onclick=async()=>{
+  if(!selection||$('generate-link').disabled)return;
+  const turn=revision;$('generate-link').disabled=true;$('share-status').textContent='Generando enlace…';
+  try{
+   const result=await api('create',{dealId:selection.id,caseKey:chosen.key,requestId});
+   if(turn!==revision||!dialog.open)return;
+   $('share-link').value=result.url;$('share-link-field').hidden=false;$('copy-link').hidden=false;
+   $('share-status').textContent='Enlace listo para compartir.';
+  }catch(error){if(turn===revision&&dialog.open){$('share-status').textContent=error.message;$('generate-link').disabled=false;}}
+ };
+ $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText($('share-link').value);$('share-status').textContent='Enlace copiado.';}catch{$('share-link').select();$('share-status').textContent='El enlace está seleccionado para copiarlo.';}};
+ dialog.addEventListener('close',()=>{revision++;clearTimeout(timer);controller?.abort();});
+ let shares=[],loading=false;
+ function renderActivity(){
+  const query=$('activity-query').value.trim().toLocaleLowerCase('es-CL');
+  const items=shares.filter(share=>[share.dealName,share.dealId,cases.find(c=>c.key===share.caseKey)?.name].some(value=>String(value??'').toLocaleLowerCase('es-CL').includes(query)));
+  $('activity-list').innerHTML=items.map(share=>{
+   const name=cases.find(c=>c.key===share.caseKey)?.name||share.caseKey;
+   const status=share.scenarioCount?'Simuló escenarios':share.sessions?'Abrió el enlace':'Sin aperturas';
+   const scenarios=share.scenarios.map(item=>{
+    const data=item.snapshot, rates=data.rates;
+    return '<li><b>'+data.changes.map(key=>escape(labels[key]||key)).join(', ')+'</b> · '+escape(date(item.at))+'<br>'+
+     Object.keys(rates).map(key=>escape(labels[key]||key)+' '+number(rates[key])+'%').join(' · ')+
+     '<br>'+number(data.sales)+' ventas estimadas · '+dollars(data.revenue)+'</li>';
+   }).join('');
+   return '<article class="activity-card"><h3>'+escape(share.dealName)+'</h3><p>'+escape(name)+' · '+escape(status)+'</p><p class="muted">'+number(share.sessions)+' aperturas por sesión · '+number(share.scenarioCount)+' simulaciones · Última actividad: '+escape(date(share.lastAt))+'</p>'+
+    (scenarios?'<details><summary>Ver escenarios recientes</summary><ol class="scenarios">'+scenarios+'</ol></details>':'')+'</article>';
+  }).join('');
+  $('activity-status').textContent=items.length?'':query?'No hay resultados para esa búsqueda.':'Aún no has generado enlaces.';
+ }
+ async function activity(){
+  if(loading)return;
+  loading=true;$('refresh-activity').disabled=true;$('activity-list').replaceChildren();$('activity-status').textContent='Cargando actividad…';
+  try{const result=await api('shares');shares=result.shares;renderActivity();}
+  catch(error){$('activity-status').textContent=error.message;}
+  finally{loading=false;$('refresh-activity').disabled=false;}
+ }
+ $('activity-query').oninput=()=>{if(!loading)renderActivity();};
+ $('refresh-activity').onclick=()=>activity();
+ document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
+  const active=button.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
+  $('catalog').hidden=active!=='catalog';$('activity').hidden=active!=='activity';
+  if(active==='activity')activity();
+ });
+})();
+</script>
+</body>
+</html>

@@ -32,6 +32,7 @@ exclude:
   - "dashboard"
   - "e6e8672e.webp"
   - "index.html"
+  - "case-hub.html"
   - "logoadereso.webp"
   - "operativa"
   - "package.json"

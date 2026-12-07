@@ -2,6 +2,7 @@
 export const HUB_FILES: Record<string, string> = {
   'starfield.js': 'text/javascript; charset=utf-8',
   'index.html': 'text/html; charset=utf-8',
+  'case-hub.html': 'text/html; charset=utf-8',
   'brand-system.css': 'text/css; charset=utf-8',
   'demo-catalog.css': 'text/css; charset=utf-8',
   'demo-catalog.js': 'text/javascript; charset=utf-8',

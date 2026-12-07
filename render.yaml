@@ -20,6 +20,7 @@ services:
         - wallet-standalone.js
         - wallet-share.js
         - index.html
+        - case-hub.html
         - brand-system.css
         - chapter-index.js
         - commercial-guides.js
