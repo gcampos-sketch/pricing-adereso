@@ -49,6 +49,18 @@
   dialog [role=status]{min-height:1.5em}
   dialog form,.share-fields{display:grid;gap:.7rem}
   .deal-results button{text-align:left}
+  .comments-panel{max-width:38rem}
+  .comments-panel form,.comment-list{display:grid;gap:.7rem}
+  .comments-panel textarea{
+    width:100%;min-height:6rem;resize:vertical;font:inherit;color:var(--white);
+    background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:.7rem
+  }
+  .comments-panel button{justify-self:start}
+  .comments-panel h2{margin-top:1.25rem}
+  .comment-list{list-style:none;padding:0;margin:.65rem 0}
+  .comment-list li{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:.8rem 1rem}
+  .comment-list li p{white-space:pre-wrap;overflow-wrap:anywhere}
+  .comment-list li small{display:block;margin-top:.35rem}
 </style>
 </head>
 <body>
@@ -57,6 +69,7 @@
   <nav aria-label="Casos y seguimiento">
     <button type="button" data-tab="catalog" aria-pressed="true">Catálogo</button>
     <button type="button" data-tab="activity" aria-pressed="false">Actividad</button>
+    <button type="button" data-tab="comments" aria-pressed="false">Comentarios</button>
   </nav>
   <section id="catalog" aria-label="Catálogo de casos">
     <div id="catalog-cards" class="case-catalog"></div>
@@ -70,6 +83,19 @@
     <p class="muted">Actividad anónima asociada al enlace del negocio. El registro distingue las aperturas de las simulaciones.</p>
     <p id="activity-status" role="status"></p>
     <div id="activity-list" class="activity-list"></div>
+  </section>
+  <section id="comments" class="comments-panel" aria-label="Comentarios sobre Casos de negocio" hidden>
+    <form id="comment-form">
+      <label>Deja tu opinión
+        <textarea id="comment-body" maxlength="1000" required placeholder="Cuéntanos qué funcionó, qué falló o qué mejorarías."></textarea>
+      </label>
+      <p class="muted">Revisamos los comentarios a diario. Evita incluir datos de clientes.</p>
+      <button type="submit" class="primary" id="comment-submit">Guardar comentario</button>
+      <p id="comment-status" role="status"></p>
+    </form>
+    <h2>Tus comentarios</h2>
+    <p id="comment-list-status" class="muted" role="status"></p>
+    <ul id="comment-list" class="comment-list"></ul>
   </section>
 </main>
 <dialog id="share-dialog" aria-labelledby="share-heading">
@@ -104,11 +130,11 @@
  const date = value => value ? new Intl.DateTimeFormat('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Coyhaique'}).format(new Date(value)) : 'Sin actividad';
  const number = value => new Intl.NumberFormat('es-CL').format(value ?? 0);
  const dollars = value => 'USD '+number(value);
- const errors = {authentication_required:'Vuelve a ingresar al Hub.',request_conflict:'Vuelve a seleccionar el negocio.',rate_limit:'Intenta nuevamente más tarde.',invalid_deal:'Selecciona un negocio del pipeline Comercial Adereso.'};
+ const errors = {authentication_required:'Vuelve a ingresar al Hub.',request_conflict:'Vuelve a seleccionar el negocio.',comment_conflict:'Este envío cambió. Intenta guardarlo de nuevo.',rate_limit:'Intenta nuevamente más tarde.',invalid_deal:'Selecciona un negocio del pipeline Comercial Adereso.'};
  async function api(path,data,signal) {
   const response = await fetch('/api/hub/casos/'+path,{method:data?'POST':'GET',signal,credentials:'same-origin',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
   const result=await response.json();
-  if(!response.ok)throw Error(errors[result.error]||'No pudimos completar la acción. Intenta nuevamente.');
+  if(!response.ok)throw Object.assign(new Error(errors[result.error]||'No pudimos completar la acción. Intenta nuevamente.'),{code:result.error});
   return result;
  }
  const dialog=$('share-dialog');
@@ -206,11 +232,52 @@
  }
  $('activity-query').oninput=()=>{if(!loading)renderActivity();};
  $('refresh-activity').onclick=()=>activity();
+ let commentAttempt, savingComment=false, commentLoad=0;
+ const reviewLabels={pending:'Pendiente de revisión',claimed:'En revisión',reviewed:'Revisado'};
+ async function loadComments(){
+  const turn=++commentLoad;
+  const status=$('comment-list-status'), list=$('comment-list');
+  status.textContent='Cargando comentarios…';
+  try {
+   const {comments}=await api('comments');
+   if(turn!==commentLoad)return;
+   list.innerHTML=comments.map(comment=>'<li><p>'+escape(comment.body)+'</p><small class="muted">'+escape(date(comment.created_at))+' · '+escape(reviewLabels[comment.review_state])+'</small></li>').join('');
+   status.textContent=comments.length?'':'Aún no has dejado comentarios.';
+  } catch(error) {
+   if(turn===commentLoad)status.textContent=error.message;
+  }
+ }
+ $('comment-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(savingComment)return;
+  const field=$('comment-body'), status=$('comment-status'), body=field.value.trim();
+  if(!body){status.textContent='Escribe un comentario.';field.focus();return;}
+  if(commentAttempt?.body!==body)commentAttempt={body,requestId:crypto.randomUUID()};
+  savingComment=true;
+  $('comment-submit').disabled=true;
+  field.readOnly=true;
+  status.textContent='Guardando…';
+  try {
+   await api('comment',commentAttempt);
+   field.value='';
+   commentAttempt=undefined;
+   status.textContent='Comentario guardado.';
+   await loadComments();
+  } catch(error) {
+   if(error.code==='comment_conflict')commentAttempt=undefined;
+   status.textContent=error.message;
+  } finally {
+   savingComment=false;
+   $('comment-submit').disabled=false;
+   field.readOnly=false;
+  }
+ };
  document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
   const active=button.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
-  $('catalog').hidden=active!=='catalog';$('activity').hidden=active!=='activity';
+  for(const tab of ['catalog','activity','comments'])$(tab).hidden=tab!==active;
   if(active==='activity')activity();
+  if(active==='comments')loadComments();
  });
 })();
 </script>
