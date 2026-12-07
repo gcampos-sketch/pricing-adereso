@@ -114,7 +114,7 @@ test('a new quote starts with every available inbound channel unselected', () =>
   pricing.renderOpts();
   const inbound = [...channels.innerHTML.matchAll(/data-chan="([^"]+)" aria-pressed="([^"]+)"/g)];
   expect(inbound.map(match => match[1])).toEqual([
-    'whatsapp', 'webchat', 'instagram', 'facebook', 'correo', 'x', 'tiktok', 'app_store', 'google_play', 'linkedin',
+    'whatsapp', 'webchat', 'instagram', 'facebook', 'correo', 'x', 'tiktok', 'app_store', 'gmb', 'youtube', 'google_play', 'linkedin',
   ]);
   expect(inbound.every(match => match[2] === 'false')).toBe(true);
 });
@@ -268,8 +268,9 @@ test('channel mode reveals the chosen groups in consistent direction and type or
   expect(channels.innerHTML).toMatch(/id="channels-outbound"[^>]*><span data-i="arrow-up-right"[^>]*aria-hidden="true"/);
   expect(channels.innerHTML).toContain('data-out="correo"');
   expect(channels.innerHTML).not.toMatch(/data-out="(?:sip|wacall)"/);
-  expect(channels.innerHTML).toContain('</section></div><p class="channel-development out-note"><strong>En desarrollo</strong><span>Google My Business · Mercado Libre</span>');
-  expect(channels.innerHTML).not.toMatch(/data-chan="(?:gmb|meli)"/);
+  expect(channels.innerHTML).toContain('</section></div><p class="channel-development out-note"><strong>En desarrollo</strong><span>Mercado Libre</span>');
+  expect(channels.innerHTML).not.toContain('data-chan="meli"');
+  expect(channels.innerHTML).not.toMatch(/data-out="(?:gmb|youtube)"/);
 
   state.communicationMode = 'voice';
   pricing.renderOpts();
