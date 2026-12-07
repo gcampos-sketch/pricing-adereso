@@ -92,7 +92,7 @@ const industryCases=[
  {name:'Alimentos',destination:'Nutrisco',icon:'industryFood',url:'https://adereso.ai/casos-de-exitos/nutrisco'},
 ];
 function brochureIndustries(){
- if(publicView)return '';
+ if (publicView) return '';
  const cards=industryCases.map(item=>{
   const attributes=item.internal?'target="_top"':'target="_blank" rel="noopener noreferrer"';
   return '<li><a href="'+item.url+'" '+attributes+'>'+icon(item.icon)+'<span><strong>'+item.name+'</strong><small>'+item.destination+'</small></span></a></li>';
