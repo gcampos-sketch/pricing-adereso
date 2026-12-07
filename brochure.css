@@ -743,7 +743,9 @@
 .br-da-metadata footer>span{font-size:9px;color:#bfd0c5;background:#8cbb9f10;border-radius:5px;padding:5px 7px}
 @media(max-width:760px){.br-da-queues.br-da-insights{grid-template-columns:1fr}.br-desk-intake-demo[data-demo-step="17"] .br-desk-workspace{min-height:1250px}}
 
-.br-demo-pause-feedback{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#07100d30;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
+.br-desk-intake-demo>[data-br-dispatch-hover],
+.br-shopping-v2>[data-shopping-hover]{position:relative}
+.br-demo-pause-feedback{position:absolute;inset:0;z-index:90;display:grid;place-items:center;background:#07100d30;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
 .br-demo-pause-feedback>span{display:flex;flex-direction:column;align-items:center;gap:10px;padding:25px 32px;border-radius:22px;background:#151e24e8;border:1px solid #ffffff16;box-shadow:0 14px 55px #0005;transform:scale(.92);transition:transform .35s cubic-bezier(.22,1,.36,1);color:#f1f6f3;font-family:var(--font-body)}
 .br-desk-intake-demo .br-demo-pause-feedback svg{width:64px!important;height:64px!important;color:#d6e9dd}
 .br-demo-pause-feedback b{font-size:18px;font-weight:500}.br-demo-pause-feedback small{font-size:12px;color:#aebfb7}
@@ -959,7 +961,6 @@
 @media(prefers-reduced-motion:reduce){.br-desk-intake-demo[data-demo-step="0"] :is(.br-intake-channels,.br-intake-route,.br-desk-product){filter:none;opacity:1}}
 
 /* Minimal playback progress inside the demo itself. */
-.br-desk-intake-demo>[data-br-dispatch-hover]{position:relative}
 .br-inframe-transport{position:absolute;bottom:9px;left:24px;right:24px;z-index:45;padding:8px 0;line-height:0}
 .br-inframe-transport input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:3px;margin:0;border:0;border-radius:99px;background:linear-gradient(to right,#dae5df var(--br-progress,0%),#ffffff16 var(--br-progress,0%));cursor:pointer;touch-action:pan-y;opacity:.8;transition:opacity .2s,height .2s}
 .br-inframe-transport input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:9px;border:0;border-radius:50%;background:#e7eee9;opacity:0;transition:opacity .2s}
@@ -1044,7 +1045,7 @@
 /* Industry shortcuts in the authenticated Hub brochure. */
 .br-industry-section{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--b-default)}
 .br-industry-section h3{margin:0 0 .65rem;font:500 clamp(1.125rem,2.4vw,1.45rem)/1.2 var(--font-head);color:var(--white)}
-.br-industry-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;list-style:none;padding:0;margin:0}
+.br-industry-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;list-style:none;padding:0;margin:0}
 .br-industry-list a{display:flex;align-items:center;gap:.55rem;height:100%;padding:.65rem;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--glass);color:var(--white);text-decoration:none}
 .br-industry-list a:hover{background:var(--surface);border-color:var(--brand)}
 .br-industry-list svg{width:1.2rem;height:1.2rem;flex:none;color:var(--brand)}
@@ -1052,6 +1053,11 @@
 .br-industry-list strong{font:500 .875rem/1.2 var(--font-head)}
 .br-industry-list small{font-size:.75rem;line-height:1.25;color:var(--text-secondary)}
 .br-industry-all{display:inline-block;margin-top:.65rem;color:var(--brand);font-size:.8125rem;text-underline-offset:.2em}
-.br-pdf-export .br-industry-section{display:none}
-@media(max-width:850px){.br-industry-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:380px){.br-industry-list{grid-template-columns:1fr}}
+.br-business-case-link{display:flex;align-items:center;gap:.75rem;margin-top:1.25rem;padding:1rem;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--glass);color:var(--white);text-decoration:none}
+.br-business-case-link:hover,.br-business-case-link:focus-visible{background:var(--surface);border-color:var(--brand)}
+.br-business-case-link svg{width:1.25rem;height:1.25rem;flex:none;color:var(--brand)}
+.br-business-case-link span{display:grid;flex:1;gap:.2rem}
+.br-business-case-link strong{font:500 1rem/1.2 var(--font-head)}
+.br-business-case-link small{font-size:.8125rem;color:var(--text-secondary)}
+.br-pdf-export .br-industry-section,.br-pdf-export .br-business-case-link{display:none}
+@media(max-width:620px){.br-industry-list{grid-template-columns:1fr}}
