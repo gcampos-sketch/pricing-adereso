@@ -81,6 +81,7 @@ paths.ai='m10 3 2.1 5.9L18 11l-5.9 2.1L10 19l-2.1-5.9L2 11l5.9-2.1L10 3z M19 2l.
 paths.feedback='M21 11a8 8 0 0 1-8 8H8l-5 3v-6a8 8 0 1 1 18-5z M8 10h.01 M15 10h.01 M8 14q3.5 3 7 0';
 const icon=(k)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 
+paths.industryAuto='M5 16H3v-3l2.4-2.2L7.2 7h9.6l1.8 3.8L21 13v3h-2M9 16h6M5.4 10.8h13.2 M5 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M15 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0';
 paths.industryRetail='M3 9h18l-1-4H4L3 9z M5 9v11h14V9 M9 20v-6h6v6';
 paths.industryEnergy='M13 2 4 13h7l-1 9 10-12h-8l1-8z';
 paths.industryFood='M4 4v5a3 3 0 0 0 6 0V4 M7 4v16 M17 20V4c-2 1-3 3-3 6v3h3';
@@ -145,7 +146,17 @@ section.innerHTML=`
  ['4,7','Campañas y contacto proactivo','Avisos, recordatorios y seguimientos para activar la conversación.',9.6],
  ['2,2','Generación y calificación de leads','Captura datos, identifica necesidades y conecta oportunidades con tu equipo.',4.5]
 ].map(([value,name,quote,width],i)=>`<article style="--br-share:${width}%"><span class="br-need-order">0${i+1}</span><div><h3>${name}</h3><p>${quote}</p><div class="br-need-bar"><i></i></div></div><b>${value}<small>%</small></b></article>`).join('')}</div>
-${publicView?'':`<a class="br-business-case-link" href="/?hubView=embed&hubTool=casos" target="_top">${icon('chart')}<span><strong>Casos de negocio</strong><small>Simula escenarios por industria.</small></span>${icon('arrow')}</a>`}
+${publicView?'':`
+<div class="br-business-cases">
+  <h3>Casos de negocio</h3>
+  <ul class="br-business-cases-grid">
+    <li><a class="br-business-case-link" href="/?hubView=embed&hubTool=casos&case=automotriz" target="_top">
+      <span class="br-business-case-icons">${icon('industryAuto')}${icon('arrow')}</span>
+      <strong>Automotriz</strong>
+      <small>Simula el embudo desde el contacto hasta el cierre.</small>
+    </a></li>
+  </ul>
+</div>`}
 </section>
 <section class="br-loop br-business-journey" id="br-platform"><div class="br-platform-overview"><div class="br-journey-intro" data-br-release-region><div><span class="br-kicker">ASÍ FUNCIONA ADERESO</span><h2>Una plataforma all-in-one para atender,<br><em>vender y mejorar.</em></h2><p>Conecta tus canales, agentes de IA y equipo humano en una sola operación para atender, activar conversaciones y mejorar la experiencia de tus clientes.</p></div><div class="br-release-slot" data-br-release-slot></div></div><nav class="br-journey-index br-platform-cards" aria-label="Cómo funciona la plataforma">${stages.map((s,i)=>({...s,index:i})).filter(s=>s.index!==2).map((s,n)=>{const i=s.index;return `<a href="#br-journey-${i}" data-br-stage="${i}" aria-current="${i===0?'step':'false'}"><span class="br-stage-icon">${icon(['inbox','ai','people','send','feedback'][i])}</span><span class="br-stage-number">0${n+1}</span><strong>${s.product}</strong><b>${i===0?'Omnicanalidad':s.name}</b><p>${['Centraliza todos tus canales y asigna las conversaciones a ejecutivos humanos.','Resuelven tareas complejas conectados a tu tienda y CRM, y derivan a tu equipo con contexto.','Tu equipo continúa con todo el contexto.','Lanza campañas masivas. Envía avisos y recordatorios automáticamente desde tus sistemas.','Mide la experiencia de tus clientes con evaluaciones dentro de la conversación.'][i]}</p></a>`;}).join('')}</nav></div>
 <div class="br-journey-panels">
