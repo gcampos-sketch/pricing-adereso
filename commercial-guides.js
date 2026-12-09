@@ -60,6 +60,12 @@
   const complete=isPlaybook?el('div','guide-view'):host;
   const objections=isPlaybook?el('div','guide-view'):null;
   const mainDocument=()=>publishedDocs[0];
+  const expansionTitles={upsell:'Playbook de Upsell','cross-sell':'Playbook de Cross-sell'};
+  function expansionScope(block){
+   if(!headings.test(block.type)&&block.type!=='toggle')return null;
+   const canonical=displayHeading(block);
+   return Object.keys(expansionTitles).find(key=>canonical===normalize(expansionTitles[key]))||null;
+  }
   const objectionBlock=doc=>doc?.blocks.find(b=>normalize(plain(b))==='objeciones tipicas'&&(b.type==='toggle'||headings.test(b.type)));
   function objectionGroups(root){
    const groups=[];let group=null,card=null;
@@ -133,6 +139,10 @@
     for(const c of g.cards){
      const card=el('article','guide-obj-card');card.id=(embedded?'guide-cam-obj-card-':'guide-objection-card-')+c.title.id;
      const title=el(embedded?'h5':'h4');rich(title,c.title.text);card.append(title);
+     if(c.scope!=='comun'){
+      const label=c.scope==='expansion'?'Upsell y Cross-sell':scopes.find(([key])=>key===c.scope)?.[1];
+      if(label)card.append(el('span','guide-obj-scope','Alcance: '+label));
+     }
      for(const b of c.body)card.append(node(b,embedded?'cam-obj':'objection'));
      cards.append(card);
     }
@@ -186,12 +196,20 @@
    if(scope==='oportunidad'){
     tocTargets.complete=renderFull(publishedDocs,complete);
    }else{
-    const content=el('section','guide-doc');content.id='guide-expansion-overview';content.append(el('h2','',scopes.find(([value])=>value===scope)[1]));
-    content.append(el('p','guide-notice','El recorrido específico de esta venta está pendiente de validación. Aquí se muestran las pautas de expansión y comunes ya documentadas en Notion.'));
-    for(const b of camSourceBlocks(doc.blocks))content.append(node(b,'cam'));
+    const content=el('section','guide-doc');content.id='guide-expansion-overview';
+    const track=doc.blocks.find(b=>expansionScope(b)===scope);
+    const hasTrack=Boolean(track?.children?.length);
+    const title=el('h2','','');content.append(title);
+    if(hasTrack){title.id='guide-block-'+track.id;rich(title,track.text);}
+    else title.textContent=scopes.find(([value])=>value===scope)[1];
+    const links=hasTrack?renderStageTrack(track.children,content,{expansion:true}):null;
+    if(!links){
+     content.append(el('p','guide-notice','El recorrido específico de esta venta está pendiente de validación. Aquí se muestran las pautas de expansión y comunes ya documentadas en Notion.'));
+     for(const b of camSourceBlocks(doc.blocks.filter(b=>!expansionScope(b))))content.append(node(b,'cam'));
+    }
     const block=el('section','guide-doc guide-objections');block.id='guide-expansion-objections';renderObjections(doc,block,{embedded:true});
     complete.replaceChildren(content,block);
-    tocTargets.complete=[{id:content.id,label:'Pautas de expansión'},{id:block.id,label:'Objeciones típicas'}];
+    tocTargets.complete=[{id:content.id,label:hasTrack?plain(track):'Pautas de expansión'},...(links||[]),{id:block.id,label:'Objeciones típicas'}];
    }
    if(foldState)for(const item of host.querySelectorAll('details[id]'))if(foldState.has(item.id))item.open=foldState.get(item.id);
    showPlaybookView(view);
@@ -199,9 +217,9 @@
   function displayHeading(block){
    return normalize(plain(block)).replace(/^[\p{P}\p{S}\uFE0F\s]+/u,'').replace(/^\d+\s*[.)·–—-]\s*/u,'');
   }
-  function opportunityLayout(blocks){
+  function trackLayout(blocks,expansion){
    const section=(match)=>blocks.find(b=>(headings.test(b.type)||b.type==='toggle')&&match.test(displayHeading(b)));
-   const meeting=section(/^reunion con (?:el )?lead(?:$|\s*[:(])/u);
+   const meeting=section(expansion?/^reunion con (?:el )?cliente(?:$|\s*[:(])/u:/^reunion con (?:el )?lead(?:$|\s*[:(])/u);
    const stages=(meeting?.children||[]).filter(b=>(headings.test(b.type)||b.type==='toggle')&&/^etapa\s+\d+(?:[.,]\d+)?\b/i.test(plain(b).trim()));
    // An unexpected source structure keeps the original order and all its content.
    if(!meeting||!stages.length)return null;
@@ -210,19 +228,21 @@
     prep:section(/^(?:preparacion|antes de la reunion)(?:$|\s*[:(])/u),
     process:section(/^(?:procesos? de (?:toma de decision|decision)|proceso comercial)(?:$|\s*[:(])/u),
     support:blocks.filter(b=>(headings.test(b.type)||b.type==='toggle')&&/^(?:marco mental|adobo\s*:?\s*tu copiloto)(?:$|\s*[:(])/u.test(displayHeading(b))),
-    intro:blocks.find(b=>b.type==='callout'&&dualIntro.test(plain(b))),
+    intro:expansion?blocks.find(b=>b.type==='callout'&&plain(b).trim()):blocks.find(b=>b.type==='callout'&&dualIntro.test(plain(b))),
    };
   }
-  function renderOpportunity(doc,content){
-   const blocks=aeSourceBlocks(doc.blocks);
-   const layout=opportunityLayout(blocks);
-   if(!layout){for(const b of blocks)content.append(node(b));return null;}
+  function renderStageTrack(blocks,content,{expansion=false}={}){
+   // Expansion flows do not borrow practice prompts keyed to opportunity stage numbers.
+   const renderBlock=block=>node(block,'block',!expansion);
+   const layout=trackLayout(blocks,expansion);
+   if(!layout){for(const b of blocks)content.append(renderBlock(b));return null;}
    const {meeting,stages,prep,process,support,intro}=layout;
-   const primary=node(meeting);
-   if(primary.tagName!=='DETAILS'){for(const b of blocks)content.append(node(b));return null;}
+   const primary=renderBlock(meeting);
+   if(primary.tagName!=='DETAILS'){for(const b of blocks)content.append(renderBlock(b));return null;}
    primary.classList.add('guide-meeting');primary.open=true;
    const summary=primary.querySelector(':scope > summary');
-   summary.textContent='Reunión con el lead';
+   const meetingLabel=expansion?'Reunión con el cliente':'Reunión con el lead';
+   summary.textContent=meetingLabel;
    const inside=primary.querySelector(':scope > .guide-inner');
    const shortcuts=el('nav','guide-meeting-nav');shortcuts.setAttribute('aria-label','Etapas de la reunión');
    const stageLabel=el('p','guide-meeting-label','Ir a una etapa');shortcuts.append(stageLabel);
@@ -236,11 +256,11 @@
     a.setAttribute('aria-label',fullLabel);li.append(a);list.append(li);
    }
    shortcuts.append(list);
-   inside.prepend(...(intro?[node(intro),shortcuts]:[shortcuts]));
+   inside.prepend(...(intro?[renderBlock(intro),shortcuts]:[shortcuts]));
    content.append(primary);
-   const targets=[{id:primary.id,label:'Reunión con el lead'}];
+   const targets=[{id:primary.id,label:meetingLabel}];
    if(prep){
-    const details=node(prep);details.classList.add('guide-reference');
+    const details=renderBlock(prep);details.classList.add('guide-reference');
     const heading=details.querySelector(':scope > summary');
     if(heading){
      heading.textContent='Antes de la reunión';
@@ -250,13 +270,13 @@
     content.append(details);targets.push({id:details.id,label:'Antes de la reunión'});
    }
    if(process){
-    const details=node(process);details.classList.add('guide-reference');
+    const details=renderBlock(process);details.classList.add('guide-reference');
     content.append(details);targets.push({id:details.id,label:plain(process)});
    }
    if(support.length){
-    const resources=el('details','guide-fold guide-reference');resources.id='guide-playbook-resources';
+    const resources=el('details','guide-fold guide-reference');resources.id=expansion?'guide-expansion-resources':'guide-playbook-resources';
     const inside=el('div','guide-inner');
-    for(const b of support)inside.append(node(b));
+    for(const b of support)inside.append(renderBlock(b));
     resources.append(el('summary','','Recursos de apoyo'),inside);
     content.append(resources);targets.push({id:resources.id,label:'Recursos de apoyo'});
     for(const b of support)targets.push({id:'guide-block-'+b.id,label:plain(b)});
@@ -265,7 +285,7 @@
    const level=blocks.some(b=>b.type==='heading_1')?'heading_1':'heading_2';
    for(const b of blocks){
     if(moved.has(b))continue;
-    const entry=node(b);content.append(entry);
+    const entry=renderBlock(b);content.append(entry);
     if((b.type==='toggle'||b.type===level||normalize(plain(b))==='objeciones tipicas')&&plain(b))targets.push({id:entry.id,label:plain(b)});
    }
    return targets;
@@ -276,12 +296,12 @@
    for(const [i,doc] of docs.entries()){
     const section=el(i===0?'section':'details','guide-doc'+(i?' guide-related':''));section.id='guide-document-'+doc.id;
     const title=el(i===0?'h2':'summary','',doc.title);section.append(title);const content=el('div');
-    const arranged=isPlaybook&&i===0?renderOpportunity(doc,content):null;
+    const arranged=isPlaybook&&i===0?renderStageTrack(aeSourceBlocks(doc.blocks.filter(b=>!expansionScope(b))),content):null;
     if(!arranged&&!(isPlaybook&&i===0))for(const b of isPlaybook?aeSourceBlocks(doc.blocks):doc.blocks)content.append(node(b));
     section.append(content);fragment.append(section);
     if(i<2)toc.push({id:section.id,label:i===0?'Inicio':'Documentos relacionados'});
     if(arranged)toc.push(...arranged);
-    else if(i===0){const level=doc.blocks.some(b=>b.type==='heading_1')?'heading_1':'heading_2';for(const b of doc.blocks){if((b.type==='toggle'||b.type===level||(isPlaybook&&b===objectionBlock(doc)))&&plain(b))toc.push({id:'guide-block-'+b.id,label:plain(b)});}}
+    else if(i===0){const level=doc.blocks.some(b=>b.type==='heading_1')?'heading_1':'heading_2';for(const b of doc.blocks){if((b.type==='toggle'||b.type===level||(isPlaybook&&b===objectionBlock(doc)))&&plain(b)&&(!isPlaybook||!expansionScope(b)))toc.push({id:'guide-block-'+b.id,label:plain(b)});}}
    }
    destination.replaceChildren(fragment);return toc;
   }
@@ -292,6 +312,7 @@
    .guide-controls{display:grid;gap:14px;margin:22px 0 6px}.guide-filters{margin:0;padding:0;border:0;min-width:0}.guide-filters legend{color:var(--t2,#a1a1aa);font-size:13px;margin-bottom:8px}.guide-role-legend{margin:8px 0 0;color:var(--t2,#a1a1aa);font-size:13px}.guide-choices,.guide-tabs{display:flex;gap:8px;flex-wrap:wrap}.guide-filter{position:relative;cursor:pointer}.guide-filter input{position:absolute;opacity:0;width:1px;height:1px}.guide-filter span,.guide-tab{display:block;border:1px solid var(--b,#45454b);padding:9px 13px;border-radius:10px;color:var(--t,#fff);background:var(--surface,#191b20);font:inherit;cursor:pointer}.guide-filter input:checked+span,.guide-tab[aria-selected="true"]{color:var(--brand,#ffd540);border-color:var(--brand,#ffd540);background:rgba(255,213,64,.09)}.guide-filter input:focus-visible+span,.guide-tab:focus-visible,.guide-view:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:3px}.guide-tabs{padding-bottom:12px;border-bottom:1px solid var(--b,#34353b)}.guide-view[hidden]{display:none!important} .guide-obj-stage{scroll-margin-top:24px}.guide-obj-card{border:1px solid var(--b,#34353b);border-radius:14px;padding:clamp(12px,3vw,20px);margin:0 0 10px;background:rgba(255,255,255,.02)}.guide-obj-card h4,.guide-obj-card h5{margin:0 0 8px;font-size:1rem}.guide-obj-card .guide-line:last-child{margin-bottom:0}
    .guide-meeting{margin-top:0;border-color:rgba(255,213,64,.42);background:linear-gradient(145deg,rgba(255,213,64,.08),transparent 55%)}.guide-meeting>summary{font-size:clamp(1.24rem,3vw,1.65rem);font-weight:600}.guide-meeting>.guide-inner,.guide-reference>.guide-inner{padding-inline:clamp(12px,3vw,22px)}.guide-meeting-nav{margin:14px 0 20px}.guide-meeting-label{margin:0 0 8px;color:var(--t2,#a1a1aa);font-size:.875rem}.guide-meeting-stages{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:7px}.guide-meeting-stages li{min-width:0}.guide-stage-jump{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:7px;height:100%;padding:9px 11px;border:1px solid var(--b,#34353b);border-radius:10px;text-decoration:none;background:var(--surface,#191b20);min-height:44px;font-size:.875rem}.guide-stage-jump:hover{border-color:var(--brand,#ffd540)}.guide-stage-number{font-weight:600;white-space:nowrap}.guide-stage-description,.guide-reference-meta{color:var(--t2,#a1a1aa)}.guide-reference{background:transparent}.guide-reference>summary{font-size:1rem}
    .guide-obj-stage{border:1px solid var(--b,#34353b);border-radius:14px;margin-top:10px}.guide-obj-summary{display:flex;align-items:center;gap:9px;min-height:48px;padding:12px clamp(10px,3vw,18px);cursor:pointer;list-style:none}.guide-obj-summary::-webkit-details-marker{display:none}.guide-obj-summary:hover{color:var(--brand,#ffd540)}.guide-obj-chevron{flex:none;color:var(--brand,#ffd540);transition:transform .16s ease}.guide-obj-stage[open]>.guide-obj-summary>.guide-obj-chevron{transform:rotate(90deg)}.guide-obj-stage-title{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.guide-obj-count{flex:none;border:1px solid var(--b,#34353b);border-radius:999px;padding:2px 8px;color:var(--t2,#a1a1aa);font-size:.75rem}.guide-obj-cards{padding:0 clamp(8px,2vw,14px) 2px}.guide-stage-jump:focus-visible,.guide-obj-summary:focus-visible,.guide-meeting>summary:focus-visible,.guide-reference>summary:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:2px}.guide-meeting>.guide-inner>.guide-fold>summary,.guide-meeting>summary,.guide-reference>summary{padding-inline:clamp(12px,3vw,22px)}
+   .guide-obj-scope{display:inline-block;margin:0 0 6px;padding:2px 8px;border:1px solid rgba(255,171,66,.4);border-radius:999px;color:#ffbd73;background:rgba(255,171,66,.1);font-size:.75rem}
   `;document.head.append(style);
   const status=el('div','guide-status'),caption=el('span','','Cargando la versión de Notion…'),refresh=el('button','btn sm','Actualizar');refresh.type='button';status.append(caption,refresh);host.before(status);
   // Do not silently present the embedded, dated copy as current while the source is unavailable.
