@@ -63,6 +63,54 @@ export const DEMO_MISSIONS = [
 ];
 
 export const ADVISORY_MISSIONS = [
+  { id:'advice-quote-flow', level:'intermediate', revision:'2026-12-08.1', title:'Una cotización que empieza dentro de WhatsApp', skill:'WhatsApp Flows · BSP y Desk', minutes:7, lesson:8,
+    story:'Una empresa de mudanzas quiere recopilar origen, destino y fecha antes de que su equipo cotice. El precio final requiere una revisión humana y algunos clientes prefieren responder por chat.',
+    advice:{
+      flow:['Se pide a todos completar un formulario en WhatsApp.', 'El envío del formulario se trata como confirmación del precio y de la reserva.', 'Quien deja el formulario a medias tiene que empezar de nuevo.'],
+      model:'Partiría con un formulario breve dentro de WhatsApp, con los datos que el equipo necesita para cotizar. Tras completarlo, el ejecutivo revisa las respuestas en Desk y confirma el precio por chat. Si la plantilla aún está pendiente o el cliente prefiere conversar, usemos las mismas preguntas en atención humana. Probemos ambas rutas y confirmemos con el equipo qué datos quedan visibles y qué paso sigue en cada una.'
+    },
+    reference:{section:'Crea, publica y utiliza WhatsApp Flows desde Adereso',query:'WhatsApp Flows',url:'https://help.adereso.ai/adereso-bsp/4iRPgiSv9yd8phbQ3eRWm3/%F0%9F%A7%A9-crea-publica-y-utiliza-whatsapp-flows-desde-adereso/8dNQupPNrpTHZ14P663UFq'},
+    questions:[
+      q('quote-flow-design','¿Qué recorrido recomiendas para el piloto?',[
+        'Usar el Flow para recopilar los datos mínimos y revisar la solicitud en Desk antes de confirmar el precio o la reserva.',
+        'Cerrar la solicitud cuando llega el formulario y abrir otra solo si el cliente vuelve a escribir.',
+        'Pedir todos los datos del contrato en el formulario para evitar que Ventas tenga que conversar con el cliente.'
+      ],0,'Recopilar datos y confirmar una cotización son pasos diferentes. El piloto debe comprobar qué recibe el ejecutivo en Desk y quién valida el precio.','Diseño de flujo',true),
+      q('quote-flow-pending','El Flow está listo, pero la plantilla que lo abrirá sigue en revisión. ¿Qué alternativa propones?',[
+        'Pedir que usen temporalmente una plantilla genérica y suponer que ya incorpora el botón del Flow.',
+        'Seguir cotizando por chat con las preguntas mínimas y probar la plantilla con el botón cuando esté aprobada.',
+        'Detener las cotizaciones de WhatsApp hasta que todos puedan completar el formulario.'
+      ],1,'La ruta humana permite atender mientras se valida el envío. Para ese recorrido con plantilla, comprueba el Flow publicado, el botón y la aprobación de la plantilla de la cuenta.','Alcance'),
+      q('quote-flow-check','¿Qué te mostraría que las dos rutas sirven al cliente?',[
+        'Ver la vista previa del formulario y contar sus campos.',
+        'Contar cuántas personas abrieron el formulario, aunque no hayan recibido respuesta.',
+        'Seguir una solicitud enviada por Flow y otra por chat hasta que un ejecutivo pueda revisarlas y explicar el próximo paso.'
+      ],2,'La evidencia más útil recorre la experiencia completa. Así puedes revisar si Ventas recibe el contexto necesario en cada ruta.','Validación')
+    ]},
+  { id:'advice-duplicate-tickets', level:'advanced', revision:'2026-12-08.1', title:'Dos tickets del mismo contacto durante una reparación', skill:'Desk · Fusión de tickets', minutes:8, lesson:8,
+    story:'Un servicio técnico quiere evitar respuestas duplicadas. En una muestra, un contacto tiene dos tickets por la misma reparación y otro tiene dos tickets por reparaciones diferentes. Algunos tickets tienen campos personalizados con valores distintos.',
+    advice:{
+      flow:['Al encontrar dos tickets del mismo contacto, se fusionan siempre.', 'Se conserva el más reciente, sin revisar el estado ni los campos.', 'Si se elige mal, el supervisor separa los tickets después.'],
+      model:'Apliquemos la fusión manual solo cuando el equipo confirme que ambos tickets son del mismo contacto, corresponden a la misma reparación y están disponibles para fusionar. Revisemos cuál debe quedar como principal y qué datos conservar antes de confirmar. Si son reparaciones distintas o queda alguna duda, mantengamos los tickets separados y coordinemos quién responde. En el piloto, revisemos un duplicado realista y un par que deba quedar separado.'
+    },
+    reference:{section:'Fusiona tickets y elige cuál conservar',query:'Fusiona tickets y elige cuál conservar',url:'https://help.adereso.ai/gesti%C3%B3n-del-agente-ejecutivo/wyPWvKJunzeTwyUof2BLCc/fusiona-tickets-y-elige-cu%C3%A1l-conservar/8FdCoJfqE1yb3mVcpwAc7v'},
+    questions:[
+      q('duplicate-tickets-scope','¿Cuándo recomendarías fusionar?',[
+        'Cuando sean del mismo contacto y tengan una etiqueta similar, aunque correspondan a reparaciones distintas.',
+        'Cuando ambos estén abiertos, aunque el ejecutivo solo pueda acceder a uno de ellos.',
+        'Cuando ambos sean accesibles y compatibles, pertenezcan al mismo contacto y se confirme que tratan de la misma reparación.'
+      ],2,'Pertenecer al mismo contacto permite evaluar la fusión. Confirmar que comparten el caso evita mezclar procesos que todavía requieren atención independiente.','Diseño de flujo',true),
+      q('duplicate-tickets-main','Los últimos mensajes y los campos del ticket difieren. ¿Qué decides antes de confirmar?',[
+        'Revisar con el responsable qué ticket debe seguir visible como principal y qué valores personalizados conservar.',
+        'Conservar el ticket recibido más recientemente y revisar los campos cuando termine la atención.',
+        'Elegir el número más bajo y corregirlo después si la información no coincide.'
+      ],0,'En Desk se elige el ticket principal y se revisan los valores distintos antes de confirmar. La fusión es irreversible.','Alcance',true),
+      q('duplicate-tickets-fallback','¿Qué ofreces para los tickets que no son compatibles o cuya relación aún no se ha confirmado?',[
+        'Asignarlos a una sola persona y fusionarlos aunque correspondan a casos distintos.',
+        'Conservarlos separados, coordinar con los responsables cómo evitar dos respuestas sobre el mismo caso y reevaluar cuando se aclare la relación.',
+        'Cerrar uno de los tickets como duplicado y usar la fecha de creación para saber cuál continuar.'
+      ],1,'Mantenerlos separados conserva el contexto mientras se comprueba si corresponden al mismo trabajo. Acordar quién responde permite reducir duplicaciones durante esa revisión.','Validación')
+    ]},
   { id:'advice-ticket-approval', level:'intermediate', revision:'2026-12-01.1', title:'Una aprobación de Finanzas dentro del ticket', skill:'Desk · Comentarios internos', minutes:7, lesson:8,
     story:'Una empresa de arriendo de equipos quiere que Soporte siga atendiendo reclamos por cobros mientras Finanzas revisa las excepciones. Algunas personas de Finanzas todavía carecen de acceso a esos tickets.',
     advice:{
@@ -712,6 +760,12 @@ export const skillResult = (mission, answers) => {
 };
 // Fictional consequences make the practice about a conversation, not just recall.
 export const CONSEQUENCES = {
+  'quote-flow-design': ["Ventas recibe una solicitud que puede revisar antes de cotizar.", "El equipo o el cliente puede dar por cerrada una solicitud que aún requiere revisión."],
+  'quote-flow-pending': ["Cotizaciones sigue atendiendo mientras se prepara el envío por plantilla.", "La atención queda a la espera o el equipo depende de un botón que aún no validó."],
+  'quote-flow-check': ["La prueba revela qué datos recibe el ejecutivo y cómo sigue la cotización en ambos recorridos.", "El equipo obtiene señales de apertura o de diseño, pero no comprueba cómo se atiende la solicitud."],
+  'duplicate-tickets-scope': ["El equipo reúne las conversaciones del mismo trabajo y conserva las reparaciones independientes.", "La fusión mezcla reparaciones o se apoya en tickets que no están disponibles."],
+  'duplicate-tickets-main': ["El equipo conserva el ticket y los datos que necesita para seguir atendiendo.", "Un dato o un recorrido puede quedar absorbido sin una forma de deshacer la decisión."],
+  'duplicate-tickets-fallback': ["La atención puede continuar mientras se confirma si hay un duplicado.", "Una solicitud distinta queda cerrada o mezclada con otra antes de que se aclare el caso."],
   'ticket-approval-flow': ["Cada equipo puede coordinar su parte y Soporte comunica la decisión final.", "La revisión se queda sin responsable o depende de un permiso que nadie comprobó."],
   'ticket-approval-option': ["Finanzas mantiene su proceso y Soporte tiene lo necesario para responder.", "La definición del piloto se atrasa o el cliente recibe una respuesta que todavía puede cambiar."],
   'ticket-approval-check': ["El equipo distingue acceso al ticket, coordinación interna y respuesta externa.", "El piloto comprueba la función equivocada o deja expuesto un supuesto de permisos."],
