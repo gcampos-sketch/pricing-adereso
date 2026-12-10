@@ -13,6 +13,7 @@ import { createPartnerPublicGateway } from './partner-public';
 import { handlePartnerMailRequest } from './partner-mail.server';
 import { handleHubWelcomeRequest } from './hub-welcome.server';
 import { handleHubEntryRequest } from './hub-entry.server';
+import { handleHubUsageRequest } from './hub-usage.server';
 import { handleRoiSharingRequest } from './roi-sharing.server';
 import { handleCommercialGuidesRequest } from './commercial-guides.server';
 import { handleAcademyRequest } from './academy-sync.server';
@@ -30,5 +31,5 @@ const publicPartners = createPartnerPublicGateway(read);
 const privateHub = createHubGateway({ verify: verifyHubIdentity,
   publicOrigin: process.env['RENDER_EXTERNAL_URL'], read });
 export async function handleHubRequest(request: Request) {
-  return await handleCaseSharingRequest(request) ?? await handleAcademyProgressRequest(request) ?? await handleBrochureSharingRequest(request) ?? await publicBrochure(request) ?? await handleWalletSharingRequest(request) ?? await publicWallet(request) ?? await handleRoiSharingRequest(request) ?? await handleHubEntryRequest(request) ?? await handleHubWelcomeRequest(request) ?? await handleCommercialGuidesRequest(request) ?? await handleNotionOAuthRequest(request) ?? await handleAcademyRequest(request) ?? await handlePartnerMailRequest(request) ?? await publicRoi(request) ?? await publicPartners(request) ?? privateHub(request);
+  return await handleHubUsageRequest(request) ?? await handleCaseSharingRequest(request) ?? await handleAcademyProgressRequest(request) ?? await handleBrochureSharingRequest(request) ?? await publicBrochure(request) ?? await handleWalletSharingRequest(request) ?? await publicWallet(request) ?? await handleRoiSharingRequest(request) ?? await handleHubEntryRequest(request) ?? await handleHubWelcomeRequest(request) ?? await handleCommercialGuidesRequest(request) ?? await handleNotionOAuthRequest(request) ?? await handleAcademyRequest(request) ?? await handlePartnerMailRequest(request) ?? await publicRoi(request) ?? await publicPartners(request) ?? privateHub(request);
 }

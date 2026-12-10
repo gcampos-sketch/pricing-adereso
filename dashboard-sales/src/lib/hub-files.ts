@@ -1,5 +1,7 @@
 /** Only these web files may be served from the private hub directory. */
 export const HUB_FILES: Record<string, string> = {
+  'hub-usage.html': 'text/html; charset=utf-8',
+  'hub-usage.js': 'text/javascript; charset=utf-8',
   'starfield.js': 'text/javascript; charset=utf-8',
   'index.html': 'text/html; charset=utf-8',
   'case-hub.html': 'text/html; charset=utf-8',

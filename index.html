@@ -2446,7 +2446,7 @@ h1,h2,h3,h4,h5,.section-title,.welcome-greeting,.lesson-view h2,.wiz-card h2 {
 <link rel="stylesheet" href="brand-system.css?v=share-compact-2">
 <script src="chapter-index.js?v=2" defer></script>
 <script src="/hub-content/academy-sync.js" defer></script>
-<script src="/hub-content/commercial-guides.js?v=decision-roleplays-1" data-guide="practice" defer></script>
+<script src="/hub-content/commercial-guides.js?v=adopcion-1" data-guide="practice" defer></script>
 <link rel="stylesheet" href="/hub-content/academy-missions.css">
 <script type="module" src="/hub-content/academy-missions.js"></script>
 </head>
@@ -4156,6 +4156,7 @@ function updateHeader() {
 
 // ============ TABS ============
 function switchTab(tab) {
+  if(parent!==window)parent.postMessage({type:'adereso:usage/v1',source:'academy',kind:'academy_view',target:tab},location.origin);
   document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('lesson-view').classList.remove('active');
@@ -6581,7 +6582,7 @@ render();renderLog();document.querySelectorAll('[data-sec]').forEach(s=>io.obser
 const SK='adereso_side_v2';try{if(localStorage.getItem(SK)!=='on'){document.body.classList.add('side-off');const b=document.getElementById('sideTg');if(b)b.title=b.ariaLabel='Mostrar menú';}}catch(e){document.body.classList.add('side-off');}
 document.getElementById('sideTg').onclick=()=>{const off=document.body.classList.toggle('side-off');const b=document.getElementById('sideTg');b.title=b.ariaLabel=off?'Mostrar menú':'Ocultar menú';try{localStorage.setItem(SK,off?'off':'on');}catch(e){}};
 </script>
-<script src="/hub-content/commercial-guides.js?v=decision-roleplays-1" data-guide="playbook"></script>
+<script src="/hub-content/commercial-guides.js?v=adopcion-1" data-guide="playbook"></script>
 </body>
   </template>
   <section class="pb-view" id="pbView" aria-label="Playbook comercial">
@@ -12263,6 +12264,7 @@ renderMods();renderAll();refreshFlow();paintIcons();setActive('sCustomer');obser
   const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){pt.classList.remove('lit');void pt.offsetWidth;pt.classList.add('lit');}else{pt.classList.remove('lit');}});},{threshold:0.35});
   io.observe(pt);})();
 </script>
+<script src="/hub-content/hub-usage.js" defer></script>
 <script src="dashboard-settings.js"></script>
 <script>
 /* Herramientas comerciales: barra lateral, home con tarjetas y vista integrada de sitios */
@@ -12323,6 +12325,12 @@ const TOOLS=[
 ];
 const tIco=(k,s)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${TI[k]}</svg>`;
 const ALL_TOOLS=TOOLS.flatMap(g=>g.items);
+window.AderesoHubRegisterUsage=()=>{
+  if(PARTNERS_SHARED_VIEW||ALL_TOOLS.some(t=>t.k==='hub-usage'))return;
+  TI['hub-usage']='<path d="M4 19h16M6 16v-4m6 4V8m6 8V4"/>';
+  const item={k:'hub-usage',name:'Actividad del Hub',desc:'Uso de secciones y práctica por comercial.',view:'embed',url:'/hub-content/hub-usage.html'};
+  TOOLS[2].items.push(item);ALL_TOOLS.push(item);renderAppRail();
+};
 const PARTNERS_SHARED_VIEW=new URLSearchParams(location.search).get('vista')==='partners';
 document.body.classList.toggle('shared-partners',PARTNERS_SHARED_VIEW);
 if(PARTNERS_SHARED_VIEW)document.title='Programa de Partners · Adereso';
@@ -12469,6 +12477,7 @@ document.getElementById('homeGrid').addEventListener('click',async e=>{
 function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';
   const enteringDashboard=v==='embed'&&k==='dashboard'&&(curView!=='embed'||curTool!==k);
   curView=v;curTool=k||'';
+  if(!PARTNERS_SHARED_VIEW)window.AderesoHubUsage?.view(v==='embed'?curTool:curView);
   document.body.classList.toggle('v-brochure',v==='brochure');
   document.body.classList.toggle('v-demos',v==='demos');
   document.getElementById('demoCatalog').hidden=v!=='demos';
@@ -12500,7 +12509,7 @@ function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';
     document.getElementById('evTitle').textContent=t.embedTitle||t.name;
     openLink.href=targetUrl;
     openLink.hidden=isCaseHub;
-    document.querySelector('.ev-note').hidden=k==='dashboard'||isCaseHub;
+    document.querySelector('.ev-note').hidden=k==='dashboard'||k==='hub-usage'||isCaseHub;
     openLink.textContent=k==='dashboard'?'Abrir dashboard ↗':'Abrir en pestaña nueva ↗';
     if(f.dataset.src!==targetUrl){f.dataset.src=targetUrl;delete f.dataset.hubReady;delete f.dataset.hubLoaded;f.dataset.hubNavigating='true';f.src=targetUrl;}
     else if(enteringDashboard)f.contentWindow?.postMessage({type:'adereso:dashboard-enter/v1'},location.origin);

@@ -1,9 +1,10 @@
 import { HUB_FILES } from './hub-files';
+import { canReadHubUsage } from './hub-usage-access';
 
 export const HUB_COOKIE = 'adereso_hub_session';
 type Ticket = { accessToken: string; trustToken?: string };
 type Dependencies = {
-  verify: (accessToken: string, trustToken?: string) => Promise<{ expiresAt: number } | null>;
+  verify: (accessToken: string, trustToken?: string) => Promise<{ expiresAt: number; email?: string; oauthClientId?: string } | null>;
   read: (path: string) => Promise<Uint8Array>;
   now?: () => number;
   publicOrigin?: string | undefined;
@@ -48,6 +49,7 @@ export function createHubGateway(deps: Dependencies) {
     if (!ticket) return failure(401, 'authentication_required');
     const identity = await deps.verify(ticket.accessToken, ticket.trustToken);
     if (!identity || identity.expiresAt <= now()) return failure(401, 'authentication_required');
+    if (path === 'hub-usage.html' && !canReadHubUsage(identity.email, identity.oauthClientId)) return failure(403, 'forbidden');
     try {
       const bytes = path === 'dashboard-settings.js'
         ? new TextEncoder().encode("window.ADERESO_DASHBOARD_URL = '/?dashboard=1&embedded=hub';\n")
