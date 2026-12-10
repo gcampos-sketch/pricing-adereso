@@ -59,6 +59,7 @@
   let scope='oportunidad',view='complete',publishedDocs=[],tocTargets={};
   const complete=isPlaybook?el('div','guide-view'):host;
   const objections=isPlaybook?el('div','guide-view'):null;
+  const practicePanel=isPlaybook?el('div','guide-view'):null;
   const mainDocument=()=>publishedDocs[0];
   const expansionTitles={upsell:'Playbook de Upsell','cross-sell':'Playbook de Cross-sell'};
   function expansionScope(block){
@@ -195,7 +196,7 @@
    syncFilters();
    const tabs=el('div','guide-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Vista del playbook');
    const buttons=[];
-   for(const [key,label,panel] of [['complete','Playbook completo',complete],['objections','Objeciones por etapa',objections]]){
+   for(const [key,label,panel] of [['complete','Playbook completo',complete],['objections','Objeciones por etapa',objections],['practice','Practicar',practicePanel]]){
     const tab=el('button','guide-tab',label);tab.type='button';tab.id='playbook-tab-'+key;tab.setAttribute('role','tab');tab.setAttribute('aria-controls','playbook-view-'+key);tab.dataset.guideView=key;
     tab.addEventListener('click',()=>showPlaybookView(key));
     panel.id='playbook-view-'+key;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
@@ -207,16 +208,60 @@
     if(j==null)return;
     e.preventDefault();buttons[j].focus();buttons[j].click();
    });
-   controls.append(bands,roleLegend,tabs);host.before(controls);host.append(complete,objections);
+   controls.append(bands,roleLegend,tabs);host.before(controls);host.append(complete,objections,practicePanel);
    return buttons;
   }
   function showPlaybookView(next){
    if(!isPlaybook)return;
    view=next;
    tabs.forEach(tab=>{const current=tab.dataset.guideView===view;tab.setAttribute('aria-selected',String(current));tab.tabIndex=current?0:-1;});
-   complete.hidden=view!=='complete';objections.hidden=view!=='objections';
+   complete.hidden=view!=='complete';objections.hidden=view!=='objections';practicePanel.hidden=view!=='practice';
    if(nav){const frag=document.createDocumentFragment();for(const {id,label} of tocTargets[view]||[]){const a=el('a','',label);a.href='#'+id;frag.append(a);}nav.replaceChildren(frag);}
    const q=document.getElementById('q');if(q?.value)search(q.value);
+  }
+  function setupPractice(){
+   const categories=['Todas','Discovery','Objeciones','Alcance'];
+   // Practice scenarios, not product documentation or customer commitments.
+   const cards=[
+    {group:'Objeciones',question:'¿Ustedes son un CRM?',answer:'Buena pregunta. Para responderte bien, ¿qué necesitas que haga el CRM: gestionar oportunidades o centralizar conversaciones? Luego confirma qué cubre Adereso, qué queda en el CRM y qué falta validar.',lesson:'Pregunta amplia: aclara primero.'},
+    {group:'Alcance',question:'¿La integración con nuestro sistema está disponible hoy? En este ejercicio ya confirmaste que no.',answer:'No está disponible hoy. Revisemos qué parte del flujo necesitan y si hay una alternativa que podamos probar antes de comprometernos.',lesson:'Pregunta específica: responde primero y no inventes fechas.'},
+    {group:'Discovery',question:'Queremos un bot para WhatsApp. ¿Nos puedes mostrar una demo?',answer:'Sí. Para mostrarte algo que les sirva, cuéntame la última vez que una conversación se quedó sin seguimiento. ¿En qué paso se trabó y cómo sabrían que lo solucionamos?',lesson:'Parte de un caso real y confirma qué habría que mejorar.'},
+    {group:'Objeciones',question:'Con el proveedor anterior nos dejaron solos.',answer:'¿En qué momento les faltó apoyo: durante la implementación o después de salir en vivo? Revisemos quién los acompaña en esa etapa y cómo se escala un problema, según lo incluido.',lesson:'Responde a la preocupación con evidencia, no con una promesa genérica.'},
+    {group:'Discovery',question:'Esto nos urge para la temporada alta.',answer:'¿Cuándo empieza la temporada alta para ustedes? ¿Qué pasa con las consultas o las ventas si llegan a ese momento con el problema sin resolver?',lesson:'Un hito importa por la consecuencia de no llegar a tiempo.'},
+    {group:'Alcance',question:'¿Podemos estar en producción el viernes? Queda una prueba pendiente.',answer:'No te puedo confirmar el viernes todavía. Validemos la prueba pendiente y, con ese resultado, acordamos la fecha.',lesson:'Un «no» claro evita una falsa expectativa y abre un próximo paso.'}
+   ];
+   let category='Todas',index=0,flipped=false;
+   const section=el('section','guide-doc guide-practice');section.id='guide-practice';
+   section.append(el('h2','','Practicar'),el('p','guide-practice-intro','Responde en voz alta antes de girar la tarjeta. Luego compara tu respuesta con el ejemplo.'));
+   const filter=el('label','guide-practice-filter','Categoría');
+   const select=el('select');for(const name of categories){const option=el('option','',name);option.value=name;select.append(option);}filter.append(select);
+   const count=el('p','guide-practice-count');count.setAttribute('aria-live','polite');
+   const card=el('button','guide-flashcard');card.type='button';
+   const inner=el('span','guide-flash-inner'),front=el('span','guide-flash-face guide-flash-front'),back=el('span','guide-flash-face guide-flash-back');
+   const question=el('strong','guide-flash-question'),answer=el('span','guide-flash-answer'),lesson=el('strong','guide-flash-lesson');
+   front.append(el('span','guide-flash-kicker','Lo que dice el cliente'),question,el('span','guide-flash-hint','Girar para ver la respuesta ↻'));
+   back.append(el('span','guide-flash-kicker','Una forma de responder'),answer,lesson,el('span','guide-flash-hint','Volver a la pregunta ↻'));
+   inner.append(front,back);card.append(inner);
+   const controls=el('div','guide-practice-controls'),prev=el('button','guide-tab','Anterior'),next=el('button','guide-tab','Siguiente');
+   prev.type=next.type='button';controls.append(prev,next);
+   section.append(filter,count,card,controls);practicePanel.append(section);
+   tocTargets.practice=[{id:section.id,label:'Practicar'}];
+   const deck=()=>category==='Todas'?cards:cards.filter(item=>item.group===category);
+   function update(){
+    const matches=deck(),item=matches[index];
+    count.textContent='Tarjeta '+(index+1)+' de '+matches.length+' · '+item.group;
+    question.textContent=item.question;answer.textContent=item.answer;lesson.textContent=item.lesson;
+    card.dataset.flipped=String(flipped);
+    card.setAttribute('aria-label',flipped?'Respuesta: '+item.answer+' '+item.lesson+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
+    front.setAttribute('aria-hidden',String(flipped));back.setAttribute('aria-hidden',String(!flipped));
+    // Keep navigation focus on its control when reaching a boundary.
+    prev.setAttribute('aria-disabled',String(index===0));next.setAttribute('aria-disabled',String(index===matches.length-1));
+   }
+   function move(delta){const target=index+delta;if(target<0||target>=deck().length)return;index=target;flipped=false;update();}
+   select.addEventListener('change',()=>{category=select.value;index=0;flipped=false;update();});
+   prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+   card.addEventListener('click',()=>{flipped=!flipped;update();});
+   update();
   }
   function renderPlaybook(){
    if(!mainDocument())return;
@@ -360,7 +405,7 @@
    destination.replaceChildren(fragment);return toc;
   }
   function rememberFolds(){if(isPlaybook&&mainDocument())titleFoldState.set(scope,new Map(Array.from(host.querySelectorAll('details[id]'),x=>[x.id,x.open])));}
-  function activeHost(){return isPlaybook?(view==='complete'?complete:objections):host;}
+  function activeHost(){return isPlaybook?(view==='practice'?practicePanel:view==='complete'?complete:objections):host;}
   const style=el('style');style.textContent=`
    .guide-tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 22px 14px}.guide-note-card{padding:0 0 6px}.guide-note-card .myn{margin:0 22px 14px}.guide-status{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:18px 0 28px;color:var(--t2,#a1a1aa);font-size:13px}.guide-status button{cursor:pointer}.guide-doc{margin:28px 0 42px;padding:clamp(20px,3vw,42px);border:1px solid var(--b,#34353b);border-radius:24px;background:var(--surface,#191b20);line-height:1.65;overflow-wrap:anywhere}.guide-related>summary{cursor:pointer;font:500 24px var(--head,system-ui);color:var(--t,#fff)}.guide-related>summary:hover{color:var(--brand,#ffd540)}.guide-related>summary+div{margin-top:22px}.guide-doc>h2{margin:0 0 22px;font-size:clamp(24px,3vw,34px);color:var(--t,#fff)}.guide-line{display:flex;gap:10px;margin:10px 0;color:var(--t2,#b2b3bd)}.guide-line-body{min-width:0;flex:1;white-space:pre-wrap}.guide-line-body>.guide-line{white-space:normal}.guide-line strong{color:var(--t,#fff)}.guide-bullet{color:var(--brand,#ffd540);flex:none}.guide-heading{margin:28px 0 12px;scroll-margin-top:30px}.guide-fold{border:1px solid var(--b,#34353b);border-radius:16px;margin:14px 0;background:rgba(255,255,255,.018)}.guide-fold>summary{cursor:pointer;padding:18px 22px;font:500 19px var(--head,system-ui);color:var(--t,#fff)}.guide-fold>summary:hover{color:var(--brand,#ffd540)}.guide-inner{padding:0 22px 18px}.guide-callout,.guide-quote{padding:14px 18px;border-left:2px solid var(--brand,#ffd540);background:rgba(255,213,64,.045);border-radius:0 12px 12px 0}.guide-column_list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:20px}.guide-column_list>.guide-line-body{display:contents}.guide-table-wrap{overflow:auto;margin:20px 0}.guide-table-wrap table{min-width:100%;border-collapse:collapse;font-size:14px}.guide-table-wrap td{padding:12px 16px;border:1px solid var(--b,#34353b);white-space:pre-wrap;min-width:130px;vertical-align:top}.guide-doc a{color:var(--brand,#ffd540);text-underline-offset:3px}.guide-doc code,.guide-doc pre{font-family:ui-monospace,monospace;font-size:.9em;background:rgba(255,255,255,.06);border-radius:6px;padding:2px 5px}.guide-doc pre{white-space:pre-wrap;padding:18px}.guide-doc hr{border:0;border-top:1px solid var(--b,#34353b);margin:24px 0}.guide-doc [hidden]{display:none!important}.guide-notice{padding:18px;border:1px solid var(--b,#34353b);border-radius:14px;margin:18px 0}.guide-status a{color:var(--brand,#ffd540)}
    .guide-controls{display:grid;gap:14px;margin:22px 0 6px}.guide-filters{margin:0;padding:0;border:0;min-width:0}.guide-filters legend{color:var(--t2,#a1a1aa);font-size:13px;margin-bottom:8px}.guide-role-legend{margin:8px 0 0;color:var(--t2,#a1a1aa);font-size:13px}.guide-choices,.guide-tabs{display:flex;gap:8px;flex-wrap:wrap}.guide-filter{position:relative;cursor:pointer}.guide-filter input{position:absolute;opacity:0;width:1px;height:1px}.guide-filter span,.guide-tab{display:block;border:1px solid var(--b,#45454b);padding:9px 13px;border-radius:10px;color:var(--t,#fff);background:var(--surface,#191b20);font:inherit;cursor:pointer}.guide-filter input:checked+span,.guide-tab[aria-selected="true"]{color:var(--brand,#ffd540);border-color:var(--brand,#ffd540);background:rgba(255,213,64,.09)}.guide-filter input:focus-visible+span,.guide-tab:focus-visible,.guide-view:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:3px}.guide-tabs{padding-bottom:12px;border-bottom:1px solid var(--b,#34353b)}.guide-view[hidden]{display:none!important} .guide-obj-stage{scroll-margin-top:24px}.guide-obj-card{border:1px solid var(--b,#34353b);border-radius:14px;padding:clamp(12px,3vw,20px);margin:0 0 10px;background:rgba(255,255,255,.02)}.guide-obj-card h4,.guide-obj-card h5{margin:0 0 8px;font-size:1rem}.guide-obj-card .guide-line:last-child{margin-bottom:0}
@@ -370,12 +415,16 @@
    @media(prefers-reduced-motion:reduce){.guide-expansion-reveal.guide-expansion-animated{transition:none}}
    .guide-upsell-signals{margin:0 0 18px;padding:clamp(12px,3vw,20px);border:1px solid var(--b,#34353b);border-inline-start:2px solid rgba(255,213,64,.62);border-radius:12px;background:rgba(255,213,64,.035)}.guide-upsell-signals>h3{margin:0 0 8px;font:600 clamp(1rem,2.5vw,1.18rem) var(--head,system-ui);scroll-margin-top:24px}.guide-upsell-signals>.guide-line{margin:5px 0;font-size:.9rem}.guide-upsell-signals>.guide-paragraph:last-child{margin-top:10px}
    .guide-obj-scope{display:inline-block;margin:0 0 6px;padding:2px 8px;border:1px solid rgba(255,171,66,.4);border-radius:999px;color:#ffbd73;background:rgba(255,171,66,.1);font-size:.75rem}
+
+   .guide-practice-intro,.guide-practice-count{color:var(--t2,#a1a1aa);margin:0 0 14px}.guide-practice-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.guide-practice-filter select{background:var(--surface,#191b20);color:var(--t,#fff);border:1px solid var(--b,#45454b);padding:8px 12px;border-radius:10px;font:inherit}.guide-practice-count{margin-top:14px;font-size:.88rem}
+   .guide-flashcard{display:block;position:relative;padding:0;width:100%;perspective:1100px;cursor:pointer;border:0;border-radius:18px;background:transparent;color:var(--t,#fff);font:inherit;text-align:left;overflow-wrap:anywhere}.guide-flashcard:focus-visible,.guide-practice-filter select:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:3px}.guide-flash-inner{display:grid;transform-style:preserve-3d;transition:transform .32s cubic-bezier(.25,.7,.3,1)}.guide-flashcard[data-flipped="true"] .guide-flash-inner{transform:rotateY(180deg)}.guide-flash-face{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0;min-height:224px;padding:clamp(18px,4vw,34px);border-radius:18px;border:1px solid var(--b,#45454b);background:var(--surface,#191b20);backface-visibility:hidden}.guide-flash-back{transform:rotateY(180deg);border-color:var(--brand,#ffd540)}.guide-flash-kicker,.guide-flash-lesson{color:var(--brand,#ffd540);font-size:.88rem}.guide-flash-question{font-size:clamp(1.12rem,3vw,1.5rem);line-height:1.35}.guide-flash-hint{color:var(--t2,#a1a1aa);font-size:.82rem}.guide-practice-controls{display:flex;gap:8px;margin-top:14px}.guide-practice-controls button[aria-disabled="true"]{opacity:.48;cursor:default}
+   @media(prefers-reduced-motion:reduce){.guide-flash-inner{transition:none}}
   `;document.head.append(style);
   const status=el('div','guide-status'),caption=el('span','','Cargando la versión de Notion…'),refresh=el('button','btn sm','Actualizar');refresh.type='button';status.append(caption,refresh);host.before(status);
   // Do not silently present the embedded, dated copy as current while the source is unavailable.
   host.replaceChildren();const loading=el('p','guide-notice','Cargando contenido…');host.append(loading);
   const tabs=isPlaybook?setupPlaybookControls():[];
-  if(isPlaybook){complete.append(loading);objections.append(el('p','guide-notice','Cargando objeciones…'));showPlaybookView(view);}
+  if(isPlaybook){setupPractice();complete.append(loading);objections.append(el('p','guide-notice','Cargando objeciones…'));showPlaybookView(view);}
   document.querySelectorAll('.hero .tl,.hero .legend').forEach(x=>x.hidden=true);
   const sidebarDate=document.querySelector('.side-box .dt,.chapter-resource-panel .dt');if(sidebarDate)sidebarDate.textContent='Conectando con Notion';
   const flow=guide==='operativa'?createFlow():null;
