@@ -220,7 +220,7 @@
    const q=document.getElementById('q');if(q?.value)search(q.value);
   }
   function setupPractice(){
-   const categories=['Todas','Discovery','Objeciones','Alcance'];
+   const categories=['Todas','Discovery','Antes de la demo','Objeciones','Alcance'];
    // Practice scenarios, not product documentation or customer commitments.
    const cards=[
     {group:'Objeciones',question:'¿Ustedes son un CRM?',answer:'Buena pregunta. Para responderte bien, ¿qué necesitas que haga el CRM: gestionar oportunidades o centralizar conversaciones? Luego confirma qué cubre Adereso, qué queda en el CRM y qué falta validar.',lesson:'Pregunta amplia: aclara primero.'},
@@ -228,6 +228,8 @@
     {group:'Discovery',question:'Queremos un bot para WhatsApp. ¿Nos puedes mostrar una demo?',answer:'Sí. Para mostrarte algo que les sirva, cuéntame la última vez que una conversación se quedó sin seguimiento. ¿En qué paso se trabó y cómo sabrían que lo solucionamos?',lesson:'Parte de un caso real y confirma qué habría que mejorar.'},
     {group:'Objeciones',question:'Con el proveedor anterior nos dejaron solos.',answer:'¿En qué momento les faltó apoyo: durante la implementación o después de salir en vivo? Revisemos quién los acompaña en esa etapa y cómo se escala un problema, según lo incluido.',lesson:'Responde a la preocupación con evidencia, no con una promesa genérica.'},
     {group:'Discovery',question:'Esto nos urge para la temporada alta.',answer:'¿Cuándo empieza la temporada alta para ustedes? ¿Qué pasa con las consultas o las ventas si llegan a ese momento con el problema sin resolver?',lesson:'Un hito importa por la consecuencia de no llegar a tiempo.'},
+    {group:'Antes de la demo',question:'WhatsApp + Shopify: el cliente estima ventas perdidas y quiere recuperar el 80%. ¿Cómo verificas que lo entendiste antes de mostrar la plataforma?',opener:'Antes de mostrarte la plataforma, déjame confirmar en 20 segundos si te entendí bien.',answer:'Están perdiendo cerca de [monto] al mes en ventas por WhatsApp y quieren medir si pueden recuperar el 80% con un agente conectado a Shopify. ¿Es así o me falta algo?',lesson:'Haz una pausa. El 80% es una meta del cliente, no una promesa.'},
+    {group:'Antes de la demo',question:'El cliente insiste: «Ya, muéstrame el bot». Todavía no has confirmado qué problema quiere resolver primero.',opener:'Te lo muestro altiro. Solo para asegurarme de que entendí, corrígeme si me falta algo.',answer:'Las cotizaciones quedan sin seguimiento cuando el vendedor está en tienda. Quieren que cada cotización tenga un responsable. ¿Ese es el flujo que te conviene ver primero?',lesson:'Si te corrige, ajusta lo que vas a mostrar. Si confirma, parte por ese flujo.'},
     {group:'Alcance',question:'¿Podemos estar en producción el viernes? Queda una prueba pendiente.',answer:'No te puedo confirmar el viernes todavía. Validemos la prueba pendiente y, con ese resultado, acordamos la fecha.',lesson:'Un «no» claro evita una falsa expectativa y abre un próximo paso.'}
    ];
    let category='Todas',index=0,flipped=false;
@@ -250,9 +252,9 @@
    function update(){
     const matches=deck(),item=matches[index];
     count.textContent='Tarjeta '+(index+1)+' de '+matches.length+' · '+item.group;
-    question.textContent=item.question;answer.textContent=item.answer;lesson.textContent=item.lesson;
+    question.textContent=item.question;answer.replaceChildren();if(item.opener)answer.append(el('strong','guide-flash-opener',item.opener),document.createTextNode(' '));answer.append(document.createTextNode(item.answer));lesson.textContent=item.lesson;
     card.dataset.flipped=String(flipped);
-    card.setAttribute('aria-label',flipped?'Respuesta: '+item.answer+' '+item.lesson+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
+    card.setAttribute('aria-label',flipped?'Respuesta: '+[item.opener,item.answer,item.lesson].filter(Boolean).join(' ')+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
     front.setAttribute('aria-hidden',String(flipped));back.setAttribute('aria-hidden',String(!flipped));
     // Keep navigation focus on its control when reaching a boundary.
     prev.setAttribute('aria-disabled',String(index===0));next.setAttribute('aria-disabled',String(index===matches.length-1));
