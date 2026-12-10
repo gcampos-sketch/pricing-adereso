@@ -2446,6 +2446,7 @@ h1,h2,h3,h4,h5,.section-title,.welcome-greeting,.lesson-view h2,.wiz-card h2 {
 <link rel="stylesheet" href="brand-system.css?v=share-compact-2">
 <script src="chapter-index.js?v=2" defer></script>
 <script src="/hub-content/academy-sync.js" defer></script>
+<script src="/hub-content/commercial-guides.js?v=decision-roleplays-1" data-guide="practice" defer></script>
 <link rel="stylesheet" href="/hub-content/academy-missions.css">
 <script type="module" src="/hub-content/academy-missions.js"></script>
 </head>
@@ -2515,6 +2516,7 @@ h1,h2,h3,h4,h5,.section-title,.welcome-greeting,.lesson-view h2,.wiz-card h2 {
   <div class="main tab-content" id="tab-games" style="display:none">
     <div class="section-title">💪 Entrenamiento</div>
     <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Los quizzes de entrenamiento son libres — no afectan tu nivel. El examen de nivel está en la pestaña Inicio.</div>
+    <div id="academy-playbook-practice"></div>
     <div class="game-grid">
       <div class="game-card" onclick="startQuiz('proceso')">
         <div class="game-icon">⚙️</div>
@@ -6579,7 +6581,7 @@ render();renderLog();document.querySelectorAll('[data-sec]').forEach(s=>io.obser
 const SK='adereso_side_v2';try{if(localStorage.getItem(SK)!=='on'){document.body.classList.add('side-off');const b=document.getElementById('sideTg');if(b)b.title=b.ariaLabel='Mostrar menú';}}catch(e){document.body.classList.add('side-off');}
 document.getElementById('sideTg').onclick=()=>{const off=document.body.classList.toggle('side-off');const b=document.getElementById('sideTg');b.title=b.ariaLabel=off?'Mostrar menú':'Ocultar menú';try{localStorage.setItem(SK,off?'off':'on');}catch(e){}};
 </script>
-<script src="/hub-content/commercial-guides.js?v=1" data-guide="playbook"></script>
+<script src="/hub-content/commercial-guides.js?v=decision-roleplays-1" data-guide="playbook"></script>
 </body>
   </template>
   <section class="pb-view" id="pbView" aria-label="Playbook comercial">
