@@ -18,9 +18,24 @@
   button,.case-link{cursor:pointer;text-decoration:none}
   button:disabled{opacity:.45;cursor:default}
   button[aria-pressed=true],button.primary{background:var(--brand);color:var(--bg);border-color:var(--brand)}
-  .case-card,.activity-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:1rem;display:grid;gap:.7rem}
-  .case-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.75rem}
-  .case-icon{color:var(--brand);display:inline-block;width:24px;height:24px;vertical-align:middle;margin-right:.5rem}
+  .activity-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:1rem;display:grid;gap:.7rem}
+  .case-catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),23rem));gap:1rem}
+  .case-card{
+    display:flex;flex-direction:column;align-items:flex-start;gap:.85rem;
+    padding:clamp(1rem,4vw,1.4rem);border:1px solid var(--border);border-radius:var(--r4);
+    background:linear-gradient(145deg,var(--elevated),var(--surface) 65%);box-shadow:var(--e1)
+  }
+  .case-icon-wrap{
+    display:grid;place-items:center;width:3rem;height:3rem;border-radius:var(--r3);
+    color:var(--brand);background:rgba(255,213,64,.1)
+  }
+  .case-icon{width:1.65rem;height:1.65rem}
+  .case-card h2{line-height:1.15}
+  .case-card p{font-size:.95rem}
+  .case-card .case-actions{
+    width:100%;margin-top:auto;padding-top:.9rem;border-top:1px solid var(--border)
+  }
+  .case-card .case-actions button{font-size:.875rem}
   iframe{width:100%;border:1px solid var(--border);border-radius:var(--r3);min-height:75vh;margin-top:1rem;background:var(--bg)}
   .activity-tools{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;margin-bottom:1rem}
   label{display:grid;gap:.3rem}
@@ -132,7 +147,16 @@
   $('generate-link').disabled=true;$('preview-link').href=item.url;$('preview-link').hidden=false;
   dialog.showModal();$('deal-query').focus();
  }
- $('catalog-cards').innerHTML=cases.map(item=>'<article class="case-card"><h2>'+item.icon+escape(item.name)+'</h2><p>'+escape(item.description)+'</p><div class="case-actions"><button type="button" data-run="'+item.key+'">Abrir simulador</button><button type="button" class="primary" data-share="'+item.key+'">Compartir con cliente</button></div></article>').join('');
+ $('catalog-cards').innerHTML=cases.map(item=>`
+  <article class="case-card">
+   <span class="case-icon-wrap">${item.icon}</span>
+   <h2>${escape(item.name)}</h2>
+   <p>${escape(item.description)}</p>
+   <div class="case-actions">
+    <button type="button" data-run="${item.key}">Abrir simulador</button>
+    <button type="button" class="primary" data-share="${item.key}">Compartir con cliente</button>
+   </div>
+  </article>`).join('');
  function openCase(key){
   const item=cases.find(c=>c.key===key);
   if(!item)return;

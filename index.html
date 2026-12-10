@@ -12491,11 +12491,15 @@ function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';
   document.body.classList.toggle('v-pp',v==='progpartners');
   if(v==='progpartners'){const f=document.getElementById('ppFrame'),tp=document.getElementById('ppTpl');if(f&&tp&&!f.srcdoc){f.dataset.hubNavigating='true';f.srcdoc='<!DOCTYPE html><html lang="es" data-hub-mail="true">'+tp.innerHTML+'</html>';}}
   if(v==='embed'){const t=ALL_TOOLS.find(x=>x.k===k);const f=document.getElementById('evFrame');
-    const targetUrl=k==='casos'&&new URLSearchParams(location.search).get('case')==='automotriz'
+    const isCaseHub=k==='casos';
+    const targetUrl=isCaseHub&&new URLSearchParams(location.search).get('case')==='automotriz'
       ? t.url+'?case=automotriz' : t.url;
-    document.getElementById('evTitle').textContent=t.embedTitle||t.name;document.getElementById('evOpen').href=targetUrl;
-    document.querySelector('.ev-note').hidden=k==='dashboard'||k==='casos';
-    document.getElementById('evOpen').textContent=k==='dashboard'?'Abrir dashboard ↗':'Abrir en pestaña nueva ↗';
+    const openLink=document.getElementById('evOpen');
+    document.getElementById('evTitle').textContent=t.embedTitle||t.name;
+    openLink.href=targetUrl;
+    openLink.hidden=isCaseHub;
+    document.querySelector('.ev-note').hidden=k==='dashboard'||isCaseHub;
+    openLink.textContent=k==='dashboard'?'Abrir dashboard ↗':'Abrir en pestaña nueva ↗';
     if(f.dataset.src!==targetUrl){f.dataset.src=targetUrl;delete f.dataset.hubReady;delete f.dataset.hubLoaded;f.dataset.hubNavigating='true';f.src=targetUrl;}
     else if(enteringDashboard)f.contentWindow?.postMessage({type:'adereso:dashboard-enter/v1'},location.origin);
   }
