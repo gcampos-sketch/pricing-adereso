@@ -41,7 +41,7 @@ export function SavedScenarioDetail({ saved, compared, role, onRenamed }: {
   saved: QuotaScenario;
   compared: ScenarioComparison;
   role: RoleFilter;
-  onRenamed: (change: ScenarioNameChange) => void;
+  onRenamed?: ((change: ScenarioNameChange) => void) | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -65,7 +65,7 @@ export function SavedScenarioDetail({ saved, compared, role, onRenamed }: {
   const canRename = !saving && draft.trim() !== (saved.name ?? '');
   const submitRename = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canRename) return;
+    if (!canRename || !onRenamed) return;
     setSaving(true);
     setRenameError('');
     try {
@@ -87,7 +87,7 @@ export function SavedScenarioDetail({ saved, compared, role, onRenamed }: {
 
   return (
     <article className="scenario-history-card">
-      <div className="scenario-detail-name">
+      {onRenamed && <div className="scenario-detail-name">
         {editing ? (
           <form className="scenario-rename-form" onSubmit={event => void submitRename(event)}>
             <label className="scenario-name-field">
@@ -115,7 +115,7 @@ export function SavedScenarioDetail({ saved, compared, role, onRenamed }: {
             <Pencil size={13} aria-hidden="true" /> Cambiar nombre
           </button>
         )}
-      </div>
+      </div>}
       {timing && <p className="scenario-saved-month">
         Cierre simulado · <strong>{timing}</strong>
         <small>{compared.closedInPlannedPeriod} / {saved.deals.length} negocios con cierre registrado en ese {saved.simulationQuarter ? 'trimestre' : 'mes'}</small>

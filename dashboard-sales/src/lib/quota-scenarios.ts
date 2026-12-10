@@ -9,6 +9,10 @@ import { stage6AttributionDates, wonByStage6Entry } from './won-result-period';
 export type ScenarioScope = {owner:string;role:'all'|'AE'|'KAM';type:string;periods:string[];basis:'close'|'stage6'};
 export type ScenarioRequest = {requestId:string;scope:ScenarioScope;ids:string[];name?:string|undefined;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;expected:{target:number;baseline:number;quota:number}};
 export type QuotaScenario = {version:"quota-scenario/v1";id:string;createdAt:string;reportAt:string;name?:string|undefined;scope:ScenarioScope;ownerName:string;quota:number;baseline:number;target:number;contribution:number;simulationMonth?:string|undefined;simulationQuarter?:string|undefined;deals:(Pick<DealDTO,'id'|'name'|'url'|'ownerId'|'amountValue'|'otfValue'|'closeDateValue'>&{simulatedCloseMonth?:string|undefined;simulatedCloseQuarter?:string|undefined})[]};
+export type QuotaScenarioHistory = {
+ entries: {scenario: QuotaScenario; canEdit: boolean}[];
+ sharingUnavailable: boolean;
+};
 
 export const SCENARIO_NAME_MAX_LENGTH = 80;
 export type ScenarioNameChange = { id: string; name: string };

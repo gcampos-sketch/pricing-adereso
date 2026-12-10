@@ -1,20 +1,47 @@
 import {supabaseAdmin} from '@/integrations/supabase/client.server';
-import {buildQuotaScenario,withScenarioNameOverride,type QuotaScenario,type ScenarioRequest,type ScenarioNameChange} from './quota-scenarios';
+import {gateway, type OwnerRecord} from './hubspot.server';
+import {buildQuotaScenario,withScenarioNameOverride,type QuotaScenario,type ScenarioRequest,type ScenarioNameChange,type QuotaScenarioHistory} from './quota-scenarios';
+import {corroboratedOwner} from './sales-notifications';
 // Server-only immutable snapshots. The authenticated user is never supplied by the client.
 const table=()=>supabaseAdmin.from('quota_scenarios' as never);
 type StoredScenario={payload:QuotaScenario;name_override:string|null;deleted_at:string|null};
 const readSnapshot=(row:Pick<StoredScenario,'payload'|'name_override'>)=>withScenarioNameOverride(row.payload,row.name_override);
-export async function listScenarios(userId:string):Promise<QuotaScenario[]> {
- const result:QuotaScenario[]=[];
+async function scenarioOwnerId(email: string): Promise<string | null> {
+ const normalized = email.trim().toLowerCase();
+ const params = new URLSearchParams({email: normalized, archived: 'false', limit: '2'});
+ const page = await gateway<{
+  results: (OwnerRecord & {archived?: boolean})[];
+  paging?: {next?: {after?: string}};
+ }>(`/crm/v3/owners?${params}`);
+ // An incomplete or ambiguous CRM match cannot grant shared access.
+ return page.paging?.next ? null : corroboratedOwner(normalized, page.results);
+}
+
+export async function listScenarios(userId: string, email: string): Promise<QuotaScenarioHistory> {
+ const identity = await scenarioOwnerId(email).then(
+  ownerId => ({ownerId, sharingUnavailable: false}),
+  () => ({ownerId: null, sharingUnavailable: true}),
+ );
+ const {ownerId, sharingUnavailable} = identity;
+ const entries: QuotaScenarioHistory['entries'] = [];
  for(let start=0;;start+=200){
-  const {data,error}=await table().select('payload,name_override').eq('user_id',userId).is('deleted_at',null).order('created_at',{ascending:false}).order('id').range(start,start+199);
+  const query = table().select('payload,name_override,user_id').is('deleted_at', null)
+   .order('created_at', {ascending: false}).order('id').range(start, start + 199);
+  // Read the saved scope, including legacy snapshots, with the creator and verified owner IDs only.
+  const {data, error} = await (ownerId
+   ? query.or(`user_id.eq.${userId},payload->scope->>owner.eq.${ownerId}`)
+   : query.eq('user_id', userId));
   if(error)throw Error('No se pudo leer el historial de escenarios.');
-  const rows=data as unknown as Pick<StoredScenario,'payload'|'name_override'>[];result.push(...rows.map(readSnapshot));if(rows.length<200)return result;
+  const rows = data as unknown as (Pick<StoredScenario, 'payload' | 'name_override'> & {user_id: string})[];
+  entries.push(...rows.map(row => ({scenario: readSnapshot(row), canEdit: row.user_id === userId})));
+  if(rows.length<200)return {entries, sharingUnavailable};
  }
 }
 export async function removeScenario(userId:string,id:string):Promise<void> {
- const {error}=await table().update({deleted_at:new Date().toISOString()} as never).eq('user_id',userId).eq('id',id).is('deleted_at',null);
+ const {data,error}=await table().update({deleted_at:new Date().toISOString()} as never)
+  .eq('user_id',userId).eq('id',id).is('deleted_at',null).select('id').maybeSingle();
  if(error)throw Error('No se pudo eliminar el escenario.');
+ if(!data)throw Error('El escenario ya no está disponible para eliminar.');
 }
 
 export async function renameScenario(userId:string,change:ScenarioNameChange):Promise<ScenarioNameChange> {
