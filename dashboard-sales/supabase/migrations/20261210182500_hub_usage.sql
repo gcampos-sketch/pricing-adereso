@@ -15,7 +15,8 @@ grant select, insert on public.hub_usage_events to service_role;
 
 create function public.hub_usage_rollup(p_days integer)
 returns table (user_id uuid, commercial text, kind text, target text, source text, count integer)
-language sql stable set search_path = ''
+-- The service role cannot read auth.users directly. Expose only this bounded aggregate.
+language sql stable security definer set search_path = ''
 as $$
   select e.user_id, coalesce(nullif(split_part(lower(u.email),'@',1),''),'sin-nombre'),
          e.kind,e.target,e.source,count(*)::integer
