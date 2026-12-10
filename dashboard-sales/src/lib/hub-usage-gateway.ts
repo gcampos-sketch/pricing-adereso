@@ -13,7 +13,7 @@ export const USAGE_TARGETS = {
 } as const;
 type Kind = keyof typeof USAGE_TARGETS;
 export type HubUsageEvent = { id: string; kind: Kind; target: string; source: 'playbook' | 'academy' | 'hub' | 'dashboard' };
-type Identity = { userId: string; email: string; expiresAt: number; oauthClientId?: string };
+type Identity = { userId: string; email: string; expiresAt: number; oauthClientId?: string | undefined };
 export type HubUsageSummary = { since: string; availableSince: string | null; truncated: boolean; rows: { user_id: string; commercial: string; kind: Kind; target: string; source: string; count: number }[] };
 type Dependencies = {
   verify: (accessToken: string, trustToken?: string) => Promise<Identity | null>;

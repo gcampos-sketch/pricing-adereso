@@ -4,7 +4,7 @@ import { canReadHubUsage } from './hub-usage-access';
 export const HUB_COOKIE = 'adereso_hub_session';
 type Ticket = { accessToken: string; trustToken?: string };
 type Dependencies = {
-  verify: (accessToken: string, trustToken?: string) => Promise<{ expiresAt: number; email?: string; oauthClientId?: string } | null>;
+  verify: (accessToken: string, trustToken?: string) => Promise<{ expiresAt: number; email?: string; oauthClientId?: string | undefined } | null>;
   read: (path: string) => Promise<Uint8Array>;
   now?: () => number;
   publicOrigin?: string | undefined;
