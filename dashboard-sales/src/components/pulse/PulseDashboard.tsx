@@ -18,7 +18,7 @@ import { dealExposure } from "@/lib/deal-exposure";
 import { useOverdueTasks } from "@/hooks/use-overdue-tasks";
 import { OverdueTasks } from "./OverdueTasks";
 import { taskDealOutcome, type TaskOutcome, type TaskScope } from "@/lib/overdue-tasks";
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { DealActivityAnalysis } from './DealActivityAnalysis';
 import { ACTIVE_IMPLEMENTATIONS_HASH, PULSE_FOCUS_PAGES, WON_SERVICE_HASH, WON_SERVICE_ID, type PulseFocusView, type PulseSection } from '@/lib/report-navigation';
 import { Button } from "@/components/ui/button";
@@ -1255,6 +1255,15 @@ export function PulseDashboard({
           openList(group.title, reason + " · foto actual, sin filtro de período", group.deals, undefined, group.id === "overdue" ? { key: "closeDate", dir: "asc" } : undefined);
         }} generatedAt={report.generatedAt}/>}
       />
+
+      {section === "general" && scopedGapDrilldown && (
+        <div className="overview-shortcuts" role="group" aria-label="Atajos">
+          <span aria-hidden="true">Atajos</span>
+          <button type="button" aria-haspopup="dialog" onClick={() => openGapDeals()}>
+            Ver deals para cubrir la cuota <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {projectsOnly ? (
         <>
