@@ -1,3 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
+import { DashboardAssistant } from './DashboardAssistant';
+import { assistantScopeSchema } from '@/lib/dashboard-assistant';
+import { askDashboardAssistant, getDashboardAssistantAvailability } from '@/lib/dashboard-assistant.functions';
 import { PipelineAnalysis } from './PipelineAnalysis';
 import { PipelineProfile } from './PipelineProfile';
 import { reportTitlePeriod } from "@/lib/report-title-scope";
@@ -522,6 +526,16 @@ export function PulseDashboard({
   /** Tipo de deal: todo (predeterminado), inbound, outbound, upsell o cross sell. */
   const [dealType, setDealType] = useState<string>("all");
   const ago = useAgo(report.generatedAt);
+  const assistantEnabled = useQuery({
+    queryKey: ['dashboard-assistant-available'],
+    queryFn: () => getDashboardAssistantAvailability(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  }).data;
+  const assistantScope = assistantEnabled && assistantScopeSchema.safeParse({
+    year, quarter, owner: ownerFilter, role, dealType, dateBasis: section === 'general' ? resultDateBasis : 'close',
+  });
+
 
   const handleRole = (item: "all" | "AE" | "KAM") => {
     onRole?.(item);
@@ -1198,6 +1212,18 @@ export function PulseDashboard({
   return (
     <main className="pulse-main">
       {tabs ? <div className="dashboard-tabs-wrap">{tabs}</div> : null}
+      {assistantScope && assistantScope.success && onNavigate && (
+        <DashboardAssistant
+          scope={assistantScope.data}
+          ownerName={ownerName}
+          ask={data => askDashboardAssistant({ data })}
+          onNavigate={destination => {
+            onNavigate(destination);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }}
+        />
+      )}
+
 
       <CompactFilterBar
         years={report.periods.years.includes(year) ? report.periods.years : [...report.periods.years, year]}
