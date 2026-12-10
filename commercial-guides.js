@@ -442,6 +442,46 @@
 
   `;document.head.append(style);
   const status=el('div','guide-status'),caption=el('span','','Cargando la versión de Notion…'),refresh=el('button','btn sm','Actualizar');refresh.type='button';status.append(caption,refresh);host.before(status);
+
+  const goodSellerHeading='el buen comercial de adereso';
+  const isGoodSellerBlock=b=>normalize(plain(b))===goodSellerHeading&&(b.type==='toggle'||headings.test(b.type));
+  const goodSeller=isPlaybook?createGoodSeller():null;
+  function createGoodSeller(){
+   const style=el('style');style.textContent=`
+    .guide-seller-trigger{position:fixed;z-index:40;inset-inline-end:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;border-radius:50%;border:1px solid var(--brand,#ffd540);background:var(--brand,#ffd540);color:#201900;cursor:pointer;box-shadow:0 8px 26px #0005}.guide-seller-trigger[hidden]{display:none}
+    .guide-seller-trigger svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.guide-seller-trigger:focus-visible,.guide-seller-close:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:4px}
+    .guide-seller-dialog{box-sizing:border-box;width:min(720px,calc(100% - 28px));max-height:min(760px,calc(100dvh - 36px));padding:0;background:var(--surface,#191b20);color:var(--t,#fff);border:1px solid var(--b,#41434b);border-radius:20px;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 96px #0008}.guide-seller-dialog::backdrop{background:#080a10b8}
+    .guide-seller-header{position:sticky;z-index:1;top:0;padding:20px clamp(15px,4vw,28px);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--b,#41434b);background:var(--surface,#191b20)}.guide-seller-header h2{margin:3px 0 0;font-size:clamp(1.28rem,4.5vw,1.75rem);line-height:1.2}.guide-seller-kicker{font-size:.75rem;color:var(--brand,#ffd540);font-weight:650;letter-spacing:.07em;text-transform:uppercase}.guide-seller-close{display:grid;place-items:center;width:44px;height:44px;flex:none;background:transparent;color:inherit;border:1px solid var(--b,#41434b);border-radius:10px;cursor:pointer;font-size:1.25rem}
+    .guide-seller-content.guide-doc{margin:0;border:0;border-radius:0;padding:clamp(16px,4vw,28px);background:transparent}.guide-seller-content .guide-heading{line-height:1.25}.guide-seller-content em{color:var(--t2,#b2b3bd)}.guide-seller-venn{width:100%;height:auto;display:block;margin:0 0 16px}.guide-seller-content p{margin:10px 0}
+    @media(max-width:460px){.guide-seller-dialog{border-radius:14px;width:calc(100% - 16px);max-height:calc(100dvh - 18px)}.guide-seller-trigger{width:48px;height:48px}}
+   `;document.head.append(style);
+   const trigger=el('button','guide-seller-trigger');trigger.id='guide-good-seller-trigger';trigger.type='button';trigger.hidden=true;trigger.title='El buen comercial de Adereso';
+   trigger.setAttribute('aria-label',trigger.title);trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','guide-good-seller');
+   const svgNS='http://www.w3.org/2000/svg',svg=(tag,attrs)=>{const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
+   const icon=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'});icon.append(svg('path',{d:'M12 7c-3-2-6-2-9-1v12c3-1 6-1 9 1 3-2 6-2 9-1V6c-3-1-6-1-9 1zm0 0v12'}));trigger.append(icon);
+   const dialog=el('dialog','guide-seller-dialog');dialog.id='guide-good-seller';dialog.setAttribute('aria-labelledby','guide-good-seller-title');
+   const header=el('header','guide-seller-header'),heading=el('div'),title=el('h2','','El buen comercial de Adereso');title.id='guide-good-seller-title';heading.append(el('div','guide-seller-kicker','Guía comercial'),title);
+   const close=el('button','guide-seller-close','×');close.type='button';close.setAttribute('aria-label','Cerrar guía');close.autofocus=true;
+   const body=el('section','guide-seller-content guide-doc');header.append(heading,close);dialog.append(header,body);document.body.append(trigger,dialog);
+   function venn(){
+    const graphic=svg('svg',{class:'guide-seller-venn',viewBox:'0 0 620 250',role:'img','aria-label':'Habilidades comerciales y dominio del producto. En el cruce, el AE conecta la necesidad con una solución que el cliente puede validar.'});
+    graphic.append(svg('ellipse',{cx:232,cy:125,rx:173,ry:112,fill:'#334272',stroke:'#829af1'}),svg('ellipse',{cx:388,cy:125,rx:173,ry:112,fill:'#18594f','fill-opacity':.76,stroke:'#68cbb2'}));
+    for(const [x,y,size,label] of [[170,108,20,'Habilidades'],[170,132,20,'comerciales'],[450,108,20,'Dominio del'],[450,132,20,'producto'],[310,105,27,'AE'],[310,132,15,'Conecta necesidad'],[310,154,15,'con solución']]){
+     const labelNode=svg('text',{x,y,fill:'#fff','text-anchor':'middle','font-size':size,'font-family':'system-ui,sans-serif','font-weight':650});labelNode.textContent=label;graphic.append(labelNode);
+    }
+    return graphic;
+   }
+   trigger.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});}});
+   close.addEventListener('click',()=>dialog.close());
+   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const b=dialog.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close();});
+   dialog.addEventListener('close',()=>{if(!trigger.hidden)trigger.focus({preventScroll:true});});
+   return {render(block){
+    if(!block?.children?.length){if(dialog.open)dialog.close();trigger.hidden=true;return;}
+    trigger.hidden=false;
+    body.replaceChildren(venn(),...block.children.filter(b=>b.type!=='image').map(b=>node(b,'seller',false)));
+   }};
+  }
+
   // Do not silently present the embedded, dated copy as current while the source is unavailable.
   host.replaceChildren();const loading=el('p','guide-notice','Cargando contenido…');host.append(loading);
   const tabs=isPlaybook?setupPlaybookControls():[];
@@ -805,7 +845,13 @@
    const flowDoc=data.snapshot.documents.find(doc=>doc.id===flowPageId);
    const flowReady=flow?.render(flowDoc);
    const documents=flowReady?data.snapshot.documents.filter(doc=>doc!==flowDoc):data.snapshot.documents;
-   if(isPlaybook){rememberFolds();publishedDocs=documents;renderPlaybook();}
+   if(isPlaybook){
+    rememberFolds();
+    const goodSellerBlock=documents[0]?.blocks.find(isGoodSellerBlock);
+    goodSeller.render(goodSellerBlock);
+    publishedDocs=goodSellerBlock?documents.map((doc,i)=>i===0?{...doc,blocks:doc.blocks.filter(b=>b!==goodSellerBlock)}:doc):documents;
+    renderPlaybook();
+   }
    else{
     const targets=renderFull(documents,host);
     if(nav){const links=document.createDocumentFragment();for(const {id,label} of targets){const a=el('a','',label);a.href='#'+id;links.append(a);}nav.replaceChildren(links);}
