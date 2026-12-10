@@ -6814,7 +6814,11 @@ button.won-card-mix-chip:focus-visible { outline:2px solid var(--brand); outline
 .scenario-timing-toggle button[aria-pressed=true]{background:#ffffff0d;color:#e5d585;box-shadow:0 1px 3px #0003}
 .scenario-timing-toggle button:disabled{opacity:.5;cursor:default}
 .scenario-quarter-grid{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
-.deal-filter-toolbar .scenario-history-trigger { color:var(--body); white-space:nowrap; }
+.deal-filter-toolbar .scenario-history-trigger {
+  border-color: var(--brand);
+  color: var(--body);
+  white-space: nowrap;
+}
 .scenario-name-field label span { margin-inline-start:3px; color:var(--muted); font-size:11px; font-weight:400; }
 .scenario-name-field input { width:100%; min-height:42px; padding:9px 12px; border:1px solid var(--border-default); border-radius:8px; background:var(--background); color:var(--foreground); font-size:14px; }
 .scenario-name-field input::placeholder { color:var(--muted); }
