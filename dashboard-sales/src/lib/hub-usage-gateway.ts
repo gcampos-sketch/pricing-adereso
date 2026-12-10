@@ -20,7 +20,7 @@ type Dependencies = {
   record: (user: string, event: HubUsageEvent) => Promise<void>;
   summarize: (days: number) => Promise<HubUsageSummary>;
   isEnabled?: () => boolean;
-  publicOrigin?: string;
+  publicOrigin?: string | undefined;
   now?: () => number;
 };
 const sources = new Set(['playbook', 'academy', 'hub', 'dashboard']);
