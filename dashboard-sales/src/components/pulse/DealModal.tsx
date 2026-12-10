@@ -1240,13 +1240,13 @@ export function DealModal({
   ownerQuotas,
   executiveSummary,
   compactWonList = false,
-  quarterPipeline = false,
+  quarterPipelineOwner,
   hideCloseSummary = false,
   showOwnerFilter = false,
   detailContent,
 }: {
   compactWonList?: boolean;
-  quarterPipeline?: boolean;
+  quarterPipelineOwner?: string | undefined;
   /** Entry-date event lists must not show an unrelated close-date monthly summary. */
   hideCloseSummary?: boolean;
   /** Optional exact-ID owner filter for review lists; does not widen the parent scope. */
@@ -1275,6 +1275,7 @@ export function DealModal({
   fix?: { problem: string; mode?: "task" | "fup" } | null;
 }) {
   const isWonView = Boolean(executiveSummary);
+  const quarterPipeline = quarterPipelineOwner !== undefined;
   const [scenarioOwner,setScenarioOwner]=useState(scenarioScope?.owner ?? "team");
   const [scenarioRevision,setScenarioRevision]=useState(0);
   const [removedScenarioId,setRemovedScenarioId]=useState<string|null>(null);
@@ -1816,13 +1817,14 @@ export function DealModal({
   }, [hasAlerts, hasLost, hasSignal, applyEdit, fix, contacts, contactsState, scoreHistory, isWonView, quarterPipeline]);
 
 
-  // This adapts every drilldown without persisting an automatic hide as a user preference.
-  const multipleOwners = new Set(deals.map(deal => deal.ownerId || deal.owner || "unassigned")).size > 1;
+  // Pipeline Q follows the commercial filter even when a month or search leaves only one owner.
+  const showOwnerColumn = quarterPipeline
+    ? (scenarioScope ? scenarioOwner : quarterPipelineOwner) === "team"
+    : new Set(deals.map(deal => deal.ownerId || deal.owner || "unassigned")).size > 1;
   const availableColumns = useMemo(
-    () => columns.filter(column => (column.key !== "owner" || multipleOwners) && (!isWonView || !WON_OMITTED_COLUMNS.has(column.key))),
-    [columns, multipleOwners, isWonView],
+    () => columns.filter(column => (column.key !== "owner" || showOwnerColumn) && (!isWonView || !WON_OMITTED_COLUMNS.has(column.key))),
+    [columns, showOwnerColumn, isWonView],
   );
-  // Keep the header stable as search narrows the team list.
   const visibleColumns = compactWonList
     ? columns.filter(column => COMPACT_WON_COLUMNS.has(column.key))
     : availableColumns;
