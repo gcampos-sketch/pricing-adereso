@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHubGateway, HUB_COOKIE } from '../src/lib/hub-gateway';
 import { authorizeHubClaims } from '../src/lib/hub-auth.server';
-import { HUB_FILES } from '../src/lib/hub-files';
+import { HUB_FILES, hubSourcePath } from '../src/lib/hub-files';
 
 const origin = 'https://hub.example.test';
 function setup() {
@@ -76,7 +76,7 @@ test('a trusted device remains bound to the signed user and its own expiry', asy
  expect(await authorizeHubClaims(claims, 'owned-token', async () => 'invalid-date', 10_000)).toBeNull();
 });
 test('every packaged hub file exists in the repository', async () => {
- for (const path of Object.keys(HUB_FILES)) expect((await readFile(resolve(import.meta.dir, '../..', path))).byteLength).toBeGreaterThan(0);
+ for (const path of Object.keys(HUB_FILES)) expect((await readFile(resolve(import.meta.dir, '../..', hubSourcePath(path)))).byteLength).toBeGreaterThan(0);
 });
 
 test('a configured public origin works behind TLS termination without trusting forwarded headers', async () => {

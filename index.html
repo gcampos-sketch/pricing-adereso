@@ -12477,7 +12477,7 @@ document.getElementById('homeGrid').addEventListener('click',async e=>{
 function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';
   const enteringDashboard=v==='embed'&&k==='dashboard'&&(curView!=='embed'||curTool!==k);
   curView=v;curTool=k||'';
-  if(!PARTNERS_SHARED_VIEW)window.AderesoHubUsage?.view(v==='embed'?curTool:curView);
+  if(!PARTNERS_SHARED_VIEW)globalThis.AderesoHubUsage?.view(v==='embed'?curTool:curView);
   document.body.classList.toggle('v-brochure',v==='brochure');
   document.body.classList.toggle('v-demos',v==='demos');
   document.getElementById('demoCatalog').hidden=v!=='demos';

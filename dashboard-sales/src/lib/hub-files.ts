@@ -52,3 +52,8 @@ export const HUB_FILES: Record<string, string> = {
   'playbook/index.html': 'text/html; charset=utf-8',
   'dashboard/index.html': 'text/html; charset=utf-8',
 };
+
+/** Repository location for packaged private assets; never serve these from public Pages. */
+export function hubSourcePath(path: string) {
+  return path === 'hub-usage.html' || path === 'hub-usage.js' ? 'dashboard-sales/private-assets/' + path : path;
+}

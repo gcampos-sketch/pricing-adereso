@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHubGateway } from './hub-gateway';
+import { hubSourcePath } from './hub-files';
 import { verifyHubIdentity } from './hub-auth.server';
 import { createWalletPublicGateway } from './wallet-public';
 import { handleWalletSharingRequest } from './wallet-sharing.server';
@@ -22,8 +23,9 @@ import { handleNotionOAuthRequest } from './academy-notion-oauth.server';
 
 // Private files are deliberately outside Nitro's public directory/CDN.
 const packaged = resolve(process.cwd(), 'private-hub');
-const contentRoot = existsSync(packaged) ? packaged : resolve(process.cwd(), '..');
-const read = (path: string) => readFile(resolve(contentRoot, path));
+const packagedContent = existsSync(packaged);
+const contentRoot = packagedContent ? packaged : resolve(process.cwd(), '..');
+const read = (path: string) => readFile(resolve(contentRoot, packagedContent ? path : hubSourcePath(path)));
 const publicBrochure = createBrochurePublicGateway(read);
 const publicWallet = createWalletPublicGateway(read);
 const publicRoi = createRoiPublicGateway(read);
