@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { assistantQuestionSchema, type AssistantQuestion } from '../src/lib/dashboard-assistant';
 import { readAssistantMetric } from '../src/lib/dashboard-assistant-metrics';
-import { answerDashboardQuestion } from '../src/lib/dashboard-assistant.server';
+import { answerDashboardQuestion, dashboardAssistantConfigured } from '../src/lib/dashboard-assistant.server';
 import type { DealDTO, PeriodStats, PulseReport } from '../src/lib/pulse-types';
 
 function deal(id: string, overrides: Partial<DealDTO> = {}): DealDTO {
@@ -67,8 +67,18 @@ test('acepta solo valores de filtro explícitos y acota mensajes', () => {
 
 test('Responses API recibe solo el agregado y la respuesta adjunta el gráfico original', async () => {
   const previous = process.env['DASHBOARD_ASSISTANT_OPENAI_API_KEY'];
+  const previousEnabled = process.env['DASHBOARD_ASSISTANT_ENABLED'];
   process.env['DASHBOARD_ASSISTANT_OPENAI_API_KEY'] = 'test-key';
   try {
+    delete process.env['DASHBOARD_ASSISTANT_ENABLED'];
+    expect(dashboardAssistantConfigured()).toBe(false);
+    expect(await answerDashboardQuestion(request, 'test-account', {
+      fetch: async () => { throw new Error('Must not call the provider while paused'); },
+      readReport: async () => { throw new Error('Must not read the report while paused'); },
+    })).toEqual({ error: 'unavailable' });
+
+    process.env['DASHBOARD_ASSISTANT_ENABLED'] = 'true';
+    expect(dashboardAssistantConfigured()).toBe(true);
     const calls: Record<string, unknown>[] = [];
     const fakeFetch = (async (url: string, init: RequestInit) => {
       expect(url).toBe('https://api.openai.com/v1/responses');
@@ -103,5 +113,7 @@ test('Responses API recibe solo el agregado y la respuesta adjunta el gráfico o
   } finally {
     if (previous === undefined) delete process.env['DASHBOARD_ASSISTANT_OPENAI_API_KEY'];
     else process.env['DASHBOARD_ASSISTANT_OPENAI_API_KEY'] = previous;
+    if (previousEnabled === undefined) delete process.env['DASHBOARD_ASSISTANT_ENABLED'];
+    else process.env['DASHBOARD_ASSISTANT_ENABLED'] = previousEnabled;
   }
 });
