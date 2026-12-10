@@ -2022,7 +2022,7 @@ export function PulseDashboard({
       <DealModal
         payload={onboardingPayload ? null : isGapDrilldown ? scopedGapDrilldown : payload}
         compactWonList={isTeam && periodPayload?.presentation === "won"}
-        quarterPipeline={modalKey === qOpenModalKey && !periodPayload}
+        quarterPipelineOwner={modalKey === qOpenModalKey && !periodPayload ? ownerFilter : undefined}
         hideCloseSummary={periodPayload?.presentation === "stage-entry"}
         onClose={closeModal}
         initialSummaryDate={modalKey === qOpenModalKey && !periodPayload ? gapInitialMonth : null}
