@@ -2,11 +2,79 @@
 (()=>{'use strict';
  const guide=document.currentScript?.dataset.guide;
  const flowPageId='4219c274-7df5-81d4-b9c8-f940f928eb50';
+
+  const el=(tag,cls,value)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(value!=null)x.textContent=value;return x;};
+ function mountPracticeStyle(){
+  const practiceStyle=el('style');
+  practiceStyle.textContent=`
+   .guide-practice-intro,.guide-practice-count{color:var(--t2,#a1a1aa);margin:0 0 14px}.guide-practice-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.guide-practice-filter select{background:var(--surface,#191b20);color:var(--t,#fff);border:1px solid var(--b,#45454b);padding:8px 12px;border-radius:10px;font:inherit}.guide-practice-count{margin-top:14px;font-size:.88rem}
+   .guide-flashcard{display:block;position:relative;padding:0;width:100%;perspective:1100px;cursor:pointer;border:0;border-radius:18px;background:transparent;color:var(--t,#fff);font:inherit;text-align:left;overflow-wrap:anywhere}.guide-flashcard:focus-visible,.guide-practice-filter select:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:3px}.guide-flash-inner{display:grid;transform-style:preserve-3d;transition:transform .32s cubic-bezier(.25,.7,.3,1)}.guide-flashcard[data-flipped="true"] .guide-flash-inner{transform:rotateY(180deg)}.guide-flash-face{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0;min-height:224px;padding:clamp(18px,4vw,34px);border-radius:18px;border:1px solid var(--b,#45454b);background:var(--surface,#191b20);backface-visibility:hidden}.guide-flash-back{transform:rotateY(180deg);border-color:var(--brand,#ffd540)}.guide-flash-kicker,.guide-flash-lesson{color:var(--brand,#ffd540);font-size:.88rem}.guide-flash-question{font-size:clamp(1.12rem,3vw,1.5rem);line-height:1.35}.guide-flash-hint{color:var(--t2,#a1a1aa);font-size:.82rem}.guide-practice-controls{display:flex;gap:8px;margin-top:14px}.guide-practice-controls button[aria-disabled="true"]{opacity:.48;cursor:default}
+   @media(prefers-reduced-motion:reduce){.guide-flash-inner{transition:none}}
+
+   .guide-practice-controls>.guide-tab{display:block;border:1px solid var(--b,#45454b);padding:9px 13px;border-radius:10px;color:var(--t,#fff);background:var(--surface,#191b20);font:inherit;cursor:pointer}.guide-practice-controls>.guide-tab[hidden]{display:none!important}.guide-practice-controls>.guide-tab:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:3px}
+   .guide-practice-aligned{--t:var(--text,#fff);--t2:var(--text2,#a1a1aa);--b:var(--border,#34353b);margin:0 0 20px;overflow-wrap:anywhere}.guide-practice-aligned>h3{margin:0 0 10px}
+  `;
+  document.head.append(practiceStyle);
+ }
+  function setupPractice(practicePanel,academy=false){
+   const categories=['Todas','Discovery','Antes de la demo','Objeciones','Alcance','Decisión'];
+   // Practice scenarios, not product documentation or customer commitments.
+   const cards=[
+    {group:'Objeciones',question:'¿Ustedes son un CRM?',answer:'Buena pregunta. Para responderte bien, ¿qué necesitas que haga el CRM: gestionar oportunidades o centralizar conversaciones? Luego confirma qué cubre Adereso, qué queda en el CRM y qué falta validar.',lesson:'Pregunta amplia: aclara primero.'},
+    {group:'Alcance',question:'¿La integración con nuestro sistema está disponible hoy? En este ejercicio ya confirmaste que no.',answer:'No está disponible hoy. Revisemos qué parte del flujo necesitan y si hay una alternativa que podamos probar antes de comprometernos.',lesson:'Pregunta específica: responde primero y no inventes fechas.'},
+    {group:'Discovery',question:'Queremos un bot para WhatsApp. ¿Nos puedes mostrar una demo?',answer:'Sí. Para mostrarte algo que les sirva, cuéntame la última vez que una conversación se quedó sin seguimiento. ¿En qué paso se trabó y cómo sabrían que lo solucionamos?',lesson:'Parte de un caso real y confirma qué habría que mejorar.'},
+    {group:'Objeciones',question:'Con el proveedor anterior nos dejaron solos.',answer:'¿En qué momento les faltó apoyo: durante la implementación o después de salir en vivo? Revisemos quién los acompaña en esa etapa y cómo se escala un problema, según lo incluido.',lesson:'Responde a la preocupación con evidencia, no con una promesa genérica.'},
+    {group:'Discovery',question:'Esto nos urge para la temporada alta.',answer:'¿Cuándo empieza la temporada alta para ustedes? ¿Qué pasa con las consultas o las ventas si llegan a ese momento con el problema sin resolver?',lesson:'Un hito importa por la consecuencia de no llegar a tiempo.'},
+    {group:'Antes de la demo',question:'«Se nos están quedando ventas en WhatsApp. Calculamos unos [monto] al mes y nos gustaría recuperar el 80%. Ya usamos Shopify. ¿Me muestras cómo funcionaría?»',opener:'Antes de mostrarte la plataforma, déjame confirmar en 20 segundos si te entendí bien.',variants:['Solo para confirmar que te entendí bien antes de mostrarte esto.','Corrígeme si me falta algo: quiero asegurarme de mostrarles lo que les sirve.'],answer:'Están perdiendo cerca de [monto] al mes en ventas por WhatsApp y quieren medir si pueden recuperar el 80% con un agente conectado a Shopify. ¿Es así o me falta algo?',lesson:'Haz una pausa. El 80% es una meta del cliente, no una promesa.'},
+    {group:'Antes de la demo',question:'«Ya, muéstrame el bot. Cuando el vendedor está en tienda, nadie retoma las cotizaciones de WhatsApp. ¿Me lo puedes mostrar?»',opener:'Te lo muestro altiro. Solo para asegurarme de que entendí, corrígeme si me falta algo.',variants:['Dale, mientras comparto pantalla, dime si entendí bien.','Sí, vamos a la demo. Antes, confirmemos en una frase qué quieren resolver.'],answer:'Las cotizaciones quedan sin seguimiento cuando el vendedor está en tienda. Quieren que cada cotización tenga un responsable. ¿Ese es el flujo que te conviene ver primero?',lesson:'Si te corrige, ajusta lo que vas a mostrar. Si confirma, parte por ese flujo.'},
+    {group:'Antes de la demo',question:'«Tengo cinco minutos. Se nos quedan cotizaciones sin responder y también se nos acumulan las consultas de pedidos. ¿Podemos ir directo a la demo?»',opener:'Sí. Para aprovechar esos cinco minutos, confirmemos qué necesitas ver primero.',variants:['Vamos directo. ¿Qué te sirve más ver primero?','Comparto pantalla altiro. Dime si este es el flujo que quieres validar.'],answer:'¿Vemos cómo se retoma una cotización de WhatsApp cuando el vendedor está ocupado, o hay otro flujo más urgente?',lesson:'Escucha la respuesta, muestra solo ese flujo y deja el resto para después.'},
+    {group:'Discovery',roleplay:true,question:'«Queremos automatizar consultas de pedidos y retomar cotizaciones que quedan en WhatsApp. ¿Nos muestran todo?»',opener:'Si pudiéramos resolver una sola cosa primero, ¿cuál elegirías?',answer:'¿Qué te daría más valor hoy: que los vendedores no pierdan el seguimiento de las cotizaciones o que los clientes puedan consultar sus pedidos sin esperar?',lesson:'Elige con el cliente qué dolor va primero. El más frecuente no siempre es el que más importa.'},
+    {group:'Discovery',roleplay:true,question:'«Ya probamos un bot. Al principio funcionó, pero al mes el equipo volvió a hacer casi todo a mano. ¿Por qué sería distinto ahora?»',opener:'¿Qué probaron antes y en qué parte se quedó corto?',answer:'¿Me das un ejemplo de una conversación en que el equipo tuvo que volver al proceso manual? Así vemos qué tendría que salir distinto en la prueba.',lesson:'Entiende el intento anterior antes de ofrecer funciones o prometer resultados.'},
+    {group:'Decisión',roleplay:true,question:'«La demo se ve bien. Mándame algo para que lo pueda compartir internamente».',opener:'Si la prueba funciona, ¿quién necesita ver el resultado y qué decisión podría tomar con eso?',answer:'¿Qué tendría que ver esa persona para decidir avanzar? Acordemos cómo medirlo y cuándo revisar el resultado juntos.',lesson:'Enviar material es tu tarea. El avance real es el paso que el comprador acuerda dar.'},
+    {group:'Alcance',question:'¿Podemos estar en producción el viernes? Queda una prueba pendiente.',answer:'No te puedo confirmar el viernes todavía. Validemos la prueba pendiente y, con ese resultado, acordamos la fecha.',lesson:'Un «no» claro evita una falsa expectativa y abre un próximo paso.'}
+   ];
+   let category='Todas',index=0,variant=0,flipped=false;
+   const section=el('section',(academy?'academy-panel guide-practice-aligned ':'guide-doc ')+'guide-practice');section.id=academy?'academy-playbook-practice-deck':'guide-practice';
+   section.append(el(academy?'h3':'h2','',academy?'Tarjetas del Playbook':'Practicar'),el('p','guide-practice-intro','Responde en voz alta antes de girar la tarjeta. Luego compara tu respuesta con el ejemplo.'));
+   const filter=el('label','guide-practice-filter','Categoría');
+   const select=el('select');for(const name of categories){const option=el('option','',name);option.value=name;select.append(option);}filter.append(select);
+   const count=el('p','guide-practice-count');count.setAttribute('aria-live','polite');
+   const card=el('button','guide-flashcard');card.type='button';
+   const inner=el('span','guide-flash-inner'),front=el('span','guide-flash-face guide-flash-front'),back=el('span','guide-flash-face guide-flash-back');
+   const question=el('strong','guide-flash-question'),answer=el('span','guide-flash-answer'),lesson=el('strong','guide-flash-lesson');
+   const frontKicker=el('span','guide-flash-kicker');front.append(frontKicker,question,el('span','guide-flash-hint','Girar para ver la respuesta ↻'));
+   back.append(el('span','guide-flash-kicker','Una forma de responder'),answer,lesson,el('span','guide-flash-hint','Volver a la pregunta ↻'));
+   inner.append(front,back);card.append(inner);
+   const controls=el('div','guide-practice-controls'),prev=el('button','guide-tab','Anterior'),next=el('button','guide-tab','Siguiente');
+   const alternate=el('button','guide-tab','Otra forma de decirlo');prev.type=next.type=alternate.type='button';controls.append(prev,next,alternate);
+   section.append(filter,count,card,controls);practicePanel.replaceChildren(section);
+   const deck=()=>category==='Todas'?cards:cards.filter(item=>item.group===category);
+   function update(){
+    const matches=deck(),item=matches[index],openers=[item.opener,...(item.variants||[])].filter(Boolean),opener=openers[variant];
+    count.textContent='Tarjeta '+(index+1)+' de '+matches.length+' · '+item.group;
+    frontKicker.textContent=(item.roleplay||item.group==='Antes de la demo')?'Roleplay · Tú eres el comercial':'Lo que dice el cliente';question.textContent=item.question;answer.replaceChildren();if(opener)answer.append(el('strong','guide-flash-opener',opener),document.createTextNode(' '));answer.append(document.createTextNode(item.answer));lesson.textContent=item.lesson;
+    card.dataset.flipped=String(flipped);
+    card.setAttribute('aria-label',flipped?'Respuesta: '+[opener,item.answer,item.lesson].filter(Boolean).join(' ')+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
+    front.setAttribute('aria-hidden',String(flipped));back.setAttribute('aria-hidden',String(!flipped));alternate.hidden=!flipped||openers.length<2;
+    // Keep navigation focus on its control when reaching a boundary.
+    prev.setAttribute('aria-disabled',String(index===0));next.setAttribute('aria-disabled',String(index===matches.length-1));
+   }
+   function move(delta){const target=index+delta;if(target<0||target>=deck().length)return;index=target;variant=0;flipped=false;update();}
+   select.addEventListener('change',()=>{category=select.value;index=0;variant=0;flipped=false;update();});
+   prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));alternate.addEventListener('click',()=>{const size=1+(deck()[index].variants?.length||0);if(!flipped||size<2)return;variant=(variant+1)%size;update();});
+   card.addEventListener('click',()=>{flipped=!flipped;update();});
+   update();return section.id;
+  }
+
+ if(guide==='practice'){
+  const loadAcademyPractice=()=>{const root=document.getElementById('academy-playbook-practice');if(root){mountPracticeStyle();setupPractice(root,true);}};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadAcademyPractice,{once:true});else loadAcademyPractice();
+  return;
+ }
  if(!['playbook','operativa','wiki'].includes(guide))return;
  function init(){
   const host=document.getElementById({playbook:'secs',operativa:'tree',wiki:'wiki-content'}[guide]);if(!host)return;
   const nav=document.getElementById('toc');let version='',busy=false,pending=null;const documentIds=new Set();
-  const el=(tag,cls,value)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(value!=null)x.textContent=value;return x;};
   const safe=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
   function rich(parent,runs){for(const r of runs||[]){let n=el(r.code?'code':'span','',r.text||'');if(r.bold){const b=el('strong');b.append(n);n=b;}if(r.italic){const i=el('em');i.append(n);n=i;}if(r.underline)n.style.textDecoration='underline';if(r.strike)n.style.textDecoration='line-through';if(safe(r.href)){const a=el('a');a.href=safe(r.href);a.target='_blank';a.rel='noopener noreferrer';a.append(n);n=a;}parent.append(n);}}
   const plain=b=>(b.text||[]).map(x=>x.text).join('');
@@ -219,53 +287,6 @@
    if(nav){const frag=document.createDocumentFragment();for(const {id,label} of tocTargets[view]||[]){const a=el('a','',label);a.href='#'+id;frag.append(a);}nav.replaceChildren(frag);}
    const q=document.getElementById('q');if(q?.value)search(q.value);
   }
-  function setupPractice(){
-   const categories=['Todas','Discovery','Antes de la demo','Objeciones','Alcance'];
-   // Practice scenarios, not product documentation or customer commitments.
-   const cards=[
-    {group:'Objeciones',question:'¿Ustedes son un CRM?',answer:'Buena pregunta. Para responderte bien, ¿qué necesitas que haga el CRM: gestionar oportunidades o centralizar conversaciones? Luego confirma qué cubre Adereso, qué queda en el CRM y qué falta validar.',lesson:'Pregunta amplia: aclara primero.'},
-    {group:'Alcance',question:'¿La integración con nuestro sistema está disponible hoy? En este ejercicio ya confirmaste que no.',answer:'No está disponible hoy. Revisemos qué parte del flujo necesitan y si hay una alternativa que podamos probar antes de comprometernos.',lesson:'Pregunta específica: responde primero y no inventes fechas.'},
-    {group:'Discovery',question:'Queremos un bot para WhatsApp. ¿Nos puedes mostrar una demo?',answer:'Sí. Para mostrarte algo que les sirva, cuéntame la última vez que una conversación se quedó sin seguimiento. ¿En qué paso se trabó y cómo sabrían que lo solucionamos?',lesson:'Parte de un caso real y confirma qué habría que mejorar.'},
-    {group:'Objeciones',question:'Con el proveedor anterior nos dejaron solos.',answer:'¿En qué momento les faltó apoyo: durante la implementación o después de salir en vivo? Revisemos quién los acompaña en esa etapa y cómo se escala un problema, según lo incluido.',lesson:'Responde a la preocupación con evidencia, no con una promesa genérica.'},
-    {group:'Discovery',question:'Esto nos urge para la temporada alta.',answer:'¿Cuándo empieza la temporada alta para ustedes? ¿Qué pasa con las consultas o las ventas si llegan a ese momento con el problema sin resolver?',lesson:'Un hito importa por la consecuencia de no llegar a tiempo.'},
-    {group:'Antes de la demo',question:'«Se nos están quedando ventas en WhatsApp. Calculamos unos [monto] al mes y nos gustaría recuperar el 80%. Ya usamos Shopify. ¿Me muestras cómo funcionaría?»',opener:'Antes de mostrarte la plataforma, déjame confirmar en 20 segundos si te entendí bien.',variants:['Solo para confirmar que te entendí bien antes de mostrarte esto.','Corrígeme si me falta algo: quiero asegurarme de mostrarles lo que les sirve.'],answer:'Están perdiendo cerca de [monto] al mes en ventas por WhatsApp y quieren medir si pueden recuperar el 80% con un agente conectado a Shopify. ¿Es así o me falta algo?',lesson:'Haz una pausa. El 80% es una meta del cliente, no una promesa.'},
-    {group:'Antes de la demo',question:'«Ya, muéstrame el bot. Cuando el vendedor está en tienda, nadie retoma las cotizaciones de WhatsApp. ¿Me lo puedes mostrar?»',opener:'Te lo muestro altiro. Solo para asegurarme de que entendí, corrígeme si me falta algo.',variants:['Dale, mientras comparto pantalla, dime si entendí bien.','Sí, vamos a la demo. Antes, confirmemos en una frase qué quieren resolver.'],answer:'Las cotizaciones quedan sin seguimiento cuando el vendedor está en tienda. Quieren que cada cotización tenga un responsable. ¿Ese es el flujo que te conviene ver primero?',lesson:'Si te corrige, ajusta lo que vas a mostrar. Si confirma, parte por ese flujo.'},
-    {group:'Antes de la demo',question:'«Tengo cinco minutos. Se nos quedan cotizaciones sin responder y también se nos acumulan las consultas de pedidos. ¿Podemos ir directo a la demo?»',opener:'Sí. Para aprovechar esos cinco minutos, confirmemos qué necesitas ver primero.',variants:['Vamos directo. ¿Qué te sirve más ver primero?','Comparto pantalla altiro. Dime si este es el flujo que quieres validar.'],answer:'¿Vemos cómo se retoma una cotización de WhatsApp cuando el vendedor está ocupado, o hay otro flujo más urgente?',lesson:'Escucha la respuesta, muestra solo ese flujo y deja el resto para después.'},
-    {group:'Alcance',question:'¿Podemos estar en producción el viernes? Queda una prueba pendiente.',answer:'No te puedo confirmar el viernes todavía. Validemos la prueba pendiente y, con ese resultado, acordamos la fecha.',lesson:'Un «no» claro evita una falsa expectativa y abre un próximo paso.'}
-   ];
-   let category='Todas',index=0,variant=0,flipped=false;
-   const section=el('section','guide-doc guide-practice');section.id='guide-practice';
-   section.append(el('h2','','Practicar'),el('p','guide-practice-intro','Responde en voz alta antes de girar la tarjeta. Luego compara tu respuesta con el ejemplo.'));
-   const filter=el('label','guide-practice-filter','Categoría');
-   const select=el('select');for(const name of categories){const option=el('option','',name);option.value=name;select.append(option);}filter.append(select);
-   const count=el('p','guide-practice-count');count.setAttribute('aria-live','polite');
-   const card=el('button','guide-flashcard');card.type='button';
-   const inner=el('span','guide-flash-inner'),front=el('span','guide-flash-face guide-flash-front'),back=el('span','guide-flash-face guide-flash-back');
-   const question=el('strong','guide-flash-question'),answer=el('span','guide-flash-answer'),lesson=el('strong','guide-flash-lesson');
-   const frontKicker=el('span','guide-flash-kicker');front.append(frontKicker,question,el('span','guide-flash-hint','Girar para ver la respuesta ↻'));
-   back.append(el('span','guide-flash-kicker','Una forma de responder'),answer,lesson,el('span','guide-flash-hint','Volver a la pregunta ↻'));
-   inner.append(front,back);card.append(inner);
-   const controls=el('div','guide-practice-controls'),prev=el('button','guide-tab','Anterior'),next=el('button','guide-tab','Siguiente');
-   const alternate=el('button','guide-tab','Otra forma de decirlo');prev.type=next.type=alternate.type='button';controls.append(prev,next,alternate);
-   section.append(filter,count,card,controls);practicePanel.append(section);
-   tocTargets.practice=[{id:section.id,label:'Practicar'}];
-   const deck=()=>category==='Todas'?cards:cards.filter(item=>item.group===category);
-   function update(){
-    const matches=deck(),item=matches[index],openers=[item.opener,...(item.variants||[])].filter(Boolean),opener=openers[variant];
-    count.textContent='Tarjeta '+(index+1)+' de '+matches.length+' · '+item.group;
-    frontKicker.textContent=item.group==='Antes de la demo'?'Roleplay · Tú eres el comercial':'Lo que dice el cliente';question.textContent=item.question;answer.replaceChildren();if(opener)answer.append(el('strong','guide-flash-opener',opener),document.createTextNode(' '));answer.append(document.createTextNode(item.answer));lesson.textContent=item.lesson;
-    card.dataset.flipped=String(flipped);
-    card.setAttribute('aria-label',flipped?'Respuesta: '+[opener,item.answer,item.lesson].filter(Boolean).join(' ')+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
-    front.setAttribute('aria-hidden',String(flipped));back.setAttribute('aria-hidden',String(!flipped));alternate.hidden=!flipped||openers.length<2;
-    // Keep navigation focus on its control when reaching a boundary.
-    prev.setAttribute('aria-disabled',String(index===0));next.setAttribute('aria-disabled',String(index===matches.length-1));
-   }
-   function move(delta){const target=index+delta;if(target<0||target>=deck().length)return;index=target;variant=0;flipped=false;update();}
-   select.addEventListener('change',()=>{category=select.value;index=0;variant=0;flipped=false;update();});
-   prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));alternate.addEventListener('click',()=>{const size=1+(deck()[index].variants?.length||0);if(!flipped||size<2)return;variant=(variant+1)%size;update();});
-   card.addEventListener('click',()=>{flipped=!flipped;update();});
-   update();
-  }
   function renderPlaybook(){
    if(!mainDocument())return;
    const foldState=titleFoldState.get(scope);
@@ -419,15 +440,12 @@
    .guide-upsell-signals{margin:0 0 18px;padding:clamp(12px,3vw,20px);border:1px solid var(--b,#34353b);border-inline-start:2px solid rgba(255,213,64,.62);border-radius:12px;background:rgba(255,213,64,.035)}.guide-upsell-signals>h3{margin:0 0 8px;font:600 clamp(1rem,2.5vw,1.18rem) var(--head,system-ui);scroll-margin-top:24px}.guide-upsell-signals>.guide-line{margin:5px 0;font-size:.9rem}.guide-upsell-signals>.guide-paragraph:last-child{margin-top:10px}
    .guide-obj-scope{display:inline-block;margin:0 0 6px;padding:2px 8px;border:1px solid rgba(255,171,66,.4);border-radius:999px;color:#ffbd73;background:rgba(255,171,66,.1);font-size:.75rem}
 
-   .guide-practice-intro,.guide-practice-count{color:var(--t2,#a1a1aa);margin:0 0 14px}.guide-practice-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.guide-practice-filter select{background:var(--surface,#191b20);color:var(--t,#fff);border:1px solid var(--b,#45454b);padding:8px 12px;border-radius:10px;font:inherit}.guide-practice-count{margin-top:14px;font-size:.88rem}
-   .guide-flashcard{display:block;position:relative;padding:0;width:100%;perspective:1100px;cursor:pointer;border:0;border-radius:18px;background:transparent;color:var(--t,#fff);font:inherit;text-align:left;overflow-wrap:anywhere}.guide-flashcard:focus-visible,.guide-practice-filter select:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:3px}.guide-flash-inner{display:grid;transform-style:preserve-3d;transition:transform .32s cubic-bezier(.25,.7,.3,1)}.guide-flashcard[data-flipped="true"] .guide-flash-inner{transform:rotateY(180deg)}.guide-flash-face{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0;min-height:224px;padding:clamp(18px,4vw,34px);border-radius:18px;border:1px solid var(--b,#45454b);background:var(--surface,#191b20);backface-visibility:hidden}.guide-flash-back{transform:rotateY(180deg);border-color:var(--brand,#ffd540)}.guide-flash-kicker,.guide-flash-lesson{color:var(--brand,#ffd540);font-size:.88rem}.guide-flash-question{font-size:clamp(1.12rem,3vw,1.5rem);line-height:1.35}.guide-flash-hint{color:var(--t2,#a1a1aa);font-size:.82rem}.guide-practice-controls{display:flex;gap:8px;margin-top:14px}.guide-practice-controls button[aria-disabled="true"]{opacity:.48;cursor:default}
-   @media(prefers-reduced-motion:reduce){.guide-flash-inner{transition:none}}
   `;document.head.append(style);
   const status=el('div','guide-status'),caption=el('span','','Cargando la versión de Notion…'),refresh=el('button','btn sm','Actualizar');refresh.type='button';status.append(caption,refresh);host.before(status);
   // Do not silently present the embedded, dated copy as current while the source is unavailable.
   host.replaceChildren();const loading=el('p','guide-notice','Cargando contenido…');host.append(loading);
   const tabs=isPlaybook?setupPlaybookControls():[];
-  if(isPlaybook){setupPractice();complete.append(loading);objections.append(el('p','guide-notice','Cargando objeciones…'));showPlaybookView(view);}
+  if(isPlaybook){mountPracticeStyle();tocTargets.practice=[{id:setupPractice(practicePanel),label:'Practicar'}];complete.append(loading);objections.append(el('p','guide-notice','Cargando objeciones…'));showPlaybookView(view);}
   document.querySelectorAll('.hero .tl,.hero .legend').forEach(x=>x.hidden=true);
   const sidebarDate=document.querySelector('.side-box .dt,.chapter-resource-panel .dt');if(sidebarDate)sidebarDate.textContent='Conectando con Notion';
   const flow=guide==='operativa'?createFlow():null;
