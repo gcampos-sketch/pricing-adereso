@@ -65,6 +65,11 @@ export function useReportView(embedded: boolean) {
     return () => window.removeEventListener('message', onHubEntry);
   }, [embedded, selectView]);
 
+  useEffect(() => {
+    if (!embedded || window.parent === window) return;
+    window.parent.postMessage({ type: 'adereso:usage/v1', source: 'dashboard', kind: 'dashboard_view', target: view }, window.location.origin);
+  }, [embedded, view]);
+
   return [view, selectView] as const;
 }
 

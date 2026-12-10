@@ -16,6 +16,7 @@ COPY assets/pricing-channels/ ./private-hub/assets/pricing-channels/
 COPY assets/brochure-logos/ ./private-hub/assets/brochure-logos/
 COPY assets/brochure-credentials/ ./private-hub/assets/brochure-credentials/
 COPY demo-catalog.css demo-catalog.js brochure.css brochure.js brochure-pdf.js brochure-share.js brochure-activity.js brochure-releases.js brochure-releases.json ./private-hub/
+COPY dashboard-sales/private-assets/hub-usage.html dashboard-sales/private-assets/hub-usage.js ./private-hub/
 COPY academy/index.html ./private-hub/academy/index.html
 COPY argumentaciones/index.html ./private-hub/argumentaciones/index.html
 COPY operativa/index.html operativa/adobo-flow.css ./private-hub/operativa/

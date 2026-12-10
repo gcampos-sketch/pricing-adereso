@@ -389,7 +389,7 @@ h1,h2,h3,h4,h5,.section-title,.welcome-greeting,.lesson-view h2,.wiz-card h2 {
 <script src="/hub-content/academy-sync.js" defer></script>
 <link rel="stylesheet" href="/hub-content/academy-missions.css">
 <script type="module" src="/hub-content/academy-missions.js"></script>
-<script defer src="/hub-content/commercial-guides.js?v=decision-roleplays-1" data-guide="practice"></script>
+<script defer src="/hub-content/commercial-guides.js?v=adopcion-1" data-guide="practice"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -2097,6 +2097,7 @@ function updateHeader() {
 
 // ============ TABS ============
 function switchTab(tab) {
+  if(parent!==window)parent.postMessage({type:'adereso:usage/v1',source:'academy',kind:'academy_view',target:tab},location.origin);
   document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('lesson-view').classList.remove('active');

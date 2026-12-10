@@ -16,7 +16,10 @@
   `;
   document.head.append(practiceStyle);
  }
+  function notifyUsage(source,kind,target){if(parent!==window)parent.postMessage({type:'adereso:usage/v1',source,kind,target},location.origin);}
   function setupPractice(practicePanel,academy=false){
+   const usageSource=academy?'academy':'playbook',revealed=new Set(),practiced=new Set();
+   const categoryKey=group=>group.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll(' ','-');
    const categories=['Todas','Discovery','Antes de la demo','Objeciones','Alcance','Decisión'];
    // Practice scenarios, not product documentation or customer commitments.
    const practiceCards=[
@@ -53,6 +56,7 @@
    inner.append(front,back);card.append(inner);
    const controls=el('div','guide-practice-controls'),prev=el('button','guide-tab','Anterior'),next=el('button','guide-tab','Siguiente');
    const alternate=el('button','guide-tab','Otra forma de decirlo');prev.type=next.type=alternate.type='button';controls.append(prev,next,alternate);
+   const done=el('button','guide-tab','Marcar como practicada');done.type='button';done.hidden=true;controls.append(done);
    section.append(filter,count,card,controls);practicePanel.replaceChildren(section);
    const deck=()=>category==='Todas'?cards:cards.filter(item=>item.group===category);
    function update(){
@@ -62,13 +66,15 @@
     card.dataset.flipped=String(flipped);
     card.setAttribute('aria-label',flipped?'Respuesta: '+[opener,item.answer,item.lesson].filter(Boolean).join(' ')+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
     front.setAttribute('aria-hidden',String(flipped));back.setAttribute('aria-hidden',String(!flipped));alternate.hidden=!flipped||openers.length<2;
+    done.hidden=!flipped;done.disabled=practiced.has(item);done.textContent=done.disabled?'Practicada':'Marcar como practicada';
     // Keep navigation focus on its control when reaching a boundary.
     prev.setAttribute('aria-disabled',String(index===0));next.setAttribute('aria-disabled',String(index===matches.length-1));
    }
    function move(delta){const target=index+delta;if(target<0||target>=deck().length)return;index=target;variant=0;flipped=false;update();}
    select.addEventListener('change',()=>{category=select.value;index=0;variant=0;flipped=false;update();});
    prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));alternate.addEventListener('click',()=>{const size=1+(deck()[index].variants?.length||0);if(!flipped||size<2)return;variant=(variant+1)%size;update();});
-   card.addEventListener('click',()=>{flipped=!flipped;update();});
+   done.addEventListener('click',()=>{const item=deck()[index];if(!flipped||practiced.has(item))return;practiced.add(item);notifyUsage(usageSource,'practice_complete',categoryKey(item.group));update();});
+   card.addEventListener('click',()=>{flipped=!flipped;const item=deck()[index];if(flipped&&!revealed.has(item)){revealed.add(item);notifyUsage(usageSource,'practice_reveal',categoryKey(item.group));}update();});
    update();return section.id;
   }
 
@@ -272,7 +278,7 @@
    const buttons=[];
    for(const [key,label,panel] of [['complete','Playbook completo',complete],['objections','Objeciones por etapa',objections],['practice','Practicar',practicePanel]]){
     const tab=el('button','guide-tab',label);tab.type='button';tab.id='playbook-tab-'+key;tab.setAttribute('role','tab');tab.setAttribute('aria-controls','playbook-view-'+key);tab.dataset.guideView=key;
-    tab.addEventListener('click',()=>showPlaybookView(key));
+    tab.addEventListener('click',()=>{if(view!==key)notifyUsage('playbook','playbook_view',key);showPlaybookView(key);});
     panel.id='playbook-view-'+key;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.tabIndex=0;
     buttons.push(tab);tabs.append(tab);
    }
@@ -477,7 +483,7 @@
     }
     return graphic;
    }
-   trigger.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});}});
+   trigger.addEventListener('click',()=>{if(!dialog.open){notifyUsage('playbook','playbook_view','good-seller');dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});}});
    close.addEventListener('click',()=>dialog.close());
    dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const b=dialog.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close();});
    dialog.addEventListener('close',()=>{if(!trigger.hidden)trigger.focus({preventScroll:true});});
