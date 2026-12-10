@@ -228,11 +228,12 @@
     {group:'Discovery',question:'Queremos un bot para WhatsApp. ¿Nos puedes mostrar una demo?',answer:'Sí. Para mostrarte algo que les sirva, cuéntame la última vez que una conversación se quedó sin seguimiento. ¿En qué paso se trabó y cómo sabrían que lo solucionamos?',lesson:'Parte de un caso real y confirma qué habría que mejorar.'},
     {group:'Objeciones',question:'Con el proveedor anterior nos dejaron solos.',answer:'¿En qué momento les faltó apoyo: durante la implementación o después de salir en vivo? Revisemos quién los acompaña en esa etapa y cómo se escala un problema, según lo incluido.',lesson:'Responde a la preocupación con evidencia, no con una promesa genérica.'},
     {group:'Discovery',question:'Esto nos urge para la temporada alta.',answer:'¿Cuándo empieza la temporada alta para ustedes? ¿Qué pasa con las consultas o las ventas si llegan a ese momento con el problema sin resolver?',lesson:'Un hito importa por la consecuencia de no llegar a tiempo.'},
-    {group:'Antes de la demo',question:'WhatsApp + Shopify: el cliente estima ventas perdidas y quiere recuperar el 80%. ¿Cómo verificas que lo entendiste antes de mostrar la plataforma?',opener:'Antes de mostrarte la plataforma, déjame confirmar en 20 segundos si te entendí bien.',answer:'Están perdiendo cerca de [monto] al mes en ventas por WhatsApp y quieren medir si pueden recuperar el 80% con un agente conectado a Shopify. ¿Es así o me falta algo?',lesson:'Haz una pausa. El 80% es una meta del cliente, no una promesa.'},
-    {group:'Antes de la demo',question:'El cliente insiste: «Ya, muéstrame el bot». Todavía no has confirmado qué problema quiere resolver primero.',opener:'Te lo muestro altiro. Solo para asegurarme de que entendí, corrígeme si me falta algo.',answer:'Las cotizaciones quedan sin seguimiento cuando el vendedor está en tienda. Quieren que cada cotización tenga un responsable. ¿Ese es el flujo que te conviene ver primero?',lesson:'Si te corrige, ajusta lo que vas a mostrar. Si confirma, parte por ese flujo.'},
+    {group:'Antes de la demo',question:'WhatsApp + Shopify: el cliente estima ventas perdidas y quiere recuperar el 80%. ¿Cómo verificas que lo entendiste antes de mostrar la plataforma?',opener:'Antes de mostrarte la plataforma, déjame confirmar en 20 segundos si te entendí bien.',variants:['Solo para confirmar que te entendí bien antes de mostrarte esto.','Corrígeme si me falta algo: quiero asegurarme de mostrarles lo que les sirve.'],answer:'Están perdiendo cerca de [monto] al mes en ventas por WhatsApp y quieren medir si pueden recuperar el 80% con un agente conectado a Shopify. ¿Es así o me falta algo?',lesson:'Haz una pausa. El 80% es una meta del cliente, no una promesa.'},
+    {group:'Antes de la demo',question:'El cliente insiste: «Ya, muéstrame el bot». Todavía no has confirmado qué problema quiere resolver primero.',opener:'Te lo muestro altiro. Solo para asegurarme de que entendí, corrígeme si me falta algo.',variants:['Dale, mientras comparto pantalla, dime si entendí bien.','Sí, vamos a la demo. Antes, confirmemos en una frase qué quieren resolver.'],answer:'Las cotizaciones quedan sin seguimiento cuando el vendedor está en tienda. Quieren que cada cotización tenga un responsable. ¿Ese es el flujo que te conviene ver primero?',lesson:'Si te corrige, ajusta lo que vas a mostrar. Si confirma, parte por ese flujo.'},
+    {group:'Antes de la demo',question:'«Tengo cinco minutos. ¿Podemos ver la demo de una?». La operación tiene varios problemas y no sabes cuál quiere ver primero.',opener:'Sí. Para aprovechar esos cinco minutos, confirmemos qué necesitas ver primero.',variants:['Vamos directo. ¿Qué te sirve más ver primero?','Comparto pantalla altiro. Dime si este es el flujo que quieres validar.'],answer:'¿Vemos cómo se retoma una cotización de WhatsApp cuando el vendedor está ocupado, o hay otro flujo más urgente?',lesson:'Escucha la respuesta, muestra solo ese flujo y deja el resto para después.'},
     {group:'Alcance',question:'¿Podemos estar en producción el viernes? Queda una prueba pendiente.',answer:'No te puedo confirmar el viernes todavía. Validemos la prueba pendiente y, con ese resultado, acordamos la fecha.',lesson:'Un «no» claro evita una falsa expectativa y abre un próximo paso.'}
    ];
-   let category='Todas',index=0,flipped=false;
+   let category='Todas',index=0,variant=0,flipped=false;
    const section=el('section','guide-doc guide-practice');section.id='guide-practice';
    section.append(el('h2','','Practicar'),el('p','guide-practice-intro','Responde en voz alta antes de girar la tarjeta. Luego compara tu respuesta con el ejemplo.'));
    const filter=el('label','guide-practice-filter','Categoría');
@@ -245,23 +246,23 @@
    back.append(el('span','guide-flash-kicker','Una forma de responder'),answer,lesson,el('span','guide-flash-hint','Volver a la pregunta ↻'));
    inner.append(front,back);card.append(inner);
    const controls=el('div','guide-practice-controls'),prev=el('button','guide-tab','Anterior'),next=el('button','guide-tab','Siguiente');
-   prev.type=next.type='button';controls.append(prev,next);
+   const alternate=el('button','guide-tab','Otra forma de decirlo');prev.type=next.type=alternate.type='button';controls.append(prev,next,alternate);
    section.append(filter,count,card,controls);practicePanel.append(section);
    tocTargets.practice=[{id:section.id,label:'Practicar'}];
    const deck=()=>category==='Todas'?cards:cards.filter(item=>item.group===category);
    function update(){
-    const matches=deck(),item=matches[index];
+    const matches=deck(),item=matches[index],openers=[item.opener,...(item.variants||[])].filter(Boolean),opener=openers[variant];
     count.textContent='Tarjeta '+(index+1)+' de '+matches.length+' · '+item.group;
-    question.textContent=item.question;answer.replaceChildren();if(item.opener)answer.append(el('strong','guide-flash-opener',item.opener),document.createTextNode(' '));answer.append(document.createTextNode(item.answer));lesson.textContent=item.lesson;
+    question.textContent=item.question;answer.replaceChildren();if(opener)answer.append(el('strong','guide-flash-opener',opener),document.createTextNode(' '));answer.append(document.createTextNode(item.answer));lesson.textContent=item.lesson;
     card.dataset.flipped=String(flipped);
-    card.setAttribute('aria-label',flipped?'Respuesta: '+[item.opener,item.answer,item.lesson].filter(Boolean).join(' ')+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
-    front.setAttribute('aria-hidden',String(flipped));back.setAttribute('aria-hidden',String(!flipped));
+    card.setAttribute('aria-label',flipped?'Respuesta: '+[opener,item.answer,item.lesson].filter(Boolean).join(' ')+' Volver a la pregunta.':'Pregunta: '+item.question+' Girar para ver la respuesta.');
+    front.setAttribute('aria-hidden',String(flipped));back.setAttribute('aria-hidden',String(!flipped));alternate.hidden=!flipped||openers.length<2;
     // Keep navigation focus on its control when reaching a boundary.
     prev.setAttribute('aria-disabled',String(index===0));next.setAttribute('aria-disabled',String(index===matches.length-1));
    }
-   function move(delta){const target=index+delta;if(target<0||target>=deck().length)return;index=target;flipped=false;update();}
-   select.addEventListener('change',()=>{category=select.value;index=0;flipped=false;update();});
-   prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+   function move(delta){const target=index+delta;if(target<0||target>=deck().length)return;index=target;variant=0;flipped=false;update();}
+   select.addEventListener('change',()=>{category=select.value;index=0;variant=0;flipped=false;update();});
+   prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));alternate.addEventListener('click',()=>{const size=1+(deck()[index].variants?.length||0);if(!flipped||size<2)return;variant=(variant+1)%size;update();});
    card.addEventListener('click',()=>{flipped=!flipped;update();});
    update();
   }
