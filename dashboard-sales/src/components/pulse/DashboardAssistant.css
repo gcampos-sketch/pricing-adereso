@@ -1,0 +1,182 @@
+.sales-assistant-trigger,
+.sales-assistant-panel {
+  --assistant-surface: #fffcf9;
+  --assistant-text: #2d2725;
+  --assistant-muted: #69605b;
+  --assistant-accent: #92513b;
+  --assistant-border: #e9ded7;
+  --assistant-tint: #f7ece5;
+  color: var(--assistant-text);
+  color-scheme: light;
+}
+
+.sales-assistant-trigger {
+  position: fixed;
+  z-index: 25;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  min-height: 40px;
+  border: 1px solid #e1b9a7;
+  border-radius: 999px;
+  background: var(--assistant-surface);
+  box-shadow: 0 3px 12px #2d272519;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sales-assistant-trigger svg,
+.sales-assistant-header > svg { color: var(--assistant-accent); }
+.sales-assistant-trigger:hover { background: var(--assistant-tint); }
+
+.sales-assistant-overlay {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  background: #2217102b;
+}
+.sales-assistant-panel {
+  position: fixed;
+  z-index: 101;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 32px));
+  height: min(620px, calc(100dvh - 32px));
+  overflow: hidden;
+  border: 1px solid var(--assistant-border);
+  border-radius: 22px;
+  background: var(--assistant-surface);
+  box-shadow: 0 18px 60px #2d272537;
+  font-size: 14px;
+}
+.sales-assistant-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border-bottom: 1px solid var(--assistant-border);
+}
+.sales-assistant-header > svg { flex: none; margin-top: 3px; }
+.sales-assistant-header > div { flex: 1; min-width: 0; }
+.sales-assistant-title { margin: 0; color: var(--assistant-text); font-size: 16px; font-weight: 700; }
+.sales-assistant-header p { margin: 3px 0 0; color: var(--assistant-muted); font-size: 12px; }
+.sales-assistant-icon {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sales-assistant-icon:hover { background: var(--assistant-tint); }
+.sales-assistant-history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.sales-assistant-empty { display: grid; gap: 8px; align-content: center; min-height: 100%; }
+.sales-assistant-empty-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--assistant-tint);
+  color: var(--assistant-accent);
+}
+.sales-assistant-empty h3 { margin: 4px 0 9px; color: var(--assistant-text); font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
+.sales-assistant-empty button,
+.sales-assistant-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  min-height: 40px;
+  border: 1px solid var(--assistant-border);
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.sales-assistant-empty button svg, .sales-assistant-link svg { flex: none; }
+.sales-assistant-empty button:hover, .sales-assistant-link:hover { background: var(--assistant-tint); }
+.sales-assistant-turn { display: grid; gap: 12px; margin-bottom: 20px; overflow-wrap: anywhere; }
+.sales-assistant-turn p { margin: 0; line-height: 1.5; white-space: pre-wrap; }
+.sales-assistant-question {
+  justify-self: end;
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 13px 13px 4px 13px;
+  background: var(--assistant-tint);
+}
+.sales-assistant-answer { display: grid; gap: 10px; }
+.sales-assistant-link { justify-self: start; font-size: 12px; font-weight: 650; color: var(--assistant-accent); }
+.sales-assistant-pending, .sales-assistant-error, .sales-assistant-source { color: var(--assistant-muted); }
+.sales-assistant-error button { margin-top: 5px; text-decoration: underline; cursor: pointer; }
+.sales-assistant-chart {
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--assistant-border);
+  border-radius: 14px;
+}
+.sales-assistant-chart figcaption { display: grid; gap: 2px; margin-bottom: 8px; }
+.sales-assistant-chart figcaption span, .sales-assistant-source { font-size: 11px; }
+.sales-assistant-chart figcaption span { color: var(--assistant-muted); }
+.sales-assistant-chart summary { width: fit-content; font-size: 12px; cursor: pointer; }
+.sales-assistant-chart table { width: 100%; margin: 7px 0; font-size: 12px; text-align: left; }
+.sales-assistant-chart th, .sales-assistant-chart td { padding: 4px; border-bottom: 1px solid var(--assistant-border); }
+.sales-assistant-source { display: block; margin-top: 6px; }
+.sales-assistant-latest {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 5px;
+  padding: 6px;
+  font-size: 11px;
+  color: var(--assistant-muted);
+  cursor: pointer;
+}
+.sales-assistant-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 12px;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--assistant-border);
+  border-radius: 999px;
+}
+.sales-assistant-composer:focus-within { border-color: var(--assistant-accent); }
+.sales-assistant-composer input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; outline: none; }
+.sales-assistant-composer input::placeholder { color: var(--assistant-muted); }
+.sales-assistant-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--assistant-accent);
+  color: white;
+  cursor: pointer;
+}
+.sales-assistant-panel button:disabled { opacity: .55; cursor: default; }
+.sales-assistant-panel :is(button, summary):focus-visible,
+.sales-assistant-trigger:focus-visible { outline: 2px solid var(--assistant-accent); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .sales-assistant-panel {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    height: min(640px, calc(100dvh - 16px));
+  }
+  .sales-assistant-composer input { font-size: 16px; }
+}
