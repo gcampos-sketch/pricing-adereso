@@ -91,6 +91,9 @@ export function ScenarioSaveButton({scope,report,ids,excludedCount,expected,simu
     </div>
    </div>
    {excludedCount > 0 && ids.length > 0 && <p className="scenario-month-hint">Se {ids.length === 1 ? 'guardará el deal que aporta' : `guardarán los ${ids.length} deals que aportan`} a la proyección.</p>}
+   <p className="scenario-month-hint">{scope.owner==='team'
+    ? 'El escenario de equipo quedará visible en tu historial personal.'
+    : `${report.periods.owners[scope.owner]??'El comercial seleccionado'} también podrá ver el escenario en su sesión.`}</p>
    {state==='error'&&message?<p role="alert">{message}</p>:null}
    <div className="scenario-confirm-actions"><button type="button" disabled={state==='saving'} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" disabled={unavailable||saved||(timing==='month'?!months.includes(month):!scope.periods.includes(quarter))} onClick={()=>void confirm()}>{state==='saving'?'Guardando…':saved?'Guardado':'Guardar escenario'}</button></div>
   </PopoverContent>

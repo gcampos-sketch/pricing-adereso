@@ -1,9 +1,10 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireMfa } from './require-mfa';
-import { normalizeScenarioName,validateScenarioTiming,type ScenarioRequest,type QuotaScenario,type ScenarioNameChange } from './quota-scenarios';
+import { normalizeScenarioName,validateScenarioTiming,type ScenarioRequest,type QuotaScenario,type ScenarioNameChange,type QuotaScenarioHistory } from './quota-scenarios';
 const scenarioIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-export const listQuotaScenarios=createServerFn({method:'GET'}).middleware([requireMfa]).handler(async({context}):Promise<QuotaScenario[]>=>{
- const {listScenarios}=await import('./quota-scenarios.server');return listScenarios(context.userId);
+export const listQuotaScenarios=createServerFn({method:'GET'}).middleware([requireMfa]).handler(async({context}):Promise<QuotaScenarioHistory>=>{
+ const {listScenarios}=await import('./quota-scenarios.server');
+ return listScenarios(context.userId, String(context.claims.email ?? ''));
 });
 export const saveQuotaScenario=createServerFn({method:'POST'}).middleware([requireMfa]).inputValidator((input:ScenarioRequest)=>{
  if(!input||typeof input.requestId!=='string'||!scenarioIdPattern.test(input.requestId)||!Array.isArray(input.ids)||input.ids.length<1||input.ids.length>500||input.ids.some(id=>typeof id!=='string'||!/^\d+$/.test(id))||new Set(input.ids).size!==input.ids.length)throw Error('Selección inválida');
