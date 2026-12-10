@@ -68,6 +68,7 @@ const responseSchema = z.object({
 const usageByUser = new Map<string, { started: number; count: number; busy: boolean }>();
 
 function keyForAssistant() {
+  if (process.env['DASHBOARD_ASSISTANT_ENABLED'] !== 'true') return undefined;
   return process.env['DASHBOARD_ASSISTANT_OPENAI_API_KEY']?.trim();
 }
 
