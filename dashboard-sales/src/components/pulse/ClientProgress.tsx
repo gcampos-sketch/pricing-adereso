@@ -12,8 +12,14 @@ const dateFormatter = new Intl.DateTimeFormat('es-CL', {
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const findable = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-function Signal({ label, value }: { label: string; value: string | null }) {
-  return <div><dt>{label}</dt><dd>{value ?? 'Sin dato en HubSpot'}</dd></div>;
+function dateLabel(day: string) {
+  return dateFormatter.format(new Date(day + 'T00:00:00Z'));
+}
+
+function Signal({ label, value, missing = 'Sin dato en HubSpot' }: {
+  label: string; value: ReactNode; missing?: string;
+}) {
+  return <div><dt>{label}</dt><dd>{value ?? missing}</dd></div>;
 }
 
 function HubSpotLink({ portalId, object, id }: { portalId: string; object: '0-2' | '0-3'; id: string }) {
@@ -34,6 +40,16 @@ function Project({ project, company, portalId }: {
       <span className="client-progress-stage">{stage?.code} {stage?.label}</span>
     </summary>
     <div className="client-progress-body">
+      <dl className="client-progress-signals">
+        <Signal label="PM del negocio" value={project.pm} missing="Sin PM asignado" />
+        <Signal label="CS de la empresa" value={company?.csm} missing={company ? 'Sin CS asignado' : 'Empresa sin confirmar'} />
+        <Signal label="Comercial" value={project.owner} />
+        <Signal label="Kickoff" value={project.kickoff && dateLabel(project.kickoff)} />
+        <Signal label="Entrega estimada" value={project.targetDelivery && dateLabel(project.targetDelivery)} />
+        <Signal label="Plan Bot" value={project.botPlan} />
+        <Signal label="Productos a contratar" value={project.products.join(', ') || null} />
+        <Signal label="Canales a conectar" value={project.channels.join(', ') || null} />
+      </dl>
       <ol className="client-progress-timeline" aria-label="Etapas del pipeline y últimas fechas de ingreso registradas">
         {CLIENT_PROGRESS_STAGES.map(step => {
           const day = project.entries[step.id];
@@ -41,7 +57,7 @@ function Project({ project, company, portalId }: {
           return <li key={step.id} data-recorded={Boolean(day)} aria-current={current ? 'step' : undefined}>
             <strong>{step.code} {step.label}</strong>
             {current && <span>Etapa actual</span>}
-            {day ? <time dateTime={day}>{dateFormatter.format(new Date(day + 'T00:00:00Z'))}</time>
+            {day ? <time dateTime={day}>{dateLabel(day)}</time>
               : <small>Sin fecha registrada</small>}
           </li>;
         })}
@@ -53,7 +69,6 @@ function Project({ project, company, portalId }: {
         <Signal label="Resumen de onboarding" value={project.onboardingSummary} />
       </dl>
       <footer>
-        {project.owner && <span>Comercial · {project.owner}</span>}
         <HubSpotLink portalId={portalId} object="0-3" id={project.id} />
       </footer>
     </div>
@@ -73,7 +88,8 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
     const rows = report.projects.filter(project => {
       if (allowed && !allowed.has(project.ownerId)) return false;
       if (stage && stage !== project.stage) return false;
-      return [project.name, project.owner, companyById.get(project.companyId ?? '')?.name]
+      const company = companyById.get(project.companyId ?? '');
+      return [project.name, project.owner, project.pm, company?.name, company?.csm]
         .some(value => value && findable(value).includes(query));
     });
     rows.sort((a, b) => CLIENT_PROGRESS_STAGES.findIndex(step => step.id === a.stage) -
@@ -98,7 +114,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
     {tabs}
     <header className="client-progress-header">
       <div>
-        <h1 className="pulse-h1">{view === 'projects' ? 'Proyectos' : 'Clientes'}</h1>
+        <h1 className="pulse-h1">{view === 'projects' ? 'Proyectos (deals)' : 'Clientes'}</h1>
         <p>{view === 'projects'
           ? 'Seguimiento por negocio. La línea de tiempo muestra la última fecha de ingreso registrada por etapa.'
           : 'Última evaluación de incidencias registrada por Diio en HubSpot y seguimiento de los negocios de cada empresa.'}</p>
@@ -107,7 +123,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
     </header>
     {refreshFailed && <p role="status">Falló la última actualización. Se muestran los datos de la lectura anterior.</p>}
     <div className="client-progress-filters">
-      <label>Buscar<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Negocio, empresa o comercial" /></label>
+      <label>Buscar<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Negocio, empresa, comercial, PM o CS" /></label>
       <label>Etapa actual<select value={stage} onChange={event => setStage(event.target.value)}>
         <option value="">Todas las etapas</option>
         {CLIENT_PROGRESS_STAGES.map(step => <option key={step.id} value={step.id}>{step.code} {step.label}</option>)}
@@ -123,6 +139,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
         <summary><span>{company.name}</span><small>{rows.length} {rows.length === 1 ? 'proyecto' : 'proyectos'}</small><span className="client-progress-stage">Incidencia crítica en Diio · {company.criticalIncident ?? 'Sin dato'}</span></summary>
         <div className="client-progress-body">
           <dl className="client-progress-signals">
+            <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
             <Signal label="¿Se reportó una incidencia crítica?" value={company.criticalIncident} />
             <Signal label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
           </dl>

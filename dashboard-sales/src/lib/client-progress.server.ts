@@ -1,10 +1,11 @@
 import { PORTAL_ID } from './pulse.server';
 import {
-  COMMERCIAL_PIPELINE, gateway, getCached, getOwners, invalidateCache, readCompleteCommercialRecords, TTL_DEALS, TTL_SLOW,
+  COMMERCIAL_PIPELINE, gateway, getCached, getOwners, getPropertyOptionLabels, invalidateCache, readCompleteCommercialRecords, TTL_DEALS, TTL_SLOW,
   type Props, type RawDeal,
 } from './hubspot.server';
 import { readExactDealCompanyAssociations } from './customer-directory.server';
 import { pipelineLocalDay } from './pipeline-cohorts';
+import { calendarDate } from './service-overview';
 import {
   CLIENT_PROGRESS_STAGE_IDS, selectProjectCompany, stageEntryProperty,
   type ClientProgressProject, type ClientProgressReport, type ClientProgressStage,
@@ -19,9 +20,14 @@ const ONBOARDING_SUMMARY = 'diio_detalle_onboarding';
 const INCIDENT = 'diio_incidencia_critica';
 const INCIDENT_REASON = 'diio_ultimo_motivo_incidencia_critica';
 
+const productField = 'productos_a_contratar';
+const channelField = 'canales_a_conectar';
+const planField = 'plan_de_bot';
+
 const dealProperties = [
   'dealname', 'dealstage', 'pipeline', 'hubspot_owner_id', VIABILITY, VIABILITY_REASON, ONBOARDING,
-  ONBOARDING_SUMMARY, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
+  ONBOARDING_SUMMARY, 'pm', 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega',
+  productField, channelField, planField, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
 ];
 
 function optionLabels(object: 'deals' | 'companies', property: string) {
@@ -38,6 +44,11 @@ function field(properties: Props, key: string, labels?: Map<string, string>) {
   return value ? labels?.get(value) ?? value : null;
 }
 
+function selectedLabels(raw: string | null | undefined, labels: ReadonlyMap<string, string>) {
+  const options = (raw ?? '').split(';').map(value => value.trim()).filter(Boolean);
+  return [...new Set(options.map(value => labels.get(value) ?? value))];
+}
+
 async function readCompanies(ids: string[]) {
   const companies: RawDeal[] = [];
   for (let offset = 0; offset < ids.length; offset += 100) {
@@ -46,7 +57,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: ['name', INCIDENT, INCIDENT_REASON],
+          properties: ['name', 'csm', INCIDENT, INCIDENT_REASON],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -60,20 +71,33 @@ async function readCompanies(ids: string[]) {
   return companies;
 }
 
-const CACHE = 'client-progress/v1';
+const CACHE = 'client-progress/v2';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
   return getCached(CACHE, TTL_DEALS, async () => {
-    const [deals, owners, viabilityLabels, onboardingLabels, incidentLabels] = await Promise.all([
+    const [
+      deals, owners, viabilityLabels, onboardingLabels, incidentLabels, pmLabels, csmLabels,
+      productLabels, channelLabels, planLabels,
+    ] = await Promise.all([
       readCompleteCommercialRecords(dealProperties, gateway, CLIENT_PROGRESS_STAGE_IDS),
       getOwners(),
       optionLabels('deals', VIABILITY),
       optionLabels('deals', ONBOARDING),
       optionLabels('companies', INCIDENT),
+      getPropertyOptionLabels('pm'),
+      optionLabels('companies', 'csm'),
+      getPropertyOptionLabels(productField),
+      getPropertyOptionLabels(channelField),
+      getPropertyOptionLabels(planField),
     ]);
     const associations = await readExactDealCompanyAssociations(deals.map(deal => deal.id));
     const people = new Map(owners.map(owner => [owner.id, [owner.firstName, owner.lastName].filter(Boolean).join(' ')]));
+    const users = new Map<string, string>();
+    for (const owner of owners) {
+      const name = people.get(owner.id);
+      if (name && owner.userId != null) users.set(String(owner.userId), name);
+    }
     const projects = deals.map(({ id, properties }): ClientProgressProject => {
       const stage = properties['dealstage'] as ClientProgressStage;
       if (properties['pipeline'] !== COMMERCIAL_PIPELINE || !CLIENT_PROGRESS_STAGE_IDS.includes(stage)) {
@@ -85,6 +109,13 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
         if (day) entries[step] = day;
       }
       const ownerId = field(properties, 'hubspot_owner_id') ?? '';
+      const pm = field(properties, 'pm', pmLabels);
+      const userId = field(properties, 'pm_version_user');
+      const pmValue = pm ?? userId;
+      const pmName = pmValue && /^\d+$/.test(pmValue)
+        ? (pm ? people.get(pmValue) ?? users.get(pmValue) : users.get(pmValue) ?? people.get(pmValue))
+          ?? 'Asignado · nombre sin resolver'
+        : pmValue;
       const links = associations[id];
       if (!links) throw Error('Faltan asociaciones para el negocio.');
       return {
@@ -93,6 +124,12 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
         ...selectProjectCompany(links),
         ownerId,
         owner: people.get(ownerId) || null,
+        pm: pmName,
+        products: selectedLabels(properties[productField], productLabels),
+        channels: selectedLabels(properties[channelField], channelLabels),
+        botPlan: field(properties, planField, planLabels),
+        kickoff: calendarDate(properties['fecha_kickoff']) || null,
+        targetDelivery: calendarDate(properties['fecha_estimada_de_entrega']) || null,
         viability: field(properties, VIABILITY, viabilityLabels),
         viabilityReason: field(properties, VIABILITY_REASON),
         onboarding: field(properties, ONBOARDING, onboardingLabels),
@@ -103,6 +140,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
     const companies = (await readCompanies(companyIds)).map(({ id, properties }) => ({
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
+      csm: field(properties, 'csm', csmLabels),
       criticalIncident: field(properties, INCIDENT, incidentLabels),
       lastCriticalIncidentReason: field(properties, INCIDENT_REASON),
     }));

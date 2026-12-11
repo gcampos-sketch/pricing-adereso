@@ -19,7 +19,7 @@ const groups = [
     { id: "actividades", label: "Actividades por deal" },
   ] },
   { id: "avance-proyectos", label: "Avance de clientes", icon: ClipboardList, children: [
-    { id: "avance-proyectos", label: "Proyectos" },
+    { id: "avance-proyectos", label: "Proyectos (deals)" },
     { id: "avance-clientes", label: "Clientes" },
     { id: "proyectos", label: "Proyectos ganados" },
   ] },

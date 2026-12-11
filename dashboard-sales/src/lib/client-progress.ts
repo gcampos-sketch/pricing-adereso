@@ -21,6 +21,12 @@ export type ClientProgressProject = {
   companyAssociation: 'linked' | 'missing' | 'ambiguous';
   ownerId: string;
   owner: string | null;
+  pm: string | null;
+  products: string[];
+  channels: string[];
+  botPlan: string | null;
+  kickoff: string | null;
+  targetDelivery: string | null;
   viability: string | null;
   viabilityReason: string | null;
   onboarding: string | null;
@@ -30,6 +36,7 @@ export type ClientProgressProject = {
 export type ClientProgressCompany = {
   id: string;
   name: string;
+  csm: string | null;
   criticalIncident: string | null;
   lastCriticalIncidentReason: string | null;
 };
