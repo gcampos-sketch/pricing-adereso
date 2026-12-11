@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { selectProjectCompany } from "../src/lib/client-progress";
 import { readCustomerCompanyLinks } from "../src/lib/customer-directory.server";
 import type { gateway } from "../src/lib/hubspot.server";
 
@@ -35,4 +36,16 @@ test("authorization failures are not retried through a fallback", async () => {
   }) as typeof gateway;
   await expect(readCustomerCompanyLinks(["1"], request)).rejects.toThrow("HubSpot 403");
   expect(calls).toBe(1);
+});
+
+test("project signals attach only to a primary or uniquely associated company", () => {
+  expect(selectProjectCompany([{ id: "1", primary: false }, { id: "2", primary: true }]))
+    .toEqual({ companyId: "2", companyAssociation: "linked" });
+  expect(selectProjectCompany([{ id: "1", primary: false }]))
+    .toEqual({ companyId: "1", companyAssociation: "linked" });
+  expect(selectProjectCompany([{ id: "1", primary: false }, { id: "2", primary: false }]))
+    .toEqual({ companyId: null, companyAssociation: "ambiguous" });
+  expect(selectProjectCompany([{ id: "1", primary: true }, { id: "2", primary: true }]))
+    .toEqual({ companyId: null, companyAssociation: "ambiguous" });
+  expect(selectProjectCompany([])).toEqual({ companyId: null, companyAssociation: "missing" });
 });
