@@ -3,6 +3,7 @@ import {
   CLIENT_PROGRESS_STAGES, type ClientProgressCompany, type ClientProgressProject, type ClientProgressReport,
 } from '@/lib/client-progress';
 import { roleOwnerIds, type RoleFilter } from '@/lib/owner-roles';
+import { ClientSupportActivity } from './ClientSupportActivity';
 import { ClientProgressMatrix } from './ClientProgressMatrix';
 import './ClientProgress.css';
 
@@ -77,6 +78,7 @@ function Project({ project, company, portalId, expanded }: {
         <Signal label="Resultado de onboarding" value={project.onboarding} />
         <Signal label="Resumen de onboarding" value={project.onboardingSummary} />
       </dl>
+      <ClientSupportActivity kind="deal" id={project.id} />
       <footer>
         <HubSpotLink portalId={portalId} object="0-3" id={project.id} />
       </footer>
@@ -103,6 +105,7 @@ function CompanyCard({ company, rows, portalId, expanded }: AccountGroup & { por
         <Signal label="¿Se reportó una incidencia crítica?" value={company.criticalIncident} />
         <Signal label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
+      <ClientSupportActivity kind="company" id={company.id} />
       <footer><HubSpotLink portalId={portalId} object="0-2" id={company.id} /></footer>
       {rows.map(project => <Project key={project.id} project={project} company={company} portalId={portalId} />)}
     </div>

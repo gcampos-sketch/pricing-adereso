@@ -125,3 +125,8 @@
 .client-progress-chart-legend li span { width: 10px; height: 10px; border-radius: 50%; }
 .client-progress-chart-select { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 12px; }
 .client-progress-chart-select select { max-width: 100%; border: 1px solid var(--border); padding: 6px; border-radius: 6px; background: var(--background); color: inherit; }
+
+.client-support-emails { display: grid; gap: 8px; padding: 0; list-style: none; }
+.client-support-emails li { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.client-support-emails li span { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.client-support-emails time { color: var(--muted-foreground); }
