@@ -16,7 +16,8 @@
   `;
   document.head.append(practiceStyle);
  }
-  function notifyUsage(source,kind,target){if(parent!==window)parent.postMessage({type:'adereso:usage/v1',source,kind,target},location.origin);}
+  function notifyUsage(source,kind,target){// srcdoc has a null URL origin. "/" targets the same security origin.
+   if(parent!==window)parent.postMessage({type:'adereso:usage/v1',source,kind,target},'/');}
   function setupPractice(practicePanel,academy=false){
    const usageSource=academy?'academy':'playbook',revealed=new Set(),practiced=new Set();
    const categoryKey=group=>group.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll(' ','-');
@@ -360,6 +361,7 @@
    const renderBlock=block=>node(block,'block',!expansion);
    const layout=trackLayout(blocks,expansion);
    if(!layout){for(const b of blocks)content.append(renderBlock(b));return null;}
+   content.classList.add('guide-track');
    const {meeting,stages,prep,process,support}=layout;
    const signals=showSignals?upsellSignals(blocks):null;
    const intro=signals?.moved.includes(layout.intro)?undefined:layout.intro;
@@ -405,7 +407,10 @@
    }
    if(process){
     const details=renderBlock(process);details.classList.add('guide-reference');
-    content.append(details);targets.push({id:details.id,label:plain(process)});
+    const label=displayHeading(process).startsWith('proceso comercial')?'Proceso comercial':'Cómo se toma la decisión de compra';
+    const heading=details.querySelector(':scope > summary')||details;
+    if(heading.matches('summary,.guide-heading'))heading.textContent=label;
+    content.append(details);targets.push({id:details.id,label});
    }
    if(support.length){
     const resources=el('details','guide-fold guide-reference');resources.id=expansion?'guide-expansion-resources':'guide-playbook-resources';
@@ -450,6 +455,10 @@
    .guide-scope-bands{min-width:0}.guide-expansion-reveal{display:grid;grid-template-rows:0fr;opacity:0}.guide-expansion-reveal[data-expanded="true"]{grid-template-rows:1fr;opacity:1}.guide-expansion-reveal.guide-expansion-animated{transition:grid-template-rows 210ms cubic-bezier(.2,.7,.25,1),opacity 175ms ease}.guide-expansion-clip{min-height:0;overflow:hidden}.guide-expansion-filters{border-inline-start:2px solid rgba(255,213,64,.34);margin:9px 0 5px;padding:0 6px 5px 12px}.guide-controls>.guide-role-legend{margin:0}
    @media(prefers-reduced-motion:reduce){.guide-expansion-reveal.guide-expansion-animated{transition:none}}
    .guide-upsell-signals{margin:0 0 18px;padding:clamp(12px,3vw,20px);border:1px solid var(--b,#34353b);border-inline-start:2px solid rgba(255,213,64,.62);border-radius:12px;background:rgba(255,213,64,.035)}.guide-upsell-signals>h3{margin:0 0 8px;font:600 clamp(1rem,2.5vw,1.18rem) var(--head,system-ui);scroll-margin-top:24px}.guide-upsell-signals>.guide-line{margin:5px 0;font-size:.9rem}.guide-upsell-signals>.guide-paragraph:last-child{margin-top:10px}
+   .guide-track>.guide-fold>summary{font:600 1.0625rem/1.4 var(--head,system-ui);padding:17px 20px}
+   .guide-track>.guide-fold>summary :is(strong,b){font:inherit}
+   .guide-track>.guide-meeting:not([open]){background:transparent;border-color:var(--b,#34353b)}
+   .guide-track>hr{display:none}
    .guide-obj-scope{display:inline-block;margin:0 0 6px;padding:2px 8px;border:1px solid rgba(255,171,66,.4);border-radius:999px;color:#ffbd73;background:rgba(255,171,66,.1);font-size:.75rem}
 
   `;document.head.append(style);
@@ -467,12 +476,12 @@
     .guide-seller-content.guide-doc{margin:0;border:0;border-radius:0;padding:clamp(16px,4vw,28px);background:transparent}.guide-seller-content .guide-heading{line-height:1.25}.guide-seller-content em{color:var(--t2,#b2b3bd)}.guide-seller-venn{width:100%;height:auto;display:block;margin:0 0 16px}.guide-seller-content p{margin:10px 0}
     @media(max-width:460px){.guide-seller-dialog{border-radius:14px;width:calc(100% - 16px);max-height:calc(100dvh - 18px)}.guide-seller-trigger{width:48px;height:48px}}
    `;document.head.append(style);
-   const trigger=el('button','guide-seller-trigger');trigger.id='guide-good-seller-trigger';trigger.type='button';trigger.hidden=true;trigger.title='El buen comercial de Adereso';
+   const trigger=el('button','guide-seller-trigger');trigger.id='guide-good-seller-trigger';trigger.type='button';trigger.hidden=true;trigger.title='Guía del buen comercial en Adereso';
    trigger.setAttribute('aria-label',trigger.title);trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','guide-good-seller');
    const svgNS='http://www.w3.org/2000/svg',svg=(tag,attrs)=>{const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
    const icon=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'});icon.append(svg('path',{d:'M12 7c-3-2-6-2-9-1v12c3-1 6-1 9 1 3-2 6-2 9-1V6c-3-1-6-1-9 1zm0 0v12'}));trigger.append(icon);
    const dialog=el('dialog','guide-seller-dialog');dialog.id='guide-good-seller';dialog.setAttribute('aria-labelledby','guide-good-seller-title');
-   const header=el('header','guide-seller-header'),heading=el('div'),title=el('h2','','El buen comercial de Adereso');title.id='guide-good-seller-title';heading.append(el('div','guide-seller-kicker','Guía comercial'),title);
+   const header=el('header','guide-seller-header'),heading=el('div'),title=el('h2','','Guía del buen comercial en Adereso');title.id='guide-good-seller-title';heading.append(el('div','guide-seller-kicker','Playbook comercial'),title);
    const close=el('button','guide-seller-close','×');close.type='button';close.setAttribute('aria-label','Cerrar guía');close.autofocus=true;
    const body=el('section','guide-seller-content guide-doc');header.append(heading,close);dialog.append(header,body);document.body.append(trigger,dialog);
    function venn(){
@@ -483,7 +492,7 @@
     }
     return graphic;
    }
-   trigger.addEventListener('click',()=>{if(!dialog.open){notifyUsage('playbook','playbook_view','good-seller');dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});}});
+   trigger.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});notifyUsage('playbook','playbook_view','good-seller');}});
    close.addEventListener('click',()=>dialog.close());
    dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const b=dialog.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close();});
    dialog.addEventListener('close',()=>{if(!trigger.hidden)trigger.focus({preventScroll:true});});
