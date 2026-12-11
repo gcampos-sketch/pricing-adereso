@@ -1,4 +1,8 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, Pin, PinOff } from 'lucide-react';
+import { getClientProgressMeetings } from '@/lib/client-progress.functions';
+import { useClientProgressPins } from './useClientProgressPins';
 import {
   CLIENT_PROGRESS_STAGES, type ClientProgressCompany, type ClientProgressProject, type ClientProgressReport,
 } from '@/lib/client-progress';
@@ -14,7 +18,8 @@ const dateFormatter = new Intl.DateTimeFormat('es-CL', {
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const layouts = [
   { id: 'table', label: 'Tabla' }, { id: 'stages', label: 'Por etapa' },
-  { id: 'timeline', label: 'Cronología' }, { id: 'matrix', label: 'Matriz' },
+  { id: 'timeline', label: 'Cronología de etapas' }, { id: 'meetings', label: 'Última reunión' },
+  { id: 'matrix', label: 'Matriz' },
 ] as const;
 const UNASSIGNED = '__unassigned__';
 const usd = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -38,11 +43,23 @@ function HubSpotLink({ portalId, object, id }: { portalId: string; object: '0-2'
   </a>;
 }
 
-function Project({ project, company, portalId, expanded }: {
-  project: ClientProgressProject; company: ClientProgressCompany | undefined; portalId: string; expanded?: boolean;
+type PinControl = { pinned: boolean; toggle: () => void };
+
+function PinButton({ pin, name }: { pin: PinControl; name: string }) {
+  return <button type="button" className="client-progress-pin" aria-pressed={pin.pinned}
+    aria-label={(pin.pinned ? 'Desfijar ' : 'Fijar ') + name}
+    title={pin.pinned ? 'Desfijar' : 'Fijar arriba'} onClick={pin.toggle}>
+    {pin.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
+  </button>;
+}
+
+function Project({ project, company, portalId, expanded, pin }: {
+  project: ClientProgressProject; company: ClientProgressCompany | undefined; portalId: string; expanded?: boolean; pin?: PinControl;
 }) {
   const stage = stageById.get(project.stage);
-  return <details className="client-progress-item" open={expanded}>
+  return <div className="client-progress-card" data-pin={Boolean(pin)}>
+    {pin && <PinButton pin={pin} name={project.name} />}
+    <details className="client-progress-item" open={expanded}>
     <summary>
       <span>{project.name}</span>
       <small>{company?.name ?? (project.companyAssociation === 'ambiguous' ? 'Empresa por confirmar' : 'Sin empresa vinculada')}</small>
@@ -83,14 +100,18 @@ function Project({ project, company, portalId, expanded }: {
         <HubSpotLink portalId={portalId} object="0-3" id={project.id} />
       </footer>
     </div>
-  </details>;
+  </details></div>;
 }
 
 type ProjectRow = { project: ClientProgressProject; company: ClientProgressCompany | undefined };
 type AccountGroup = { company: ClientProgressCompany; rows: ClientProgressProject[] };
 
-function CompanyCard({ company, rows, portalId, expanded }: AccountGroup & { portalId: string; expanded?: boolean }) {
-  return <details className="client-progress-item" open={expanded}>
+function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & {
+  portalId: string; expanded?: boolean; pin?: PinControl;
+}) {
+  return <div className="client-progress-card" data-pin={Boolean(pin)}>
+    {pin && <PinButton pin={pin} name={company.name} />}
+    <details className="client-progress-item" open={expanded}>
     <summary>
       <span>{company.name}</span>
       <small>{rows.length} {rows.length === 1 ? 'proyecto' : 'proyectos'}</small>
@@ -109,36 +130,99 @@ function CompanyCard({ company, rows, portalId, expanded }: AccountGroup & { por
       <footer><HubSpotLink portalId={portalId} object="0-2" id={company.id} /></footer>
       {rows.map(project => <Project key={project.id} project={project} company={company} portalId={portalId} />)}
     </div>
-  </details>;
+  </details></div>;
 }
 
-function ProjectTable({ rows, portalId }: { rows: ProjectRow[]; portalId: string }) {
+function ProjectTable({ rows, portalId, pinFor }: {
+  rows: ProjectRow[]; portalId: string; pinFor: (id: string) => PinControl;
+}) {
   const [expanded, setExpanded] = useState<string | null>(null);
   return <div className="client-progress-table-wrap">
     <table className="client-progress-table">
-      <caption className="sr-only">Proyectos y alcance contratado</caption>
-      <thead><tr>{['Proyecto', 'Empresa', 'Etapa', 'PM', 'CS', 'Salud', 'Productos', 'Canales', 'Plan Bot'].map(label =>
-        <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <caption className="sr-only">Proyectos y responsables</caption>
+      <thead><tr>{['Proyecto', 'Etapa', 'Responsables', 'Estado'].map(label =>
+        <th key={label} scope="col">{label}</th>)}<th scope="col"><span className="sr-only">Fijar</span></th></tr></thead>
       <tbody>{rows.map(({ project, company }) => {
         const stage = stageById.get(project.stage);
         const open = expanded === project.id;
         return <Fragment key={project.id}>
-          <tr>
-            <th scope="row"><button type="button" aria-expanded={open} onClick={() => setExpanded(open ? null : project.id)}>{project.name}</button></th>
-            <td>{company?.name ?? (project.companyAssociation === 'ambiguous' ? 'Por confirmar' : 'Sin empresa')}</td>
-            <td>{stage?.code} {stage?.label}</td>
-            <td>{project.pm ?? 'Sin asignar'}</td>
-            <td>{company ? company.csm ?? 'Sin asignar' : '—'}</td>
-            <td>{company?.health ?? '—'}</td>
-            <td>{project.products.join(', ') || '—'}</td>
-            <td>{project.channels.join(', ') || '—'}</td>
-            <td>{project.botPlan ?? '—'}</td>
+          <tr data-project-row>
+            <th scope="row">
+              <button type="button" aria-expanded={open} onClick={() => setExpanded(open ? null : project.id)}>
+                <ChevronDown aria-hidden="true" />{project.name}
+              </button>
+              <small>{company?.name ?? (project.companyAssociation === 'ambiguous' ? 'Empresa por confirmar' : 'Sin empresa vinculada')}</small>
+            </th>
+            <td><span className="client-progress-stage">{stage?.code} {stage?.label}</span></td>
+            <td className="client-progress-team">
+              <span><small>PM</small> {project.pm ?? 'Sin asignar'}</span>
+              <span><small>CS</small> {company ? company.csm ?? 'Sin asignar' : '—'}</span>
+            </td>
+            <td className="client-progress-team">
+              <span><small>Salida</small> {project.viability ?? '—'}</span>
+              <span><small>Salud</small> {company?.health ?? '—'}</span>
+            </td>
+            <td><PinButton pin={pinFor(project.id)} name={project.name} /></td>
           </tr>
-          {open && <tr><td colSpan={9}><Project project={project} company={company} portalId={portalId} expanded /></td></tr>}
+          {open && <tr><td colSpan={5}><Project project={project} company={company} portalId={portalId} expanded /></td></tr>}
         </Fragment>;
       })}</tbody>
     </table>
   </div>;
+}
+
+const meetingDate = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Coyhaique',
+});
+
+function MeetingChronology({ rows, portalId, pinFor }: {
+  rows: ProjectRow[]; portalId: string; pinFor: (id: string) => PinControl;
+}) {
+  const [oldest, setOldest] = useState(false);
+  const query = useQuery({
+    queryKey: ['client-progress-meetings'],
+    queryFn: () => getClientProgressMeetings(),
+    staleTime: 60_000,
+    refetchInterval: 90_000,
+  });
+  if (query.isPending) return <p className="client-progress-feedback" role="status">Consultando reuniones en HubSpot…</p>;
+  const meetings = query.data;
+  if (!meetings) return <p className="client-progress-feedback" role="status">
+    No se pudieron cargar las reuniones. <button type="button" onClick={() => void query.refetch()}>Reintentar</button>
+  </p>;
+  const dated = rows.flatMap(row => {
+    const meeting = meetings[row.project.id];
+    return meeting?.state === 'dated' ? [{ ...row, at: meeting.at, day: meetingDate.format(meeting.at) }] : [];
+  }).sort((a, b) => (oldest ? a.at - b.at : b.at - a.at) || collator.compare(a.project.name, b.project.name));
+  const dates = new Map<string, typeof dated>();
+  for (const row of dated) {
+    const group = dates.get(row.day);
+    if (group) group.push(row);
+    else dates.set(row.day, [row]);
+  }
+  const missing = rows.filter(row => meetings[row.project.id]?.state === 'missing');
+  const unavailable = rows.filter(row => !meetings[row.project.id] || meetings[row.project.id]?.state === 'unverified');
+  const card = ({ project, company }: ProjectRow) => <Project key={project.id} project={project}
+    company={company} portalId={portalId} pin={pinFor(project.id)} />;
+  return <section aria-label="Cronología por última reunión">
+    <div className="client-progress-meeting-toolbar">
+      <p>Última reunión realizada en HubSpot, por deal.</p>
+      <label>Orden <select value={oldest ? 'oldest' : 'recent'} onChange={event => setOldest(event.target.value === 'oldest')}>
+        <option value="recent">Más recientes primero</option>
+        <option value="oldest">Más antiguas primero</option>
+      </select></label>
+    </div>
+    {query.isError && <p className="client-progress-feedback" role="status">Se muestran datos de la última lectura disponible.</p>}
+    {[...dates].map(([day, deals]) => <section key={day} className="client-progress-date-group">
+      <h2>{day}</h2>{deals.map(card)}
+    </section>)}
+    {missing.length > 0 && <details className="client-progress-meeting-empty">
+      <summary>Sin reunión realizada registrada <span>{missing.length}</span></summary>{missing.map(card)}
+    </details>}
+    {unavailable.length > 0 && <details className="client-progress-meeting-empty">
+      <summary>Última reunión sin confirmar <span>{unavailable.length}</span></summary>{unavailable.map(card)}
+    </details>}
+  </section>;
 }
 
 function StageOverview({ rows, stage, onStage }: { rows: ClientProgressProject[]; stage: string; onStage: (next: string) => void }) {
@@ -166,6 +250,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
   const [cs, setCs] = useState('');
   const [product, setProduct] = useState('');
   const [layout, setLayout] = useState<typeof layouts[number]['id']>('table');
+  const pins = useClientProgressPins();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const { companies, projects, stageRows, pmOptions, csOptions, productOptions } = useMemo(() => {
     const allowed = roleOwnerIds(role);
@@ -210,6 +295,15 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
   }, [report, role, search, stage, pm, cs, product]);
 
   const selected = companies.find(group => group.company.id === selectedCompany);
+  const projectPin = (id: string): PinControl => ({
+    pinned: pins.pinned(`project:${id}`), toggle: () => pins.toggle(`project:${id}`),
+  });
+  const companyPin = (id: string): PinControl => ({
+    pinned: pins.pinned(`company:${id}`), toggle: () => pins.toggle(`company:${id}`),
+  });
+  const pinnedProjects = projects.filter(({ project }) => projectPin(project.id).pinned);
+  const standardProjects = pinnedProjects.length ? projects.filter(({ project }) => !projectPin(project.id).pinned) : projects;
+  const pinnedCompanies = companies.filter(({ company }) => companyPin(company.id).pinned);
   return <main className="pulse-main client-progress">
     {tabs}
     <header className="client-progress-header">
@@ -222,7 +316,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
       <button type="button" className="tab" onClick={onRefresh} disabled={isRefreshing}>Actualizar</button>
     </header>
     {refreshFailed && <p role="status">Falló la última actualización. Se muestran los datos de la lectura anterior.</p>}
-    <div className="client-progress-filters">
+    <div className="client-progress-filters" aria-label="Filtros">
       <label>Buscar<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Negocio, empresa o comercial" /></label>
       <label>Etapa actual<select value={stage} onChange={event => setStage(event.target.value)}>
         <option value="">Todas las etapas</option>
@@ -250,18 +344,30 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
           onClick={() => setLayout(item.id)}>{item.label}</button>)}
       </div>
       <p aria-live="polite">{projects.length} {projects.length === 1 ? 'proyecto' : 'proyectos'}</p>
+      {pinnedProjects.length > 0 && <section className="client-progress-pinned" aria-label="Proyectos fijados">
+        <h2><Pin aria-hidden="true" />Fijados <small>{pinnedProjects.length}</small></h2>
+        {pinnedProjects.map(({ project, company }) => <Project key={project.id} project={project}
+          company={company} portalId={portalId} pin={projectPin(project.id)} />)}
+      </section>}
+      {layout === 'meetings' && projects.length > 0 &&
+        <MeetingChronology rows={projects} portalId={portalId} pinFor={projectPin} />}
       {layout === 'stages' && <StageOverview rows={stageRows} stage={stage} onStage={setStage} />}
       {layout === 'matrix' && <>
         <ClientProgressMatrix companies={companies} onCompany={setSelectedCompany} />
-        {selected && <CompanyCard key={selected.company.id} {...selected} portalId={portalId} expanded />}
+        {selected && <CompanyCard key={selected.company.id} {...selected} portalId={portalId} pin={companyPin(selected.company.id)} expanded />}
       </>}
-      {layout === 'timeline' && projects.map(({ project, company }) =>
-        <Project key={project.id} project={project} company={company} portalId={portalId} />)}
-      {(layout === 'table' || layout === 'stages') && projects.length > 0 && <ProjectTable rows={projects} portalId={portalId} />}
+      {layout === 'timeline' && standardProjects.map(({ project, company }) =>
+        <Project key={project.id} project={project} company={company} portalId={portalId} pin={projectPin(project.id)} />)}
+      {(layout === 'table' || layout === 'stages') && standardProjects.length > 0 && <ProjectTable rows={standardProjects} portalId={portalId} pinFor={projectPin} />}
       {!projects.length && <p className="empty-state">No hay proyectos para estos filtros.</p>}
     </> : <>
       <p aria-live="polite">{companies.length} {companies.length === 1 ? 'empresa' : 'empresas'} con proyectos</p>
-      {companies.map(group => <CompanyCard key={group.company.id} {...group} portalId={portalId} />)}
+      {pinnedCompanies.length > 0 && <section className="client-progress-pinned" aria-label="Empresas fijadas">
+        <h2><Pin aria-hidden="true" />Fijadas <small>{pinnedCompanies.length}</small></h2>
+        {pinnedCompanies.map(group => <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={companyPin(group.company.id)} />)}
+      </section>}
+      {companies.filter(({ company }) => !companyPin(company.id).pinned)
+        .map(group => <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={companyPin(group.company.id)} />)}
       {!companies.length && <p className="empty-state">No hay empresas con proyectos vinculados para estos filtros.</p>}
     </>}
   </main>;

@@ -21,3 +21,10 @@ export const getClientSupport = createServerFn({ method: 'GET' })
     const { readClientSupport } = await import('./client-support.server');
     return readClientSupport(data);
   });
+
+export const getClientProgressMeetings = createServerFn({ method: 'GET' })
+  .middleware([requireMfa])
+  .handler(async () => {
+    const { readClientProgressMeetings } = await import('./client-progress-meetings.server');
+    return readClientProgressMeetings();
+  });

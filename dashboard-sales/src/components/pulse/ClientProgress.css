@@ -131,3 +131,92 @@
 .client-support-emails li { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .client-support-emails li span { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .client-support-emails time { color: var(--muted-foreground); }
+
+.client-progress {
+  --progress-radius: 16px;
+  --progress-surface: color-mix(in srgb, var(--foreground) 3%, transparent);
+  --progress-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.client-progress-header h1 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); }
+.client-progress-filters {
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--progress-radius);
+  background: var(--progress-surface);
+}
+.client-progress-filters label { min-width: 0; }
+.client-progress-filters input,
+.client-progress-filters select,
+.client-progress-meeting-toolbar select {
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: inherit;
+  padding: 8px 11px;
+}
+.client-progress-filters label:has(input) { flex: 1 1 175px; }
+.client-progress-layout { gap: 8px; }
+.client-progress-layout button { border-radius: 999px; }
+.client-progress-stage {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: var(--progress-surface);
+}
+.client-progress-card { position: relative; }
+.client-progress-card[data-pin="true"] > details > summary { padding-inline-end: 52px; }
+.client-progress-card > .client-progress-pin { position: absolute; inset: 5px 8px auto auto; z-index: 1; }
+.client-progress-item,
+.client-progress-table-wrap,
+.client-progress-matrix,
+.client-progress-stage-overview button {
+  border-radius: var(--progress-radius);
+}
+.client-progress-item > summary { min-height: 48px; border-radius: var(--progress-radius); }
+.client-progress-item > summary:hover,
+.client-progress-table tr[data-project-row]:hover { background: var(--progress-hover); }
+.client-progress-item > summary > small { font-size: .8rem; }
+.client-progress-signals > div { border-radius: 12px; }
+.client-progress-table th,
+.client-progress-table td { padding-block: 12px; vertical-align: middle; }
+.client-progress-table :is(th, td) { min-width: 0; }
+.client-progress-table tbody th { width: 34%; min-width: 160px; }
+.client-progress-table th button {
+  display: inline-flex; gap: 6px; align-items: baseline; text-decoration: none; font-weight: 650;
+}
+.client-progress-table th button:hover { text-decoration: underline; }
+.client-progress-table th button svg { width: 14px; height: 14px; flex: none; align-self: center; }
+.client-progress-table th button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.client-progress-table th > small { display: block; margin: 3px 0 0 20px; color: var(--muted-foreground); font-weight: 400; }
+.client-progress-table td:last-child { width: 1%; }
+.client-progress-team > span { display: block; }
+.client-progress-team > span + span { margin-top: 3px; }
+.client-progress-team small { display: inline-block; min-width: 4ch; margin-right: 3px; color: var(--muted-foreground); }
+.client-progress-pin {
+  display: inline-grid; place-items: center; width: 36px; height: 36px;
+  color: var(--muted-foreground); border: 1px solid transparent; border-radius: 50%;
+}
+.client-progress-pin svg, .client-progress-pinned h2 svg { width: 16px; height: 16px; }
+.client-progress-pin:hover { background: var(--progress-hover); color: var(--foreground); }
+.client-progress-pin[aria-pressed="true"] { color: #76a5ff; background: color-mix(in srgb, #3b82f6 14%, transparent); }
+.client-progress :is(button, select, input, summary):focus-visible { outline: 2px solid #76a5ff; outline-offset: 2px; }
+.client-progress-pinned { margin: 12px 0 22px; padding: 12px 14px; border-radius: var(--progress-radius); background: var(--progress-surface); }
+.client-progress-pinned h2 { display: flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 650; }
+.client-progress-pinned h2 small { color: var(--muted-foreground); }
+.client-progress-meeting-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-block: 14px; }
+.client-progress-meeting-toolbar p, .client-progress-feedback { color: var(--muted-foreground); }
+.client-progress-meeting-toolbar select { margin-inline-start: 6px; }
+.client-progress-date-group { margin-block: 18px; }
+.client-progress-date-group h2 { color: var(--muted-foreground); font-size: .84rem; font-weight: 650; }
+.client-progress-meeting-empty { margin-block: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--progress-radius); }
+.client-progress-meeting-empty > summary { cursor: pointer; }
+.client-progress-meeting-empty > summary span { margin-left: 6px; color: var(--muted-foreground); }
+@media (max-width: 620px) {
+  .client-progress-filters label { flex: 1 1 135px; }
+  .client-progress-table tbody th { min-width: 130px; }
+  .client-progress-table :is(td, th) { padding-inline: 8px; }
+  .client-progress-table td:last-child { padding-inline: 2px 5px; }
+}
