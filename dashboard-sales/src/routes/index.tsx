@@ -1,3 +1,5 @@
+import { ClientProgress } from '@/components/pulse/ClientProgress';
+import { getClientProgress } from '@/lib/client-progress.functions';
 import { DashboardPopupContext } from "@/contexts/DashboardPopupContext";
 import { HubEntryTracker } from "@/components/HubEntryTracker";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
@@ -224,6 +226,21 @@ function Index({ embedded = false }: { embedded?: boolean }) {
     }).catch(() => { /* The query exposes the refresh error. */ });
   }, [queryClient]);
   const diagnostic = useReport(diagnosticQ, view === 'diagnostico');
+  const progressEnabled = view === 'avance-proyectos' || view === 'avance-clientes';
+  const progress = useQuery({
+    queryKey: ['client-progress'],
+    queryFn: () => getClientProgress({ data: {} }),
+    enabled: progressEnabled,
+    staleTime: 60_000,
+    refetchInterval: 90_000,
+  });
+  const refetchProgress = useCallback(() => {
+    void queryClient.fetchQuery({
+      queryKey: ['client-progress'],
+      queryFn: () => getClientProgress({ data: { fresh: true } }),
+      staleTime: 0,
+    }).catch(() => { /* The query exposes the refresh error. */ });
+  }, [queryClient]);
 
   useEffect(() => {
     document.body.dataset["reportNavigation"] = embedded ? (sidebarCollapsed ? "embedded-panel-closed" : "embedded-panel") : sidebarCollapsed ? "collapsed" : "expanded";
@@ -308,7 +325,9 @@ function Index({ embedded = false }: { embedded?: boolean }) {
   // Other reports are fetched only when selected, never competing with the home load.
 
   const active =
-    view === "contactabilidad"
+    progressEnabled
+      ? { ...progress, isRefreshing: progress.isFetching, refetch: refetchProgress }
+      : view === "contactabilidad"
       ? { ...contactability, isRefreshing: contactability.isFetching, refetch: refetchContactability }
       : view === 'diagnostico'
       ? diagnostic
@@ -369,6 +388,8 @@ function Index({ embedded = false }: { embedded?: boolean }) {
     simulador: 'Preparando datos del simulador', perdidos: 'Consultando negocios perdidos', calidad: 'Consultando calidad comercial',
     contactabilidad: 'Consultando actividad comercial en HubSpot',
     diagnostico: 'Consultando las ediciones del diagnóstico comercial',
+    'avance-proyectos': 'Consultando el avance de proyectos',
+    'avance-clientes': 'Consultando proyectos e incidencias de clientes',
     'perfil-pipeline': 'Preparando perfil del pipeline',
     actividades: 'Preparando actividades por deal', scenarios: 'Preparando escenarios guardados', pipeline: 'Preparando pipeline y reuniones', forecast: 'Preparando forecast y prioridades', conversion: 'Preparando resultados y conversión',
   };
@@ -399,7 +420,7 @@ function Index({ embedded = false }: { embedded?: boolean }) {
           {tabs}
           <h1 className="pulse-h1">Sales Dashboard</h1>
           <div className="empty-state" style={{ marginTop: 24 }}>
-            {view === 'contactabilidad' ? 'No pudimos leer la actividad comercial.' : view === 'diagnostico' ? 'No pudimos leer las ediciones del diagnóstico.' : 'No pudimos leer el pipeline en vivo.'}{" "}
+            {view === 'contactabilidad' ? 'No pudimos leer la actividad comercial.' : view === 'diagnostico' ? 'No pudimos leer las ediciones del diagnóstico.' : progressEnabled ? 'No pudimos leer el avance de clientes en HubSpot.' : 'No pudimos leer el pipeline en vivo.'}{" "}
             {active.error instanceof Error ? active.error.message : ""}
           </div>
           <button className="tab" type="button" style={{ marginTop: 16 }} onClick={active.refetch}>
@@ -415,6 +436,19 @@ function Index({ embedded = false }: { embedded?: boolean }) {
         title={loadingMessage}
       />
     );
+  }
+
+  if (progressEnabled && progress.data) {
+    return <ClientProgress
+      view={view === 'avance-proyectos' ? 'projects' : 'companies'}
+      report={progress.data}
+      portalId={progress.data.portalId}
+      tabs={tabs}
+      role={roleFilter}
+      onRefresh={refetchProgress}
+      isRefreshing={progress.isFetching}
+      refreshFailed={progress.isError}
+    />;
   }
 
   if (view === "contactabilidad" && contactability.data) {

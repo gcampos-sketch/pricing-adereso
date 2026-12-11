@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./ReportSidebar.css";
-import { BarChart3, BriefcaseBusiness, ChevronDown, Handshake, PanelLeftClose, PanelLeftOpen, Users, Workflow, X } from "lucide-react";
+import { BarChart3, BriefcaseBusiness, ChevronDown, ClipboardList, Handshake, PanelLeftClose, PanelLeftOpen, Users, Workflow, X } from "lucide-react";
 import { AccountMenu } from "@/components/AuthGate";
 import { DashboardMenu } from "./DashboardMenu";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,10 @@ const groups = [
     { id: "perfil-pipeline", label: "Perfil del pipeline" },
     { id: "contactabilidad", label: "Contactabilidad" },
     { id: "actividades", label: "Actividades por deal" },
+  ] },
+  { id: "avance-proyectos", label: "Avance de clientes", icon: ClipboardList, children: [
+    { id: "avance-proyectos", label: "Proyectos" },
+    { id: "avance-clientes", label: "Clientes" },
     { id: "proyectos", label: "Proyectos ganados" },
   ] },
   { id: "conversion", label: "Resultados", icon: BarChart3, children: [

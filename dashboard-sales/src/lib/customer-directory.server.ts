@@ -43,6 +43,52 @@ export async function readCustomerCompanyLinks(
   }
 }
 
+export async function readExactDealCompanyAssociations(dealIds: string[]) {
+  const associations: Record<string, { id: string; primary: boolean }[]> = {};
+  // Small batches avoid HubSpot association timeouts on large sets of empty links.
+  const batches = Array.from({ length: Math.ceil(dealIds.length / 25) }, (_, index) =>
+    dealIds.slice(index * 25, index * 25 + 25),
+  );
+  for (let offset = 0; offset < batches.length; offset += 2) {
+    await Promise.all(
+      batches.slice(offset, offset + 2).map(async (batch) => {
+        const page = await readCustomerCompanyLinks(batch);
+        for (const error of page.errors ?? []) {
+          if (error.subCategory !== "crm.associations.NO_ASSOCIATIONS_FOUND")
+            throw Error("No se pudieron verificar las empresas de todos los negocios.");
+          for (const id of error.context?.fromObjectId ?? []) associations[id] = [];
+        }
+        for (const row of page.results) {
+          const links = [...row.to];
+          let after = row.paging?.next?.after;
+          const seen = new Set<string>();
+          while (after) {
+            if (seen.has(after)) throw Error("Asociaciones incompletas.");
+            seen.add(after);
+            const next = await gateway<{
+              results: CompanyLink[];
+              paging?: { next?: { after: string } };
+            }>(
+              `/crm/v4/objects/deals/${row.from.id}/associations/companies?limit=500&after=${encodeURIComponent(after)}`,
+            );
+            links.push(...next.results);
+            after = next.paging?.next?.after;
+          }
+          associations[row.from.id] = links.map((link) => ({
+            id: String(link.toObjectId),
+            primary: link.associationTypes.some(
+              (type) => type.typeId === 5 && type.category === "HUBSPOT_DEFINED",
+            ),
+          }));
+        }
+        if (batch.some((id) => !Object.hasOwn(associations, id)))
+          throw Error("Faltan asociaciones de negocios.");
+      }),
+    );
+  }
+  return associations;
+}
+
 /** Complete bounded searches; fail closed on changed totals, missing pages or API ceiling. */
 export async function searchAll(kind: string, filterGroups: unknown[], properties: string[]) {
   const rows: RawDeal[] = [];
@@ -102,8 +148,6 @@ export async function readCustomerEvidence() {
       "dealtype",
     ],
   );
-  const associations: Record<string, { id: string; primary: boolean }[]> = {};
-  // Small batches avoid HubSpot association timeouts on large sets of empty links.
   // Only current won/churn records can establish customer status or instance identity.
   // Open/lost deals cannot turn prospects into clients and need no association reads here.
   const relevant = deals.filter(
@@ -111,46 +155,7 @@ export async function readCustomerEvidence() {
       CUSTOMER_WON_STAGES.has(deal.properties["dealstage"] ?? "") ||
       deal.properties["dealstage"] === CUSTOMER_CHURN_STAGE,
   );
-  const batches = Array.from({ length: Math.ceil(relevant.length / 25) }, (_, index) =>
-    relevant.slice(index * 25, index * 25 + 25),
-  );
-  for (let offset = 0; offset < batches.length; offset += 2) {
-    await Promise.all(
-      batches.slice(offset, offset + 2).map(async (batch) => {
-        const page = await readCustomerCompanyLinks(batch.map((row) => row.id));
-        for (const error of page.errors ?? []) {
-          if (error.subCategory !== "crm.associations.NO_ASSOCIATIONS_FOUND")
-            throw Error("No se pudieron verificar las empresas de todos los negocios.");
-          for (const id of error.context?.fromObjectId ?? []) associations[id] = [];
-        }
-        for (const row of page.results) {
-          const links = [...row.to];
-          let after = row.paging?.next?.after;
-          const seen = new Set<string>();
-          while (after) {
-            if (seen.has(after)) throw Error("Asociaciones incompletas.");
-            seen.add(after);
-            const next = await gateway<{
-              results: CompanyLink[];
-              paging?: { next?: { after: string } };
-            }>(
-              `/crm/v4/objects/deals/${row.from.id}/associations/companies?limit=500&after=${encodeURIComponent(after)}`,
-            );
-            links.push(...next.results);
-            after = next.paging?.next?.after;
-          }
-          associations[row.from.id] = links.map((link) => ({
-            id: String(link.toObjectId),
-            primary: link.associationTypes.some(
-              (type) => type.typeId === 5 && type.category === "HUBSPOT_DEFINED",
-            ),
-          }));
-        }
-        if (batch.some((row) => !(row.id in associations)))
-          throw Error("Faltan asociaciones de negocios.");
-      }),
-    );
-  }
+  const associations = await readExactDealCompanyAssociations(relevant.map((deal) => deal.id));
   const known = new Set(companies.map((row) => row.id));
   const missing = [
     ...new Set(
