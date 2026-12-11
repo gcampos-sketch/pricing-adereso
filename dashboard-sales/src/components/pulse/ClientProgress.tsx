@@ -101,7 +101,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
         <h1 className="pulse-h1">{view === 'projects' ? 'Proyectos' : 'Clientes'}</h1>
         <p>{view === 'projects'
           ? 'Seguimiento por negocio. La línea de tiempo muestra la última fecha de ingreso registrada por etapa.'
-          : 'Incidencias de empresa y seguimiento de sus negocios asociados.'}</p>
+          : 'Última evaluación de incidencias registrada por Diio en HubSpot y seguimiento de los negocios de cada empresa.'}</p>
       </div>
       <button type="button" className="tab" onClick={onRefresh} disabled={isRefreshing}>Actualizar</button>
     </header>
@@ -120,7 +120,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
     </> : <>
       <p aria-live="polite">{companies.length} {companies.length === 1 ? 'empresa' : 'empresas'} con proyectos</p>
       {companies.map(({ company, rows }) => <details key={company.id} className="client-progress-item">
-        <summary><span>{company.name}</span><small>{rows.length} {rows.length === 1 ? 'proyecto' : 'proyectos'}</small><span className="client-progress-stage">Incidencia crítica · {company.criticalIncident ?? 'Sin dato'}</span></summary>
+        <summary><span>{company.name}</span><small>{rows.length} {rows.length === 1 ? 'proyecto' : 'proyectos'}</small><span className="client-progress-stage">Incidencia crítica en Diio · {company.criticalIncident ?? 'Sin dato'}</span></summary>
         <div className="client-progress-body">
           <dl className="client-progress-signals">
             <Signal label="¿Se reportó una incidencia crítica?" value={company.criticalIncident} />
