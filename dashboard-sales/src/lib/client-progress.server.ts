@@ -49,6 +49,12 @@ function selectedLabels(raw: string | null | undefined, labels: ReadonlyMap<stri
   return [...new Set(options.map(value => labels.get(value) ?? value))];
 }
 
+function companyMetric(properties: Props, key: string) {
+  const value = field(properties, key);
+  const number = value === null ? NaN : Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
 async function readCompanies(ids: string[]) {
   const companies: RawDeal[] = [];
   for (let offset = 0; offset < ids.length; offset += 100) {
@@ -57,7 +63,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: ['name', 'csm', INCIDENT, INCIDENT_REASON],
+          properties: ['name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', INCIDENT, INCIDENT_REASON],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -71,14 +77,14 @@ async function readCompanies(ids: string[]) {
   return companies;
 }
 
-const CACHE = 'client-progress/v2';
+const CACHE = 'client-progress/v3';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
   return getCached(CACHE, TTL_DEALS, async () => {
     const [
       deals, owners, viabilityLabels, onboardingLabels, incidentLabels, pmLabels, csmLabels,
-      productLabels, channelLabels, planLabels,
+      productLabels, channelLabels, planLabels, healthLabels,
     ] = await Promise.all([
       readCompleteCommercialRecords(dealProperties, gateway, CLIENT_PROGRESS_STAGE_IDS),
       getOwners(),
@@ -90,6 +96,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       getPropertyOptionLabels(productField),
       getPropertyOptionLabels(channelField),
       getPropertyOptionLabels(planField),
+      optionLabels('companies', 'salud'),
     ]);
     const associations = await readExactDealCompanyAssociations(deals.map(deal => deal.id));
     const people = new Map(owners.map(owner => [owner.id, [owner.firstName, owner.lastName].filter(Boolean).join(' ')]));
@@ -141,6 +148,9 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: field(properties, 'csm', csmLabels),
+      health: field(properties, 'salud', healthLabels),
+      employees: companyMetric(properties, 'numberofemployees'),
+      mrrUsd: companyMetric(properties, 'mrr_neto'),
       criticalIncident: field(properties, INCIDENT, incidentLabels),
       lastCriticalIncidentReason: field(properties, INCIDENT_REASON),
     }));
