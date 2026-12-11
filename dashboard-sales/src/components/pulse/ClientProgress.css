@@ -11,6 +11,7 @@
 .client-progress-header p { margin: 6px 0 0; color: var(--muted-foreground); }
 .client-progress-filters { margin-bottom: 14px; }
 .client-progress-filters label { display: grid; gap: 4px; font-size: .85rem; }
+.client-progress-product-filter { max-width: min(100%, 320px); }
 .client-progress-filters input,
 .client-progress-filters select {
   border: 1px solid var(--border);

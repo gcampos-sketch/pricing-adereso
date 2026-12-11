@@ -164,21 +164,25 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
   const [stage, setStage] = useState('');
   const [pm, setPm] = useState('');
   const [cs, setCs] = useState('');
+  const [product, setProduct] = useState('');
   const [layout, setLayout] = useState<typeof layouts[number]['id']>('table');
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
-  const { companies, projects, stageRows, pmOptions, csOptions } = useMemo(() => {
+  const { companies, projects, stageRows, pmOptions, csOptions, productOptions } = useMemo(() => {
     const allowed = roleOwnerIds(role);
     const companyById = new Map(report.companies.map(company => [company.id, company]));
     const query = findable(search.trim());
     const scope = report.projects.filter(project => !allowed || allowed.has(project.ownerId));
     const pms = new Set<string>();
     const csms = new Set<string>();
+    const productOptions = new Set<string>();
     for (const project of scope) {
       if (project.pm && project.pm !== 'Asignado · nombre sin resolver') pms.add(project.pm);
       const csm = companyById.get(project.companyId ?? '')?.csm;
       if (csm) csms.add(csm);
+      for (const option of project.products) productOptions.add(option);
     }
     const stageRows = scope.filter(project => {
+      if (product && (product === UNASSIGNED ? project.products.length > 0 : !project.products.includes(product))) return false;
       if (pm && (pm === UNASSIGNED ? project.pm !== null : pm !== project.pm)) return false;
       const company = companyById.get(project.companyId ?? '');
       if (cs && (!company || (cs === UNASSIGNED ? company.csm !== null : cs !== company.csm))) return false;
@@ -200,9 +204,10 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
       .map(company => ({ company, rows: byCompany.get(company.id) ?? [] }));
     return {
       companies: groups, stageRows, pmOptions: [...pms].sort(collator.compare), csOptions: [...csms].sort(collator.compare),
+      productOptions: [...productOptions].sort(collator.compare),
       projects: rows.map(project => ({ project, company: companyById.get(project.companyId ?? '') })),
     };
-  }, [report, role, search, stage, pm, cs]);
+  }, [report, role, search, stage, pm, cs, product]);
 
   const selected = companies.find(group => group.company.id === selectedCompany);
   return <main className="pulse-main client-progress">
@@ -231,6 +236,13 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
         <option value="">Todos los CS</option><option value={UNASSIGNED}>Sin CS asignado</option>
         {csOptions.map(name => <option key={name}>{name}</option>)}
       </select></label>
+      <label className="client-progress-product-filter">Productos a contratar
+        <select value={product} onChange={event => setProduct(event.target.value)}>
+          <option value="">Todos los productos</option>
+          <option value={UNASSIGNED}>Sin productos registrados</option>
+          {productOptions.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
     </div>
     {view === 'projects' ? <>
       <div className="client-progress-layout" role="group" aria-label="Vista de proyectos">
