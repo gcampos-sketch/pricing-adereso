@@ -1032,8 +1032,8 @@
 .br-shopping-v2.br-studio-conversation .br-studio-desk-product{overflow:visible}
 .br-shopping-v2.br-studio-conversation .br-studio-desk-product .br-ticket-inside{grid-template-columns:minmax(200px,.72fr) minmax(0,1.8fr);height:650px;min-width:0;gap:18px;padding:18px}
 .br-studio-conversation .br-ticket-properties,.br-studio-conversation .br-studio-human-queue{display:none!important}
-.br-studio-conversation:is([data-industry-active="ecommerce"],[data-industry-active="assisted"])[data-demo-step="10"] .br-studio-ai-queue{display:none!important}
-.br-studio-conversation:is([data-industry-active="ecommerce"],[data-industry-active="assisted"])[data-demo-step="10"] .br-studio-human-queue{display:block!important;grid-column:1;grid-row:1}
+.br-studio-conversation:is([data-industry-active="ecommerce"],[data-industry-active="assisted"],[data-industry-active="hr"])[data-demo-step="10"] .br-studio-ai-queue{display:none!important}
+.br-studio-conversation:is([data-industry-active="ecommerce"],[data-industry-active="assisted"],[data-industry-active="hr"])[data-demo-step="10"] .br-studio-human-queue{display:block!important;grid-column:1;grid-row:1}
 .br-studio-conversation .br-ticket-thread{grid-column:2;grid-row:1}
 .br-shopping-v2.br-studio-conversation[data-shopping-view="team"] .br-ticket-thread{height:auto;min-height:0}
 .br-shopping-v2.br-studio-conversation .br-studio-desk-product .br-ticket-chat{padding:24px;gap:18px;background:radial-gradient(ellipse at top right,#9691c608,transparent 65%),#111413}
@@ -1346,3 +1346,7 @@ button.br-business-case-link:is(:hover,:focus-visible){background:#ffd54014;bord
  .br-resource[open]::backdrop{animation:br-shade-in .3s ease-out}
  @keyframes br-shade-in{from{opacity:0}to{opacity:1}}
 }
+
+.br-studio-file{display:flex;align-items:center;gap:.8em;margin:.5em 0;padding:.8em 1em;background:#0c1416a6;border:1px solid #bcdfd22e;border-radius:.8em;overflow-wrap:anywhere}
+.br-studio-file>b{padding:.55em .4em;border-radius:.35em;color:#ffc5b7;background:#f795821a;font:600 .75em/1.2 var(--font-body)}
+.br-studio-file>span>small{display:block;margin-top:.25em;color:#aec4bc;font-size:.85em;text-align:left}
