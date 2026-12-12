@@ -520,9 +520,13 @@ ${deskAnalytics()}</div></div></div><div class="br-inframe-transport"><nav aria-
 <div class="br-industry-tabs" role="tablist" aria-label="Escenarios por industria">${Object.entries(studioIndustries).map(([key,s],i)=>`<button type="button" role="tab" aria-selected="${!i}" tabindex="${i?-1:0}" aria-controls="br-industry-panel" id="br-industry-${key}" data-industry="${key}">${s.name}</button>`).join('')}</div>
 <div id="br-industry-panel" role="tabpanel" aria-labelledby="br-industry-ecommerce">
 <p class="br-industry-intro" data-industry-intro>${studioIndustries.ecommerce.intro}</p>
-<div class="br-shopping-hover-hint"><span data-shopping-status>Pasa el cursor sobre el chat para ver la IA en acción.</span><button type="button" data-demo-replay aria-label="Reiniciar recorrido de Studio">↻</button><button type="button" data-shopping-play aria-label="Reproducir animación">▶ Ver animación</button><div class="br-release-slot" data-br-release-slot></div></div>
+<div class="br-shopping-hover-hint"><span data-shopping-status>Baja hasta el centro de la demo para iniciar la cuenta atrás.</span><button type="button" data-demo-replay aria-label="Reiniciar recorrido de Studio">↻</button><button type="button" data-shopping-play aria-label="Reproducir animación">▶ Ver animación</button><div class="br-release-slot" data-br-release-slot></div></div>
 <div class="br-shopping-stage" data-shopping-hover tabindex="0" aria-label="Demostración interactiva de atención con IA"><div class="br-demo-pause-feedback" data-demo-pause-feedback aria-hidden="true"><span><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><rect x="13" y="10" width="8" height="28" rx="2"/><rect x="27" y="10" width="8" height="28" rx="2"/></svg><b>En pausa</b><small>Haz clic para continuar</small></span></div>
-<div class="br-case-intro" aria-hidden="true"><div><strong data-case-heading></strong><span data-case-caption></span></div></div>
+<i data-studio-start aria-hidden="true"></i>
+<div class="br-case-intro" aria-hidden="true">
+ <div class="br-studio-count"><small>INICIO DEL RECORRIDO</small><b data-studio-count></b></div>
+ <div class="br-case-reason"><small>MOTIVO DE CONTACTO</small><strong><i data-case-previous></i><i data-case-heading></i></strong><span data-case-caption></span></div>
+</div>
 <div id="br-shopping-team-panel" role="region" aria-label="Cola de IA y conversación" data-shopping-panel="team"><div class="br-ticket-demo br-studio-desk-product"><div class="br-desk-rail" aria-hidden="true"><span>＋</span><span>▦</span><span>⌕</span><span>⚙</span><b>✦</b></div><div class="br-desk-shell"><header class="br-desk-header"><img src="logoadereso.webp" alt="Adereso"><b><i></i> Bandeja de entrada</b><span>Analítica⌄</span><span>Módulos</span><span>Administrador</span><small>Ejemplo ilustrativo</small></header><div class="br-desk-session-note"><b>Vista de administrador</b><span>La IA atiende desde la misma bandeja de Desk.</span></div><div class="br-ticket-inside">
 <aside class="br-ticket-list br-studio-ai-queue"><header><b>${icon('ai')} Agente IA</b><span data-studio-ai-count>3</span></header><small><span data-industry-service>Venta y postventa</span> · Atención automática</small><article data-studio-ai-card data-demo-show="0,1,2,3,4,5,6,7,8,9"><div><i class="br-desk-avatar"><span data-case-initial>J</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Juan</span><small>WhatsApp · <span data-case-id>#1042</span></small></b></div><p data-studio-ticket-preview>Busco una cafetera de cápsulas.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-studio-ticket-owner>✦ Agente IA</span></footer></article><article class="br-studio-seed" data-other-ticket><b>Martín</b><p>¿Dónde está mi pedido?</p><small>IA · Consulta de pedido</small></article><article class="br-studio-seed"><b>Elena</b><p>¿Tienen stock disponible?</p><small>IA · Catálogo y stock</small></article></aside>
 <aside class="br-ticket-list br-studio-human-queue"><header><b>Nueva conversación <small>(ejecutivo)</small></b><span data-studio-human-count>1</span></header><small>Conversaciones asignadas</small><article data-studio-human-card data-demo-show="10"><div><i class="br-desk-avatar"><span data-case-initial>M</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Martín</span><small>WhatsApp · <span data-case-id>#1043</span></small></b></div><p data-human-preview>Pedido #1087 · Solicita un ejecutivo.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-human-owner>Sofía · Logística</span></footer></article><article class="br-studio-seed"><b>Paula</b><p>Necesito un cambio.</p><small>Pedro · Postventa</small></article></aside>
@@ -944,6 +948,9 @@ function createShoppingDemo(node){
  }
  const intakeDelay=950,intakeDuration=4600,handoffDuration=3900;
  const bar=node.querySelector('[data-studio-timeline]');
+ const marker=node.querySelector('[data-studio-start]');
+ const counter=node.querySelector('[data-studio-count]');
+ let ready=!marker,lastReason='';
  let cues=[],duration=0,buttons=[],frame=null,dragging=false,resume=false;
  // The player and scrubber share the delays, including typing and case introductions.
  function buildTimeline(){
@@ -953,8 +960,9 @@ function createShoppingDemo(node){
    cues.push({step,amount,ms,intro,start:duration});
    duration+=ms;
   }
-  add(0,0,2400,0);
+  if(counter)for(let n=3;n>0;n--)add(0,0,1000,-n);
   add(0,0,intakeDelay+intakeDuration+(sale?350:500));
+  add(0,0,2900,0);
   for(let n=0;n<reply.length;n+=2)add(1,n,sale?(n?40:3600):38);
   add(1,reply.length,sale?2600:38);
   if(recruiting()){
@@ -970,7 +978,7 @@ function createShoppingDemo(node){
     add(i+2,0,first);add(i+2,1,last);
    });
    for(let n=0;n<=fieldLength;n++)add(6,n,46);
-   add(6,fieldLength,2400,7);
+   add(6,fieldLength,2900,7);
   }else [1500,4000,3400,3200,3950].forEach((ms,i)=>add(i+2,0,ms));
   if(!assisted()&&!recruiting())add(7,0,5800);
   if(assisted()){add(8,0,4300);add(8,1,4400);}
@@ -991,7 +999,7 @@ function createShoppingDemo(node){
   const value=Math.round(pos/duration*10000);
   bar.value=String(value);
   bar.style.setProperty('--br-progress',value/100+'%');
-  const step=cue.intro??phase;
+  const step=Math.max(0,cue.intro??phase);
   const selected=buttons.findLast(b=>Number(b.dataset.demoPhase)<=step);
   buttons.forEach(b=>{
    const current=String(b===selected);
@@ -1004,11 +1012,12 @@ function createShoppingDemo(node){
   const cue=cues.findLast(c=>c.start<=position)||cues[0];
   clearTimeout(manualTimer);clear();manual=true;pinned=false;
   delete node.dataset.playbackPaused;
-  entryPlayed=cue.step!==0;
+  entryPlayed=cue.step!==0||cue.intro===0;
   if(entryPlayed)node.dataset.studioArrived='true';else delete node.dataset.studioArrived;
   enter(cue.step,!reduce.matches&&cue.step!==finalPhase,true);
   progress=cue.amount;
-  if(cue.intro===0)introForIndustry();
+  if(cue.intro<0)countDown(-cue.intro);
+  else if(cue.intro===0)introForIndustry();
   else if(cue.intro===7)introForOrder();
   else if(cue.step===0)receiveByAI();
   const elapsed=position-cue.start;
@@ -1035,6 +1044,17 @@ function createShoppingDemo(node){
   beginDrag();seekStudio(position);
  });
  for(const event of ['change','pointerup','pointercancel','blur'])bar?.addEventListener(event,endDrag);
+ function countDown(n){
+  caseIntro=-n;
+  remainingDelay=null;
+  counter.textContent=String(n);
+  node.dataset.caseIntro='true';
+  node.dataset.countdown=String(n);
+  node.dataset.introMode='count';
+  if(counter.animate)visuals.add(counter.animate([
+   {transform:'scale(.93)'},{transform:'scale(1.04)',offset:.32},{transform:'scale(1)'}
+  ],{duration:870,easing:'ease-out'}));
+ }
  function introForIndustry(){
   const sale=industry==='ecommerce';
   return introduceCase(0,sale?'Ecommerce · Venta':scenario.name,sale?'Juan busca una cafetera de cápsulas':scenario.intro);
@@ -1155,7 +1175,7 @@ function createShoppingDemo(node){
   const other=node.querySelector('[data-other-ticket]');
   const title=node.querySelector('[data-case-label]');
   node.querySelectorAll('[data-industry-service]').forEach(el=>el.textContent=industry==='ecommerce'?(post?'Postventa':'Venta'):scenario.service);
-  if(title){title.hidden=!hasHandoff();title.textContent=label;}
+  if(title){title.textContent=label;}
   node.querySelectorAll('[data-case-initial]').forEach(el=>el.textContent=person[0]);
   node.querySelectorAll('[data-case-name]').forEach(el=>el.textContent=person);
   node.querySelectorAll('[data-case-id]').forEach(el=>el.textContent=post?'#1043':scenario.ticket||'#1042');
@@ -1171,6 +1191,8 @@ function createShoppingDemo(node){
   }
  }
  function paint(){
+  const label=node.querySelector('[data-case-label]');
+  if(label)label.hidden=phase===0;
   const handingOff=!!node.dataset.studioReassigning;
   const commerce=industry==='ecommerce';
   const post=commerce&&phase>=7;
@@ -1209,7 +1231,7 @@ function createShoppingDemo(node){
   }else{
    node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent=phase===10&&!hasHandoff()?'Confirmado':'Abierto');
   }
-  node.querySelector('[data-shopping-status]').textContent=reduce.matches?'Ejemplo completo. Elige otra industria.':phase===finalPhase?'Recorrido completo. Elige otra industria o repite el ejemplo.':manual?'En pausa. Haz clic en el mockup para continuar.':caseIntro!==null?'Nuevo caso de negocio':handingOff?'La IA deriva el ticket a '+executive()+'…':human?executive()+' recibe el ticket con el historial.':phase===0&&owner==='Agente IA'?'El Agente IA recibe el ticket de '+(scenario.person||'Juan')+'.':phase===0?(active()?'Asignando el ticket a Agente IA…':'El ticket se asigna a Agente IA. Luego comienza la atención.'):active()?commerce?(post?'Ecommerce · Postventa con Martín':'Ecommerce · Venta con Juan'):scenario.labels[phase]+' · '+scenario.service:'En pausa. Pasa el cursor sobre el chat para continuar.';
+  node.querySelector('[data-shopping-status]').textContent=reduce.matches?'Ejemplo completo. Elige otra industria.':phase===finalPhase?'Recorrido completo. Elige otra industria o repite el ejemplo.':manual?'En pausa. Haz clic en el mockup para continuar.':caseIntro<0?'El recorrido comienza en '+(-caseIntro)+'…':caseIntro!==null?'Motivo de contacto':handingOff?'La IA deriva el ticket a '+executive()+'…':human?executive()+' recibe el ticket con el historial.':phase===0&&owner==='Agente IA'?'El Agente IA recibe el ticket de '+(scenario.person||'Juan')+'.':phase===0?(active()?'Asignando el ticket a Agente IA…':'Baja hasta el centro de la demo para iniciar la cuenta atrás.'):active()?commerce?(post?'Ecommerce · Postventa con Martín':'Ecommerce · Venta con Juan'):scenario.labels[phase]+' · '+scenario.service:'En pausa. Pasa el cursor sobre el chat para continuar.';
   node.querySelector('[data-shopping-play]').textContent=phase===finalPhase?'↻ Repetir recorrido':active()?'Ⅱ Pausar':'▶ Ver animación';
  }
  // Hold the current scene while the next case is introduced on the playback clock.
@@ -1217,6 +1239,15 @@ function createShoppingDemo(node){
  function introduceCase(next,heading,caption){
   const title=node.querySelector('[data-case-heading]');
   if(!title||reduce.matches)return false;
+  const previous=node.querySelector('[data-case-previous]');
+  if(previous){
+   previous.textContent=next===7?'Ecommerce · Venta':lastReason===heading?'':lastReason;
+   const timing={duration:870,delay:250,easing:'cubic-bezier(.22,.7,.23,1)',fill:'both'};
+   if(previous.textContent)visuals.add(previous.animate([{transform:'none'},{transform:'translateY(115%) rotateX(-55deg)',opacity:0}],timing));
+   visuals.add(title.animate([{transform:'translateY(-115%) rotateX(55deg)',opacity:0},{transform:'none',opacity:1}],timing));
+  }
+  node.dataset.introMode='reason';
+  lastReason=heading;
   title.textContent=heading;
   node.querySelector('[data-case-caption]').textContent=caption;
   caseIntro=next;
@@ -1227,6 +1258,7 @@ function createShoppingDemo(node){
  function endIntro(){
   caseIntro=null;
   delete node.dataset.caseIntro;
+  delete node.dataset.countdown;
  }
  function enter(next,animate=true,seeking=false){endIntro();remainingDelay=null;assignmentCleanup?.();for(const effect of visuals)effect.cancel?.();visuals.clear();const sourceRect=next===10?node.querySelector('[data-studio-ai-card]')?.getBoundingClientRect?.():null;phase=next;progress=0;if(next===5)switchView('team');
   const owner=node.querySelector('[data-studio-ticket-owner]');
@@ -1244,9 +1276,12 @@ function createShoppingDemo(node){
    if(caseIntro!==null){
     const next=caseIntro;
     endIntro();
-    if(next===0)receiveByAI();else enter(next);
+    if(next<-1)countDown(-next-1);
+    else if(next===-1)receiveByAI();
+    else enter(next===0?1:next);
     schedule();return;
    }
+   if(phase===0&&entryPlayed&&introForIndustry()){schedule();return;}
    if(industry==='ecommerce'&&phase===6&&progress>=fieldLength&&introForOrder()){
     schedule();return;
    }
@@ -1263,15 +1298,15 @@ function createShoppingDemo(node){
  function start(restart=false){clearTimeout(manualTimer);manualTimer=null;delete node.dataset.playbackPaused;if(reduce.matches){clear();phase=finalPhase;paint();return;}manual=false;if(restart||phase===finalPhase){entryPlayed=false;delete node.dataset.studioArrived;switchView(entryView);enter(0,false);
   }
   if(phase===0&&!entryPlayed&&caseIntro===null){
-   if(!introForIndustry())receiveByAI();
+   if(counter)countDown(3);else receiveByAI();
   }
   claim();schedule();
  }
  function pause(){clearTimeout(manualTimer);manualTimer=null;manual=true;pinned=false;hovering=false;node.dataset.playbackPaused='true';schedule();}
  function togglePlayback(){if(active())pause();else{pinned=true;start();}}
  stage.addEventListener('keydown',event=>{if(event.target===stage&&['Enter',' '].includes(event.key)){event.preventDefault();togglePlayback();}});
- stage.addEventListener('pointerenter',()=>{hovering=true;if(!manual&&phase<finalPhase)start();});stage.addEventListener('pointerleave',()=>{hovering=false;if(!pinned)clear();schedule();});
- stage.addEventListener('focusin',()=>{hovering=true;if(!manual&&phase<finalPhase)start();});stage.addEventListener('focusout',event=>{if(!stage.contains(event.relatedTarget)){hovering=false;schedule();}});
+ stage.addEventListener('pointerenter',()=>{if(!ready&&!pinned)return;hovering=true;if(!manual&&phase<finalPhase)start();});stage.addEventListener('pointerleave',()=>{hovering=false;if(!pinned)clear();schedule();});
+ stage.addEventListener('focusin',()=>{if(!ready&&!pinned)return;hovering=true;if(!manual&&phase<finalPhase)start();});stage.addEventListener('focusout',event=>{if(!stage.contains(event.relatedTarget)){hovering=false;schedule();}});
  const tabs=[...node.querySelectorAll('[data-industry]')];
  function selectIndustry(tab){
   if(tab.dataset.industry===industry)return;
@@ -1322,7 +1357,7 @@ function createShoppingDemo(node){
   const chapter=event.target.closest('[data-studio-chapter]');
   if(chapter){
    const step=Number(chapter.dataset.demoPhase);
-   const cue=cues.find(c=>(c.intro??c.step)===step);
+   const cue=cues.find(c=>Math.max(0,c.intro??c.step)===step);
    seekStudio(cue.start);
    if(!reduce.matches){manual=false;pinned=true;claim();schedule();}
    return;
@@ -1331,7 +1366,13 @@ function createShoppingDemo(node){
   if(event.target.closest('[data-demo-replay]')){clear();pinned=true;start(true);return;}if(event.target.closest('[data-shopping-hover]')&&!event.target.closest('button,a,input,select,textarea,[role=button]')&&phase<finalPhase)togglePlayback();
  });
  document.addEventListener('brochure-demo-focus',event=>{focused=event.detail===node;schedule();});document.addEventListener('visibilitychange',schedule);
- new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible)clear();schedule();},{threshold:.2}).observe(node);new IntersectionObserver(entries=>{if(entries[0].isIntersecting&&phase===0&&!manual&&!reduce.matches){pinned=true;start();}},{threshold:1,rootMargin:'-80px 0px -20% 0px'}).observe(node.querySelector('.br-studio-desk-product .br-desk-header')||node);
+ new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible)clear();schedule();},{threshold:.2}).observe(node);
+ new IntersectionObserver(([entry])=>{
+  ready=entry.isIntersecting;
+  if(ready&&phase===0&&!manual&&!reduce.matches&&!pinned){
+   pinned=true;start();
+  }
+ },{rootMargin:'-80px 0px -96px 0px'}).observe(marker||stage);
  reduce.addEventListener('change',()=>{clear();if(reduce.matches)enter(finalPhase,false);schedule();});switchView(view);paint();buildTimeline();updateBar();
 }
 

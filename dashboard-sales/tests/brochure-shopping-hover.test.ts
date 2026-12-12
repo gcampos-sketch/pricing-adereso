@@ -11,7 +11,7 @@ function setup(reduced=false,withBar=false){
  const stage={addEventListener:(name:string,fn:any)=>stageHandlers[name]=fn,contains:()=>false};
  const bodies=[0,1].map(()=>{const carousel:any={children:[{offsetLeft:0},{offsetLeft:210}],scrollTo:(v:any)=>carousel.lastScroll=v};const body:any={scrollTop:0,getBoundingClientRect:()=>({top:0}),querySelector:(s:string)=>s==='.br-shopping-products'?carousel:{getBoundingClientRect:()=>({top:100})},scrollTo:(v:any)=>body.lastScroll=v};return{body,carousel};});
  const panels=bodies.map(({body},i)=>({dataset:{shoppingPanel:i?'team':'client'},hidden:!!i,querySelector:()=>body}));
- const select=(s:string):any=>({'[data-studio-timeline]':withBar?bar:null,'[data-case-heading]':withBar?{}:null,'[data-case-caption]':withBar?{}:null,'[data-shopping-reply]':reply,'[data-shopping-hover]':stage,'[data-shopping-empty-tags]':empty,'[data-shopping-summary]':summary,'.br-ticket-tag-area':tagArea,'[data-shopping-status]':status,'[data-shopping-play]':play}[s]);
+ const select=(s:string):any=>({'[data-studio-start]':withBar?{}:null,'[data-studio-count]':withBar?{}:null,'[data-studio-timeline]':withBar?bar:null,'[data-case-heading]':withBar?{}:null,'[data-case-caption]':withBar?{}:null,'[data-shopping-reply]':reply,'[data-shopping-hover]':stage,'[data-shopping-empty-tags]':empty,'[data-shopping-summary]':summary,'.br-ticket-tag-area':tagArea,'[data-shopping-status]':status,'[data-shopping-play]':play}[s]);
  const selectAll=(s:string):any[]=>({'[data-shopping-field]':fields,'[data-shopping-tag]':tags,'[data-shopping-panel]':panels,'[data-shopping-view-button]':[], '[data-demo-show]':[], '[data-demo-phase]':[], '[data-shopping-reply]':[reply]}[s]||[]);
  const node:any={dataset:{},querySelector:select,querySelectorAll:selectAll,addEventListener:(name:string,fn:any)=>handlers['node-'+name]=fn};
  const doc:any={hidden:false,addEventListener:(name:string,fn:any)=>handlers[name]=fn,dispatchEvent:(event:any)=>handlers[event.type]?.(event)};
@@ -70,7 +70,7 @@ test('the requested handoff changes owner before moving the same ticket to the e
  expect(c.aiCount.textContent).toBe('2');expect(c.humanCount.textContent).toBe('2');
 });
 
-test('Studio starts when its header reaches the reading area and preserves the story across views',()=>{const c=setup();c.visible();expect(c.timers.size).toBe(0);c.arrive();expect(c.timers.size).toBe(1);c.until(3);c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-shopping-view-button]'?{dataset:{shoppingViewButton:'client'}}:null}});expect(c.node.dataset.demoStep).toBe('3');expect(c.node.dataset.shoppingView).toBe('client');});
+test('Studio starts when its midpoint reaches the reading area and preserves the story across views',()=>{const c=setup();c.visible();expect(c.timers.size).toBe(0);c.arrive();expect(c.timers.size).toBe(1);c.until(3);c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-shopping-view-button]'?{dataset:{shoppingViewButton:'client'}}:null}});expect(c.node.dataset.demoStep).toBe('3');expect(c.node.dataset.shoppingView).toBe('client');});
 
 test('clicking the Studio scene pauses explicitly until another click resumes',()=>{const c=setup();c.visible();c.stageHandlers.pointerenter();c.until(2);const click=()=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-shopping-hover]'?{}:null}});click();expect(c.node.dataset.playbackPaused).toBe('true');expect(c.timers.size).toBe(0);c.stageHandlers.pointerleave();c.stageHandlers.pointerenter();expect(c.timers.size).toBe(0);click();expect(c.node.dataset.playbackPaused).toBeUndefined();expect(c.timers.size).toBe(1);});
 
@@ -109,10 +109,9 @@ test('switching industries cancels the previous handoff and keeps bookings with 
  c.node.querySelector=(q:string)=>extra[q]||original(q);
  c.node.querySelectorAll=(q:string)=>q==='[data-shopping-reply]'?[]:all(q);
  const change=(industry:string)=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-industry]'?{dataset:{industry}}:null}});
- c.select('9');change('auto');
+ c.select('9');change('auto');c.tick();
  expect(extra['[data-case-heading]'].textContent).toBe('Automotriz');
  expect(c.node.dataset.caseIntro).toBe('true');
- expect(c.node.dataset.studioAssigning).toBeUndefined();
  expect(c.node.dataset.studioReassigning).toBeUndefined();
  expect(c.node.dataset.demoStep).toBe('0');
  expect(c.timers.size).toBe(1);
@@ -203,20 +202,27 @@ test('the Studio sphere follows the assignment clock and releases its frame on p
  effect.cancel();expect(frames.size).toBe(0);
 });
 
-test('Studio introduces the sale before the first AI assignment and on replay only once',()=>{
- const c=setup(),query=c.node.querySelector;
+test('Studio waits for the midpoint, counts down, assigns AI and then shows the reason on each replay',()=>{
+ const c=setup(false,true),query=c.node.querySelector;
  const title={textContent:''},caption={textContent:''};
  c.node.querySelector=(q:string)=>q==='[data-case-heading]'?title:q==='[data-case-caption]'?caption:query(q);
- c.visible();c.arrive();
+ c.visible();c.stageHandlers.pointerenter();expect(c.timers.size).toBe(0);c.arrive();
  for(let pass=0;pass<2;pass++){
   if(pass)c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-replay]'?{}:null}});
+  for(const n of ['3','2','1']){
+   expect(c.node.dataset.countdown).toBe(n);
+   expect(c.wait).toBe(1000);
+   c.tick();
+  }
+  expect(c.node.dataset.caseIntro).toBeUndefined();
+  expect(c.wait).toBeGreaterThan(5000);
+  c.tick();
   expect(c.node.dataset.caseIntro).toBe('true');
   expect(title.textContent).toBe('Ecommerce · Venta');
   expect(caption.textContent).toContain('Juan');
   expect(c.node.dataset.demoStep).toBe('0');
   c.stageHandlers.pointerenter();c.tick();
   expect(c.node.dataset.caseIntro).toBeUndefined();
-  c.stageHandlers.pointerenter();c.tick();
   expect(c.node.dataset.demoStep).toBe('1');
  }
 });
@@ -281,7 +287,7 @@ test('assisted ecommerce recommends first, qualifies the buyer and hands the sel
   c.node.querySelector=(q:string)=>extra[q]||query(q);
   c.node.querySelectorAll=(q:string)=>q==='[data-delivery-value]'?[delivery]:q==='[data-human-preview]'?[preview]:all(q);
   const click=(selector:string,dataset:any)=>c.handlers['node-click']({target:{closest:(s:string)=>s===selector?{dataset}:null}});
-  click('[data-industry]',{industry:'assisted'});
+  click('[data-industry]',{industry:'assisted'});c.tick();
   expect(extra['[data-case-heading]'].textContent).toBe('Venta asistida');
   expect(controls.innerHTML).toContain('Datos');
   expect(chat.innerHTML).not.toContain('checkout');
@@ -298,7 +304,7 @@ test('assisted ecommerce recommends first, qualifies the buyer and hands the sel
   c.until(10);expect(c.owner.textContent).toBe('Tomás · Ventas');
   expect(preview.textContent).toContain(choice);
   expect(c.humanCount.textContent).toBe('2');
-  click('[data-industry]',{industry:'hr'});
+  click('[data-industry]',{industry:'hr'});c.tick();
   expect(extra['[data-case-heading]'].textContent).toBe('Reclutamiento (HR)');
   expect(controls.innerHTML).toContain('CV');
   expect(chat.innerHTML).not.toContain('Juan');
