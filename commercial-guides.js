@@ -214,11 +214,7 @@
    return blocks.flatMap(b=>{
     if(explicitCam.test(plain(b)))return [];
     const start=introCamOffset(b);
-    if(normalize(plain(b))==='objeciones tipicas'){
-     const groups=objectionGroups(b);
-     const excluded=new Set(groups.flatMap(g=>g.cards.filter(c=>!cardInScope(c,'oportunidad')).flatMap(c=>[c.title.id,...c.body.map(x=>x.id)])));
-     return [{...b,children:(b.children||[]).filter(x=>!excluded.has(x.id)&&!optionalScope.test(plain(x)))}];
-    }
+    if(normalize(plain(b))==='objeciones tipicas')return [];
     if(start<0&&!b.children?.length)return [b];
     return [{...b,text:start>=0?sliceRuns(b.text,0,start):b.text,children:aeSourceBlocks(b.children||[])}];
    });
@@ -227,28 +223,30 @@
   function stageLinks(groups){
    return groups.map(g=>({id:'guide-objection-stage-'+g.heading.id,label:plain(g.heading)}));
   }
-  function renderObjections(doc,section,{embedded=false}={}){
+  function renderObjections(doc,section){
    const source=objectionBlock(doc);
+   if(source)section.id='guide-block-'+source.id;
    const groups=objectionGroups(source).map(g=>({...g,cards:g.cards.filter(c=>cardInScope(c,scope))})).filter(g=>g.cards.length);
-   const heading=el(embedded?'h3':'h2','guide-obj-title',source?plain(source):'Objeciones por etapa');section.append(heading);
+   const heading=el('h2','guide-obj-title',source?plain(source):'Objeciones por etapa');section.append(heading);
    if(!groups.length){
     section.append(el('p','guide-notice','Todavía no hay objeciones publicadas para esta vista.'));
     return [];
    }
-   if(!embedded){const intro=source.children.find(b=>b.type==='paragraph'&&plain(b).trim()&&!headings.test(b.type));if(intro)section.append(node(intro,'objection-intro'));}
+   const introEnd=source.children.findIndex(b=>headings.test(b.type)&&/^etapa\s+\d/u.test(normalize(plain(b))));
+   if(introEnd>0)for(const b of source.children.slice(0,introEnd))section.append(node(b,'objection-intro',false));
    for(const g of groups){
-    const stage=el('details','guide-obj-stage');stage.id=(embedded?'guide-cam-obj-stage-':'guide-objection-stage-')+g.heading.id;
+    const stage=el('details','guide-obj-stage');stage.id='guide-objection-stage-'+g.heading.id;
     const summary=el('summary','guide-obj-summary'),chevron=el('span','guide-obj-chevron','›');chevron.setAttribute('aria-hidden','true');
     summary.append(chevron,el('span','guide-obj-stage-title',plain(g.heading)),el('span','guide-obj-count',g.cards.length+' '+(g.cards.length===1?'objeción':'objeciones')));
     const cards=el('div','guide-obj-cards');stage.append(summary,cards);
     for(const c of g.cards){
-     const card=el('article','guide-obj-card');card.id=(embedded?'guide-cam-obj-card-':'guide-objection-card-')+c.title.id;
-     const title=el(embedded?'h5':'h4');rich(title,c.title.text);card.append(title);
+     const card=el('article','guide-obj-card');card.id='guide-objection-card-'+c.title.id;
+     const title=el('h4');rich(title,c.title.text);card.append(title);
      if(c.scope!=='comun'){
       const label=c.scope==='expansion'?'Upsell y Cross-sell':scopes.find(([key])=>key===c.scope)?.[1];
       if(label)card.append(el('span','guide-obj-scope','Alcance: '+label));
      }
-     for(const b of c.body)card.append(node(b,embedded?'cam-obj':'objection'));
+     for(const b of c.body)card.append(node(b,'objection',false));
      cards.append(card);
     }
     section.append(stage);
@@ -350,9 +348,8 @@
      content.append(el('p','guide-notice','El recorrido específico de esta venta está pendiente de validación. Aquí se muestran las pautas de expansión y comunes ya documentadas en Notion.'));
      for(const b of camSourceBlocks(doc.blocks.filter(b=>!expansionScope(b))))content.append(node(b,'cam'));
     }
-    const block=el('section','guide-doc guide-objections');block.id='guide-expansion-objections';renderObjections(doc,block,{embedded:true});
-    complete.replaceChildren(content,block);
-    tocTargets.complete=[{id:content.id,label:hasTrack?plain(track):'Pautas de expansión'},...(links||[]),{id:block.id,label:'Objeciones típicas'}];
+    complete.replaceChildren(content);
+    tocTargets.complete=[{id:content.id,label:hasTrack?plain(track):'Pautas de expansión'},...(links||[])];
    }
    if(foldState)for(const item of host.querySelectorAll('details[id]'))if(foldState.has(item.id))item.open=foldState.get(item.id);
    showPlaybookView(view);
@@ -384,6 +381,46 @@
    }
    const body=[...(heading.children||[]),...siblings];
    return body.length?{heading,body,moved:[heading,...siblings]}:null;
+  }
+  function mountDiscoveryFlow(stage,block){
+   const blocks=block.children||[];
+   const inside=stage.querySelector(':scope > .guide-inner');
+   if(!inside)return;
+   const label=b=>normalize(plain(b));
+   const marker=pattern=>blocks.findIndex(b=>pattern.test(label(b)));
+   const guideAt=marker(/^spiced en discovery:/u);
+   const situation=marker(/^s\s*[—–-]\s*situation$/u),pain=marker(/^p\s*[—–-]\s*pain$/u),impact=marker(/^i\s*[—–-]\s*impact$/u);
+   const example=marker(/^ejemplo breve:\s*conecta el dolor con una solucion$/u);
+   const event=marker(/^ce\s*[—–-]\s*critical event:/u),handoff=marker(/^recapitulacion de dolores y paso a la demo/u);
+   const questions=blocks.slice(0,Math.max(guideAt,0)).map((b,i)=>b.type==='numbered_list_item'?i:-1).filter(i=>i>=0);
+   // Preserve the ungrouped Notion view if the expected source shape changes.
+   if(!(questions.length>=4&&questions.every((i,j)=>i===questions[0]+j)&&questions.at(-1)===guideAt-1&&
+    guideAt<situation&&situation<pain&&pain<impact&&impact<example&&example<event&&event<handoff&&
+    /spiced\s*-\s*situation/u.test(label(blocks[questions[0]]))&&/spiced\s*-\s*pain/u.test(label(blocks[questions[1]]))&&/spiced\s*-\s*impact/u.test(label(blocks[questions[2]]))))return;
+   const [q0,q1,q2,q3]=questions;
+   const steps=[
+    ['operacion','Entiende la operación','¿Qué pasa hoy, desde que llega una consulta?', [blocks[q0],...blocks.slice(situation,pain),...blocks.slice(0,q0),...blocks.slice(guideAt,situation)]],
+    ['dolor','Prioriza el dolor','¿Dónde se traba y cuál es el problema principal?', [blocks[q1],...blocks.slice(pain,impact)]],
+    ['impacto','Mide el impacto','¿Cuánto les cuesta o qué consecuencia tiene?', [blocks[q2],...blocks.slice(impact,example)]],
+    ['ejemplo','Comparte un ejemplo','Conecta ese dolor con una solución concreta.',blocks.slice(example,event)],
+    ['viabilidad','Valida lo imprescindible','Revisa sistemas, equipo y qué significaría éxito.',blocks.slice(q3,guideAt)],
+    ['urgencia','Aclara por qué ahora','¿Qué pasa si no llegan al hito?',blocks.slice(event,handoff)],
+    ['demo','Confirma y pasa a la demo','Resume lo entendido y espera que el cliente confirme.',blocks.slice(handoff)]
+   ];
+   const current=new Map(Array.from(inside.children,node=>[node.id,node]));
+   if(current.size!==blocks.length||steps.flatMap(([, , ,items])=>items).length!==blocks.length||blocks.some(b=>!current.has('guide-block-'+b.id)))return;
+   const group=el('div','guide-discovery');group.setAttribute('role','group');group.setAttribute('aria-label','Flujo de discovery');
+   group.append(el('p','guide-discovery-intro','Abre solo el paso que necesites.'));
+   for(const [i,[key,title,hint,items]] of steps.entries()){
+    const row=el('details','guide-discovery-step');row.id='guide-discovery-'+block.id+'-'+key;
+    row.setAttribute('name','discovery-'+block.id);
+    const summary=el('summary'),copy=el('span','guide-discovery-copy'),number=el('span','guide-discovery-number',String(i+1)),chevron=el('span','guide-stage-chevron','›');
+    copy.append(el('strong','',title),el('small','',hint));chevron.setAttribute('aria-hidden','true');summary.append(number,copy,chevron);
+    const body=el('div','guide-discovery-body');
+    for(const item of items)body.append(current.get('guide-block-'+item.id));
+    row.append(summary,body);group.append(row);
+   }
+   inside.replaceChildren(group);
   }
   function renderStageTrack(blocks,content,{expansion=false,showSignals=false}={}){
    // Expansion flows do not borrow practice prompts keyed to opportunity stage numbers.
@@ -421,6 +458,7 @@
      stage.append(el('summary'),heading);
     }
     stage.classList.add('guide-stage');
+    if(!expansion&&/^etapa\s+2\s*[-–—·:]\s*levantamiento de dolores y operativa/u.test(normalize(plain(block))))mountDiscoveryFlow(stage,block);
     const label=stage.querySelector(':scope > summary');
     const [,num,name]=plain(block).trim().match(/^etapa\s+(\d+(?:[.,]\d+)?)(?:\s*[-–—·:]\s*|\s+)?(.*)$/isu);
     const arrow=el('span','guide-stage-chevron','›');arrow.setAttribute('aria-hidden','true');
@@ -485,7 +523,7 @@
     section.append(content);fragment.append(section);
     if(i<2)toc.push({id:section.id,label:i===0?'Inicio':'Documentos relacionados'});
     if(arranged)toc.push(...arranged);
-    else if(i===0){const level=doc.blocks.some(b=>b.type==='heading_1')?'heading_1':'heading_2';for(const b of doc.blocks){if((b.type==='toggle'||b.type===level||(isPlaybook&&b===objectionBlock(doc)))&&plain(b)&&(!isPlaybook||!expansionScope(b)))toc.push({id:'guide-block-'+b.id,label:plain(b)});}}
+    else if(i===0){const level=doc.blocks.some(b=>b.type==='heading_1')?'heading_1':'heading_2';for(const b of doc.blocks){if((b.type==='toggle'||b.type===level)&&plain(b)&&(!isPlaybook||(!expansionScope(b)&&b!==objectionBlock(doc))))toc.push({id:'guide-block-'+b.id,label:plain(b)});}}
    }
    destination.replaceChildren(fragment);return toc;
   }
@@ -500,8 +538,9 @@
    .guide-controls{gap:13px;margin:10px 0 4px}.guide-scope-bands .guide-choices{gap:8px}.guide-scope-bands .guide-filter .guide-choice-copy{display:grid;gap:2px;min-width:min(154px,32vw);padding:8px 12px;line-height:1.25;transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease}.guide-choice-copy small{font-size:.73rem;color:var(--t2,#a1a1aa)}.guide-scope-bands .guide-filter:hover .guide-choice-copy{border-color:var(--brand,#ffd540)}.guide-expansion-reveal{transition:grid-template-rows 220ms cubic-bezier(.2,.7,.25,1),opacity 180ms ease}.guide-expansion-clip{padding-inline:4px;margin-inline:-4px}.guide-selection{margin:0 0 8px;font-size:.78rem;color:var(--t2,#a1a1aa)}.guide-selected-controls[hidden]{display:none!important}.guide-selected-controls .guide-tab{padding:7px 11px;font-size:.86rem;min-height:40px}.guide-controls .guide-filters legend{font-weight:600}.guide-controls .guide-filters{max-width:100%}
    html[data-playbook-scope] .hero{padding:clamp(14px,3vw,26px) 0 7px;min-height:0;margin-bottom:0}html[data-playbook-scope] .hero .kicker{display:none}html[data-playbook-scope] .hero h1{font-size:clamp(1.45rem,3.2vw,2rem);margin:0 0 4px;line-height:1.16}html[data-playbook-scope] .hero p{margin:0;font-size:.9rem;line-height:1.4}html[data-playbook-scope] .guide-status{margin:10px 0;color:var(--t2,#a1a1aa);font-size:.74rem}html[data-playbook-scope=unselected] main>.end{display:none}
    @media(prefers-reduced-motion:reduce){.guide-expansion-reveal,.guide-scope-bands .guide-filter .guide-choice-copy{transition:none}}
+   .guide-discovery{display:grid;gap:6px;min-width:0}.guide-discovery-intro{margin:0 0 3px;font-size:.78rem;color:var(--t2,#a1a1aa)}.guide-discovery-step{border:1px solid var(--b,#34353b);border-radius:11px;background:var(--surface,#191b20);min-width:0;scroll-margin-top:12px}.guide-discovery-step[open]{border-color:rgba(255,213,64,.5)}.guide-discovery-step>summary{display:grid;grid-template-columns:26px minmax(0,1fr) 13px;gap:9px;align-items:center;list-style:none;min-height:48px;padding:7px clamp(8px,2vw,13px);cursor:pointer}.guide-discovery-step>summary::-webkit-details-marker{display:none}.guide-discovery-step>summary:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:2px;border-radius:9px}.guide-discovery-step>summary:hover{color:var(--brand,#ffd540)}.guide-discovery-copy{display:grid;min-width:0;gap:2px;line-height:1.32}.guide-discovery-copy strong{font-size:.88rem}.guide-discovery-copy small{font-size:.75rem;color:var(--t2,#a1a1aa)}.guide-discovery-number{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:.75rem;font-weight:700;color:var(--brand,#ffd540);background:rgba(255,213,64,.09)}.guide-discovery-step[open]>.guide-discovery-body{animation:guide-stage-enter .2s cubic-bezier(.2,.7,.3,1) both}.guide-discovery-step[open]>summary>.guide-stage-chevron{transform:rotate(90deg)}.guide-discovery-body{padding:0 clamp(10px,3vw,18px) 10px}.guide-discovery-body>.guide-heading:first-child{margin-top:8px}.guide-discovery-step[id$="-ejemplo"]{border-inline-start:2px solid rgba(255,213,64,.7)}@media(prefers-reduced-motion:reduce){.guide-discovery-step[open]>.guide-discovery-body{animation:none}}
    dialog.guide-scenario-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(480px,calc(100% - 28px));max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;padding:clamp(14px,3.5vw,22px);border-radius:16px;transform:none;transform-origin:center;opacity:1;pointer-events:auto}
-   dialog.guide-scenario-dialog:not([open]){display:none}dialog.guide-scenario-dialog[open]{display:flex;animation:seller-enter .22s cubic-bezier(.2,.7,.3,1) both}dialog.guide-scenario-dialog::before{display:none}dialog.guide-scenario-dialog::backdrop{background:#080a10b8;animation:seller-fade .2s ease both}.guide-scenario-dialog .pr-f{flex-wrap:wrap}.guide-scenario-dialog .pr-sel{min-width:min(100%,155px)}.guide-scenario-dialog .pr-h button{min-width:36px;min-height:36px;cursor:pointer}.guide-scenario-dialog :is(button,select):focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:2px}
+   dialog.guide-scenario-dialog:not([open]){display:none}dialog.guide-scenario-dialog[open]{display:flex;animation:seller-enter .22s cubic-bezier(.2,.7,.3,1) both}dialog.guide-scenario-dialog::before{display:none}dialog.guide-scenario-dialog::backdrop{background:#080a1080;backdrop-filter:blur(6px);animation:seller-fade .2s ease both}.guide-scenario-dialog .pr-f{flex-wrap:wrap}.guide-scenario-dialog .pr-sel{min-width:min(100%,155px)}.guide-scenario-dialog .pr-h button{min-width:36px;min-height:36px;cursor:pointer}.guide-scenario-dialog :is(button,select):focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:2px}
    @media(prefers-reduced-motion:reduce){dialog.guide-scenario-dialog[open],dialog.guide-scenario-dialog::backdrop,dialog.guide-scenario-dialog.swap>*{animation:none}}
    .guide-track-card{margin-top:12px;padding:clamp(11px,2vw,23px)}.guide-track-card>.guide-track-accessible-title{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.guide-track-card .guide-meeting>.guide-inner{padding-bottom:12px}.guide-track-card .guide-meeting>summary{font-size:clamp(1.05rem,2.6vw,1.32rem);padding-block:12px}.guide-upsell-signals{border-inline-start:2px solid rgba(255,213,64,.5)}
    .guide-track>.guide-fold>summary{font:600 1.0625rem/1.4 var(--head,system-ui);padding:17px 20px}
@@ -523,7 +562,7 @@
     .guide-seller-trigger-label{padding:3px 6px;border-radius:6px;background:var(--surface,#191b20);color:var(--t,#fff);font-size:11px;line-height:1.2;letter-spacing:.045em;font-weight:750;white-space:nowrap}
     .guide-seller-trigger svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.guide-seller-trigger:focus-visible,.guide-seller-close:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:4px}
     @media(prefers-reduced-motion:reduce){.guide-seller-trigger-mark{transition:none}.guide-seller-trigger:hover .guide-seller-trigger-mark{transform:none}}
-    .guide-seller-dialog{box-sizing:border-box;width:min(720px,calc(100% - 28px));max-height:min(760px,calc(100dvh - 36px));padding:0;background:var(--surface,#191b20);color:var(--t,#fff);border:1px solid var(--b,#41434b);border-radius:20px;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 96px #0008}.guide-seller-dialog::backdrop{background:#080a10b8}
+    .guide-seller-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(720px,calc(100% - 28px));max-height:min(760px,calc(100dvh - 36px));padding:0;background:var(--surface,#191b20);color:var(--t,#fff);border:1px solid var(--b,#41434b);border-radius:20px;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 96px #0008}.guide-seller-dialog::backdrop{background:#080a1080;backdrop-filter:blur(6px)}
     .guide-seller-header{position:sticky;z-index:1;top:0;padding:20px clamp(15px,4vw,28px);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--b,#41434b);background:var(--surface,#191b20)}.guide-seller-header h2{margin:3px 0 0;font-size:clamp(1.28rem,4.5vw,1.75rem);line-height:1.2}.guide-seller-kicker{font-size:.75rem;color:var(--brand,#ffd540);font-weight:650;letter-spacing:.07em;text-transform:uppercase}.guide-seller-close{display:grid;place-items:center;width:44px;height:44px;flex:none;background:transparent;color:inherit;border:1px solid var(--b,#41434b);border-radius:10px;cursor:pointer;font-size:1.25rem}
     .guide-seller-content.guide-doc{margin:0;border:0;border-radius:0;padding:clamp(16px,4vw,28px);background:transparent}.guide-seller-content .guide-heading{line-height:1.25}.guide-seller-content em{color:var(--t2,#b2b3bd)}.guide-seller-venn{width:100%;height:auto;display:block;margin:0 0 16px}.guide-seller-content p{margin:10px 0}
     .guide-seller-dialog[open]{animation:seller-enter .22s cubic-bezier(.2,.7,.3,1) both}.guide-seller-dialog[open]::backdrop{animation:seller-fade .2s ease-out both}
@@ -994,7 +1033,13 @@
   refresh.onclick=()=>{if(pending)mount(pending);else load(true);refresh.textContent='Actualizar';};
   document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#guide-"]');if(!a)return;event.preventDefault();event.stopImmediatePropagation();if(flow&&!document.getElementById('guide-document-'+flowPageId)&&a.hash==='#guide-document-'+flowPageId){flow.open(a);return;}revealGuideTarget(a.getAttribute('href').slice(1),event.detail===0);},true);
   function revealGuideTarget(id,focus=false){
-   const target=document.getElementById(id);if(!target)return;
+   const legacyObjection=isPlaybook&&/^guide-block-(.+)$/u.exec(id)?.[1];
+   let target=document.getElementById(id);
+   if(!target&&legacyObjection)for(const prefix of ['guide-objection-stage-','guide-objection-card-','guide-objection-','guide-objection-intro-']){
+    target=document.getElementById(prefix+legacyObjection);if(target)break;
+   }
+   if(!target&&isPlaybook&&id==='guide-expansion-objections')target=objections.querySelector('.guide-objections');
+   if(!target)return;
    if(isPlaybook){if(practicePanel.contains(target)&&view!=='practice')showPlaybookView('practice');else if(objections.contains(target)&&view!=='objections')showPlaybookView('objections');else if(complete.contains(target)&&view!=='complete')showPlaybookView('complete');}
    let parent=target;while(parent){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement;}
    if(focus){const next=target.querySelector(':scope > summary');if(next)next.focus({preventScroll:true});}
