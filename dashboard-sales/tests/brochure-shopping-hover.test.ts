@@ -78,7 +78,9 @@ test('Studio receives the ticket first, expands inside the demo and returns to t
  expect(c.node.dataset.studioArrived).toBe('true');
  expect(c.owner.textContent).toBe('Sin asignar');
  expect(assignment.options.delay).toBeGreaterThan(c.effects.find((e:any)=>e.frames[0].transform==='translateY(-14px)').options.duration);
- expect(assignment.frames[1].transform).toBe('translate(142px,-10px)');
+ expect(c.chip.innerHTML).toContain('br-ai-sphere');
+ expect(c.chip.innerHTML).toContain('Asignando ticket #1042');
+ expect(assignment.frames[1].transform).toBe('translate(90px,-10px)');
  expect(assignment.frames[0]).toMatchObject(assignment.frames.at(-1));
  assignment.finish();await Promise.resolve();
  expect(c.node.dataset.studioAssigning).toBeUndefined();
@@ -176,4 +178,26 @@ test('Juan chooses one Aura Pro before the cart appears and the agent sends the 
  expect(checkout).toContain('tienda.example/checkout/aura-pro');
  expect(checkout).toContain('Agente IA · 10:34');
  expect(html).toContain('br-shopping-ai" data-demo-show="6" data-shopping-turn="6"');
+});
+
+test('the Studio sphere follows the assignment clock and releases its frame on pause and cancellation',()=>{
+ const frames=new Map<number,()=>void>();
+ const sphere=runInNewContext(source.slice(source.indexOf(' function studioSphere('),source.indexOf(' function spotlight(chip,human)'))+';studioSphere',{
+  intakeDelay:950,intakeDuration:4600,
+  requestAnimationFrame:(fn:()=>void)=>{frames.set(1,fn);return 1;},
+  cancelAnimationFrame:(id:number)=>frames.delete(id)
+ });
+ const positions:number[]=[];
+ const ctx={setTransform(){},clearRect(){},beginPath(){},arc(x:number){positions.push(x);},fill(){}};
+ const surface={currentTime:0};
+ const effect=sphere({getContext:()=>ctx},surface);
+ effect.play();expect(positions.length).toBe(0);
+ surface.currentTime=2300;frames.get(1)!();
+ expect(positions.length).toBeGreaterThan(1000);
+ effect.pause();expect(frames.size).toBe(0);
+ const first=positions[0];positions.length=0;
+ effect.play();expect(positions.length).toBe(0);
+ surface.currentTime=3200;frames.get(1)!();
+ expect(positions[0]).not.toBe(first);
+ effect.cancel();expect(frames.size).toBe(0);
 });

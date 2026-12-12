@@ -923,7 +923,7 @@
 .br-studio-conversation[data-demo-step="9"]:not([data-studio-reassigning]) [data-studio-ai-card] .br-studio-owner-chip{background:#2b4937;color:#d6eddf}
 .br-studio-conversation :is(.br-studio-seed,.br-studio-ai-queue>small,[data-studio-ai-card]>div,[data-studio-ai-card]>p,[data-studio-state]){transition:filter .45s,opacity .45s}
 .br-studio-conversation:is([data-studio-assigning],[data-studio-reassigning]){--owner-delay:0s;--owner-color:#a2dbbd;--owner-light:#68bf9133}
-.br-studio-conversation[data-studio-assigning]{--owner-delay:.8s;--owner-color:#d2cbff;--owner-light:#9780ff33}
+.br-studio-conversation[data-studio-assigning]{--owner-delay:.8s;--owner-color:#a1bbb6;--owner-light:transparent}
 .br-studio-conversation:is([data-studio-assigning],[data-studio-reassigning]) :is(.br-studio-ai-queue,[data-studio-ai-card]){position:relative;overflow:visible!important;z-index:5}
 .br-shopping-v2.br-studio-conversation:is([data-studio-assigning],[data-studio-reassigning]) :is(.br-ticket-thread,.br-studio-seed,.br-studio-ai-queue>header,.br-studio-ai-queue>small,[data-studio-ai-card]>div,[data-studio-ai-card]>p,[data-studio-state]){filter:blur(2.5px);opacity:.54;transition-delay:var(--owner-delay)}
 .br-studio-conversation:is([data-studio-assigning],[data-studio-reassigning]) [data-studio-ai-card] .br-studio-owner-chip{position:absolute;right:0;bottom:0;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,var(--owner-light),transparent 70%),#0c0f15;border-color:var(--owner-color);pointer-events:none}
@@ -1170,12 +1170,11 @@ a.br-business-case-link:is(:hover,:focus-visible){background:#ffd54014;border-co
 .br-studio-conversation .br-ticket-thread>header .br-case-label{margin-left:auto;padding:7px 12px;color:#e2dcff;background:#b49aff12;border:1px solid #c3afff36;border-radius:20px;font:500 13px/1.4 var(--font-head);text-align:center}
 .br-studio-conversation[data-studio-case=postventa] .br-ticket-thread>header .br-case-label{background:#74dbbd12;color:#beefdd;border-color:#93d8c233}
 .br-studio-conversation[data-studio-case=postventa] :is([data-case-initial],.br-studio-human-queue .br-desk-avatar,.br-studio-ai-queue .br-desk-avatar){background:#566880;color:#fff}
-.br-studio-conversation[data-studio-assigning] [data-studio-ai-card] .br-studio-owner-chip{background:radial-gradient(ellipse at 50% 41%,#4b4175 0%,#1c1c35 32%,#090b13 72%);border-color:#c4baff99}
-.br-studio-conversation[data-studio-assigning] .br-owner-focus{gap:6px}
-.br-studio-conversation .br-ai-core{position:relative;display:grid;place-items:center;width:88px;height:88px}
-.br-studio-conversation .br-ai-core svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 5px #afa2ff88)}
-.br-ai-core [data-orbit]{transform-origin:50% 50%}
-.br-studio-conversation .br-ticket-list article .br-ai-core i{display:grid;place-items:center;width:48px;height:48px;background:radial-gradient(circle,#c1b3ff33,#8d92ff0d);border:1px solid #dedaff55;font:normal 32px/1 var(--font-head);color:white;text-shadow:0 0 14px #dbd3ff}
+.br-studio-conversation[data-studio-assigning] [data-studio-ai-card] .br-studio-owner-chip{background:#050a0a;border-color:#a0d4c733}
+.br-studio-conversation[data-studio-assigning] .br-owner-focus{gap:5px}
+.br-studio-conversation[data-studio-assigning] .br-owner-focus small{font:400 11px/1.4 var(--font-body);letter-spacing:.015em;color:#a1bbb6}
+.br-studio-conversation[data-studio-assigning] .br-owner-focus strong{font:500 18px/1.25 var(--font-head);color:#effaf7}
+.br-studio-conversation .br-ai-sphere{width:108px;height:108px;flex:none;margin-bottom:4px}
 @media(max-width:680px){.br-studio-conversation .br-ticket-thread>header{flex-wrap:wrap}.br-studio-conversation .br-ticket-thread>header .br-case-label{font-size:11px;padding:5px 8px}}
 
 /* Consultas: el porcentaje encabeza cada fila y comparte línea con su título. */
