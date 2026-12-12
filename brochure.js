@@ -241,10 +241,10 @@ const demoControls=(labels,skip=[])=>`<div class="br-demo-controls ${skip.length
 const studioIndustries={
  ecommerce:{
   name:'Ecommerce',service:'Venta y postventa',intro:'Dos casos de ecommerce. Juan elige una cafetera y Martín consulta su pedido.',
-  labels:['Agente IA','Venta','Recomendación','Carrusel','Comparar','Carrito','Checkout','Postventa','Ejecutivo','Reasignar','Entrega'],
+  labels:['Agente IA','Consulta','Preferencias','Recomendación','Comparar','Carrito','Checkout','Postventa','Ejecutivo','Reasignar','Entrega'],
   preview:['Busco una cafetera de cápsulas.','Aura Pro · Carrito','Aura Pro · Enlace de pago enviado','Pedido #1087 · En preparación','Pedido #1087 · Solicita un ejecutivo.'],
   question:'Somos cuatro en casa. ¿Qué cafetera me recomiendas?',
-  reply:'Juan, te recomiendo la Aura Pro por su depósito de un litro.',
+  reply:'Juan, ¿cuántos cafés preparan al día entre los cuatro?',
   tools:['Tienda conectada','Consultando catálogo y stock…','2 cafeteras disponibles'],
   cards:[['Compacta','Aura Mini','Depósito de 600 ml','$49.990'],['Recomendada','Aura Pro','Depósito de 1 litro','$84.990']],
   seeds:['¿Dónde está mi pedido?','¿Tienen stock disponible?'],
@@ -282,15 +282,20 @@ function shoppingMessages(key='ecommerce'){
  const card=(n,label,title,detail,action)=>`<div class="br-studio-receipt" data-demo-show="${visibleFrom(n)}" data-shopping-turn="${n}"><small>${label}</small><strong>${title}</strong><span>${detail}</span><b>${action}</b></div>`;
  const later=(n,label)=>`<div class="br-shopping-timejump" data-demo-show="${visibleFrom(n)}">${label}</div>`;
  const art=i=>key==='auto'?`<svg viewBox="0 0 220 110" aria-hidden="true"><ellipse cx="110" cy="93" rx="96" ry="5" fill="#15262933"/><path d="${i?'M16 74L22 47L55 33H130L163 54L198 60L206 79L196 85H14Z':'M18 82V61L49 54Q95 12 155 54L193 63L202 82Z'}" fill="${i?'#536978':'#b38761'}"/><path d="${i?'M34 52L59 37H95V53ZM100 37H128L153 54H100Z':'M58 54Q74 39 97 39V54ZM102 39Q126 39 146 54H102Z'}" fill="#25363d"/><path d="M23 62H36M184 67H199M76 77H142" stroke="#faf5dc" stroke-width="3"/>${[51,165].map(x=>`<circle cx="${x}" cy="81" r="16" fill="#20262b"/><circle cx="${x}" cy="81" r="9" fill="#c1c9c6"/><circle cx="${x}" cy="81" r="4" fill="#657377"/>`).join('')}</svg>`:`<svg viewBox="0 0 180 120" aria-hidden="true"><ellipse cx="90" cy="110" rx="49" ry="5" fill="#0003"/><path d="M62 18h50l12 16v68H50V34z" fill="${i?'#7d8582':'#c0c4b5'}"/><rect x="55" y="34" width="64" height="61" rx="6" fill="#222923"/><rect x="60" y="39" width="54" height="18" rx="4" fill="#414c42"/><circle cx="105" cy="48" r="3" fill="#dbd8a4"/><path d="M81 57h12v13H81z" fill="#afb7a7"/><path d="M75 78h27v20H75zM102 81q15-2 11 10h-11" fill="#e9e7d7"/><rect x="50" y="102" width="74" height="5" rx="2" fill="#77836f"/></svg>`;
- let html='<small class="br-shopping-day">HOY</small>'+user(0,s.question,'10:32')+
- `<div class="br-studio-tool" data-demo-show="${visibleFrom(1)}"><i>✧</i><span><small>${s.tools[0]}</small><b data-demo-show="1">${s.tools[1]}</b><b data-demo-show="${visibleFrom(2)}">${s.tools[2]}</b></span></div>`+
+ const sale=key==='ecommerce';
+ const toolStart=sale?2:1;
+ const tool=`<div class="br-studio-tool" data-demo-show="${visibleFrom(toolStart)}"><i>✧</i><span><small>${s.tools[0]}</small><b data-demo-show="${toolStart}">${s.tools[1]}</b><b data-demo-show="${visibleFrom(toolStart+1)}">${s.tools[2]}</b></span></div>`;
+ let html='<small class="br-shopping-day">HOY</small>'+user(0,s.question,'10:32')+(sale?'':tool)+
  ai(1,`<span data-shopping-reply>${s.reply}</span><i class="br-shopping-caret" aria-hidden="true"></i>`,'10:32');
+ if(sale)html+=user(2,'Unos seis. Idealmente, sin tener que rellenar el depósito a cada rato.','10:32')+tool+
+  ai(3,'Para seis cafés al día, te recomiendo la Aura Pro. Con su depósito de un litro, tendrás que rellenarlo menos.','10:33');
  if(s.cards){
   html+=`<div class="br-shopping-carousel" data-demo-show="${visibleFrom(3)}" data-shopping-turn="3"><div class="br-shopping-products">${s.cards.map(([tag,name,desc,value],i)=>`<article><div class="br-shopping-product-art">${art(i)}<small>${tag}</small></div><b>${name}</b><span>${desc}</span><strong>${value}</strong></article>`).join('')}</div><small>Catálogo de ejemplo</small></div>`;
  }else{
   html+=card(3,'Primera visita','Evaluación facial','Consulta presencial · 30 minutos','Clínica Las Condes')+ai(4,'La evaluación es solo una consulta. ¿Quieres que busque una hora para ti?','10:33');
  }
- if(key==='ecommerce')return html+
+ if(sale)return html+
+  ai(4,'¿Te preparo el carrito con la Aura Pro?','10:33')+
   user(5,'Quiero una Aura Pro. ¿Cómo pago?','10:33')+
   card(5,'Carrito creado · 1 producto','Cafetera Aura Pro × 1','Retiro en tienda · Sin costo','Total $84.990')+
   ai(6,'Listo, Juan. Te dejo el enlace para pagar tu Aura Pro.'+
@@ -941,7 +946,7 @@ function createShoppingDemo(node){
  }
  function active(){return visible&&focused&&(hovering||pinned)&&!manual&&!document.hidden&&!reduce.matches;}
  function switchView(next){view=next;node.dataset.shoppingView=next;node.querySelectorAll('[data-shopping-panel]').forEach(panel=>panel.hidden=panel.dataset.shoppingPanel!==next);node.querySelectorAll('[data-shopping-view-button]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.shoppingViewButton===next)));}
- function scrollConversation(index,animate){node.querySelectorAll('[data-shopping-panel]').forEach(panel=>{if(panel.hidden)return;const body=panel.querySelector('.br-shopping-chatbody'),turn=body.querySelector('[data-shopping-turn="'+(index===4&&scenario.cards?3:index)+'"]');if(body&&turn)body.scrollTo({top:index<3?0:turn.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop-12,behavior:animate&&!reduce.matches?'smooth':'instant'});const carousel=body.querySelector('.br-shopping-products');carousel?.scrollTo({left:index>=4?carousel.children[1].offsetLeft-carousel.children[0].offsetLeft:0,behavior:animate&&index===4&&!reduce.matches?'smooth':'instant'});});}
+ function scrollConversation(index,animate){node.querySelectorAll('[data-shopping-panel]').forEach(panel=>{if(panel.hidden)return;const body=panel.querySelector('.br-shopping-chatbody'),turn=body.querySelector('[data-shopping-turn="'+(index===4&&scenario.cards&&!(industry==='ecommerce'&&progress)?3:index)+'"]');if(body&&turn)body.scrollTo({top:index<3&&!(industry==='ecommerce'&&index===2)?0:turn.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop-12,behavior:animate&&!reduce.matches?'smooth':'instant'});const carousel=body.querySelector('.br-shopping-products');carousel?.scrollTo({left:index>=4?carousel.children[1].offsetLeft-carousel.children[0].offsetLeft:0,behavior:animate&&index===4&&!reduce.matches?'smooth':'instant'});});}
  function showCase(post){
   const label=post?'Ecommerce · Postventa':'Ecommerce · Venta';
   const other=node.querySelector('[data-other-ticket]');
@@ -975,7 +980,12 @@ function createShoppingDemo(node){
   node.querySelectorAll('[data-studio-query-pending]').forEach(el=>el.hidden=phase!==7||reduce.matches);node.querySelectorAll('[data-studio-ticket-preview]').forEach(el=>el.textContent=scenario.preview[Math.min(scenario.preview.length-1,Math.max(0,phase-4))]);
   node.dataset.demoStep=String(phase);node.dataset.studioFocus=phase===0?'assign':commerce&&phase>=9?'handoff':phase>=5&&phase<=7?'working':'conversation';node.querySelectorAll('[data-studio-owner]').forEach(el=>el.textContent=owner);const ticketOwner=node.querySelector('[data-studio-ticket-owner]');if(ticketOwner&&!node.dataset.studioReassigning&&!node.dataset.studioAssigning)ticketOwner.textContent=owner==='Agente IA'?'✦ Agente IA':owner;const aiCount=node.querySelector('[data-studio-ai-count]'),humanCount=node.querySelector('[data-studio-human-count]');if(aiCount)aiCount.textContent=commerce&&phase>=10||phase===0&&!node.dataset.studioArrived?'2':'3';if(humanCount)humanCount.textContent=commerce&&phase>=10?'2':'1';node.dataset.shoppingWriting=String(phase===1);node.querySelectorAll('[data-demo-show]').forEach(el=>el.hidden=!el.dataset.demoShow.split(',').includes(String(phase))||(handingOff&&el.dataset.shoppingTurn==='9'));node.querySelectorAll('[data-demo-phase]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.demoPhase)===phase)));
   node.querySelectorAll('[data-shopping-reply]').forEach(el=>el.textContent=phase===1?reply.slice(0,progress):reply);
+  node.dataset.juanChat=String(commerce&&!post&&phase>=1);
   if(commerce){
+  if(phase===1&&!progress)node.querySelectorAll('[data-shopping-turn="1"]').forEach(el=>el.hidden=true);
+  if(phase===2&&!progress)node.querySelectorAll('.br-studio-tool').forEach(el=>el.hidden=true);
+  if(phase===3&&!progress)node.querySelectorAll('.br-shopping-carousel').forEach(el=>el.hidden=true);
+  if(phase===4&&!progress)node.querySelectorAll('[data-shopping-turn="4"]').forEach(el=>el.hidden=true);
   const cart=node.querySelector('.br-studio-receipt[data-shopping-turn="5"]');
   if(cart&&phase===5)cart.hidden=progress===0;
   tags.forEach((tag,index)=>{tag.hidden=!(index===0?!post&&(phase>5||phase===5&&progress>0):index===1?post:phase>=8);if(index===2)tag.textContent='Solicita ejecutivo';});node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent='Abierto');node.querySelector('[data-shopping-empty-tags]').hidden=phase>5||phase===5&&progress>0;
@@ -1015,7 +1025,9 @@ function createShoppingDemo(node){
   scrollConversation(handoff?8:next,animate&&!switching);
   if(industry==='ecommerce'&&next===7&&animate&&!reduce.matches){node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1,offset:0},{opacity:1,offset:.85},{opacity:0,offset:1}],{duration:1700,fill:'both'})));node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:600,delay:1700,fill:'both',easing:'ease-out'})));}if(industry==='ecommerce'&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);}
  function schedule(){clear();paint();for(const effect of visuals){if(effect.playState==='finished')continue;if(active())effect.play?.();else effect.pause?.();}if(!active()||phase===finalPhase)return;
-  const delay=industry==='ecommerce'&&phase<=6?[intakeDelay+intakeDuration+350,38,650,1650,1450,1200,46][phase]:
+  const delay=industry==='ecommerce'&&phase<=6?[intakeDelay+intakeDuration+350,
+    progress===0?3600:progress<reply.length?40:2600,
+    progress?1200:3600,progress?2000:5200,progress?2700:2200,progress?1900:2600,46][phase]:
    phase===1?38:phase===5?3200:phase===6?3950:({0:intakeDelay+intakeDuration+500,2:1500,3:4000,4:3400,7:5800,8:6200,9:handoffDuration+750}[phase]||2200);
   const wait=remainingDelay??(caseIntro!==null?2400:delay);
   remainingDelay=null;deadline=Date.now()+wait;
@@ -1030,8 +1042,8 @@ function createShoppingDemo(node){
     schedule();return;
    }
    if(phase===1&&progress<reply.length){progress=Math.min(reply.length,progress+2);paint();schedule();return;}
-   if(industry==='ecommerce'&&phase===5&&progress===0){
-    progress=1;paint();scrollConversation(5,true);schedule();return;
+   if(industry==='ecommerce'&&phase>=2&&phase<=5&&progress===0){
+    progress=1;paint();scrollConversation(phase,true);schedule();return;
    }
    if(industry==='ecommerce'&&phase===6&&progress<fieldLength){progress++;paint();schedule();return;}
    enter(phase+1);schedule();
@@ -1090,7 +1102,7 @@ function createShoppingDemo(node){
   if(tab){selectIndustry(tab);return;}
   const toggle=event.target.closest('[data-shopping-view-button]');if(toggle){entryView=toggle.dataset.shoppingViewButton;switchView(entryView);scrollConversation(phase,false);schedule();return;}
   if(event.target.closest('[data-shopping-play]')){if(phase===finalPhase){pinned=true;start(true);return;}togglePlayback();return;}
-  const control=event.target.closest('[data-demo-phase]');if(control){clearTimeout(manualTimer);manualTimer=null;delete node.dataset.playbackPaused;clear();manual=true;pinned=false;claim();const next=Number(control.dataset.demoPhase);if(next===0){entryPlayed=false;delete node.dataset.studioArrived;}switchView(next<5?view:'team');enter(next,next!==finalPhase);if(next===1)progress=reply.length;if(next===5)progress=tags.length;if(next===6)progress=fieldLength;paint();schedule();if(!reduce.matches&&phase<finalPhase)manualTimer=setTimeout(()=>{pinned=true;start();},2000);return;}
+  const control=event.target.closest('[data-demo-phase]');if(control){clearTimeout(manualTimer);manualTimer=null;delete node.dataset.playbackPaused;clear();manual=true;pinned=false;claim();const next=Number(control.dataset.demoPhase);if(next===0){entryPlayed=false;delete node.dataset.studioArrived;}switchView(next<5?view:'team');enter(next,next!==finalPhase);if(next===1)progress=reply.length;if(industry==='ecommerce'&&next>=2&&next<=4)progress=1;if(next===5)progress=tags.length;if(next===6)progress=fieldLength;paint();schedule();if(!reduce.matches&&phase<finalPhase)manualTimer=setTimeout(()=>{pinned=true;start();},2000);return;}
   if(event.target.closest('[data-demo-replay]')){clear();pinned=true;start(true);return;}if(event.target.closest('[data-shopping-hover]')&&!event.target.closest('button,a,input,select,textarea,[role=button]')&&phase<finalPhase)togglePlayback();
  });
  document.addEventListener('brochure-demo-focus',event=>{focused=event.detail===node;schedule();});document.addEventListener('visibilitychange',schedule);

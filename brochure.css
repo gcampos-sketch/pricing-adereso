@@ -1180,6 +1180,11 @@ button.br-business-case-link:is(:hover,:focus-visible){background:#ffd54014;bord
 .br-pdf-export .br-case-intro{display:none}
 .br-studio-conversation .br-ticket-thread>header .br-case-label{margin-left:auto;padding:7px 12px;color:#e2dcff;background:#b49aff12;border:1px solid #c3afff36;border-radius:20px;font:500 13px/1.4 var(--font-head);text-align:center}
 .br-studio-conversation[data-studio-case=postventa] .br-ticket-thread>header .br-case-label{background:#74dbbd12;color:#beefdd;border-color:#93d8c233}
+@media(prefers-reduced-motion:no-preference){
+ .br-studio-conversation .br-studio-ai-queue{transition:filter .4s ease,opacity .4s ease}
+}
+.br-studio-conversation[data-juan-chat="true"] .br-studio-ai-queue{filter:blur(1.4px);opacity:.78}
+.br-studio-conversation[data-juan-chat="true"] .br-studio-ai-queue .br-studio-seed{filter:none;opacity:1}
 .br-studio-conversation[data-studio-case=postventa] :is([data-case-initial],.br-studio-human-queue .br-desk-avatar,.br-studio-ai-queue .br-desk-avatar){background:#566880;color:#fff}
 .br-studio-conversation[data-studio-assigning] [data-studio-ai-card] .br-studio-owner-chip{background:#050a0a;border-color:#a0d4c733}
 .br-studio-conversation[data-studio-assigning] .br-owner-focus{gap:5px}
