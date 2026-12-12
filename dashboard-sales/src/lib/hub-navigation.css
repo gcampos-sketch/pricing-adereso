@@ -25,6 +25,7 @@
   /* Keep the icon column still as the floating panel reveals its labels. */
   body.hn-fixed:not(.v-home):not(.shared-partners) {padding-left:244px}
   body.v-brochure {background:#0e0f12}
+  body.v-brochure::before {content:none}
   body.v-brochure.hn-fixed .br-view {left:244px}
   #apprail {
     --slide:cubic-bezier(.22,.8,.25,1);
