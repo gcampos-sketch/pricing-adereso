@@ -713,30 +713,63 @@ function createShoppingDemo(node){
   });
  }
  const intakeDelay=950,intakeDuration=4600,handoffDuration=3900;
+ // Project a tilted mesh onto the chip, using its playback time for every frame.
+ function studioSphere(canvas,surface){
+  const ctx=canvas?.getContext?.('2d');
+  if(!ctx)return;
+  const points=[];
+  for(let row=1;row<48;row++){
+   const lat=Math.PI*row/48,r=Math.sin(lat),count=Math.round(96*r);
+   for(let i=0;i<count;i++){
+    const angle=(i+row*.35)*2*Math.PI/count;
+    points.push([r*Math.cos(angle),Math.cos(lat),r*Math.sin(angle)]);
+   }
+  }
+  ctx.setTransform(3,0,0,3,162,162);
+  ctx.fillStyle='#92ffeb';
+  ctx.globalCompositeOperation='lighter';
+  let frame,last=-Infinity;
+  function draw(){
+   frame=null;
+   const t=(surface.currentTime-intakeDelay)/intakeDuration;
+   if(t>.86||surface.playState==='finished')return;
+   frame=requestAnimationFrame(draw);
+   if(t<.1||t-last<1000/(30*intakeDuration))return;
+   last=t;
+   ctx.clearRect(-54,-54,108,108);
+   const angle=t*1.65,cos=Math.cos(angle),sin=Math.sin(angle);
+   for(const [x,y,z] of points){
+    const a=x*cos-z*sin,b=z*cos+x*sin;
+    const depth=b*.8+y*.6,vertical=y*.8-b*.6;
+    const rim=(1-Math.abs(depth))**3;
+    const radius=50+1.45*Math.sin(y*7+a*3-angle*3);
+    ctx.globalAlpha=(depth<0 ? .10 : .42)+rim*.49;
+    ctx.beginPath();
+    ctx.arc((a*.8-vertical*.6)*radius,(a*.6+vertical*.8)*radius,.58+rim*.17,0,Math.PI*2);
+    ctx.fill();
+   }
+  }
+  function stop(){cancelAnimationFrame(frame);frame=null;}
+  return {play(){if(frame==null)draw();},pause:stop,cancel:stop};
+ }
  function spotlight(chip,human){
   const key=human?'studioReassigning':'studioAssigning';
   const start=chip.getBoundingClientRect();
   const bounds=node.querySelector('.br-ticket-inside').getBoundingClientRect();
-  const width=Math.min(human?248:288,bounds.width-24),height=human?166:204;
+  const width=Math.min(human?248:224,bounds.width-24),height=human?166:204;
   // Anchor the expanded surface to the ticket, keeping it inside narrow screens.
   const right=Math.min(bounds.right-12,Math.max(bounds.left+12+width,start.right+24));
   const dy=Math.max(-12,bounds.top+12+height-start.bottom);
   const timing={duration:human?handoffDuration:intakeDuration,delay:human?0:intakeDelay,fill:'both'};
   const ease='cubic-bezier(.32,0,.16,1)';
   const closed={width:start.width+'px',height:start.height+'px',borderRadius:'24px',transform:'translate(0,0)'};
-  const open={width:width+'px',height:height+'px',borderRadius:'21px',transform:'translate('+(right-start.right)+'px,'+dy+'px)',boxShadow:'0 18px 44px #0007,0 0 28px #bdb5ff0c'};
+  const open={width:width+'px',height:height+'px',borderRadius:'21px',transform:'translate('+(right-start.right)+'px,'+dy+'px)',boxShadow:'0 16px 38px #0006'};
   node.dataset[key]='true';
   const current=human?'✦ Agente IA':'Sin asignar',assigned=human?'Sofía · Logística':'✦ Agente IA';
-  chip.innerHTML='<span class="br-owner-compact">'+current+'</span><span class="br-owner-focus"><small>'+
-   (human?'DERIVANDO A EJECUTIVO':'ASIGNANDO TICKET #1042')+'</small>'+
-   (human?'<span class="br-owner-pair"><i>✦</i>→<i>S</i></span><strong>Sofía · Logística</strong><em>Recibe el pedido y el historial</em>':
-    `<span class="br-owner-pair br-ai-core" aria-hidden="true">
-      <svg viewBox="0 0 100 100" fill="none">
-       <circle cx="50" cy="50" r="44" stroke="#c5bfff" stroke-opacity=".18"/>
-       <circle cx="50" cy="50" r="36" stroke="#cdf6ff" stroke-opacity=".2"/>
-       <g data-orbit><path d="M6 50A44 44 0 0 1 50 6" stroke="#b5a8ff" stroke-width="1.6"/><circle cx="50" cy="6" r="3" fill="#eeeaff"/></g>
-       <g data-orbit><path d="M86 50A36 36 0 0 1 50 86" stroke="#85e9ee" stroke-width="1.6"/><circle cx="50" cy="86" r="2.5" fill="#bcffff"/></g>
-      </svg><i>✦</i></span><strong>Agente IA</strong><em>${industry==='ecommerce'?'Venta · Catálogo conectado':scenario.service}</em>`)+
+  const focus=human
+   ? '<small>DERIVANDO A EJECUTIVO</small><span class="br-owner-pair"><i>✦</i>→<i>S</i></span><strong>Sofía · Logística</strong><em>Recibe el pedido y el historial</em>'
+   : '<canvas class="br-ai-sphere" width="324" height="324" aria-hidden="true"></canvas><strong>Agente IA</strong><small>Asignando ticket #1042</small>';
+  chip.innerHTML='<span class="br-owner-compact">'+current+'</span><span class="br-owner-focus">'+focus+
    '</span><span class="br-owner-compact">'+assigned+'</span>';
   const surface=chip.animate([{...closed,easing:ease},{...open,offset:.24},{...open,offset:.76,easing:ease},closed],timing);
   const effects=[surface];
@@ -745,21 +778,19 @@ function createShoppingDemo(node){
   reveal(before,[{opacity:1},{opacity:0,offset:.06},{opacity:0}]);
   reveal(detail,[{opacity:0},{opacity:0,offset:.13},{opacity:1,offset:.22},{opacity:1,offset:.76},{opacity:0,offset:.83},{opacity:0}]);
   reveal(after,[{opacity:0},{opacity:0,offset:.91},{opacity:1}]);
-  const badge=detail.querySelector('.br-owner-pair i:last-child');
-  reveal(badge,[{transform:'scale(1)'},{transform:'scale(1)',offset:.24},
-   {transform:'scale(1.07)',boxShadow:'0 0 24px var(--owner-light)',offset:.47},
-   {transform:'scale(1)',offset:.72},{transform:'scale(1)'}]);
-  if(!human){
-   // Keep the light, the orbits and the chip on the same playback clock.
-   detail.querySelectorAll?.('[data-orbit]').forEach((orbit,i)=>{
-    const turns=i?-310:390;
-    reveal(orbit,[{transform:'rotate(0deg) scale(.55)',opacity:0,offset:.19,easing:ease},
-     {transform:'rotate('+turns*.72+'deg) scale(1)',opacity:1,offset:.47},
-     {transform:'rotate('+turns+'deg) scale(1)',opacity:1,offset:.73},
-     {transform:'rotate('+turns+'deg) scale(.45)',opacity:0,offset:.82}]);
-   });
-   reveal(badge,[{rotate:'-65deg',scale:'.45',offset:.19,easing:ease},
-    {rotate:'0deg',scale:'1.12',offset:.42},{rotate:'0deg',scale:'1',offset:.58}]);
+  if(human){
+   const badge=detail.querySelector('.br-owner-pair i:last-child');
+   reveal(badge,[{transform:'scale(1)'},{transform:'scale(1)',offset:.24},
+    {transform:'scale(1.07)',boxShadow:'0 0 24px var(--owner-light)',offset:.47},
+    {transform:'scale(1)',offset:.72},{transform:'scale(1)'}]);
+  }else{
+   const canvas=detail.querySelector('.br-ai-sphere');
+   const sphere=studioSphere(canvas,surface);
+   if(sphere){
+    effects.push(sphere);
+    reveal(canvas,[{transform:'scale(.76)',offset:.13,easing:ease},{transform:'none',offset:.3},
+     {transform:'none',offset:.73,easing:ease},{transform:'scale(.7)',offset:.84}]);
+   }
   }
   effects.forEach(effect=>visuals.add(effect));
   const restore=()=>{
