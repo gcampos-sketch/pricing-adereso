@@ -17,9 +17,9 @@ const dateFormatter = new Intl.DateTimeFormat('es-CL', {
 });
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const layouts = [
-  { id: 'table', label: 'Tabla' }, { id: 'stages', label: 'Por etapa' },
+  { id: 'stages', label: 'Por etapa' },
   { id: 'timeline', label: 'Cronología de etapas' }, { id: 'meetings', label: 'Última reunión' },
-  { id: 'matrix', label: 'Matriz' },
+  { id: 'matrix', label: 'Matriz' }, { id: 'table', label: 'Ver todo' },
 ] as const;
 const UNASSIGNED = '__unassigned__';
 const usd = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -272,7 +272,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
   const [pm, setPm] = useState('');
   const [cs, setCs] = useState('');
   const [product, setProduct] = useState('');
-  const [layout, setLayout] = useState<typeof layouts[number]['id']>('table');
+  const [layout, setLayout] = useState<typeof layouts[number]['id']>(layouts[0].id);
   const pins = useClientProgressPins();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [metric, setMetric] = useState(0);
