@@ -92,3 +92,16 @@
 @media (max-width:640px) {
   :root body[data-report-navigation^="embedded-panel"] .pulse-main { padding:16px 16px 64px; }
 }
+
+/* Keep the same visible target in the compact Hub, with tap-only drawer behavior. */
+@media (max-width:1050px) {
+  :root body[data-report-navigation^="embedded-panel"] .pulse-main { padding-left:36px; }
+  .report-subnav-bar { top:calc(50% - 51px); }
+  .report-subnav-bar .report-subnav-open {
+    width:28px; height:102px; padding:0; gap:7px; writing-mode:vertical-rl;
+    font:500 11px/1 var(--font-sans); letter-spacing:.025em;
+  }
+  .report-subnav-open .sr-only {
+    position:static; width:auto; height:auto; margin:0; clip:auto; clip-path:none; overflow:visible;
+  }
+}
