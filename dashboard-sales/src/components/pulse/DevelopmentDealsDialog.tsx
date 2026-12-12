@@ -141,7 +141,7 @@ export function DevelopmentDealsDialog({ deals, now, onClose, returnFocus }: {
   });
   const today = pipelineLocalDay(new Date(now).toISOString());
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className="development-dialog" overlayClassName="deal-cards-backdrop" onCloseAutoFocus={event => {
+    <DialogContent className="development-dialog" overlayClassName="deal-cards-backdrop" positionByInsets onCloseAutoFocus={event => {
       event.preventDefault();
       returnFocus();
     }}>
