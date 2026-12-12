@@ -639,6 +639,12 @@
 .br-view.br-header-compact .br-nav .br-toolbar-button>span{max-width:0;opacity:0}
 .br-view.br-header-compact .br-nav .br-review-tools{gap:6px}
 .br-view.br-header-compact .br-nav .br-review-tools>span{max-width:0;opacity:0}
+/* One reading edge from the toolbar through the last chapter. */
+@media screen and (min-width:761px){
+  .br-view{--br-gutter:max(52px,7.4%,calc(50% - 540px))}
+  .br-view .br-main{max-width:none;padding-inline:var(--br-gutter)}
+  .br-view .br-nav,.br-view.br-header-compact .br-nav{padding-inline:var(--br-gutter)}
+}
 @media(max-width:760px){.br-view .br-nav .br-logo img{width:100px}.br-view.br-header-compact .br-nav{padding-left:18px;padding-right:18px}.br-view.br-header-compact .br-nav .br-logo img{width:78px}}
 @media(prefers-reduced-motion:reduce){.br-view .br-nav,.br-view .br-nav .br-logo img,.br-view .br-nav .br-toolbar-button,.br-view .br-nav .br-toolbar-button>span,.br-view .br-nav .br-review-tools,.br-view .br-nav .br-review-tools>span{transition:none}}
 
