@@ -11,7 +11,7 @@ import { ClientSupportActivity } from './ClientSupportActivity';
 import { ClientProgressMatrix } from './ClientProgressMatrix';
 import { matchesProjectStage, portfolioMrr, SERVICE_STARTED } from '@/lib/client-progress';
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
-import { deliveryOverdue, projectHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES } from '@/lib/project-delivery';
+import { deliveryOverdue, projectHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
 import { ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
 import './ClientProgress.css';
 
@@ -200,11 +200,6 @@ function age(at: number) {
 function relative(at: number) {
   const days = age(at);
   return days === 0 ? 'Hoy' : days === 1 ? 'Ayer' : 'Hace ' + days + ' días';
-}
-function tone(value: string | null) {
-  if (value === 'Bloqueada') return 'critical';
-  if (value === 'En riesgo' || value === 'Replanificación requerida') return 'warning';
-  return value === 'Viable On track' ? 'ok' : 'neutral';
 }
 function Avatar({ name }: { name?: string | null }) {
   if (!name || name.includes('sin resolver')) return null;

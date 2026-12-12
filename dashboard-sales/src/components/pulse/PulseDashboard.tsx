@@ -29,6 +29,7 @@ import { dashboardActionGroups } from '@/lib/dashboard-action-groups';
 import { CopySectionButton } from "./CopyControls";
 import { DealModal } from "./DealModal";
 import { OnboardingDealsDialog } from "./OnboardingDealsDialog";
+import { DevelopmentDealsDialog } from "./DevelopmentDealsDialog";
 import { WonExecutiveSummary } from "./WonExecutiveSummary";
 import { WonStageChip, type WonStageDetail } from "./WonStageChip";
 import { wonStageBreakdown } from "@/lib/won-stage-breakdown";
@@ -515,7 +516,8 @@ export function PulseDashboard({
   const [gapInitialMonth, setGapInitialMonth] = useState<string | null>(null);
   const [gapScenario, setGapScenario] = useState(false);
   const [resultDateBasis, setResultDateBasis] = useState<"close" | "stage6">("close");
-  const [periodPayload, setPeriodPayload] = useState<(Drilldown & { presentation?: "won" | "stage-entry" | "warning" | "kickoff" | "rollout" }) | null>(null);
+  const [periodPayload, setPeriodPayload] = useState<(Drilldown & { presentation?: "won" | "stage-entry" | "warning" | "kickoff" | "rollout" | "development" }) | null>(null);
+  const developmentTrigger = useRef<HTMLButtonElement | null>(null);
   const [dense, setDense] = useState(true);
   const [{ year, quarter }, setPeriod] = useState(() => defaultPulsePeriod(Date.now()));
   const { activeMrr: headerMrr } = useRefreshMenu();
@@ -546,6 +548,7 @@ export function PulseDashboard({
 
   const payload = periodPayload ?? (modalKey ? report.drilldowns[modalKey] ?? null : null);
   const onboardingPayload = periodPayload?.presentation === "warning" || periodPayload?.presentation === "kickoff" || periodPayload?.presentation === "rollout" ? periodPayload : null;
+  const developmentPayload = periodPayload?.presentation === "development" ? periodPayload : null;
   const closeModal = () => {
     setGapScenario(false);
     setGapInitialMonth(null);
@@ -689,10 +692,13 @@ export function PulseDashboard({
   const openOnboarding = (presentation: "kickoff" | "warning" | "rollout", title: string, subtitle: string, deals: DealDTO[]) =>
     setPeriodPayload({ title, subtitle, deals, presentation });
 
-  const openServiceStage = ({ key, label, deals, hint }: typeof wonJourney.stages[number]) => {
+  const openServiceStage = ({ key, label, deals, hint }: typeof wonJourney.stages[number], trigger: HTMLButtonElement) => {
     switch (key) {
       case "e6": return openOnboarding("kickoff", "E6 · Sin kick off", "Ganados por iniciar servicio", deals);
       case "e61": return openOnboarding("warning", "E6.1 · Warning", "Ganados por iniciar servicio", deals);
+      case "e62":
+        developmentTrigger.current = trigger;
+        return setPeriodPayload({ title: "Deals en desarrollo", subtitle: "", deals, presentation: "development" });
       case "e7": return openOnboarding("rollout", label, "Camino al inicio de servicio", deals);
       case "e8": return openList(`Ganados · ${label} · histórico`,
         "Todos los negocios con servicio iniciado (E8), incluidos los de monto cero · filtros del informe · sin filtro de fecha",
@@ -1265,7 +1271,7 @@ export function PulseDashboard({
             </button>
           )}
           {wonJourney.stages.filter(stage => stage.key === "e61" || stage.key === "e62").map(stage => (
-            <button key={stage.key} type="button" aria-haspopup="dialog" onClick={() => openServiceStage(stage)}>
+            <button key={stage.key} type="button" aria-haspopup="dialog" onClick={event => openServiceStage(stage, event.currentTarget)}>
               {stage.key === "e61" ? "Ver deals en Warning" : "Ver deals en desarrollo"}
               <ArrowRight size={14} aria-hidden="true" />
             </button>
@@ -1457,7 +1463,7 @@ export function PulseDashboard({
               {wonJourney.stages.filter((st) => st.deals.length).map((st) => (
                 <button key={st.key} type="button" data-tone={st.tone} data-service={st.key === "e8"} style={{ flexGrow: st.key === "e8" ? 0 : st.deals.length }}
                   title={`${st.label}: ${st.deals.length} · ${st.hint}`}
-                  onClick={() => openServiceStage(st)}>
+                  onClick={event => openServiceStage(st, event.currentTarget)}>
                   {st.key === "e61" && <WarnMark label="Warning E6.1" />}
                   {st.deals.length}
                 </button>
@@ -2027,8 +2033,10 @@ export function PulseDashboard({
       {onboardingPayload && <OnboardingDealsDialog key={onboardingPayload.presentation}
         mode={onboardingPayload.presentation === "warning" ? "warning" : onboardingPayload.presentation === "rollout" ? "rollout" : "kickoff"} payload={onboardingPayload}
         ownerLabels={report.periods.owners} readAt={report.generatedAt} onClose={closeModal} onChanged={onRefresh} />}
+      {developmentPayload && <DevelopmentDealsDialog deals={developmentPayload.deals} now={performanceNow}
+        onClose={closeModal} returnFocus={() => developmentTrigger.current?.focus({ preventScroll: true })} />}
       <DealModal
-        payload={onboardingPayload ? null : isGapDrilldown ? scopedGapDrilldown : payload}
+        payload={onboardingPayload || developmentPayload ? null : isGapDrilldown ? scopedGapDrilldown : payload}
         compactWonList={isTeam && periodPayload?.presentation === "won"}
         quarterPipelineOwner={modalKey === qOpenModalKey && !periodPayload ? ownerFilter : undefined}
         hideCloseSummary={periodPayload?.presentation === "stage-entry"}

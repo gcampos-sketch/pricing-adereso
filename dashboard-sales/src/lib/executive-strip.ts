@@ -1,7 +1,7 @@
 import type { DealDTO, StageJourney } from './pulse-types';
 import { roleOfOwner, type RoleFilter } from './owner-roles';
 import { calendarDate } from './service-overview';
-import { MARCHA_BLANCA_STAGE, WON_STAGES } from './commercial-outcomes';
+import { DEVELOPMENT_STAGES, MARCHA_BLANCA_STAGE, WON_STAGES } from './commercial-outcomes';
 import { creationComparisonWindow, hasOrderedActivation } from './story-metrics';
 
 const OPEN = new Set(['171385863', '171385864', '173996363', '1181334581', '171385866', '171385867', '1245768029']);
@@ -61,7 +61,7 @@ export function buildExecutiveStrip(journeys: StageJourney[], onTrack: { yes: De
   const wonStages = [
     { key: 'e6', label: 'E6 sin kick off', hint: 'empujar a 6.2', tone: 'warn', deals: wonBy('174677684') },
     { key: 'e61', label: 'E6.1 warning', hint: 'cuidado', tone: 'bad', deals: wonBy('1278792585') },
-    { key: 'e62', label: 'E6.2 desarrollo', hint: 'kick off hecho', tone: 'brand', deals: wonBy('1086544542', '213244763') },
+    { key: 'e62', label: 'E6.2 desarrollo', hint: 'kick off hecho', tone: 'brand', deals: wonBy(...DEVELOPMENT_STAGES) },
     { key: 'e7', label: 'E7 · Marcha blanca', hint: 'validar la entrega antes del inicio', tone: 'rollout', deals: by(MARCHA_BLANCA_STAGE) },
     { key: 'e8', label: 'En servicio', hint: 'todos los negocios con servicio iniciado · ancho fijo', tone: 'ok', deals: service },
   ];

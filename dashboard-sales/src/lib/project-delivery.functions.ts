@@ -12,3 +12,17 @@ export const getProjectDelivery = createServerFn({ method: 'GET' })
     const { readProjectDelivery } = await import('./project-delivery.server');
     return readProjectDelivery(data.role, data.fresh);
   });
+
+export const getDevelopmentDealSignals = createServerFn({ method: 'POST' })
+  .middleware([requireMfa])
+  .validator((input: { ids: string[] }) => {
+    if (!Array.isArray(input?.ids) || !input.ids.length || input.ids.length > 100 ||
+      input.ids.some(id => typeof id !== 'string' || !/^\d{1,20}$/.test(id))) {
+      throw new Error('Selección de negocios inválida.');
+    }
+    return { ids: [...new Set(input.ids)] };
+  })
+  .handler(async ({ data }) => {
+    const { readDevelopmentDealSignals } = await import('./project-delivery.server');
+    return readDevelopmentDealSignals(data.ids);
+  });

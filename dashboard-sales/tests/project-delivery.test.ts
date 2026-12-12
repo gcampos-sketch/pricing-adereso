@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { DEAL_WARNING_STAGE, MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from '../src/lib/commercial-outcomes';
 import { COMMERCIAL_PIPELINE, type Props } from '../src/lib/hubspot.server';
-import { deliveryOverdue, groupProjectDelivery, projectBillingChip, projectHealth, projectStageEntry, PROJECT_TIMELINE_STEPS } from '../src/lib/project-delivery';
+import { deliveryOverdue, developmentHealth, groupProjectDelivery, projectBillingChip, projectHealth, projectStageEntry, PROJECT_TIMELINE_STEPS, type DevelopmentDealSignals } from '../src/lib/project-delivery';
 import { readProjectDeliveryRecords, toProjectDeliveryRow } from '../src/lib/project-delivery.server';
 
 const today = '2026-12-03';
@@ -103,4 +103,20 @@ test('la fecha de entrega precargada no acredita el inicio; el riesgo usa el est
   expect(projectHealth(unknown, today)).toBe('unreviewed');
   const groups = groupProjectDelivery([risk, unknown, overdue, serviceStarted, blocked], today);
   expect(Object.values(groups).map(group => group.map(item => item.id))).toEqual([['1'], ['3', '2'], ['4'], ['5']]);
+});
+
+test('Desarrollo conserva los motivos registrados y solo marca sin riesgo con una evaluación explícita', () => {
+  const signals: DevelopmentDealSignals = {
+    ...project('1', { fecha_estimada_de_entrega: today }), viability: null, viabilityReason: null,
+    projectStatus: null, warningReasons: ['Kick off pendiente'], delayReason: null,
+  };
+  expect(developmentHealth(null, today)).toBe('unreviewed');
+  expect(developmentHealth(signals, today)).toBe('unreviewed');
+  expect(developmentHealth({ ...signals, launchRisk: false }, today)).toBe('clear');
+  expect(developmentHealth({ ...signals, launchRisk: false, blocker: 'Pendiente de validación' }, today)).toBe('unreviewed');
+  expect(developmentHealth({ ...signals, viability: 'Viable On track' }, today)).toBe('clear');
+  expect(developmentHealth({ ...signals, viability: 'Replanificación requerida' }, today)).toBe('risk');
+  expect(developmentHealth({ ...signals, viability: 'Viable On track', targetDelivery: '2026-12-01' }, today)).toBe('risk');
+  expect(developmentHealth({ ...signals, viability: 'Bloqueada', launchRisk: false }, today)).toBe('blocked');
+  expect(developmentHealth({ ...signals, advanceStatus: 'bloqueado', viability: 'Viable On track' }, today)).toBe('blocked');
 });
