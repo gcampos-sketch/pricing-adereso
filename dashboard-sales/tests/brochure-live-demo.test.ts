@@ -69,27 +69,37 @@ test('classification dots arrive before each field fills and the next field wait
  c.doc.createElement=()=>({className:'',animate,remove(){}});c.node.append=()=>{};c.node.getBoundingClientRect=()=>({left:0,top:0});
  c.node.querySelector=(s:string)=>s.startsWith('.br-desk-')?{getBoundingClientRect:()=>({right:600,top:200,height:50})}:query(s);
  c.node.querySelectorAll=(s:string)=>s==='[data-human-value]'?fields:queryAll(s);
- c.click('10');expect(effects.length).toBe(4);expect(effects[0].options.delay).toBeGreaterThan(1500);effects.length=0;c.click('11');expect(effects.length).toBe(2);effects.length=0;c.click('12');expect(effects.length).toBe(2);effects.length=0;
- c.click('13');expect(effects.length).toBe(8);
- for(let i=0;i<4;i++){const dot=effects[i*2],field=effects[i*2+1];expect(field.options.delay).toBe(dot.options.delay+dot.options.duration);if(i<3)expect(effects[(i+1)*2].options.delay).toBeGreaterThan(field.options.delay+field.options.duration);}
- expect(effects[7].options.delay+effects[7].options.duration).toBeLessThan(8000);
+ for(const [phase,length,budget] of [[10,4,6200],[11,2,4800],[12,2,4200],[13,0,1400]]){
+  effects.length=0;c.click(String(phase));expect(effects.length).toBe(length);
+  for(let i=0;i<length;i+=2){
+   const dot=effects[i].options,field=effects[i+1].options;
+   expect(dot.delay).toBeGreaterThan(1500);
+   expect(field.delay).toBe(dot.delay+dot.duration);
+   expect(field.delay+field.duration).toBeLessThan(effects[i+2]?.options.delay??budget);
+  }
+ }
 });
 
-test('Desk completes history before opening analytics across the workspace',()=>{const c=setup(false,18,true);c.intersect(true);c.click('16');c.tick();c.tick();expect(c.node.dataset.demoStep).toBe('17');expect(c.timers.size).toBe(0);});
+test('Desk completes history before opening analytics across the workspace',()=>{const c=setup(false,18,true);c.intersect(true);c.click('16');c.tick();c.tick();expect(c.node.dataset.demoStep).toBe('17');
+ expect(c.delays.get([...c.timers.keys()][0])).toBe(9400);
+ c.tick();expect(c.timers.size).toBe(0);
+ c.handlers.click({target:{closest:(q:string)=>q==='[data-br-dispatch-play]'?{}:null}});
+ expect(c.node.dataset.demoStep).toBe('1');expect(c.timers.size).toBe(1);
+});
 
 test('clicking the Desk image pauses and resumes without hover restarting it',()=>{const c=setup(false,18,true);c.intersect(true);c.tick();const imageClick=()=>c.handlers.click({target:{closest:(q:string)=>q==='[data-br-dispatch-hover]'?{}:null}});imageClick();expect(c.node.dataset.playbackPaused).toBe('true');expect(c.timers.size).toBe(0);c.hoverHandlers.pointerleave();c.hoverHandlers.pointerenter();expect(c.timers.size).toBe(0);imageClick();expect(c.node.dataset.playbackPaused).toBeUndefined();expect(c.timers.size).toBe(1);expect(c.node.dataset.demoStep).toBe('1');c.tick();expect(c.node.dataset.demoStep).toBe('2');});
 
 test('analytics finishes every curve before revealing the queue cards and counting them',()=>{const c=setup(false,18,true),effects:any[]=[];const item=(group:string)=>({style:{getPropertyValue:()=> '16'},animate:(_frames:any,options:any)=>{const effect={group,options,cancel(){},play(){},pause(){}};effects.push(effect);return effect;}});const curves=Array.from({length:6},()=>item('curve')),cards=Array.from({length:4},()=>item('card')),counts=cards.map(()=>item('counter'));const panel={...item('panel'),querySelectorAll:(q:string)=>q==='.br-da-curve'?curves:q==='.br-da-queues>article'?cards:q==='.br-da-queues .br-da-number'?counts:[]};const original=c.node.querySelector;c.node.querySelector=(q:string)=>q==='.br-desk-analytics'?panel:original(q);c.intersect(true);c.click('17');const end=Math.max(...effects.filter(e=>e.group==='curve').map(e=>e.options.delay+e.options.duration));const reveals=effects.filter(e=>e.group==='card'),numbers=effects.filter(e=>e.group==='counter');expect(reveals.length).toBe(4);expect(reveals[0].options.delay).toBeGreaterThan(end);numbers.forEach((e,i)=>expect(e.options.delay).toBeGreaterThan(reveals[i].options.delay));});
 
-test('scroll and hover do not restart the full wait after assigning Juan',()=>{const c=setup(false,18,true);c.intersect(true);c.tick();expect(c.node.dataset.demoStep).toBe('1');c.elapse(22000);c.hoverHandlers.pointerleave();let id=[...c.timers.keys()][0];expect(c.delays.get(id)).toBe(1000);c.elapse(500);c.intersect(true);id=[...c.timers.keys()][0];expect(c.delays.get(id)).toBe(500);c.tick();expect(c.node.dataset.demoStep).toBe('2');});
+test('scroll and hover do not restart the full wait after assigning Juan',()=>{const c=setup(false,18,true);c.intersect(true);c.tick();expect(c.node.dataset.demoStep).toBe('1');c.elapse(16400);c.hoverHandlers.pointerleave();let id=[...c.timers.keys()][0];expect(c.delays.get(id)).toBe(1000);c.elapse(500);c.intersect(true);id=[...c.timers.keys()][0];expect(c.delays.get(id)).toBe(500);c.tick();expect(c.node.dataset.demoStep).toBe('2');});
 
 test('scrolling or clicking completed analytics never replays finished charts or the opening',()=>{const c=setup(false,18,true),effects:any[]=[];const item=()=>({animate:()=>{const effect={playState:'running',plays:0,cancel(){},pause(){},play(){this.plays++;}};effects.push(effect);return effect;}});const panel={...item(),querySelectorAll:()=>[]};const original=c.node.querySelector;c.node.querySelector=(q:string)=>q==='.br-desk-analytics'?panel:original(q);c.intersect(true);c.click('17');c.tick();effects.forEach(e=>{e.playState='finished';e.plays=0;});c.hoverHandlers.pointerleave();c.intersect(true);c.hoverHandlers.pointerenter();expect(effects.every(e=>e.plays===0)).toBe(true);const click=()=>c.handlers.click({target:{closest:(q:string)=>q==='[data-br-dispatch-hover]'?{}:null}});click();click();expect(c.node.dataset.demoStep).toBe('17');expect(effects.every(e=>e.plays===0)).toBe(true);});
 
 test('Desk scrubber seeks backwards and forwards, stays paused through hover and resumes explicitly',async()=>{
  const c=setup(true,18,true,true);
- c.scrub.value='1000';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('17');expect(c.node.dataset.timelinePaused).toBe('true');expect(c.scrubTime.textContent).toBe('1:11 / 1:11');
- c.scrub.value='500';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('10');
- c.scrub.value='100';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('1');expect(c.scrubTime.textContent).toBe('0:07 / 1:11');c.hoverHandlers.pointerenter();expect(c.node.dataset.timelinePaused).toBe('true');expect(c.timers.size).toBe(0);
+ c.scrub.value='1000';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('17');expect(c.node.dataset.timelinePaused).toBe('true');expect(c.scrubTime.textContent).toBe('0:59 / 0:59');
+ c.scrub.value='450';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('10');
+ c.scrub.value='100';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('1');expect(c.scrubTime.textContent).toBe('0:06 / 0:59');c.hoverHandlers.pointerenter();expect(c.node.dataset.timelinePaused).toBe('true');expect(c.timers.size).toBe(0);
  c.media.matches=false;c.intersect(true);c.scrubPlayHandlers.click();expect(c.node.dataset.timelinePaused).toBeUndefined();expect(c.timers.size).toBe(1);
 });
 
