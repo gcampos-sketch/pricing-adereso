@@ -1,4 +1,5 @@
 import { deliveryOptions, deliveryProperties, projectFields } from './project-delivery.server';
+import { PROJECT_VIABILITY_FIELD as VIABILITY, PROJECT_VIABILITY_REASON_FIELD as VIABILITY_REASON } from './project-delivery';
 import { PORTAL_ID } from './pulse.server';
 import {
   COMMERCIAL_PIPELINE, gateway, getCached, getOwners, getPropertyOptionLabels, invalidateCache, readCompleteCommercialRecords, TTL_DEALS, TTL_SLOW,
@@ -13,9 +14,6 @@ import {
 } from './client-progress';
 
 export { PORTAL_ID };
-
-const VIABILITY = 'diio_status_puesta_en_marcha_proyecto';
-const VIABILITY_REASON = 'diio_motivo_status_puesta_en_marcha';
 const ONBOARDING = 'diio_resultado_onboarding';
 const ONBOARDING_SUMMARY = 'diio_detalle_onboarding';
 const INCIDENT = 'diio_incidencia_critica';

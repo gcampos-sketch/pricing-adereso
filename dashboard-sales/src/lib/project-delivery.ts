@@ -33,6 +33,15 @@ export const PROJECT_ADVANCE_LABEL = {
 
 export type ProjectAdvance = keyof typeof PROJECT_ADVANCE_LABEL;
 
+export const PROJECT_VIABILITY_FIELD = 'diio_status_puesta_en_marcha_proyecto';
+export const PROJECT_VIABILITY_REASON_FIELD = 'diio_motivo_status_puesta_en_marcha';
+
+export function projectViabilityTone(value: string | null) {
+  if (value === 'Bloqueada') return 'critical';
+  if (value === 'En riesgo' || value === 'Replanificación requerida') return 'warning';
+  return value === 'Viable On track' ? 'ok' : 'neutral';
+}
+
 export type ProjectDeliveryRow = {
   id: string;
   name: string;
@@ -113,6 +122,26 @@ export function projectHealth(project: PortfolioRow, today: string): ProjectHeal
   if (project.advanceStatus === 'bloqueado') return 'blocked';
   if (project.launchRisk === true || deliveryOverdue(project, today)) return 'risk';
   return project.launchRisk === false ? 'clear' : 'unreviewed';
+}
+
+export type DevelopmentDealSignals = Pick<PortfolioRow,
+  'stage' | 'targetDelivery' | 'serviceStart' | 'advanceStatus' | 'advanceAndMilestone' | 'launchRisk' | 'blocker' | 'nextParty'
+> & {
+  viability: string | null;
+  viabilityReason: string | null;
+  projectStatus: string | null;
+  warningReasons: string[];
+  delayReason: string | null;
+};
+
+export function developmentHealth(signals: DevelopmentDealSignals | null | undefined, today: string): ProjectHealth {
+  if (!signals) return 'unreviewed';
+  const viability = projectViabilityTone(signals.viability);
+  if (signals.advanceStatus === 'bloqueado' || viability === 'critical') return 'blocked';
+  if (signals.launchRisk === true || viability === 'warning' || deliveryOverdue(signals, today)) return 'risk';
+  // A legacy reason alone is not evidence of a current warning.
+  if (signals.blocker) return 'unreviewed';
+  return signals.launchRisk === false || viability === 'ok' ? 'clear' : 'unreviewed';
 }
 
 export function groupProjectDelivery(projects: readonly ProjectDeliveryRow[], today: string) {
