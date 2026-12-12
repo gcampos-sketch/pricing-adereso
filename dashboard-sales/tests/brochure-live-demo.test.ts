@@ -92,6 +92,24 @@ test('classification dots arrive before each field fills and the next field wait
  }
 });
 
+test('Desk shows the Shopify lookup before revealing both orders in sequence',()=>{
+ const c=setup(false,18,true),query=c.node.querySelector,all=c.node.querySelectorAll;
+ const times:Record<string,number[]>={};
+ const item=(name:string)=>({animate:(_:unknown,{delay,duration}:any)=>{
+  times[name]=[delay,delay+duration];
+  return {cancel(){},pause(){},play(){}};
+ }});
+ const store={querySelectorAll:()=>[item('first'),item('last')],querySelector:(q:string)=>item(q.endsWith('first-child')?'lookup':'found')};
+ c.node.querySelector=(q:string)=>q==='.br-store-link'?store:query(q);
+ c.node.querySelectorAll=(q:string)=>q==='.br-human-order'?[item('order'),item('previous')]:all(q);
+ c.intersect(true);c.click('14');c.tick();
+ expect(times.last[1]).toBeLessThan(times.lookup[1]);
+ expect(times.found[0]).toBe(times.lookup[1]);
+ expect(times.order[0]).toBeGreaterThan(times.found[1]);
+ expect(times.previous[0]).toBeGreaterThan(times.order[0]);
+ expect(c.delays.get([...c.timers.keys()][0])).toBeGreaterThan(times.previous[1]+2500);
+});
+
 test('Desk stages the internal mention, email example and two threaded replies before analytics',()=>{
  const c=setup(false,18,true),original=c.node.querySelector,steps:string[]=[],ends:number[]=[];
  c.node.querySelector=(q:string)=>{
@@ -126,9 +144,9 @@ test('scrolling or clicking completed analytics never replays finished charts or
 
 test('Desk scrubber seeks backwards and forwards, stays paused through hover and resumes explicitly',async()=>{
  const c=setup(true,18,true,true);
- c.scrub.value='1000';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('17');expect(c.node.dataset.timelinePaused).toBe('true');expect(c.scrubTime.textContent).toBe('1:04 / 1:04');
+ c.scrub.value='1000';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('17');expect(c.node.dataset.timelinePaused).toBe('true');expect(c.scrubTime.textContent).toBe('1:06 / 1:06');
  c.scrub.value='450';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('10');
- c.scrub.value='100';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('1');expect(c.scrubTime.textContent).toBe('0:06 / 1:04');c.hoverHandlers.pointerenter();expect(c.node.dataset.timelinePaused).toBe('true');expect(c.timers.size).toBe(0);
+ c.scrub.value='100';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('1');expect(c.scrubTime.textContent).toBe('0:07 / 1:06');c.hoverHandlers.pointerenter();expect(c.node.dataset.timelinePaused).toBe('true');expect(c.timers.size).toBe(0);
  c.media.matches=false;c.intersect(true);c.scrubPlayHandlers.click();expect(c.node.dataset.timelinePaused).toBeUndefined();expect(c.timers.size).toBe(1);
 });
 
