@@ -1061,6 +1061,7 @@ function createShoppingDemo(node){
  const bar=node.querySelector('[data-studio-timeline]');
  const marker=node.querySelector('[data-studio-start]');
  const counter=node.querySelector('[data-studio-count]');
+ const roll={duration:870,delay:250,easing:'cubic-bezier(.22,.7,.23,1)',fill:'both'};
  let ready=!marker,lastReason='';
  let cues=[],duration=0,buttons=[],frame=null,dragging=false,resume=false;
  // The player and scrubber share the delays, including typing and case introductions.
@@ -1073,7 +1074,7 @@ function createShoppingDemo(node){
   }
   if(counter)for(let n=3;n>0;n--)add(0,0,1000,-n);
   add(0,0,intakeDelay+intakeDuration+(sale?350:500));
-  add(0,0,2900,0);
+  add(0,0,industry==='ecommerce'?5000:2900,0);
   for(let n=0;n<reply.length;n+=2)add(1,n,sale?(n?40:3600):38);
   add(1,reply.length,sale?2600:38);
   if(recruiting()){
@@ -1089,7 +1090,7 @@ function createShoppingDemo(node){
     add(i+2,0,first);add(i+2,1,last);
    });
    for(let n=0;n<=fieldLength;n++)add(6,n,46);
-   add(6,fieldLength,2900,7);
+   add(6,fieldLength,roll.delay+roll.duration+4000,7);
   }else [1500,4000,3400,3200,3950].forEach((ms,i)=>add(i+2,0,ms));
   if(!assisted()&&!recruiting())add(7,0,5800);
   if(assisted()){add(8,0,4300);add(8,1,4400);}
@@ -1351,13 +1352,14 @@ function createShoppingDemo(node){
   const title=node.querySelector('[data-case-heading]');
   if(!title||reduce.matches)return false;
   const previous=node.querySelector('[data-case-previous]');
-  if(previous){
+  const firstSale=industry==='ecommerce'&&next===0;
+  if(previous&&firstSale)previous.textContent='';
+  if(previous&&!firstSale){
    previous.textContent=next===7?'Ecommerce · Venta':lastReason===heading?'':lastReason;
-   const timing={duration:870,delay:250,easing:'cubic-bezier(.22,.7,.23,1)',fill:'both'};
-   if(previous.textContent)visuals.add(previous.animate([{transform:'none'},{transform:'translateY(115%) rotateX(-55deg)',opacity:0}],timing));
-   visuals.add(title.animate([{transform:'translateY(-115%) rotateX(55deg)',opacity:0},{transform:'none',opacity:1}],timing));
+   if(previous.textContent)visuals.add(previous.animate([{transform:'none'},{transform:'translateY(115%) rotateX(-55deg)',opacity:0}],roll));
+   visuals.add(title.animate([{transform:'translateY(-115%) rotateX(55deg)',opacity:0},{transform:'none',opacity:1}],roll));
   }
-  node.dataset.introMode='reason';
+  node.dataset.introMode=firstSale?'sale':'reason';
   lastReason=heading;
   title.textContent=heading;
   node.querySelector('[data-case-caption]').textContent=caption;
