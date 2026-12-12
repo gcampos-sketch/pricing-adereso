@@ -863,9 +863,19 @@
 .br-sd-widget>small{display:block;font:500 9px var(--font-body);letter-spacing:.1em;color:#9fbcb0;margin-bottom:20px}
 .br-studio-details .br-sd-widget h4{font:500 20px/1.4 var(--font-head);margin:12px 0;color:#e4efea}
 .br-sd-widget p,.br-sd-widget li{font:400 12px/1.9 var(--font-body);color:#a7b6bd}.br-sd-widget p{margin:18px 0 0}.br-sd-widget ul{padding-left:17px;margin:14px 0}
-.br-sd-source{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #ffffff09}
-.br-sd-source>i{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#a3c0af10;color:#a9c5b5;font-size:20px;font-style:normal;flex-shrink:0}
-.br-sd-source b{display:block;font:500 13px var(--font-head);color:#e1ebe6}.br-sd-source span{display:block;font-size:10px;color:#91a6ad;margin-top:5px}.br-sd-source em{margin-left:auto;font-style:normal;color:#98c4a7}
+.br-sd-choices{display:grid;gap:8px}
+.br-sd-source,.br-sd-connector{display:flex;align-items:center;gap:12px;text-align:left;padding:13px 15px;border-radius:12px;border:1px solid #ffffff12;background:#ffffff04}
+.br-sd-source{width:100%;cursor:pointer}
+.br-sd-source:hover,.br-sd-source[aria-pressed=true]{background:#93d3ac10;border-color:#93d3ac60}
+.br-sd-source:focus-visible,.br-sd-filters input:focus-visible{outline:2px solid #dccc8a;outline-offset:2px}
+.br-sd-mark{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 10%,transparent);flex:none}
+.br-sd-source b,.br-sd-connector b{display:block;font:500 14px/1.35 var(--font-head);color:#e1ebe6;margin-bottom:3px}
+.br-sd-source span,.br-sd-connector p,.br-sd-custom,[data-sd-empty]{font:400 12px/1.55 var(--font-body);color:#acbcc4;margin:0}
+.br-sd-group h4{margin:20px 0 9px;font:500 16px/1.4 var(--font-head);color:#eef5f0}
+.br-sd-group .br-sd-grid{gap:8px}
+.br-sd-custom{padding:16px 0 0;margin-top:20px;border-top:1px solid #ffffff12}
+.br-sd-filters input{min-width:0;flex:1 1 165px;border:1px solid #ffffff24;border-radius:8px;background:#10171b;color:#eff7f3;padding:9px 12px;font:400 12px var(--font-body)}
+.br-sd-filters input::placeholder{color:#9caeb5}
 .br-sd-options{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:20px}
 .br-sd-options button{font:400 11px var(--font-body);padding:9px 12px;border-radius:8px;border:1px solid #a7c0b525;background:#ffffff03;color:#acbec2;cursor:pointer}
 .br-sd-options button[aria-pressed="true"]{background:#95bba11b;border-color:#95bba16b;color:#d8e9df}
