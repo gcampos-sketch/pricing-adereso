@@ -159,7 +159,8 @@ const simulatorStyle = `.br-sales{max-width:1280px;margin:auto;font:400 14px/1.4
 .bs-loss small{color:#f6bdb3;display:block}
 .bs-help p{margin:6px 0}
 .bs-help summary{cursor:pointer;color:#ffda68}
-@container(min-width:761px){.bs-funnel input[type=range]{width:70%;margin:10px auto}}
+.br-sales input[type=range]{display:block;accent-color:#ffda68;padding:0;cursor:pointer}
+.bs-funnel input[type=range]{width:70%;margin:10px auto}
 @container(max-width:760px){
  .bs-funnel{display:block;margin-left:6px}
  .bs-step{height:auto;min-height:95px;text-align:left;padding:0 0 20px 24px}
@@ -173,7 +174,6 @@ const simulatorStyle = `.br-sales{max-width:1280px;margin:auto;font:400 14px/1.4
 }
 .bs-funnel output,.br-sales [role=status]{color:#ffda68}
 .br-sales button[data-stage]{padding:3px 9px;margin-left:6px}
-.br-sales input[type=range]{display:block;accent-color:#ffda68;padding:0;margin:10px 0;cursor:pointer}
 
 .bs-actions button{background:#24272d;color:#ebedf1;border:1px solid #ffffff21;font-weight:500;transition:background .18s,border-color .18s}
 .bs-actions button:hover,.bs-actions button:focus-visible{background:#32363e;border-color:#ffffff45}
