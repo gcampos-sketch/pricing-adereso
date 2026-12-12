@@ -199,7 +199,7 @@ function setupResources(){
   const item=businessCases.find(c=>c.id===id);
   if(!item)return;
   if(item.simulator){
-   show('Caso de negocio · Automotriz','Simulador de ventas',`<iframe title="Simulador automotriz" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms" src="${item.simulator}"></iframe>`,item.simulator,'simulator');
+   show('Caso de negocio · Automotriz','Simulador de ventas',`<iframe title="Simulador automotriz" allow="clipboard-write" src="/hub-content/case-hub.html?present=1"></iframe>`,null,'simulator');
   }else{
    show('Caso de negocio · '+item.name,item.summary,cards(item.steps.map(([heading,copy],i)=>[heading,copy,'Ejemplo · 0'+(i+1)])),null,'example');
   }

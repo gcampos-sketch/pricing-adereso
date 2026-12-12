@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createHash, randomUUID } from 'node:crypto';
-import { handleCaseSharingRequest } from '../src/lib/case-sharing.server';
+import { runInNewContext } from 'node:vm';
+import { simulatorScript, handleCaseSharingRequest } from '../src/lib/case-sharing.server';
 
 const origin = process.env['HUB_PUBLIC_ORIGIN'] || process.env['RENDER_EXTERNAL_URL'] || 'https://hub.example';
 
@@ -31,4 +32,19 @@ test('public events reject other origins and extra fields instead of retaining c
   const response = await handleCaseSharingRequest(new Request(url,{method:'POST',headers:{origin:from},body}));
   expect(response?.status).toBe(status);
  }
+});
+
+test('client and Hub share only calculator code, without private tools', async()=>{
+ const model=await handleCaseSharingRequest(new Request(origin+'/casos/automotriz/model.js'));
+ expect(await model?.text()).toBe(simulatorScript);
+ expect(simulatorScript).not.toMatch(/localStorage|\/api\/hub|dealId|data-share/);
+ const html=await (await handleCaseSharingRequest(new Request(origin+'/casos/automotriz/')))?.text();
+ expect(html).toContain(simulatorScript);
+ expect(()=>new Function(html!.split('<script>')[1]!.split('</script>')[0]!)).not.toThrow();
+});
+
+test('automotive baseline and contact sensitivity',()=>{
+ const project=runInNewContext(simulatorScript+'\nsalesProjection');
+ expect(project([15000,25000,5,80,50,50,30])).toEqual({steps:[15000,12000,6000,3000,900],values:[900,6,22500000,225,15000]});
+ expect(project([15000,25000,5,0,50,50,30]).values).toEqual([0,0,0,1125,75000]);
 });

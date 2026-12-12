@@ -32,9 +32,121 @@ const feedbackInput = z.object({
 }).strict();
 const feedbackFields = 'id,body,created_at,review_state';
 
+// One calculator for the catalog, the brochure and client links. No Hub state or private actions.
+export const simulatorScript = `function salesProjection([leads,ticket,cost,...rates]){
+ const steps=[leads];
+ let volume=leads;
+ for(const rate of rates){volume*=rate/100;steps.push(Math.round(volume))}
+ const missed=leads*(1-rates[0]/100);
+ return {steps,values:[steps[4],100*volume/leads,steps[4]*ticket,Math.round(rates.slice(1).reduce((v,r)=>v*r/100,missed)),Math.round(missed*cost*100)/100]};
+}
+function setupSales(body,options){
+ const labels=['Leads captados','Ticket medio (USD)','Costo por lead (USD)','Contacto (%)','Agenda (%)','Asistencia (%)','Cierre (%)'];
+ const metrics=['Ventas estimadas','Conversión total','Ingresos estimados','Ventas perdidas¹','Costo sin contacto'];
+ const stages=['Captación','Contactados','Agendan','Asisten','Compran'];
+ const help=['Desk centraliza las consultas.','Studio responde y califica al instante.','Studio agenda visitas desde el chat.','Engage recuerda la cita por WhatsApp.','Desk y Engage retoman la conversación.'];
+ const defaults=[15000,25000,5,80,50,50,30];
+ const max=[1e7,1e8,1e8,100,100,100,100];
+ const fmt=n=>n.toLocaleString('es-CL',{maximumFractionDigits:2});
+ const value=(v,i)=>i===1?fmt(v)+'%':i===2||i===4?'USD '+fmt(v):fmt(v);
+ const note='¹ Estimación si los leads sin contacto convirtieran igual que los contactados.';
+ body.innerHTML=\`<div class="br-sales">
+ <form><div class="bs-row"><strong>Escenario actual del cliente</strong>\${options.toolbar||""}</div>
+ <div class="bs-fields">\${labels.map((l,i)=>\`<label>\${l}<input type="number" required min="\${i?0:1}" max="\${max[i]}" step="\${i===2?0.01:1}" value="\${defaults[i]}"></label>\`).join('')}</div>
+ <div class="bs-row"><span>Reemplaza el ejemplo con los datos del cliente o úsalo como referencia.</span><button class="bs-primary">Ver simulación ↓</button></div></form>
+ <div class="bs-output" inert>
+ <div class="bs-grid">\${metrics.map(m=>\`<div>\${m}<b></b><small></small></div>\`).join('')}</div>
+ <small>\${note}</small>
+ <div class="bs-row"><strong tabindex="-1">Simulación</strong><button data-reset>Restablecer al escenario actual</button></div>
+ <div class="bs-grid bs-funnel">\${stages.map((s,i)=>\`<div>\${s}<b></b>\${i?\`<output></output> <button aria-label="Restablecer \${s}" data-stage="\${i}">↺</button><input type="range" aria-label="\${labels[i+2]}" min="0" max="100" step="1"><small></small>\`:'<small>Leads captados</small>'}<p>\${help[i]}</p></div>\`).join('')}</div>
+ \${options.actions||""}
+ <span role="status"></span></div></div>\`;
+ const one=s=>body.querySelector(s),all=s=>Array.from(body.querySelectorAll(s));
+ const inputs=all('input[type=number]'),sliders=all('input[type=range]'),panel=one('.bs-output'),status=one('[role=status]');
+ const valid=(a,n)=>Array.isArray(a)&&a.length===n&&a.every((v,i)=>Number.isFinite(v)&&(n===7&&i===2?Math.abs(v*100-Math.round(v*100))<1e-5:Number.isInteger(v))&&v>=0&&v<=(n===4?100:max[i])&&(n===4||i||Number.isInteger(v)&&v>0));
+ let base=defaults.slice();
+ const rates=()=>sliders.map(s=>s.valueAsNumber);
+ function render(){
+  const before=salesProjection(base),after=salesProjection([...base.slice(0,3),...rates()]);
+  all('.bs-grid:first-child b').forEach((b,i)=>{
+   b.textContent=value(after.values[i],i);
+   b.nextElementSibling.textContent='Actual · '+value(before.values[i],i);
+  });
+  all('.bs-funnel b').forEach((b,i)=>{
+   b.textContent=fmt(after.steps[i]);
+   if(!i)return;
+   const slider=sliders[i-1];
+   slider.previousElementSibling.previousElementSibling.textContent=fmt(slider.valueAsNumber)+'%';
+   slider.nextElementSibling.textContent=fmt(after.steps[i-1]-after.steps[i])+' no avanzan';
+  });
+ }
+ function reset(r=base.slice(3)){sliders.forEach((s,i)=>s.value=r[i]);render()}
+ reset();
+ function reveal(r){
+  base=inputs.map(el=>el.valueAsNumber);reset(r);panel.inert=false;
+  if(!options.initial||panel.dataset.open)one('.bs-output strong').focus({preventScroll:true});
+  if(!options.initial||panel.dataset.open)panel.scrollIntoView({block:"nearest",behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});panel.dataset.open='1';
+ }
+ one('form').oninput=e=>{if(inputs.includes(e.target)){panel.inert=true;options.dirty?.();status.textContent=''}};
+ one('form').onsubmit=e=>{e.preventDefault();reveal(panel.inert?undefined:rates())};
+ function restore(row){
+  if(!row||!valid(row.base,7)||!valid(row.rates,4))return false;
+  inputs.forEach((el,i)=>el.value=row.base[i]);status.textContent='';reveal(row.rates);return true;
+ }
+ panel.oninput=()=>{status.textContent='';options.dirty?.();render()};
+ one('[data-reset]').onclick=()=>{reset();status.textContent='';options.dirty?.()};
+ all('[data-stage]').forEach((b,i)=>b.onclick=()=>{sliders[i].value=base[i+3];panel.oninput()});
+ const current=()=>({base:base.slice(),rates:rates()});
+ if(options.initial&&!restore(options.initial))body.textContent='El escenario no es válido.';
+ if(options.change){
+  const keys=['leads','ticket','cpl','contacto','agenda','asistencia','compra'];
+  const notify=changes=>{
+   const [contacto,agenda,asistencia,compra]=rates(),[sales,,revenue]=salesProjection([...base.slice(0,3),...rates()]).values;
+   options.change({changes,rates:{contacto,agenda,asistencia,compra},sales,revenue});
+  };
+  sliders.forEach((s,i)=>s.onchange=()=>notify([keys[i+3]]));
+  panel.addEventListener('click',e=>{if(e.target.closest('[data-reset],[data-stage]'))notify(['reset'])});
+  const changes=new Set();
+  inputs.forEach((el,i)=>el.onchange=()=>changes.add(keys[i]));
+  one('form').addEventListener('submit',()=>{if(changes.size)notify([...changes]);changes.clear()});
+ }
+ return {restore,current,valid,fmt,metrics,labels,note,one,status};
+}
+`;
+const simulatorStyle = `.br-sales{max-width:1280px;margin:auto;font:400 14px/1.4 var(--font-body);color:#c2c6cd}
+.br-sales form,.bs-grid>div,.bs-actions{background:#1b1e23;border:1px solid #ffffff16;border-radius:15px;padding:16px}
+.bs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bs-row strong{color:white;font:500 18px var(--font-head)}
+.bs-fields,.bs-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0}
+.bs-fields label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;font:500 clamp(12px,1.1cqw,14px)/1.25 var(--font-body);color:#eee;text-wrap:balance}
+.br-sales :is(input,select,button){min-width:0;max-width:100%;box-sizing:border-box;background:#121519;border:1px solid #ffffff26;border-radius:9px;padding:9px 12px;color:white;font:inherit;color-scheme:dark}
+.br-sales input{width:100%;font-size:16px}
+.br-sales button{color:#ffda68}
+.br-sales button.bs-primary,.br-sales button.bs-primary:hover{background:#ffda68;color:#191919;font-weight:600}
+.br-sales :focus-visible{outline:2px solid #ffda68;outline-offset:2px}
+.bs-output{transition:filter .38s ease,opacity .38s ease}
+.bs-output[inert]{filter:blur(7px);opacity:.4;user-select:none}
+.bs-grid{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:6px}
+.bs-grid>div{padding:clamp(10px,1.2cqw,17px);font-size:13px;overflow-wrap:anywhere}
+.bs-grid b{display:block;font:500 clamp(18px,2cqw,27px)/1.2 var(--font-head);color:white;margin:6px 0}
+.br-sales small,.br-sales p,.br-sales form span{font:400 13px/1.45 var(--font-body);color:#acb1bb;margin:0}
+.bs-output>.bs-row{margin-top:18px}
+.bs-funnel>div{border-top:2px solid #e7c467}
+.bs-funnel output,.br-sales [role=status]{color:#ffda68}
+.br-sales button[data-stage]{padding:3px 9px;margin-left:6px}
+.br-sales input[type=range]{display:block;accent-color:#ffda68;padding:0;margin:10px 0;cursor:pointer}
+.bs-funnel p{border-top:1px solid #ffffff18;margin-top:12px;padding-top:10px}
+.bs-actions input{flex:1 1 200px}
+.br-sales [role=status]{display:block;margin-top:8px}
+@container(max-width:990px){.bs-fields{grid-template-columns:repeat(4,minmax(0,1fr))}.bs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:630px){.bs-fields,.bs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bs-funnel{grid-template-columns:1fr}.br-sales form{padding:10px}.bs-fields label{font-size:12px}.br-sales input{padding:8px}}
+@media(prefers-reduced-motion:reduce){.bs-output{transition:none}}
+`;
 const publicScript = `
+${simulatorScript}
+
 (() => {
- const token=location.hash.slice(1);
+ const [token,scenario]=location.hash.slice(1).split('~');
  if(!/^[a-f0-9]{64}$/.test(token)) return;
  const frame=document.querySelector('iframe');
  let sessionId=crypto.randomUUID();
@@ -52,6 +164,18 @@ const publicScript = `
   } catch { return false; }
  }
  const open=()=>opened??=record('open',null,openId).then(success=>{if(!success)opened=undefined;return success;});
+ if(scenario){
+  const parts=scenario.split(',').map(Number);
+  frame.remove();
+  const root=document.createElement('main');
+  document.body.append(root);
+  if(parts.length!==11||!/^[0-9.,]+$/.test(scenario)){root.textContent='El escenario no es válido.';return}
+  setupSales(root,{initial:{base:parts.slice(0,7),rates:parts.slice(7)},change:async snapshot=>{
+   if(document.visibilityState==='visible'&&await open())record('scenario',snapshot);
+  }});
+  const visit=()=>{if(document.visibilityState==='visible'&&root.querySelector('form'))open()};
+  document.addEventListener('visibilitychange',visit);visit();return;
+ }
  let ready=false;
  function activate(){
   if(!ready||document.visibilityState!=='visible')return;
@@ -69,7 +193,7 @@ const publicScript = `
 })();
 `;
 const scriptHash = createHash('sha256').update(publicScript).digest('base64');
-const publicDocument = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Simulador automotriz · Adereso</title><style>body{margin:0;background:#0e0f12;color:#d4d4d8;font:14px/1.4 system-ui;min-height:100dvh;display:grid;grid-template-rows:auto 1fr}p{margin:0;padding:.7rem 1rem;border-bottom:1px solid #303136}iframe{display:block;width:100%;height:100%;border:0;min-height:75dvh}</style></head><body><p>Este enlace registra aperturas y los resultados de los escenarios que simules. Adereso puede ver esa actividad asociada al negocio.</p><iframe title="Simulador automotriz" referrerpolicy="no-referrer"></iframe><script>${publicScript}</script></body></html>`;
+const publicDocument = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Simulador automotriz · Adereso</title><style>body{margin:0;background:#0e0f12;color:#d4d4d8;font:14px/1.4 system-ui;min-height:100dvh;display:grid;grid-template-rows:auto 1fr}body>p{margin:0;padding:.7rem 1rem;border-bottom:1px solid #303136}iframe{display:block;width:100%;height:100%;border:0;min-height:75dvh}*{box-sizing:border-box}main{container-type:inline-size;padding:18px;--font-head:system-ui;--font-body:system-ui}button{cursor:pointer}${simulatorStyle}</style></head><body><p>Este enlace registra aperturas y los resultados de los escenarios que simules. Adereso puede ver esa actividad asociada al negocio.</p><iframe title="Simulador automotriz" referrerpolicy="no-referrer"></iframe><script>${publicScript}</script></body></html>`;
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 async function input(request: Request, maxBytes = 4096) {
@@ -90,6 +214,13 @@ function check(error: unknown) { if (error) throw new RoiError(503, 'case_storag
 
 export async function handleCaseSharingRequest(request: Request): Promise<Response | null> {
  const url = new URL(request.url);
+ if (['/casos/automotriz/model.js','/casos/automotriz/model.css'].includes(url.pathname)) {
+  if (!['GET','HEAD'].includes(request.method)) return json({error:'method_not_allowed'},405);
+  const script=url.pathname.endsWith('.js');
+  return new Response(request.method==='HEAD'?null:script?simulatorScript:simulatorStyle,{headers:{
+   'Content-Type':script?'text/javascript; charset=utf-8':'text/css; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+  }});
+ }
  if (url.pathname === '/casos/automotriz/') {
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error:'method_not_allowed' },405);
   return new Response(request.method === 'HEAD' ? null : publicDocument, { headers: {
