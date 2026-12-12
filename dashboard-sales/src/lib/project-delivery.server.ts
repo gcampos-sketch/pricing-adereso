@@ -4,8 +4,9 @@ import {
   COMMERCIAL_PIPELINE, gateway, getCached, getOwners, getPropertyOptionLabels, invalidateCache,
   readCompleteCommercialRecords, TTL_DEALS, type RawDeal,
 } from './hubspot.server';
-import { readProjectCompanyCsms } from './onboarding-deals.server';
+import { readDealContactSummaries, readProjectCompanyCsms } from './onboarding-deals.server';
 import { onboardingBillingStatus } from './onboarding-deals';
+import { DEAL_CONTACT_PROPERTIES } from './warning-deals';
 import { roleOwnerIds, type RoleFilter } from './owner-roles';
 import { pipelineLocalDay } from './pipeline-cohorts';
 import { PROJECT_ADVANCE_LABEL, PROJECT_DELIVERY_STAGES, PROJECT_NEXT_PARTIES, PROJECT_VIABILITY_FIELD, PROJECT_VIABILITY_REASON_FIELD, type DevelopmentDealSignals, type ProjectAdvance, type ProjectDeliveryReport, type ProjectDeliveryRow, type ProjectDeliveryStage } from './project-delivery';
@@ -19,7 +20,10 @@ const propertiesForAdvance = [
   'sspp_estado_del_avance', 'sspp_avance_verificado_y_proximo_hito', 'sspp_fecha_de_salida_a_produccion_en_riesgo',
   'sspp_motivo_del_riesgo_o_bloqueo', 'sspp_de_quien_depende_el_proximo_avance',
 ] as const;
-const developmentOptionFields = [PROJECT_VIABILITY_FIELD, 'status_proyecto', 'motivo_deal_warning'] as const;
+const developmentOptionFields = [
+  PROJECT_VIABILITY_FIELD, 'status_proyecto', 'motivo_deal_warning',
+  'status_cobranza_otf_setup', 'status_cobranzofacturacion', 'alerta_finanazas_negocio', 'estado_setup_en_control_financiero',
+] as const;
 const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
 export const deliveryProperties = [
   'dealname', 'pipeline', 'dealstage', 'hubspot_owner_id', 'dealtype', 'fuente_de_creacion', 'negocio_inbound',
@@ -67,38 +71,67 @@ function projectAdvance(properties: RawDeal['properties']) {
   };
 }
 
-export async function readDevelopmentDealSignals(ids: string[]): Promise<Record<string, DevelopmentDealSignals | null>> {
-  const [batch, ...options] = await Promise.all([
-    gateway<{ status?: string; results: RawDeal[]; errors?: unknown[]; numErrors?: number }>('/crm/v3/objects/deals/batch/read', {
-      method: 'POST', body: JSON.stringify({
-        inputs: ids.map(id => ({ id })),
-        properties: ['pipeline', 'dealstage', ...propertiesForAdvance, ...developmentOptionFields, PROJECT_VIABILITY_REASON_FIELD, 'motivo_de_retraso'],
-      }),
-    }),
-    ...developmentOptionFields.map(field => getPropertyOptionLabels(field).catch(() => new Map<string, string>())),
-  ]);
+async function readDevelopmentRecords(ids: string[], fields: readonly string[]) {
+  const batch = await gateway<{ status?: string; results: RawDeal[]; errors?: unknown[]; numErrors?: number }>(
+    '/crm/v3/objects/deals/batch/read', {
+      method: 'POST',
+      body: JSON.stringify({ inputs: ids.map(id => ({ id })), properties: ['pipeline', 'dealstage', ...fields] }),
+    },
+  );
   if ((batch.status && batch.status !== 'COMPLETE') || batch.errors?.length || batch.numErrors) {
     throw new Error('La lectura de los detalles de Desarrollo quedó incompleta.');
   }
-  const [viabilityLabels, statusLabels, warningLabels] = options;
-  const results: Record<string, DevelopmentDealSignals | null> = Object.fromEntries(ids.map(id => [id, null]));
+  const allowed = new Set(ids);
   const seen = new Set<string>();
-  for (const { id, properties } of batch.results) {
-    if (!Object.hasOwn(results, id) || seen.has(id)) throw new Error('HubSpot devolvió un negocio inesperado.');
+  return batch.results.flatMap(record => {
+    const { id, properties } = record;
+    if (!allowed.has(id) || seen.has(id)) throw new Error('HubSpot devolvió un negocio inesperado.');
     seen.add(id);
     const stage = DEVELOPMENT_STAGES.find(value => value === properties['dealstage']);
-    if (properties['pipeline'] !== COMMERCIAL_PIPELINE || !stage) continue;
+    return properties['pipeline'] === COMMERCIAL_PIPELINE && stage ? [{ record, stage }] : [];
+  });
+}
+
+export async function readDevelopmentDealContact(ids: string[]) {
+  const records = await readDevelopmentRecords(ids, DEAL_CONTACT_PROPERTIES);
+  return readDealContactSummaries(records.map(({ record }) => record));
+}
+
+export async function readDevelopmentDealSignals(ids: string[]): Promise<Record<string, DevelopmentDealSignals | null>> {
+  const [records, ...options] = await Promise.all([
+    readDevelopmentRecords(ids, [
+      ...propertiesForAdvance, ...developmentOptionFields, PROJECT_VIABILITY_REASON_FIELD, 'motivo_de_retraso',
+      'hs_mrr', 'otf', 'deal_currency_code', 'folio_factura_setup', 'folio_primera_factura',
+    ]),
+    ...developmentOptionFields.map(field => getPropertyOptionLabels(field).catch(() => new Map<string, string>())),
+  ]);
+  const [viabilityLabels, statusLabels, warningLabels, setupLabels, mrrLabels, financeLabels, controlLabels] = options;
+  const results: Record<string, DevelopmentDealSignals | null> = Object.fromEntries(ids.map(id => [id, null]));
+  for (const { record: { id, properties }, stage } of records) {
     const display = (field: string, labels: Map<string, string> | undefined) => {
       const value = properties[field]?.trim();
       return value ? labels?.get(value) || value : null;
     };
-    const reasons = (properties['motivo_deal_warning'] ?? '').split(';').map(value => value.trim()).filter(Boolean);
+    const choices = (field: string, labels: Map<string, string> | undefined) => [...new Set(
+      (properties[field] ?? '').split(';').map(value => value.trim()).filter(Boolean).map(value => labels?.get(value) || value),
+    )];
+    const amount = (field: string) => {
+      const value = properties[field]?.trim();
+      return value && Number.isFinite(Number(value)) ? Number(value) : null;
+    };
     results[id] = {
       ...projectAdvance(properties), stage,
       viability: display(PROJECT_VIABILITY_FIELD, viabilityLabels),
       viabilityReason: properties[PROJECT_VIABILITY_REASON_FIELD]?.trim() || null,
       projectStatus: display('status_proyecto', statusLabels),
-      warningReasons: [...new Set(reasons.map(value => warningLabels?.get(value) || value))],
+      warningReasons: choices('motivo_deal_warning', warningLabels),
+      billing: {
+        setup: amount('otf'), mrr: amount('hs_mrr'), currency: properties['deal_currency_code']?.trim() || null,
+        setupBillingStatus: onboardingBillingStatus(display('status_cobranza_otf_setup', setupLabels), properties['folio_factura_setup']),
+        mrrBillingStatus: onboardingBillingStatus(display('status_cobranzofacturacion', mrrLabels), properties['folio_primera_factura']),
+        financeAlerts: choices('alerta_finanazas_negocio', financeLabels),
+        finance: display('estado_setup_en_control_financiero', controlLabels),
+      },
       delayReason: properties['motivo_de_retraso']?.trim() || null,
     };
   }

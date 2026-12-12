@@ -1,6 +1,6 @@
 import type { ActivityReport, DealActivity } from "../src/lib/deal-activity-analysis";
 import { expect, test } from "bun:test";
-import { WARNING_STAGE, currentWarningConversation, warningActivity, warningHealth, warningNoteTouch, warningTimeline, type WarningDetail } from "../src/lib/warning-deals";
+import { WARNING_STAGE, currentWarningConversation, dealContactEntries, warningActivity, warningHealth, warningNoteTouch, warningTimeline, type WarningDetail } from "../src/lib/warning-deals";
 
 const at = (day: string) => `2026-11-${day}T12:00:00.000Z`;
 const now = Date.parse(at("24"));
@@ -113,4 +113,17 @@ test("only shows a dated conversation from the current Warning stay", () => {
   for (const value of ["2026-11-18 · Estadía anterior.", "2026-11-29 · Fecha futura.", "2026-11-31 · Fecha inválida.", "Sin fecha"]) {
     expect(currentWarningConversation(value, at("21"), now)).toBeNull();
   }
+});
+
+test("card contact keeps verified contact, CRM contact, outreach and other activity distinct", () => {
+  const input = {
+    lastContact: at("19"), lastActivity: at("22"), lastExchange: { at: at("17"), source: "WhatsApp" },
+    lastOutreach: { at: at("21"), source: "Correo" }, nextActivity: at("25"), complete: false,
+  };
+  expect(dealContactEntries(input).map(({ label, at }) => [label, at])).toEqual([
+    ["Último contacto confirmado", at("17")], ["Contacto registrado en HubSpot", at("19")],
+    ["Última gestión saliente", at("21")], ["Última actividad en HubSpot", at("22")],
+    ["Próxima actividad", at("25")],
+  ]);
+  expect(dealContactEntries({ ...input, lastContact: at("16"), lastActivity: at("21") })).toHaveLength(3);
 });

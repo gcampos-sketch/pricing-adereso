@@ -53,20 +53,13 @@ function BillingLine({ label, amount, status }: { label: string; amount: string;
 }
 
 function WarningContactRow({ contact }: { contact: WarningActivity }) {
-  const latest = contact.lastExchange;
-  const outreach = contact.lastOutreach;
   const days = contact.contactDays;
   return <span className="onboarding-contact">
     <span className="onboarding-contact-line">
-      {latest ? <small><strong>Último contacto</strong> {dateLabel(latest.at)} · {latest.source}</small>
-        : contact.lastContact ? <small><strong>Último contacto en HubSpot</strong> {dateLabel(contact.lastContact)}</small>
-          : <small><strong>{contact.complete ? "Sin intercambio registrado" : "Contacto sin verificar"}</strong></small>}
-      {outreach && <small><strong>Última gestión</strong> {dateLabel(outreach.at)} · {outreach.source}</small>}
       {days > 0 && <small data-contact-days={days > 1 ? "continuous" : "recent"}>
         {WARNING_CONTACT[days > 1 ? "continuous" : "recent"]} · {days === 1 ? "1 día con contacto" : `${days} días con contacto`}
       </small>}
-      {days === 0 && latest && contact.complete && <small>Sin intercambio reciente en Warning</small>}
-      {!contact.complete && <small>Historial parcial</small>}
+      {days === 0 && contact.lastExchange && contact.complete && <small>Sin intercambio reciente en Warning</small>}
     </span>
   </span>;
 }
@@ -384,9 +377,9 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   {!rollout && <div><dt>Último recordatorio</dt><dd>{signalLabel(info?.reminder ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   {!rollout && <div><dt>Última carga de documentos</dt><dd>{signalLabel(info?.uploaded ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   <div><dt>Portal Cliente</dt><dd>{info?.portalStep ?? "—"}</dd></div>
-                  {!rollout && <div><dt>Facturación MRR</dt><dd>{warning ? <BillingLine label="MRR" amount={price(info?.mrr ?? null, info?.currency ?? null)} status={mrrStatus} /> : mrrStatus}</dd></div>}
-                  {!rollout && <div><dt>Facturación Setup / OTF</dt><dd>{warning ? <BillingLine label="Setup" amount={price(info?.setup ?? null, info?.currency ?? null)} status={setupStatus} /> : setupStatus}</dd></div>}
-                  {!rollout && <div><dt>Control financiero</dt><dd>{info?.finance ?? "—"}</dd></div>}
+                  {!rollout && !warning && <div><dt>Facturación MRR</dt><dd>{mrrStatus}</dd></div>}
+                  {!rollout && !warning && <div><dt>Facturación Setup / OTF</dt><dd>{setupStatus}</dd></div>}
+                  {!rollout && !warning && <div><dt>Control financiero</dt><dd>{info?.finance ?? "—"}</dd></div>}
                   {!warning && !!info?.financeAlerts.length && <div><dt>Alertas de Finanzas</dt><dd>{info.financeAlerts.join(" · ")}</dd></div>}
                   {!warning && info?.ssppAlert && <div><dt>Alerta SSPP</dt><dd>{info.ssppAlert}</dd></div>}
                   {rollout && info?.warningDelay && <div><dt>Motivo de retraso</dt><dd>{info.warningDelay}</dd></div>}
@@ -395,13 +388,12 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   El PM lidera la validación de la entrega. CS acompaña y recibe el traspaso al inicio de servicio validado.
                   {" "}<a href={OPERATIVA} target="_blank" rel="noreferrer">Ver Operativa comercial <ArrowUpRight size={13} aria-hidden="true" /></a>
                 </p>}
-                {alerts && (alerts.kickoff || alerts.sspp || alerts.finance.length > 0 || info?.warningDelay) &&
+                {alerts && (alerts.kickoff || alerts.sspp || info?.warningDelay) &&
                   <section className="onboarding-alert-detail" aria-label="Alertas del deal">
                     <strong>Alertas del deal</strong>
                     <dl>
                       {alerts.kickoff && <div><dt>Kick off pendiente</dt><dd>{info?.kickoffDate ? dateLabel(info.kickoffDate) : "Sin fecha registrada"}</dd></div>}
                       {alerts.sspp && <div><dt>Alerta SSPP</dt><dd>{alerts.sspp}</dd></div>}
-                      {!!alerts.finance.length && <div><dt>Alertas de Finanzas</dt><dd>{alerts.finance.join(" · ")}</dd></div>}
                       {info?.warningDelay && <div><dt>Motivo de retraso</dt><dd>{info.warningDelay}</dd></div>}
                     </dl>
                   </section>}

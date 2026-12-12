@@ -1,5 +1,5 @@
 import { DEAL_WARNING_STAGE, MARCHA_BLANCA_STAGE, PROJECT_DEVELOPMENT_STAGE } from './commercial-outcomes';
-import { compactOnboardingBillingLabel, expectedStartStatus } from './onboarding-deals';
+import { compactOnboardingBillingLabel, expectedStartStatus, type DealCardBilling } from './onboarding-deals';
 
 export const PROJECT_WIDGET_STAGES = [PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE] as const;
 export const PROJECT_DELIVERY_STAGES = [DEAL_WARNING_STAGE, ...PROJECT_WIDGET_STAGES] as const;
@@ -132,6 +132,7 @@ export type DevelopmentDealSignals = Pick<PortfolioRow,
   projectStatus: string | null;
   warningReasons: string[];
   delayReason: string | null;
+  billing?: DealCardBilling;
 };
 
 export function developmentHealth(signals: DevelopmentDealSignals | null | undefined, today: string): ProjectHealth {

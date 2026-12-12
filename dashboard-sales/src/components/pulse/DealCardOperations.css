@@ -1,0 +1,55 @@
+.deal-card-operations {
+  --deal-operations-border: var(--border-default, var(--border));
+  display: grid;
+  border: 1px solid var(--deal-operations-border);
+  border-radius: .72rem;
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  overflow-wrap: anywhere;
+}
+.deal-card-operations section {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+  padding: .68rem .75rem;
+}
+.deal-card-operations section + section { border-top: 1px solid var(--deal-operations-border); }
+.deal-card-operations h4 {
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  font-size: .79rem;
+  font-weight: 700;
+}
+.deal-card-operations h4 svg { flex: none; color: var(--muted-foreground); }
+.deal-card-operations dl, .deal-card-operations p { margin: 0; }
+.deal-card-operations dl { display: grid; gap: .42rem .55rem; }
+.deal-card-billing { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.3rem), 1fr)); }
+.deal-card-operations dt, .deal-card-finance-alerts > span, .deal-card-finance-control, .deal-card-activity-coverage {
+  color: var(--muted-foreground);
+  font-size: .69rem;
+  line-height: 1.3;
+}
+.deal-card-operations dd {
+  margin: .16rem 0 0;
+  font-size: .76rem;
+  line-height: 1.35;
+}
+.deal-card-billing dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: .13rem .4rem; }
+.deal-card-billing dd > span { color: var(--muted-foreground); }
+.deal-card-billing dd > span[data-payment-tone="paid"] { color: var(--success); }
+.deal-card-billing dd > span[data-payment-tone="pending"] { color: var(--warning); }
+.deal-card-billing dd > span[data-payment-tone="sent"] { color: var(--foreground); }
+.deal-card-billing strong, .deal-card-activity time { font-weight: 650; font-variant-numeric: tabular-nums; }
+.deal-card-finance-alerts { display: grid; gap: .3rem; }
+.deal-card-finance-alerts .development-tags li {
+  border-color: color-mix(in srgb, var(--warning) 33%, var(--deal-operations-border));
+  background: color-mix(in srgb, var(--warning) 8%, transparent);
+}
+.deal-card-activity > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .12rem .45rem; }
+.deal-card-operations section > p:not([class]) { font-size: .75rem; color: var(--muted-foreground); }
+.warning-card-conversation p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

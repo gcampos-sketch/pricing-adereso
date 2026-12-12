@@ -10,7 +10,17 @@ export type RolloutProgress = {
   companyHealth: string | null;
   milestones: { label: string; at: string }[];
 };
-export type OnboardingDeal = {
+export type DealCardBilling = {
+  currency: string | null;
+  mrr: number | null;
+  setup: number | null;
+  mrrBillingStatus: string | null;
+  setupBillingStatus: string | null;
+  financeAlerts: string[];
+  finance?: string | null;
+};
+
+export type OnboardingDeal = DealCardBilling & {
   rollout?: RolloutProgress;
   enteredE6: string | null;
   enteredWarning: string | null;
@@ -25,9 +35,6 @@ export type OnboardingDeal = {
   pm: string | null;
   csm: string | null;
   companyChecked: boolean;
-  currency: string | null;
-  mrr: number | null;
-  setup: number | null;
   fiscal: "received" | "pending" | "optional" | "unknown";
   portalStep: string | null;
   credentials: OnboardingSignal | null;
@@ -36,10 +43,6 @@ export type OnboardingDeal = {
   uploaded: OnboardingSignal | null;
   checkedEmails: boolean;
   checkedNotes: boolean;
-  mrrBillingStatus: string | null;
-  setupBillingStatus: string | null;
-  finance: string | null;
-  financeAlerts: string[];
   warningReasons: string[];
   warningDelay: string | null;
   warningUnblock?: WarningUnblock;

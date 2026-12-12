@@ -89,6 +89,10 @@ export const WARNING_CONTACT = {
 export type WarningContact = keyof typeof WARNING_CONTACT;
 export type WarningTouch = { at: string; source: string };
 export type WarningNoteTouch = WarningTouch & { kind: "exchange" | "outreach" };
+export const DEAL_CONTACT_PROPERTIES = ["notes_last_contacted", "notes_last_updated", "notes_next_activity_date", "hs_next_step"] as const;
+
+export type DealContactSummary = Pick<WarningActivity, "lastContact" | "lastActivity" | "lastExchange" | "lastOutreach" | "nextActivity" | "complete">;
+
 export type WarningActivity = {
   lastContact: string | null;
   lastExchange: WarningTouch | null;
@@ -107,7 +111,7 @@ export type WarningActivity = {
 
 export function warningActivity(id: string, properties: Record<string, string | null>,
   channels: ActivityReport["channels"], now: number,
-  options?: { enteredAt: string | null; notes: WarningNoteTouch[]; notesComplete: boolean },
+  options?: { enteredAt?: string | null; notes: WarningNoteTouch[]; notesComplete: boolean },
 ): WarningActivity {
   const nativeDate = (name: string, future = false) => {
     const at = timestamp(properties[name]);
@@ -116,7 +120,8 @@ export function warningActivity(id: string, properties: Record<string, string | 
   const format = (at: number | null) => at === null ? null : new Date(at).toISOString();
   const entered = timestamp(options?.enteredAt);
   const cutoff = now - 14 * DAY;
-  const inWindow = (at: number) => at > cutoff && (!options || (Number.isFinite(entered) && at >= entered));
+  const hasStageCut = options?.enteredAt !== undefined;
+  const inWindow = (at: number) => at > cutoff && (!hasStageCut || (Number.isFinite(entered) && at >= entered));
   const lastContact = nativeDate("notes_last_contacted");
   const lastActivity = nativeDate("notes_last_updated");
   const contactDays = new Set<string>();
@@ -124,7 +129,7 @@ export function warningActivity(id: string, properties: Record<string, string | 
   let latestMeeting: number | null = null;
   let latestConnectedCall: number | null = null;
   let recentOutreach = false;
-  let complete = !options || (options.notesComplete && Number.isFinite(entered));
+  let complete = (options?.notesComplete ?? true) && (!hasStageCut || Number.isFinite(entered));
   let lastExchange: WarningTouch | null = null;
   let lastOutreach: WarningTouch | null = null;
   function record(at: number, source: string, kind: WarningNoteTouch["kind"]) {
@@ -179,6 +184,29 @@ export function warningActivity(id: string, properties: Record<string, string | 
     nextStep: properties["hs_next_step"]?.trim() || null,
     recentCounts, complete, contact,
   };
+}
+
+export function dealContactSummary(activity: WarningActivity): DealContactSummary {
+  const { lastContact, lastActivity, lastExchange, lastOutreach, nextActivity, complete } = activity;
+  return { lastContact, lastActivity, lastExchange, lastOutreach, nextActivity, complete };
+}
+
+export function dealContactEntries(contact: DealContactSummary) {
+  const exchange = contact.lastExchange;
+  const outreach = contact.lastOutreach;
+  const nativeContact = contact.lastContact;
+  const latestShown = [exchange?.at ?? "", outreach?.at ?? "", nativeContact ?? ""].sort().at(-1);
+  return [
+    ...(exchange ? [{ label: "Último contacto confirmado", at: exchange.at, source: exchange.source }] : []),
+    ...(nativeContact && (!exchange || nativeContact > exchange.at) ? [{
+      label: "Contacto registrado en HubSpot", at: nativeContact, source: null,
+    }] : []),
+    ...(outreach ? [{ label: "Última gestión saliente", at: outreach.at, source: outreach.source }] : []),
+    ...(contact.lastActivity && (!latestShown || contact.lastActivity > latestShown) ? [{
+      label: "Última actividad en HubSpot", at: contact.lastActivity, source: null,
+    }] : []),
+    ...(contact.nextActivity ? [{ label: "Próxima actividad", at: contact.nextActivity, source: null }] : []),
+  ];
 }
 
 const months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
