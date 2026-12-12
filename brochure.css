@@ -1173,3 +1173,14 @@
 .br-comment-reply:before{content:'';position:absolute;left:0;top:0;width:12px;height:25px;border:solid #486357;border-width:0 0 1px 1px;border-radius:0 0 0 8px}
 .br-comment-reply:not(:last-child):after{content:'';position:absolute;left:0;top:18px;bottom:0;border-left:1px solid #486357}
 .br-comment-reply[data-comment-step=reply] i{background:#374b5a;color:#d7ebff}
+
+/* Desk · connected store and order lookup */
+.br-store-link{margin:11px;padding:12px;border-radius:9px;border:1px solid #92c69c26;background:linear-gradient(110deg,#18241b,#111a18)}
+.br-store-route,.br-store-route>span{display:flex;align-items:center;gap:6px}
+.br-store-route{gap:11px;color:#e4f1e8;font:500 12px/1.4 var(--font-head)}
+.br-store-route svg{width:18px;height:18px;color:#a3d4bb}
+.br-store-path{flex:1;height:1px;position:relative;background:linear-gradient(90deg,#99c75280,#8acbb980)}
+.br-store-path i{position:absolute;width:5px;height:5px;opacity:0;background:#c1f2b7;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 7px #aff797}
+.br-store-status{display:grid;margin-top:9px;color:#acd7bb;font:400 10px/1.45 var(--font-body)}
+.br-store-status span{grid-area:1/1}
+.br-store-status span:first-child{opacity:0;color:#b2c6ba}
