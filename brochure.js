@@ -90,6 +90,17 @@ const industryCases=[
  {name:'Energía y servicios básicos',destination:'Chilquinta',icon:'industryEnergy',url:'https://adereso.ai/casos-de-exitos/chilquinta'},
  {name:'Alimentos',destination:'Nutrisco',icon:'industryFood',url:'https://adereso.ai/casos-de-exitos/nutrisco'},
 ];
+const businessCases = [
+ {name:'Ecommerce',icon:'industryRetail',summary:'Del carrito abandonado a la compra.'},
+ {name:'Automotriz',icon:'industryAuto',summary:'Del primer contacto a la venta.',href:'/?hubView=embed&hubTool=casos&case=automotriz'},
+ {name:'Servicios básicos',icon:'industryEnergy',summary:'De la consulta de saldo al pago de la cuenta.'},
+];
+function businessCaseCard(item){
+ const content=`${icon(item.icon)}<span><strong>${item.name}</strong><small>${item.summary}</small></span>`;
+ return item.href
+  ? `<li><a class="br-business-case-link" href="${item.href}" target="_top">${content}<span class="br-case-status">Simular ${icon('arrow')}</span></a></li>`
+  : `<li><div class="br-business-case-link">${content}<span class="br-case-status">Próximamente</span></div></li>`;
+}
 function brochureIndustries(){
  if (publicView) return '';
  const cards=industryCases.map(item=>`<li><a href="${item.url}" target="_blank" rel="noopener noreferrer">${icon(item.icon)}<span><strong>${item.name}</strong><small>${item.destination}</small></span></a></li>`).join('');
@@ -218,13 +229,7 @@ section.innerHTML=`
 ${publicView?'':`
 <div class="br-business-cases">
   <h3>Casos de negocio</h3>
-  <ul class="br-business-cases-grid">
-    <li><a class="br-business-case-link" href="/?hubView=embed&hubTool=casos&case=automotriz" target="_top">
-      <span class="br-business-case-icons">${icon('industryAuto')}${icon('arrow')}</span>
-      <strong>Automotriz</strong>
-      <small>Simula el embudo desde el contacto hasta el cierre.</small>
-    </a></li>
-  </ul>
+  <ul class="br-business-cases-grid">${businessCases.map(businessCaseCard).join('')}</ul>
 </div>`}
 </section>
 <section class="br-loop br-business-journey" id="br-platform"><div class="br-platform-overview"><div class="br-journey-intro" data-br-release-region><div><span class="br-kicker">ASÍ FUNCIONA ADERESO</span><h2>Una plataforma all-in-one para atender,<br><em>vender y mejorar.</em></h2><p>Conecta tus canales, agentes de IA y equipo humano en una sola operación para atender, activar conversaciones y mejorar la experiencia de tus clientes.</p></div><div class="br-release-slot" data-br-release-slot></div></div><nav class="br-journey-index br-platform-cards" aria-label="Cómo funciona la plataforma">${stages.map((s,i)=>({...s,index:i})).filter(s=>s.index!==2).map((s,n)=>{const i=s.index;return `<a href="#br-journey-${i}" data-br-stage="${i}" aria-current="${i===0?'step':'false'}"><span class="br-stage-icon">${icon(['inbox','ai','people','send','feedback'][i])}</span><span class="br-stage-number">0${n+1}</span><strong>${s.product}</strong><b>${i===0?'Omnicanalidad':s.name}</b><p>${['Centraliza todos tus canales y asigna las conversaciones a ejecutivos humanos.','Resuelven tareas complejas conectados a tu tienda y CRM, y derivan a tu equipo con contexto.','Tu equipo continúa con todo el contexto.','Lanza campañas masivas. Envía avisos y recordatorios automáticamente desde tus sistemas.','Mide la experiencia de tus clientes con evaluaciones dentro de la conversación.'][i]}</p></a>`;}).join('')}</nav></div>

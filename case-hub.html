@@ -19,7 +19,7 @@
   button:disabled{opacity:.45;cursor:default}
   button[aria-pressed=true],button.primary{background:var(--brand);color:var(--bg);border-color:var(--brand)}
   .activity-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:1rem;display:grid;gap:.7rem}
-  .case-catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),23rem));gap:1rem}
+  .case-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}
   .case-card{
     display:flex;flex-direction:column;align-items:flex-start;gap:.85rem;
     padding:clamp(1rem,4vw,1.4rem);border:1px solid var(--border);border-radius:var(--r4);
@@ -30,6 +30,9 @@
     color:var(--brand);background:rgba(255,213,64,.1)
   }
   .case-icon{width:1.65rem;height:1.65rem}
+  .case-card-upcoming{background:var(--surface);box-shadow:none}
+  .case-card-upcoming .case-icon-wrap{color:#b1b7c3;background:#ffffff09}
+  .case-upcoming{margin-top:auto;font-size:.85rem;color:#b1b7c3}
   .case-card h2{line-height:1.15}
   .case-card p{font-size:.95rem}
   .case-card .case-actions{
@@ -147,7 +150,18 @@
   $('generate-link').disabled=true;$('preview-link').href=item.url;$('preview-link').hidden=false;
   dialog.showModal();$('deal-query').focus();
  }
- $('catalog-cards').innerHTML=cases.map(item=>`
+ const catalog=[
+  {name:'Ecommerce',description:'Del carrito abandonado a la compra.',path:'M3 9h18l-1-4H4L3 9z M5 9v11h14V9 M9 20v-6h6v6'},
+  ...cases,
+  {name:'Servicios básicos',description:'De la consulta de saldo al pago de la cuenta.',path:'M13 2 4 13h7l-1 9 10-12h-8l1-8z'}
+ ];
+ $('catalog-cards').innerHTML=catalog.map(item=>!item.url ? `
+  <article class="case-card case-card-upcoming">
+   <span class="case-icon-wrap"><svg class="case-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="${item.path}"/></svg></span>
+   <h2>${escape(item.name)}</h2>
+   <p>${escape(item.description)}</p>
+   <span class="case-upcoming">Próximamente</span>
+  </article>` : `
   <article class="case-card">
    <span class="case-icon-wrap">${item.icon}</span>
    <h2>${escape(item.name)}</h2>
