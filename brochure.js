@@ -1038,7 +1038,14 @@ function createShoppingDemo(node){
   },wait);
  }
  function claim(){focused=true;if(document.dispatchEvent)document.dispatchEvent(new CustomEvent('brochure-demo-focus',{detail:node}));}
- function start(restart=false){clearTimeout(manualTimer);manualTimer=null;delete node.dataset.playbackPaused;if(reduce.matches){clear();phase=finalPhase;paint();return;}manual=false;if(restart||phase===finalPhase){entryPlayed=false;delete node.dataset.studioArrived;switchView(entryView);enter(0,false);};claim();if(phase===0&&caseIntro===null)receiveByAI();schedule();}
+ function start(restart=false){clearTimeout(manualTimer);manualTimer=null;delete node.dataset.playbackPaused;if(reduce.matches){clear();phase=finalPhase;paint();return;}manual=false;if(restart||phase===finalPhase){entryPlayed=false;delete node.dataset.studioArrived;switchView(entryView);enter(0,false);
+  }
+  if(phase===0&&!entryPlayed&&caseIntro===null){
+   const sale=industry==='ecommerce';
+   if(!introduceCase(0,sale?'Ecommerce · Venta':scenario.name,sale?'Juan busca una cafetera de cápsulas':scenario.intro))receiveByAI();
+  }
+  claim();schedule();
+ }
  function pause(){clearTimeout(manualTimer);manualTimer=null;manual=true;pinned=false;hovering=false;node.dataset.playbackPaused='true';schedule();}
  function togglePlayback(){if(active())pause();else{pinned=true;start();}}
  stage.addEventListener('keydown',event=>{if(event.target===stage&&['Enter',' '].includes(event.key)){event.preventDefault();togglePlayback();}});
@@ -1069,10 +1076,7 @@ function createShoppingDemo(node){
   pinned=true;manual=false;entryPlayed=false;
   delete node.dataset.studioArrived;delete node.dataset.playbackPaused;
   enter(reduce.matches?finalPhase:0,false);
-  if(!reduce.matches){
-   introduceCase(0,commerce?'Ecommerce · Venta':scenario.name,commerce?'Juan busca una cafetera de cápsulas':scenario.intro);
-   start();
-  }
+  if(!reduce.matches)start();
  }
  tabs.forEach((tab,index)=>tab.addEventListener('keydown',event=>{
   const next={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:tabs.length-1}[event.key];
