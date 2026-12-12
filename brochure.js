@@ -95,8 +95,8 @@ function brochureIndustries(){
  const cards=industryCases.map(item=>`<li><a href="${item.url}" target="_blank" rel="noopener noreferrer">${icon(item.icon)}<span><strong>${item.name}</strong><small>${item.destination}</small></span></a></li>`).join('');
  return '<section class="br-industry-section" aria-labelledby="br-industry-title">'+
   '<h3 id="br-industry-title">Casos de éxito por industria</h3>'+
-  '<ul class="br-industry-list">'+cards+'</ul>'+
-  '<a class="br-industry-all" href="https://adereso.ai/casos-de-exitos" target="_blank" rel="noopener noreferrer">Ver todos los casos de éxito</a>'+
+  '<ul class="br-industry-list">'+cards+
+  `<li><a class="br-industry-all" href="https://adereso.ai/casos-de-exitos" target="_blank" rel="noopener noreferrer"><strong>Ver todos los casos de éxito</strong>${icon('arrow')}</a></li></ul>`+
   '</section>';
 }
 
