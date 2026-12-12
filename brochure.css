@@ -172,6 +172,16 @@
 /* Secondary trust footer: separated from the customer proof, with one consistent layout. */
 .br-proof-intro>div:first-child{min-width:0;container:proof-copy / inline-size}
 .br-proof-intro>div:first-child h2{font-size:clamp(18px,6.85cqi,36px)}
+@media screen and (min-width:851px){
+  .br-view:not(.br-pdf-export) .br-proof-intro>div:first-child{
+    align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .br-view:not(.br-pdf-export) .br-proof-intro>div:first-child h2{
+    font-size:min(7.45cqi,37px);margin:16px 0;line-height:1.2;
+  }
+  .br-view:not(.br-pdf-export) .br-proof-intro h2::first-line{font-size:1.25em}
+  .br-view:not(.br-pdf-export) .br-proof-intro>div:first-child p{margin:0}
+}
 .br-proof-intro>div:first-child p{max-width:none;font-size:clamp(12px,2.78cqi,14px);text-wrap:balance}
 @container proof-copy (min-width:390px){
   .br-proof-intro p>span{display:block}
