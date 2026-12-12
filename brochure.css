@@ -195,7 +195,7 @@
 #brochureView .br-official-credentials>.br-credential-meta {display:flex;flex-direction:row;align-items:center;justify-content:flex-start;padding:0}
 .br-meta-cobrand {display:flex;align-items:center;gap:13px}
 #brochureView .br-meta-cobrand>.br-cobrand-adereso {width:76px;height:auto}
-#brochureView .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:86px;height:auto}
+#brochureView .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:76px;height:auto}
 .br-cobrand-divider {display:block;width:1px;height:23px;background:#ffffff35;flex-shrink:0}
 #brochureView .br-credential-meta>strong {display:none}
 #brochureView .br-official-credentials>.br-credential-iso {grid-template-columns:84px minmax(0,1fr)}
@@ -222,7 +222,7 @@
 }
 .br-pdf-export .br-meta-cobrand {gap:13px}
 .br-pdf-export .br-meta-cobrand>.br-cobrand-adereso {width:76px;height:auto}
-.br-pdf-export .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:86px;height:auto}
+.br-pdf-export .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:76px;height:auto}
 #brochureView .br-full-certification-marks {display:flex;align-items:center;gap:43px;margin:18px 0}
 #brochureView .br-full-certification-marks>span {display:flex;background:#fff;padding:4px}
 #brochureView .br-full-certification-marks img {display:block;width:85px;height:85px;object-fit:contain;filter:none}
