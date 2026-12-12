@@ -344,10 +344,11 @@ function createLiveDemo(node){
  // The range controls the same playback clock, including WAAPI effects within a scene.
  const timeline=node.querySelector('[data-desk-timeline]'),inframeTimeline=node.querySelector('[data-desk-inframe-timeline]'),timelinePlay=node.querySelector('[data-desk-timeline-play]'),timelineLabel=node.querySelector('[data-desk-timeline-label]'),timelineTime=node.querySelector('[data-desk-timeline-time]');
  const scenes=[1,2,3,4,10,11,12,13,14,15,16,17],sceneLabels=['Llegada y asignación','Instagram','Correo','Webchat','Conversación y datos','Audio y pedido','Respuesta','Tipificación','Pedidos','Otros tickets','Historial','Analítica'];
- const durations={1:17400,2:1550,3:1550,4:1550,10:6200,11:4800,12:4200,13:1400,14:3600,15:2900,16:4100,17:9400};
+ const assignmentStart=9400,assignmentDuration=9400;
+ const durations={1:assignmentStart+assignmentDuration+300,2:1550,3:1550,4:1550,10:6200,11:4800,12:4200,13:1400,14:3600,15:2900,16:4100,17:9400};
  const sceneDuration=i=>durations[i]||0;
  const sceneStart=id=>scenes.reduce((sum,i)=>sum+(i<id?sceneDuration(i):0),0);
- const chapters=[0,9400,sceneStart(10),sceneStart(14),sceneStart(17)];
+ const chapters=[0,assignmentStart,sceneStart(10),sceneStart(14),sceneStart(17)];
  const chapterButtons=Array.from(node.querySelectorAll('[data-desk-chapter]'));
  let activeChapter=-1;
  const totalDuration=scenes.reduce((sum,i)=>sum+sceneDuration(i),0),effectStarts=new WeakMap();
@@ -429,25 +430,37 @@ function createLiveDemo(node){
     const owner=chip.textContent.trim(),status=node.querySelector('[data-br-dispatch-status]'),[executive,department]=owner.split(' · ');
     const label=document.createElement('span');label.className='br-owner-label';label.textContent=owner;
     const selector=document.createElement('span');selector.className='br-owner-selector';selector.setAttribute('aria-hidden','true');const heading=document.createElement('span');heading.className='br-owner-title';heading.textContent='Asignando ejecutivo';selector.append(heading);
-    const makeReel=(title,names,className)=>{const field=document.createElement('span');field.className='br-owner-field '+className;const caption=document.createElement('small');caption.textContent=title;const window=document.createElement('span');window.className='br-owner-reel';const track=document.createElement('span');track.className='br-owner-reel-track';['',...names].forEach(name=>{const row=document.createElement('span');row.textContent=name;track.append(row);});window.append(track);field.append(caption);field.append(window);selector.append(field);return{field,track,count:names.length};};
+    const makeReel=(title,names,className)=>{const field=document.createElement('span');field.className='br-owner-field '+className;const caption=document.createElement('small');caption.textContent=title;const window=document.createElement('span');window.className='br-owner-reel';const track=document.createElement('span');track.className='br-owner-reel-track';['Sin asignar',...names].forEach(name=>{const row=document.createElement('span');row.textContent=name;track.append(row);});window.append(track);field.append(caption);field.append(window);selector.append(field);return{field,track,count:names.length};};
     const departments=['Ventas','Postventa','Reservas','Soporte',department];
     const executives=['Tomás','Paula','Diego','Valeria','Pedro','Carla','Andrés',executive];
     const deptReel=makeReel('DEPARTAMENTO',departments,'br-owner-department'),userReel=makeReel('EJECUTIVO',executives,'br-owner-executive');chip.replaceChildren(label,selector);
     node.dataset.assignmentActive=String(index);to.classList.add('is-assigning-ticket');chip.classList.add('is-assigning');status.textContent='Asignemos este ticket a tu equipo.';
     const spin=(reel,delay,duration)=>{const start=12-reel.count*12,end=12;const effect=reel.track.animate([{transform:'translateY('+start+'px)'},{transform:'translateY('+end+'px)'}],{duration,delay,easing:'cubic-bezier(.3,.04,.18,1)',fill:'both'});particles.add(effect);return effect;};
-    const deptSpin=spin(deptReel,1510,1850),userSpin=spin(userReel,3640,2130);
+    const openedAt=1250,closeAt=8100;
+    const departmentStart=openedAt+2000,departmentDuration=1850;
+    const executiveStart=departmentStart+departmentDuration+450;
+    const deptSpin=spin(deptReel,departmentStart,departmentDuration),userSpin=spin(userReel,executiveStart,2130);
     deptSpin.finished.then(()=>{particles.delete(deptSpin);deptReel.field.classList.add('is-selected');status.textContent=department+' seleccionado. Ahora elegimos al ejecutivo.';},()=>{});
     userSpin.finished.then(()=>{particles.delete(userSpin);userReel.field.classList.add('is-selected');chip.classList.add('is-assignment-chosen');status.textContent=owner+' · Asignación confirmada.';},()=>{});
     const smallWidth=resting?.width||86,smallHeight=resting?.height||20,expandedWidth=Math.min(144,Math.max(96,(to.getBoundingClientRect().width-24)/2));
     const assignment=chip.animate([
      {transform:'translateY(0) scale(1)',width:smallWidth+'px',height:smallHeight+'px',borderRadius:'10px',opacity:1,offset:0,easing:'cubic-bezier(.4,0,.2,1)'},
-     {transform:'translateY(-25px) scale(2)',width:expandedWidth+'px',height:'148px',borderRadius:'10px',opacity:1,boxShadow:'0 12px 32px #0006,0 1px 0 #ffffff08 inset',offset:.16},
-     {transform:'translateY(-25px) scale(2)',width:expandedWidth+'px',height:'148px',borderRadius:'10px',opacity:1,boxShadow:'0 12px 32px #0006,0 1px 0 #ffffff08 inset',offset:.8,easing:'cubic-bezier(.4,0,.2,1)'},
+     {transform:'translateY(-25px) scale(2)',width:expandedWidth+'px',height:'148px',borderRadius:'10px',opacity:1,boxShadow:'0 12px 32px #0006,0 1px 0 #ffffff08 inset',offset:openedAt/assignmentDuration},
+     {transform:'translateY(-25px) scale(2)',width:expandedWidth+'px',height:'148px',borderRadius:'10px',opacity:1,boxShadow:'0 12px 32px #0006,0 1px 0 #ffffff08 inset',offset:closeAt/assignmentDuration,easing:'cubic-bezier(.4,0,.2,1)'},
      {transform:'translateY(0) scale(1)',width:smallWidth+'px',height:smallHeight+'px',borderRadius:'999px',opacity:1,boxShadow:'0 3px 9px #0002',offset:1}
-    ],{duration:7700,easing:'linear',fill:'both'});particles.add(assignment);
-    const selectorFade=selector.animate([{opacity:1,visibility:'hidden',offset:0},{opacity:1,visibility:'hidden',offset:.16},{opacity:1,visibility:'visible',offset:.16},{opacity:1,visibility:'visible',offset:.8},{opacity:0,visibility:'hidden',offset:.8},{opacity:0,visibility:'hidden',offset:1}],{duration:7700,easing:'linear',fill:'both'});
-    const labelFade=label.animate([{opacity:0,offset:0},{opacity:0,offset:.95},{opacity:1,offset:.95},{opacity:1,offset:1}],{duration:7700,easing:'linear',fill:'both'});particles.add(selectorFade);particles.add(labelFade);
-    const reset=()=>{for(const effect of [assignment,deptSpin,userSpin,selectorFade,labelFade]){particles.delete(effect);if(effect!==assignment)effect.cancel();}delete node.dataset.assignmentActive;to.classList.remove('is-assigning-ticket');chip.classList.remove('is-assigning','is-assignment-chosen');chip.textContent=owner;chip.style?.removeProperty('width');chip.style?.removeProperty('height');};
+    ],{duration:assignmentDuration,easing:'linear',fill:'both'});particles.add(assignment);
+    const selectorFade=selector.animate([{opacity:1,visibility:'hidden',offset:0},{opacity:1,visibility:'hidden',offset:openedAt/assignmentDuration},{opacity:1,visibility:'visible',offset:openedAt/assignmentDuration},{opacity:1,visibility:'visible',offset:closeAt/assignmentDuration},{opacity:0,visibility:'hidden',offset:closeAt/assignmentDuration},{opacity:0,visibility:'hidden',offset:1}],{duration:assignmentDuration,easing:'linear',fill:'both'});
+    const labelFade=label.animate([{opacity:0,offset:0},{opacity:0,offset:.95},{opacity:1,offset:.95},{opacity:1,offset:1}],{duration:assignmentDuration,easing:'linear',fill:'both'});particles.add(selectorFade);particles.add(labelFade);
+    // Until each reel starts, expose only the centered unassigned row.
+    const pending=[deptReel,userReel].map((reel,i)=>{
+     const effect=reel.track.animate([
+      {clipPath:'inset('+reel.count*12+'px 0 0)'},
+      {clipPath:'inset(0)'}
+     ],{delay:i?executiveStart:departmentStart,duration:160,fill:'backwards'});
+     particles.add(effect);
+     return effect;
+    });
+    const reset=()=>{for(const effect of [assignment,deptSpin,userSpin,selectorFade,labelFade,...pending]){particles.delete(effect);if(effect!==assignment)effect.cancel();}delete node.dataset.assignmentActive;to.classList.remove('is-assigning-ticket');chip.classList.remove('is-assigning','is-assignment-chosen');chip.textContent=owner;chip.style?.removeProperty('width');chip.style?.removeProperty('height');};
     assignment.finished.then(()=>{reset();assignment.cancel();status.textContent=owner+': responsable visible en el ticket.';},reset);
    };
    if(to.animate){const arrival=to.animate([{opacity:0,transform:'translateY(-12px)',offset:0},{opacity:1,transform:'translateY(0)',offset:.8},{opacity:1,transform:'translateY(0)',offset:1}],{duration:index===1?1400:500,easing:'cubic-bezier(.22,1,.36,1)'});particles.add(arrival);arrival.finished.then(()=>{particles.delete(arrival);arrival.cancel();assign();},()=>{});}else assign();
