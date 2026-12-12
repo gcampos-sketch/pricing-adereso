@@ -24,13 +24,23 @@
 @media screen and (min-width:720px) {
   /* Keep the icon column still as the floating panel reveals its labels. */
   body.hn-fixed:not(.v-home):not(.shared-partners) {padding-left:244px}
+  body.v-brochure {background:#0e0f12}
+  body.v-brochure.hn-fixed .br-view {left:244px}
   #apprail {
     --slide:cubic-bezier(.22,.8,.25,1);
     top:8px;bottom:74px;left:4px;width:52px;gap:10px;padding:10px 0 12px;
     align-items:flex-start;overflow:clip;box-sizing:border-box;
-    border:1px solid #ffffff14;border-radius:17px;background:rgba(17,19,24,.97);
-    box-shadow:0 4px 16px #0002;
-    transition:width 220ms var(--slide),box-shadow 200ms ease,border-color 200ms ease;
+    border:1px solid transparent;border-radius:0;background:transparent;
+    box-shadow:none;backdrop-filter:none;
+    transition:width 230ms var(--slide),box-shadow 210ms ease,border-color 210ms ease,
+      background-color 210ms ease,border-radius 230ms var(--slide);
+  }
+  #apprail .ar-brand {color:#c1c5ce}
+  #apprail .ar-brand:is(:hover,:focus-visible) {color:white}
+  #apprail .ar-brand .adereso-symbol {display:none}
+  #apprail .ar-brand::before {
+    content:'';width:20px;height:20px;flex:none;background:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 10 12 2.5 21 10v9a2 2 0 0 1-2 2h-4v-8H9v8H5a2 2 0 0 1-2-2Z'/%3E%3C/svg%3E") center/contain no-repeat;
   }
   #apprail .ar-sections {overflow-x:hidden;scrollbar-width:none}
   #apprail .ar-group {align-items:flex-start}
@@ -44,14 +54,14 @@
   #apprail .ar-fly {display:none}
   #apprail .hn-search::before {flex-shrink:0}
   :is(.hn-fixed #apprail,#apprail:not(.hn-hide):is(:hover,:focus-within)) {
-    width:234px;box-shadow:0 14px 40px #0005,0 2px 8px #0003;border-color:#ffffff20;
-    transition-duration:290ms,240ms,240ms;
+    width:234px;border-radius:17px;background-color:#111318;box-shadow:0 14px 40px #0005,0 2px 8px #0003;border-color:#ffffff20;
+    transition-duration:290ms,240ms,240ms,180ms,260ms;
     & :is(.hn-top,.hn-search,.hn-row) {width:220px}
     & :is(.hn-search span,.hn-name,.hn-star,.hn-favs,.hn-pin) {
       display:block;animation:hub-label-in 210ms var(--slide) 45ms both;
     }
     & .hn-pin {font-size:12px;padding:7px 10px}
-    & .ar-brand {display:flex;gap:12px;width:auto;padding:0 6px}
+    & .ar-brand {display:flex;align-items:center;gap:10px;width:auto;padding:0 10px}
     & .ar-brand::after {content:'Inicio';font-size:14px;color:white}
     & .ar-group-label {width:auto;text-align:left;font-size:10px;letter-spacing:.08em;margin-left:16px}
     & .ar-group::after {width:204px}
