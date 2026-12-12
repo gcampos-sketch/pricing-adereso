@@ -42,6 +42,7 @@ export type OnboardingDeal = {
   financeAlerts: string[];
   warningReasons: string[];
   warningDelay: string | null;
+  warningUnblock?: WarningUnblock;
   ssppAlert: string | null;
   kickoffDate: string | null;
   fastTrack: OnboardingFastTrack | null;
@@ -143,6 +144,45 @@ export function onboardingWarningAlerts(info: Pick<OnboardingDeal, "warningReaso
     || info.warningReasons.some(reason => ssppReasonGroup(reason) === kickoffPending);
   const finance = info.financeAlerts.filter(alert => alert !== "Deal en warning");
   return { kickoff, sspp, finance };
+}
+
+export type WarningUnblock = {
+  blocker: string | null;
+  aderesoPending: string | null;
+  customerPending: string | null;
+  nextParty: string | null;
+  milestone: string | null;
+  commercialNextStep: string | null;
+};
+
+const warningGuidance = new Map([
+  [kickoffPending, "Confirmar con el cliente si falta agendar el kick off o realizarlo."],
+  ["Pago setup pendiente", "Confirmar con Finanzas la condición de pago del setup para poder avanzar."],
+  ["Salida de scope inicial", "Acordar con el cliente qué queda dentro del alcance y qué requiere aprobación adicional."],
+  ["Ghosting en desarrollo", "Retomar contacto y confirmar la dependencia o validación pendiente para seguir el desarrollo."],
+  ["Ghosting en QA", "Retomar contacto y confirmar quién validará las pruebas de QA y cuándo."],
+  ["Ghosting en salida a prod", "Retomar contacto y confirmar la autorización y la ventana de salida a producción."],
+]);
+
+export function warningUnblockDetails(info: Pick<OnboardingDeal, "warningUnblock" | "warningReasons" | "ssppAlert">) {
+  const details = info.warningUnblock;
+  const evidence = [
+    { label: "Pendiente de Adereso", value: details?.aderesoPending },
+    { label: "Pendiente del cliente", value: details?.customerPending },
+    { label: "Condición para avanzar · SSPP", value: details?.blocker },
+    { label: "Próximo hito · SSPP", value: details?.milestone },
+    { label: "Próximo paso · HubSpot", value: details?.commercialNextStep },
+  ];
+  const unique = new Set<string>();
+  const recorded = evidence.flatMap(({ label, value }) => {
+    if (!value || unique.has(value)) return [];
+    unique.add(value);
+    return [{ label, value }];
+  });
+  const reasons = new Set(info.warningReasons);
+  if (info.ssppAlert && ssppReasonGroup(info.ssppAlert) === kickoffPending) reasons.add(kickoffPending);
+  const suggested = recorded.length ? [] : Array.from(reasons).flatMap(reason => warningGuidance.get(reason) ?? []);
+  return { recorded, suggested, nextParty: details?.nextParty ?? null };
 }
 
 export function shouldActOnGhosting(rawReasons: string[], days: number | null) {

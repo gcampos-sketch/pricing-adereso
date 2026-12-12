@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { compactOnboardingBillingLabel, expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningAlerts, onboardingWarningContext, shouldActOnGhosting, type OnboardingDeal } from "../src/lib/onboarding-deals";
+import { compactOnboardingBillingLabel, expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningAlerts, onboardingWarningContext, shouldActOnGhosting, warningUnblockDetails, type OnboardingDeal } from "../src/lib/onboarding-deals";
 
 describe("E6 onboarding", () => {
   test("uses the exact native deal type and fiscal confirmation", () => {
@@ -137,4 +137,23 @@ describe("Marcha blanca", () => {
     expect(rolloutMilestones("2026-11-20T12:00:00.000Z", entries)).toEqual([entries[2], entries[3]]);
     expect(rolloutMilestones(null, entries)).toEqual([]);
   });
+});
+
+test("Warning shows native unblock evidence before suggestions without inventing steps for unknown reasons", () => {
+  const base = { warningReasons: ["Ghosting en QA"], ssppAlert: null };
+  const suggested = warningUnblockDetails(base);
+  expect(suggested.recorded).toEqual([]);
+  expect(suggested.suggested[0]).toContain("QA");
+  const recorded = warningUnblockDetails({ ...base, warningUnblock: {
+    blocker: "Validar accesos", aderesoPending: null, customerPending: "Validar accesos",
+    nextParty: "Cliente", milestone: null, commercialNextStep: "Agendar validación",
+  } });
+  expect(recorded).toEqual({
+    recorded: [
+      { label: "Pendiente del cliente", value: "Validar accesos" },
+      { label: "Próximo paso · HubSpot", value: "Agendar validación" },
+    ], suggested: [], nextParty: "Cliente",
+  });
+  expect(warningUnblockDetails({ warningReasons: ["Otro"], ssppAlert: null }).suggested).toEqual([]);
+  expect(warningUnblockDetails({ warningReasons: [], ssppAlert: "Kick off pendiente de confirmación" }).suggested[0]).toContain("kick off");
 });
