@@ -65,6 +65,13 @@
   .comment-list li p{white-space:pre-wrap;overflow-wrap:anywhere}
   .comment-list li small{display:block;margin-top:.35rem}
 </style>
+<link rel="stylesheet" href="/casos/automotriz/model.css">
+<style>
+ #case-preview{container-type:inline-size;margin-top:20px}
+ .present main{width:100%;margin:0;padding:14px}
+ .present :is(h1,nav,#catalog-cards){display:none}
+ .present #case-preview{margin:0}
+</style>
 </head>
 <body>
 <main>
@@ -76,7 +83,7 @@
   </nav>
   <section id="catalog" aria-label="Catálogo de casos">
     <div id="catalog-cards" class="case-catalog"></div>
-    <iframe id="case-preview" title="Simulador del caso" hidden></iframe>
+    <div id="case-preview" hidden></div>
   </section>
   <section id="activity" aria-label="Actividad de los negocios" hidden>
     <div class="activity-tools">
@@ -119,6 +126,7 @@
     </div>
   </form>
 </dialog>
+<script src="/casos/automotriz/model.js"></script>
 <script>
 (() => {
  const cases = [{
@@ -142,12 +150,75 @@
  }
  const dialog=$('share-dialog');
  let selection, chosen, requestId, timer, controller, revision=0;
- function openShare(item) {
+function mountSales(body){
+ const {restore,current,valid,fmt,metrics,labels,note,one,status}=setupSales(body,{
+  toolbar:'<select aria-label="Abrir escenario guardado"><option value="">Mis escenarios</option></select>',
+  actions:'<div class="bs-row bs-actions"><input type="text" maxlength="64" placeholder="Nombre del escenario" aria-label="Nombre del escenario"><button data-save>Guardar escenario</button><button data-export class="bs-primary">Copiar PNG</button><button data-share-sim>Compartir simulador</button></div>',
+  dirty:()=>{list.value=''}
+ });
+ const list=one('select'),name=one('input[type=text]');
+ const owner=window.parent.frameElement?.dataset.scenarioOwner,key='br-sales:v1:'+owner;
+ function read(){
+  if(!owner)throw Error();
+  return JSON.parse(localStorage.getItem(key)||'[]').filter(x=>x&&typeof x.title==='string'&&valid(x.base,7)&&valid(x.rates,4));
+ }
+ let saved=[];
+ function menu(rows){
+  saved=rows;list.length=1;
+  rows.forEach((r,i)=>list.add(new Option(r.title+' · '+new Date(r.time).toLocaleString('es-CL'),String(i))));
+  list.options[0].textContent='Mis escenarios ('+rows.length+')';
+ }
+ try{menu(read())}catch{list.disabled=true}
+
+ list.onchange=()=>{
+  if(!list.value)return;
+  const row=saved[Number(list.value)];name.value=row.title;restore(row);
+ };
+ one('[data-share-sim]').onclick=()=>openShare(cases[0],current());
+ one('[data-save]').onclick=()=>{
+  if(!name.value.trim()){status.textContent='Escribe un nombre para recuperar el escenario.';name.focus();return}
+  try{
+   const rows=[{title:name.value.trim(),time:Date.now(),...current()},...read()];
+   localStorage.setItem(key,JSON.stringify(rows));menu(rows);list.value='0';
+   status.textContent='Guardado en este navegador. Ábrelo desde Mis escenarios.';
+  }catch{status.textContent='No se pudo guardar en este navegador. Usa Copiar PNG.'}
+ };
+ one('[data-export]').onclick=async()=>{
+  const {base,rates}=current();
+  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1240;
+  const c=canvas.getContext('2d');
+  function line(t,x,y,size=29,color='#f7f8fa'){c.fillStyle=color;c.font='500 '+size+'px Arial';c.fillText(t,x,y,610)}
+  c.fillStyle='#111419';c.fillRect(0,0,1600,1240);
+  const gold='#ffda68';
+  line('adereso.ai    /    AUTOMOTRIZ',80,86,26,gold);line('Simulación de ventas',80,163,52);
+  line('Escenario actual',730,245,30);line('Simulación',1160,245,30,gold);
+  const a=salesProjection(base),b=salesProjection([...base.slice(0,3),...rates]);
+  [...labels,...metrics].forEach((label,i)=>{
+   const y=310+68*i;
+   if(i%2===0){c.fillStyle='#20242b';c.fillRect(60,y-45,1480,64)}
+   const cell=(p,r)=>i<3?fmt(base[i]):i<7?fmt(r[i-3])+'%  ·  '+fmt(p.steps[i-2])+' personas':value(p.values[i-7],i-7);
+   line(label,80,y);line(cell(a,base.slice(3)),730,y);line(cell(b,rates),1160,y,29,gold);
+  });
+  line(note,80,1145,16);line('Proyección ilustrativa sujeta a los supuestos indicados.',80,1185,22);
+
+  try{
+   const image=new Promise((ok,fail)=>canvas.toBlob(blob=>blob?ok(blob):fail(),'image/png'));
+   await navigator.clipboard.write([new ClipboardItem({'image/png':image})]);
+   status.textContent='PNG copiado. Pégalo en un correo o chat.';
+  }catch{
+   const link=document.createElement('a');link.download='simulacion-ventas-'+Date.now()+'.png';link.href=canvas.toDataURL();link.click();
+   status.textContent='El navegador bloqueó la copia. Se descargó el PNG.';
+  }
+ };
+}
+ let sharedScenario;
+ function openShare(item,scenario) {
+  sharedScenario=scenario;
   selection=undefined;chosen=item;requestId=undefined;revision++;
   $('share-heading').textContent='Compartir '+item.name;
   $('deal-query').value='';$('deal-results').replaceChildren();$('selected-deal').textContent='';
   $('share-status').textContent='';$('share-link-field').hidden=true;$('copy-link').hidden=true;
-  $('generate-link').disabled=true;$('preview-link').href=item.url;$('preview-link').hidden=false;
+  $('generate-link').disabled=true;$('preview-link').href=item.url;$('preview-link').hidden=!!scenario;
   dialog.showModal();$('deal-query').focus();
  }
  const catalog=[
@@ -175,10 +246,9 @@
   const item=cases.find(c=>c.key===key);
   if(!item)return;
   const frame=$('case-preview');
-  frame.title=item.title;
-  if(frame.src!==item.url)frame.src=item.url;
   frame.hidden=false;
-  frame.scrollIntoView({block:'start'});
+  if(!frame.children.length)mountSales(frame);
+  if(!present)frame.scrollIntoView({block:'start'});
  }
  $('catalog-cards').onclick=event=>{
   const run=event.target.closest('[data-run]'), share=event.target.closest('[data-share]');
@@ -186,7 +256,9 @@
   if(share)openShare(cases.find(c=>c.key===share.dataset.share));
  };
  const linkedCase=new URLSearchParams(location.search).get('case');
- if(linkedCase)openCase(linkedCase);
+ const present=new URLSearchParams(location.search).get('present')==='1';
+ if(present){document.body.classList.add('present');openCase('automotriz')}
+ else if(linkedCase)openCase(linkedCase);
  $('deal-query').oninput=()=>{
   clearTimeout(timer);controller?.abort();const turn=++revision;const query=$('deal-query').value.trim();
   selection=undefined;requestId=undefined;$('generate-link').disabled=true;$('deal-results').replaceChildren();
@@ -213,8 +285,8 @@
   try{
    const result=await api('create',{dealId:selection.id,caseKey:chosen.key,requestId});
    if(turn!==revision||!dialog.open)return;
-   $('share-link').value=result.url;$('share-link-field').hidden=false;$('copy-link').hidden=false;
-   $('share-status').textContent='Enlace listo para compartir.';
+   $('share-link').value=result.url+(sharedScenario?'~'+[...sharedScenario.base,...sharedScenario.rates].join(','):'');$('share-link-field').hidden=false;$('copy-link').hidden=false;
+   $('share-status').textContent='Enlace listo. Quien lo reciba podrá ver los valores de la simulación.';
   }catch(error){if(turn===revision&&dialog.open){$('share-status').textContent=error.message;$('generate-link').disabled=false;}}
  };
  $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText($('share-link').value);$('share-status').textContent='Enlace copiado.';}catch{$('share-link').select();$('share-status').textContent='El enlace está seleccionado para copiarlo.';}};
