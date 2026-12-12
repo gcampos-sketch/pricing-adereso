@@ -1,18 +1,31 @@
+/* Radix portals share the viewport with the fixed report rail. Keep the two
+   card dialogs above it and center with insets, independently of transforms. */
+.deal-cards-backdrop[data-state] { z-index: 1100; }
+
 .development-dialog[data-state] {
+  --deal-dialog-gutter: clamp(.5rem, 2.5vw, 1.75rem);
+  position: fixed;
+  inset: 0;
+  z-index: 1101;
+  translate: none;
+  transform: none;
   display: flex;
   flex-direction: column;
   gap: 0;
-  width: min(76rem, calc(100vw - 2rem));
+  width: min(70rem, calc(100% - 2 * var(--deal-dialog-gutter)));
   max-width: none;
-  max-height: min(88dvh, 56rem);
+  height: fit-content;
+  max-height: min(53rem, calc(100dvh - 2 * var(--deal-dialog-gutter)));
+  margin: auto;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border-default, var(--border));
-  border-radius: 1.55rem;
+  border-radius: 1.4rem;
   background: var(--background);
   color: var(--foreground);
   box-shadow: 0 26px 100px #0007;
 }
+.development-dialog:is([data-state="open"], [data-state="closed"]) { animation: none; }
 
 .development-dialog > button:last-child {
   width: 2.5rem;
@@ -25,7 +38,8 @@
 }
 
 .development-heading {
-  padding: 1.35rem 4rem 1.15rem 1.5rem;
+  padding: 1.15rem 4rem 1rem 1.3rem;
+  flex: 0 0 auto;
   border-bottom: 1px solid var(--border-default, var(--border));
   background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--brand) 10%, transparent), transparent 62%);
 }
@@ -37,7 +51,7 @@
 }
 
 .development-heading p { margin-top: .36rem; color: var(--muted-foreground); }
-.development-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1.1rem 1.5rem 1.5rem; }
+.development-body { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: .95rem 1.3rem 1.3rem; }
 
 .development-toolbar {
   display: flex;
@@ -76,15 +90,15 @@
 
 .development-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
   align-items: start;
   gap: .85rem;
 }
 
 .development-card, .development-filters button { --development-tone: var(--muted-foreground); }
-.development-dialog [data-health="blocked"] { --development-tone: var(--bad, #ef5d62); }
-.development-dialog [data-health="risk"] { --development-tone: var(--warn, #f5b83c); }
-.development-dialog [data-health="clear"] { --development-tone: var(--ok, #55c97a); }
+.development-dialog [data-health="blocked"] { --development-tone: var(--danger, #ef5d62); }
+.development-dialog [data-health="risk"] { --development-tone: var(--warning, #f5b83c); }
+.development-dialog [data-health="clear"] { --development-tone: var(--success, #55c97a); }
 
 .development-card {
   display: flex;
@@ -143,7 +157,7 @@
 
 .development-date dl { margin: 0; }
 .development-date svg { flex-shrink: 0; color: var(--muted-foreground); }
-.development-date[data-overdue] svg, .development-date > span { color: color-mix(in srgb, var(--warn, #f5b83c) 70%, var(--foreground)); }
+.development-date[data-overdue] svg, .development-date > span { color: color-mix(in srgb, var(--warning, #f5b83c) 70%, var(--foreground)); }
 .development-date dt { color: var(--muted-foreground); font-size: .7rem; line-height: 1.16; }
 .development-date dd { margin-top: .2rem; font-size: .84rem; line-height: 1.25; font-weight: 690; }
 .development-date > span { margin-left: auto; font-size: .68rem; font-weight: 700; }
@@ -160,12 +174,10 @@
 .development-message { margin: .1rem 0 .85rem; color: var(--muted-foreground); font-size: .86rem; }
 .development-message button { color: var(--foreground); text-decoration: underline; cursor: pointer; }
 
-@media (max-width: 1000px) { .development-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
-  .development-dialog[data-state] { width: calc(100vw - 1rem); max-height: 94dvh; border-radius: 1rem; }
+  .development-dialog[data-state] { border-radius: 1rem; }
   .development-heading { padding-left: 1rem; }
   .development-body { padding-inline: .85rem; }
-  .development-grid { grid-template-columns: minmax(0, 1fr); }
   .development-search { width: 100%; }
   .development-search input { flex: 1; }
 }
