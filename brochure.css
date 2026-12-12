@@ -647,9 +647,18 @@
 .br-desk-intake-demo .br-owner-field.is-selected .br-owner-reel-track>span{opacity:0}
 .br-desk-intake-demo .br-owner-field.is-selected .br-owner-reel-track>span:last-child{opacity:1;color:#f1fff4;font-weight:600}
 
-/* Conversation and classification remain readable together as each datum arrives. */
-.br-desk-intake-demo[data-br-live-demo="dispatch"][data-desk-focus="conversation"] .br-desk-assignment,
-.br-desk-intake-demo[data-br-live-demo="dispatch"][data-demo-step="13"] .br-desk-thread{filter:none;opacity:1}
+/* Focus moves to the customer record after the last reply. */
+.br-desk-context .br-ticket-facts>header{padding:10px 14px}
+.br-client-details{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;padding:10px 14px;border-bottom:1px solid #ffffff12;font-size:10px;line-height:1.45}
+.br-client-details dt{color:#9caaa4}
+.br-client-details dd{margin:0;color:#edf6f0;overflow-wrap:anywhere}
+.br-ticket-facts .br-human-tags{padding-top:9px}
+.br-ticket-facts .br-human-fields{gap:6px;margin:9px 0}
+.br-ticket-facts .br-human-fields dt{margin-bottom:3px}
+.br-ticket-facts .br-human-fields dd{padding:5px 9px}
+.br-crm-note{margin:10px 14px;padding:9px 11px;border:1px solid #89c7a536;border-radius:7px;background:#193026;color:#c0d7cb;font-size:10px;line-height:1.5}
+.br-crm-note b{color:#e2faeb;font-weight:500}
+.br-ticket-facts [hidden]{display:none}
 .br-desk-intake-demo[data-br-live-demo="dispatch"][data-demo-step="13"] .br-desk-inbox{filter:none;opacity:1}
 .br-desk-intake-demo[data-br-live-demo="dispatch"][data-demo-step="13"] .br-desk-inbox>header,
 .br-desk-intake-demo[data-br-live-demo="dispatch"][data-demo-step="13"] .br-desk-ticket:not([data-intake-ticket="1"]){filter:blur(1.8px);opacity:.82}
