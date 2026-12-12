@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { compactOnboardingBillingLabel, expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningAlerts, onboardingWarningContext, shouldActOnGhosting, warningUnblockDetails, type OnboardingDeal } from "../src/lib/onboarding-deals";
+import { compactOnboardingBillingLabel, dealPortalStatus, portalActivityNote, expectedStartStatus, fiscalStatus, rolloutMilestones, stageFor, isCredentialsEmail, onboardKind, onboardingAgeStatus, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardingStage, onboardingWarningAlerts, onboardingWarningContext, shouldActOnGhosting, warningUnblockDetails, type OnboardingDeal } from "../src/lib/onboarding-deals";
 
 describe("E6 onboarding", () => {
   test("uses the exact native deal type and fiscal confirmation", () => {
@@ -156,4 +156,21 @@ test("Warning shows native unblock evidence before suggestions without inventing
   });
   expect(warningUnblockDetails({ warningReasons: ["Otro"], ssppAlert: null }).suggested).toEqual([]);
   expect(warningUnblockDetails({ warningReasons: [], ssppAlert: "Kick off pendiente de confirmación" }).suggested[0]).toContain("kick off");
+});
+
+test("preserves the fiscal boolean and the native portal stage without inferring completeness", () => {
+  expect(dealPortalStatus({ datos_fiscales_recibidos: "false", adobo_etapa_actual_portal_cliente: "Kickoff", adobo_dias_en_etapa_actual: "0" }))
+    .toEqual({ fiscalReceived: false, step: "Kickoff", daysInStep: 0 });
+  expect(dealPortalStatus({ datos_fiscales_recibidos: "true", adobo_etapa_actual_portal_cliente: "Completado" }))
+    .toEqual({ fiscalReceived: true, step: "Completado", daysInStep: null });
+  expect(dealPortalStatus({ adobo_dias_en_etapa_actual: "-4" }))
+    .toEqual({ fiscalReceived: null, step: null, daysInStep: null });
+});
+
+test("uses the CRM SSPP activity heading and the exact action line, discarding note details", () => {
+  const heading = "🌐 Actividad en Portal Cliente\n";
+  expect(portalActivityNote(heading + "Acción: Cliente subió documentación de APIs\nUsuario: privado")).toBe("Carga de documentación de APIs");
+  expect(portalActivityNote(heading + "Acción: Cliente subió un adjunto de QA")).toBe("Carga de un adjunto de QA");
+  expect(portalActivityNote(heading + "Acción: Cliente completó algo\nComentario: Cliente subió un adjunto de QA")).toBeNull();
+  expect(portalActivityNote("Nota manual\n" + heading + "Acción: Cliente subió un adjunto de QA")).toBeNull();
 });

@@ -5,7 +5,7 @@ import {
   readCompleteCommercialRecords, TTL_DEALS, type RawDeal,
 } from './hubspot.server';
 import { readDealContactSummaries, readProjectCompanyCsms } from './onboarding-deals.server';
-import { onboardingBillingStatus } from './onboarding-deals';
+import { DEAL_PORTAL_PROPERTIES, dealPortalStatus, onboardingBillingStatus } from './onboarding-deals';
 import { DEAL_CONTACT_PROPERTIES } from './warning-deals';
 import { roleOwnerIds, type RoleFilter } from './owner-roles';
 import { pipelineLocalDay } from './pipeline-cohorts';
@@ -101,7 +101,7 @@ export async function readDevelopmentDealSignals(ids: string[]): Promise<Record<
   const [records, ...options] = await Promise.all([
     readDevelopmentRecords(ids, [
       ...propertiesForAdvance, ...developmentOptionFields, PROJECT_VIABILITY_REASON_FIELD, 'motivo_de_retraso',
-      'hs_mrr', 'otf', 'deal_currency_code', 'folio_factura_setup', 'folio_primera_factura',
+      'hs_mrr', 'otf', 'deal_currency_code', 'folio_factura_setup', 'folio_primera_factura', ...DEAL_PORTAL_PROPERTIES,
     ]),
     ...developmentOptionFields.map(field => getPropertyOptionLabels(field).catch(() => new Map<string, string>())),
   ]);
@@ -120,7 +120,7 @@ export async function readDevelopmentDealSignals(ids: string[]): Promise<Record<
       return value && Number.isFinite(Number(value)) ? Number(value) : null;
     };
     results[id] = {
-      ...projectAdvance(properties), stage,
+      ...projectAdvance(properties), stage, portal: dealPortalStatus(properties),
       viability: display(PROJECT_VIABILITY_FIELD, viabilityLabels),
       viabilityReason: properties[PROJECT_VIABILITY_REASON_FIELD]?.trim() || null,
       projectStatus: display('status_proyecto', statusLabels),

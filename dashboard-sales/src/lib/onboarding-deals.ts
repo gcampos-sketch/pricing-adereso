@@ -20,7 +20,41 @@ export type DealCardBilling = {
   finance?: string | null;
 };
 
+export const DEAL_PORTAL_PROPERTIES = ["datos_fiscales_recibidos", "adobo_etapa_actual_portal_cliente", "adobo_dias_en_etapa_actual"] as const;
+
+export type DealPortalStatus = { fiscalReceived: boolean | null; step: string | null; daysInStep: number | null };
+export type DealPortalActivity = { label: string; at: string };
+export type DealPortalNotes = { latest: DealPortalActivity | null; complete: boolean };
+
+export function dealPortalStatus(properties: Record<string, string | null | undefined>): DealPortalStatus {
+  const fiscal = properties["datos_fiscales_recibidos"];
+  const dayValue = properties["adobo_dias_en_etapa_actual"]?.trim();
+  const days = dayValue ? Number(dayValue) : NaN;
+  return {
+    fiscalReceived: fiscal === "true" ? true : fiscal === "false" ? false : null,
+    step: properties["adobo_etapa_actual_portal_cliente"]?.trim() || null,
+    daysInStep: Number.isSafeInteger(days) && days >= 0 ? days : null,
+  };
+}
+
+const portalActivities = new Map([
+  ["Cliente subió un archivo de documentación", "Carga de documentación"],
+  ["Cliente subió un archivo de flujo", "Carga de un flujo"],
+  ["Cliente subió documentación de APIs", "Carga de documentación de APIs"],
+  ["Cliente subió un adjunto de QA", "Carga de un adjunto de QA"],
+  ["Cliente dejó un comentario de facturación", "Comentario de facturación"],
+  ["Cliente dejó un comentario sobre APIs", "Comentario sobre APIs"],
+  ["Cliente dejó notas al documentar una API", "Notas en la documentación de una API"],
+]);
+
+export function portalActivityNote(text: string) {
+  const match = /^🌐\s*Actividad en Portal Cliente[ \t]*\r?\n[ \t]*Acción:[ \t]*([^\r\n]+)(?:\r?\n|$)/u.exec(text.trim());
+  return match ? portalActivities.get(match[1]!.trim()) ?? null : null;
+}
+
 export type OnboardingDeal = DealCardBilling & {
+  portal?: DealPortalStatus;
+  portalNotes?: DealPortalNotes;
   rollout?: RolloutProgress;
   enteredE6: string | null;
   enteredWarning: string | null;

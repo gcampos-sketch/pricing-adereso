@@ -7,10 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { PROJECT_PILOT_STAGE } from '@/lib/commercial-outcomes';
 import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
 import {
-  deliveryOverdue, developmentHealth, PROJECT_ADVANCE_LABEL, type DevelopmentDealSignals, type ProjectHealth,
+  deliveryOverdue, developmentHealth, PROJECT_ADVANCE_LABEL, type DevelopmentDealActivity, type DevelopmentDealSignals, type ProjectHealth,
 } from '@/lib/project-delivery';
 import { getDevelopmentDealContact, getDevelopmentDealSignals } from '@/lib/project-delivery.functions';
-import type { DealContactSummary } from '@/lib/warning-deals';
 import { DealCardOperations } from './DealCardOperations';
 import type { DealDTO } from '@/lib/pulse-types';
 import './DevelopmentDealsDialog.css';
@@ -30,8 +29,8 @@ const dateLabel = new Intl.DateTimeFormat('es-CL', {
 });
 const findable = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-function DevelopmentDealCard({ deal, signals, contact, loadingContact, health, today }: {
-  deal: DealDTO; signals: DevelopmentDealSignals | null | undefined; contact: DealContactSummary | undefined;
+function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, today }: {
+  deal: DealDTO; signals: DevelopmentDealSignals | null | undefined; activity: DevelopmentDealActivity | undefined;
   loadingContact: boolean; health: ProjectHealth; today: string;
 }) {
   const status = healthLabels[health];
@@ -42,9 +41,11 @@ function DevelopmentDealCard({ deal, signals, contact, loadingContact, health, t
   const overdue = signals && deliveryOverdue(signals, today);
   const reasonLabel = signals?.blocker ? 'Motivo del riesgo o bloqueo' : 'Motivo de viabilidad';
   const longReason = Boolean(headline && headline.length > 170);
+  const milestone = signals?.advanceAndMilestone;
+  const longMilestone = Boolean(milestone && milestone.length > 170);
   const more = [
     { label: reasonLabel, value: longReason ? headline : null },
-    { label: 'Avance y próximo hito', value: signals?.advanceAndMilestone },
+    { label: 'Avance y próximo hito', value: longMilestone ? milestone : null },
     { label: 'Próxima acción', value: signals?.nextParty },
     { label: 'Motivo de viabilidad', value: signals?.blocker ? signals.viabilityReason : null },
     { label: 'Motivo de retraso', value: signals?.delayReason },
@@ -73,14 +74,16 @@ function DevelopmentDealCard({ deal, signals, contact, loadingContact, health, t
       </dl>
       {overdue && <span>Vencida</span>}
     </div>
-    {(headline || warningReasons.length > 0) && <div className="development-signals">
+    {(headline || milestone || warningReasons.length > 0) && <div className="development-signals">
       {headline && <div><h4>{reasonLabel}</h4><p className={longReason ? 'development-reason-preview' : undefined}>{headline}</p></div>}
+      {milestone && <div><h4>Avance y próximo hito</h4><p className={longMilestone ? "development-reason-preview" : undefined}>{milestone}</p></div>}
       {warningReasons.length > 0 && <div><h4>Motivos de Warning registrados</h4><ul className="development-tags">
         {warningReasons.map(reason => <li key={reason}>{reason}</li>)}
       </ul></div>}
 
     </div>}
-    <DealCardOperations billing={signals?.billing} contact={contact} loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
+    <DealCardOperations billing={signals?.billing} contact={activity?.contact} portal={signals?.portal} portalNotes={activity?.portalNotes}
+      loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
     {more.length > 0 && <details className="development-more">
       <summary>Hitos y detalles <ChevronDown size={15} aria-hidden="true" /></summary>
       <dl>{more.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>
@@ -89,7 +92,7 @@ function DevelopmentDealCard({ deal, signals, contact, loadingContact, health, t
 }
 
 export function DevelopmentDealCards({ deals, details, contacts, loadingContact, today }: {
-  deals: DealDTO[]; details: SignalsById | undefined; contacts: Record<string, DealContactSummary> | undefined;
+  deals: DealDTO[]; details: SignalsById | undefined; contacts: Record<string, DevelopmentDealActivity> | undefined;
   loadingContact: boolean; today: string;
 }) {
   const [search, setSearch] = useState('');
@@ -123,7 +126,7 @@ export function DevelopmentDealCards({ deals, details, contacts, loadingContact,
       </label>
     </div>
     {visible.length ? <div className="development-grid">
-      {visible.map(card => <DevelopmentDealCard {...card} contact={contacts?.[card.deal.id]} loadingContact={loadingContact} today={today} key={card.deal.id} />)}
+      {visible.map(card => <DevelopmentDealCard {...card} activity={contacts?.[card.deal.id]} loadingContact={loadingContact} today={today} key={card.deal.id} />)}
     </div> : <p className="development-message">No hay deals que coincidan con esta búsqueda y estado.</p>}
   </>;
 }
@@ -149,7 +152,7 @@ export function DevelopmentDealsDialog({ deals, now, onClose, returnFocus }: {
       const batches = Array.from({ length: Math.ceil(ids.length / 50) }, (_, batch) => ids.slice(batch * 50, batch * 50 + 50));
       const responses = await Promise.allSettled(batches.map(group => getDevelopmentDealContact({ data: { ids: group } })));
       const successful = responses.filter(response => response.status === 'fulfilled');
-      const rows: Record<string, DealContactSummary> = Object.assign({}, ...successful.map(response => response.value));
+      const rows: Record<string, DevelopmentDealActivity> = Object.assign({}, ...successful.map(response => response.value));
       return { rows, partial: successful.length !== responses.length };
     },
     enabled: ids.length > 0,

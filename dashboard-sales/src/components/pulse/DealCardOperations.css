@@ -53,3 +53,18 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.deal-card-fiscal {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .15rem .4rem;
+  font-size: .74rem;
+}
+.deal-card-fiscal > span { color: var(--muted-foreground); }
+.deal-card-fiscal [data-fiscal="received"], .deal-card-portal [data-complete] { color: var(--success); }
+.deal-card-fiscal [data-fiscal="pending"] { color: var(--warning); }
+.deal-card-portal dd svg { display: inline-block; margin-right: .25em; vertical-align: -.12em; }
+.deal-card-billing .deal-card-value { display: block; width: 100%; font-size: .69rem; }
+.deal-card-value strong { color: var(--foreground); }
+.deal-card-activity > div[data-priority] dt { color: var(--foreground); }
