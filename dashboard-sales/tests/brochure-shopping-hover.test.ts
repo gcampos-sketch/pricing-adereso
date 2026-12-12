@@ -201,3 +201,21 @@ test('the Studio sphere follows the assignment clock and releases its frame on p
  expect(positions[0]).not.toBe(first);
  effect.cancel();expect(frames.size).toBe(0);
 });
+
+test('Studio introduces the sale before the first AI assignment and on replay only once',()=>{
+ const c=setup(),query=c.node.querySelector;
+ const title={textContent:''},caption={textContent:''};
+ c.node.querySelector=(q:string)=>q==='[data-case-heading]'?title:q==='[data-case-caption]'?caption:query(q);
+ c.visible();c.arrive();
+ for(let pass=0;pass<2;pass++){
+  if(pass)c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-replay]'?{}:null}});
+  expect(c.node.dataset.caseIntro).toBe('true');
+  expect(title.textContent).toBe('Ecommerce · Venta');
+  expect(caption.textContent).toContain('Juan');
+  expect(c.node.dataset.demoStep).toBe('0');
+  c.stageHandlers.pointerenter();c.tick();
+  expect(c.node.dataset.caseIntro).toBeUndefined();
+  c.stageHandlers.pointerenter();c.tick();
+  expect(c.node.dataset.demoStep).toBe('1');
+ }
+});
