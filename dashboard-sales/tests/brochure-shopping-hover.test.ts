@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm';
 const source=await readFile(new URL('../../brochure.js',import.meta.url),'utf8');
 const controller=source.slice(source.indexOf('const demoControls='),source.indexOf('function studioDetailsMarkup()'))+source.slice(source.indexOf('function createShoppingDemo(node)'),source.indexOf("section.querySelectorAll('[data-br-live-demo]').forEach"));
 function setup(reduced=false){
- const classes=()=>({toggle() {}}),handlers:any={},stageHandlers:any={},timers=new Map<number,()=>void>();let timerId=0;const observers:any[]=[];
+ const classes=()=>({toggle() {}}),handlers:any={},stageHandlers:any={},timers=new Map<number,()=>void>();let timerId=0,wait=0;const observers:any[]=[];
  const fields=['Juan','Aura Pro','Estado del pedido #1087','Atención con un ejecutivo'].map(shoppingValue=>({dataset:{shoppingValue},textContent:'—',classList:classes()}));
  const tags=[0,1,2].map(()=>({hidden:true})),reply={textContent:'Respuesta de la IA para el cliente.'},status={textContent:''},play={textContent:''},empty={hidden:false},summary={textContent:''},tagArea={classList:classes()};
  const stage={addEventListener:(name:string,fn:any)=>stageHandlers[name]=fn,contains:()=>false};
@@ -15,11 +15,11 @@ function setup(reduced=false){
  const node:any={dataset:{},querySelector:select,querySelectorAll:selectAll,addEventListener:(name:string,fn:any)=>handlers['node-'+name]=fn};
  const doc:any={hidden:false,addEventListener:(name:string,fn:any)=>handlers[name]=fn,dispatchEvent:(event:any)=>handlers[event.type]?.(event)};
  const media={matches:reduced,addEventListener() {}};
- const context:any={document:doc,matchMedia:()=>media,CustomEvent:class{type:string;detail:any;constructor(type:string,options:any){this.type=type;this.detail=options.detail;}},clearTimeout:(id:number)=>timers.delete(id),setTimeout:(fn:()=>void)=>{timers.set(++timerId,fn);return timerId;},IntersectionObserver:class{constructor(fn:any){observers.push(fn);}observe(){}}};
+ const context:any={document:doc,matchMedia:()=>media,CustomEvent:class{type:string;detail:any;constructor(type:string,options:any){this.type=type;this.detail=options.detail;}},clearTimeout:(id:number)=>timers.delete(id),setTimeout:(fn:()=>void,ms:number)=>{wait=ms;timers.set(++timerId,fn);return timerId;},IntersectionObserver:class{constructor(fn:any){observers.push(fn);}observe(){}}};
  runInNewContext(controller,context);context.createShoppingDemo(node);
  const tick=()=>{const entry=timers.entries().next().value;if(entry){timers.delete(entry[0]);entry[1]();}};
  const until=(phase:number)=>{for(let n=0;n<2500&&Number(node.dataset.demoStep)<phase;n++)tick();expect(node.dataset.demoStep).toBe(String(phase));};
- return{node,fields,tags,reply,status,play,bodies,panels,timers,tick,until,doc,handlers,stageHandlers,visible:()=>observers[0]([{isIntersecting:true}]),arrive:()=>observers[1]([{isIntersecting:true}])};
+ return{get wait(){return wait;},node,fields,tags,reply,status,play,bodies,panels,timers,tick,until,doc,handlers,stageHandlers,visible:()=>observers[0]([{isIntersecting:true}]),arrive:()=>observers[1]([{isIntersecting:true}])};
 }
 test('the conversation waits for hover, types progressively, pauses on leave and resumes in place',()=>{
  const c=setup();c.visible();expect(c.timers.size).toBe(0);c.stageHandlers.pointerenter();c.tick();expect(c.node.dataset.demoStep).toBe('1');c.tick();const partial=c.reply.textContent;expect(partial.length).toBe(2);c.stageHandlers.pointerleave();expect(c.timers.size).toBe(0);expect(c.reply.textContent).toBe(partial);c.stageHandlers.pointerenter();c.tick();expect(c.reply.textContent.length).toBe(4);
@@ -217,5 +217,26 @@ test('Studio introduces the sale before the first AI assignment and on replay on
   expect(c.node.dataset.caseIntro).toBeUndefined();
   c.stageHandlers.pointerenter();c.tick();
   expect(c.node.dataset.demoStep).toBe('1');
+ }
+});
+
+test('Juan has reading time, a follow-up and a tailored recommendation before checkout',()=>{
+ const c=setup();
+ c.visible();c.stageHandlers.pointerenter();
+ c.until(1);
+ expect(c.node.dataset.juanChat).toBe('true');
+ expect(c.wait).toBeGreaterThanOrEqual(3500);
+ expect(c.reply.textContent).toBe('');
+ c.until(2);expect(c.wait).toBeGreaterThanOrEqual(3500);
+ c.until(3);expect(c.wait).toBeGreaterThanOrEqual(5000);
+ c.until(4);c.tick();expect(c.wait).toBeGreaterThanOrEqual(2500);
+ c.until(5);expect(c.wait).toBeGreaterThanOrEqual(2500);
+ c.until(6);expect(c.node.dataset.juanChat).toBe('true');
+ c.until(7);expect(c.node.dataset.juanChat).toBe('false');
+ const html=runInNewContext(controller+';shoppingMessages()',{}) as string;
+ let last=-1;
+ for(const phrase of ['Somos cuatro','¿cuántos cafés','Unos seis','Consultando catálogo','Para seis cafés','br-shopping-carousel','¿Te preparo el carrito','Quiero una Aura Pro','Ir al checkout']){
+  const index=html.indexOf(phrase);
+  expect(index).toBeGreaterThan(last);last=index;
  }
 });
