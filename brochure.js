@@ -305,6 +305,7 @@ ${deskAnalytics()}</div></div></div><div class="br-inframe-transport"><nav aria-
 <p class="br-industry-intro" data-industry-intro>${studioIndustries.ecommerce.intro}</p>
 <div class="br-shopping-hover-hint"><span data-shopping-status>Pasa el cursor sobre el chat para ver la IA en acción.</span><button type="button" data-shopping-play aria-label="Reproducir animación">▶ Ver animación</button><div class="br-release-slot" data-br-release-slot></div></div>
 <div class="br-shopping-stage" data-shopping-hover tabindex="0" aria-label="Demostración interactiva de atención con IA"><div class="br-demo-pause-feedback" data-demo-pause-feedback aria-hidden="true"><span><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><rect x="13" y="10" width="8" height="28" rx="2"/><rect x="27" y="10" width="8" height="28" rx="2"/></svg><b>En pausa</b><small>Haz clic para continuar</small></span></div>
+<div class="br-case-intro" aria-hidden="true"><div><strong data-case-heading></strong><span data-case-caption></span></div></div>
 <div id="br-shopping-team-panel" role="region" aria-label="Cola de IA y conversación" data-shopping-panel="team"><div class="br-ticket-demo br-studio-desk-product"><div class="br-desk-rail" aria-hidden="true"><span>＋</span><span>▦</span><span>⌕</span><span>⚙</span><b>✦</b></div><div class="br-desk-shell"><header class="br-desk-header"><img src="logoadereso.webp" alt="Adereso"><b><i></i> Bandeja de entrada</b><span>Analítica⌄</span><span>Módulos</span><span>Administrador</span><small>Ejemplo ilustrativo</small></header><div class="br-desk-session-note"><b>Vista de administrador</b><span>La IA atiende desde la misma bandeja de Desk.</span></div><div class="br-ticket-inside">
 <aside class="br-ticket-list br-studio-ai-queue"><header><b>${icon('ai')} Agente IA</b><span data-studio-ai-count>3</span></header><small><span data-industry-service>Venta y postventa</span> · Atención automática</small><article data-studio-ai-card data-demo-show="0,1,2,3,4,5,6,7,8,9"><div><i class="br-desk-avatar"><span data-case-initial>J</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Juan</span><small>WhatsApp · <span data-case-id>#1042</span></small></b></div><p data-studio-ticket-preview>Busco una cafetera de cápsulas.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-studio-ticket-owner>✦ Agente IA</span></footer></article><article class="br-studio-seed" data-other-ticket><b>Martín</b><p>¿Dónde está mi pedido?</p><small>IA · Consulta de pedido</small></article><article class="br-studio-seed"><b>Elena</b><p>¿Tienen stock disponible?</p><small>IA · Catálogo y stock</small></article></aside>
 <aside class="br-ticket-list br-studio-human-queue"><header><b>Nueva conversación <small>(ejecutivo)</small></b><span data-studio-human-count>1</span></header><small>Conversaciones asignadas</small><article data-studio-human-card data-demo-show="10"><div><i class="br-desk-avatar">M<em>${channelIcon('whatsapp')}</em></i><b>Martín<small>WhatsApp · #1043</small></b></div><p>Pedido #1087 · Solicita un ejecutivo.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip">Sofía · Logística</span></footer></article><article class="br-studio-seed"><b>Paula</b><p>Necesito un cambio.</p><small>Pedro · Postventa</small></article></aside>
@@ -832,10 +833,26 @@ function createShoppingDemo(node){
   }else{
    node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent=phase===10?'Confirmado':'Abierto');
   }
-  node.querySelector('[data-shopping-status]').textContent=reduce.matches?'Ejemplo completo. Elige otra industria.':phase===finalPhase?'Recorrido completo. Elige otra industria o repite el ejemplo.':manual?'En pausa. Haz clic en el mockup para continuar.':handingOff?'La IA deriva el ticket de Martín a Logística…':human?'Sofía recibe el ticket con el historial.':phase===0&&owner==='Agente IA'?'El Agente IA recibe el ticket de Juan.':phase===0?(active()?'Asignando el ticket a Agente IA…':'El ticket se asigna a Agente IA. Luego comienza la atención.'):active()?commerce?(post?'Ecommerce · Postventa con Martín':'Ecommerce · Venta con Juan'):scenario.labels[phase]+' · '+scenario.service:'En pausa. Pasa el cursor sobre el chat para continuar.';
+  node.querySelector('[data-shopping-status]').textContent=reduce.matches?'Ejemplo completo. Elige otra industria.':phase===finalPhase?'Recorrido completo. Elige otra industria o repite el ejemplo.':manual?'En pausa. Haz clic en el mockup para continuar.':caseIntro!==null?'Nuevo caso de negocio':handingOff?'La IA deriva el ticket de Martín a Logística…':human?'Sofía recibe el ticket con el historial.':phase===0&&owner==='Agente IA'?'El Agente IA recibe el ticket de Juan.':phase===0?(active()?'Asignando el ticket a Agente IA…':'El ticket se asigna a Agente IA. Luego comienza la atención.'):active()?commerce?(post?'Ecommerce · Postventa con Martín':'Ecommerce · Venta con Juan'):scenario.labels[phase]+' · '+scenario.service:'En pausa. Pasa el cursor sobre el chat para continuar.';
   node.querySelector('[data-shopping-play]').textContent=phase===finalPhase?'↻ Repetir recorrido':active()?'Ⅱ Pausar':'▶ Ver animación';
  }
- function enter(next,animate=true){remainingDelay=null;assignmentCleanup?.();for(const effect of visuals)effect.cancel?.();visuals.clear();const sourceRect=next===10?node.querySelector('[data-studio-ai-card]')?.getBoundingClientRect?.():null;phase=next;progress=0;if(next===5)switchView('team');
+ // Hold the current scene while the next case is introduced on the playback clock.
+ let caseIntro=null;
+ function introduceCase(next,heading,caption){
+  const title=node.querySelector('[data-case-heading]');
+  if(!title||reduce.matches)return false;
+  title.textContent=heading;
+  node.querySelector('[data-case-caption]').textContent=caption;
+  caseIntro=next;
+  node.dataset.caseIntro='true';
+  remainingDelay=null;
+  return true;
+ }
+ function endIntro(){
+  caseIntro=null;
+  delete node.dataset.caseIntro;
+ }
+ function enter(next,animate=true){endIntro();remainingDelay=null;assignmentCleanup?.();for(const effect of visuals)effect.cancel?.();visuals.clear();const sourceRect=next===10?node.querySelector('[data-studio-ai-card]')?.getBoundingClientRect?.():null;phase=next;progress=0;if(next===5)switchView('team');
   const owner=node.querySelector('[data-studio-ticket-owner]');
   const handoff=industry==='ecommerce'&&next===9&&animate&&!reduce.matches&&owner?.animate;
   if(handoff)node.dataset.studioReassigning='true';
@@ -843,19 +860,22 @@ function createShoppingDemo(node){
   if(handoff)spotlight(owner,true);
   const switching=industry==='ecommerce'&&next===7;
   scrollConversation(handoff?8:next,animate&&!switching);
-  if(switching&&animate&&!reduce.matches){
-   for(const [selector,offset] of [['[data-studio-ai-card]',24],['[data-other-ticket]',-24],['.br-shopping-chatbody',10]]){
-    const el=node.querySelector(selector);
-    if(el?.animate)visuals.add(el.animate([{opacity:.2,transform:'translateY('+offset+'px)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.22,1,.36,1)'}));
-   }
-  }
   if(industry==='ecommerce'&&next===7&&animate&&!reduce.matches){node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1,offset:0},{opacity:1,offset:.85},{opacity:0,offset:1}],{duration:1700,fill:'both'})));node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:600,delay:1700,fill:'both',easing:'ease-out'})));}if(industry==='ecommerce'&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);}
  function schedule(){clear();paint();for(const effect of visuals){if(effect.playState==='finished')continue;if(active())effect.play?.();else effect.pause?.();}if(!active()||phase===finalPhase)return;
   const delay=industry==='ecommerce'&&phase<=6?[intakeDelay+intakeDuration+350,38,650,1650,1450,1200,36][phase]:
    phase===1?38:phase===5?3200:phase===6?3950:({0:intakeDelay+intakeDuration+500,2:1500,3:4000,4:3400,7:5800,8:6200,9:handoffDuration+750}[phase]||2200);
-  const wait=remainingDelay??delay;
+  const wait=remainingDelay??(caseIntro!==null?2400:delay);
   remainingDelay=null;deadline=Date.now()+wait;
   timer=setTimeout(()=>{timer=null;if(!active())return;
+   if(caseIntro!==null){
+    const next=caseIntro;
+    endIntro();
+    if(next===0)receiveByAI();else enter(next);
+    schedule();return;
+   }
+   if(industry==='ecommerce'&&phase===6&&progress>=fieldLength&&introduceCase(7,'Ecommerce · Postventa','Martín consulta el estado de su pedido')){
+    schedule();return;
+   }
    if(phase===1&&progress<reply.length){progress=Math.min(reply.length,progress+2);paint();schedule();return;}
    if(industry==='ecommerce'&&phase===5&&progress===0){progress=1;paint();schedule();return;}
    if(industry==='ecommerce'&&phase===6&&progress<fieldLength){progress++;paint();schedule();return;}
@@ -863,7 +883,7 @@ function createShoppingDemo(node){
   },wait);
  }
  function claim(){focused=true;if(document.dispatchEvent)document.dispatchEvent(new CustomEvent('brochure-demo-focus',{detail:node}));}
- function start(restart=false){clearTimeout(manualTimer);manualTimer=null;delete node.dataset.playbackPaused;if(reduce.matches){clear();phase=finalPhase;paint();return;}manual=false;if(restart||phase===finalPhase){entryPlayed=false;delete node.dataset.studioArrived;switchView(entryView);enter(0,false);};claim();if(phase===0)receiveByAI();schedule();}
+ function start(restart=false){clearTimeout(manualTimer);manualTimer=null;delete node.dataset.playbackPaused;if(reduce.matches){clear();phase=finalPhase;paint();return;}manual=false;if(restart||phase===finalPhase){entryPlayed=false;delete node.dataset.studioArrived;switchView(entryView);enter(0,false);};claim();if(phase===0&&caseIntro===null)receiveByAI();schedule();}
  function pause(){clearTimeout(manualTimer);manualTimer=null;manual=true;pinned=false;hovering=false;node.dataset.playbackPaused='true';schedule();}
  function togglePlayback(){if(active())pause();else{pinned=true;start();}}
  stage.addEventListener('keydown',event=>{if(event.target===stage&&['Enter',' '].includes(event.key)){event.preventDefault();togglePlayback();}});
@@ -894,7 +914,10 @@ function createShoppingDemo(node){
   pinned=true;manual=false;entryPlayed=false;
   delete node.dataset.studioArrived;delete node.dataset.playbackPaused;
   enter(reduce.matches?finalPhase:0,false);
-  if(!reduce.matches)start();
+  if(!reduce.matches){
+   introduceCase(0,commerce?'Ecommerce · Venta':scenario.name,commerce?'Juan busca una cafetera de cápsulas':scenario.intro);
+   start();
+  }
  }
  tabs.forEach((tab,index)=>tab.addEventListener('keydown',event=>{
   const next={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:tabs.length-1}[event.key];

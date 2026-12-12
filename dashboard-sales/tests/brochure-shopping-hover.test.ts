@@ -102,11 +102,14 @@ test('switching industries cancels the previous handoff and keeps bookings with 
  const chat={innerHTML:''},controls={innerHTML:''},ai=original('[data-studio-ai-card]');
  ai.dataset={};
  const panel={setAttribute(){}},intro={textContent:''};
- const extra:any={'#br-industry-panel':panel,'[data-industry-intro]':intro,'.br-shopping-chatbody':chat,'[data-industry-controls]':controls};
+ const extra:any={'[data-case-heading]':{},'[data-case-caption]':{},'#br-industry-panel':panel,'[data-industry-intro]':intro,'.br-shopping-chatbody':chat,'[data-industry-controls]':controls};
  c.node.querySelector=(q:string)=>extra[q]||original(q);
  c.node.querySelectorAll=(q:string)=>q==='[data-shopping-reply]'?[]:all(q);
  const change=(industry:string)=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-industry]'?{dataset:{industry}}:null}});
  c.select('9');change('auto');
+ expect(extra['[data-case-heading]'].textContent).toBe('Automotriz');
+ expect(c.node.dataset.caseIntro).toBe('true');
+ expect(c.node.dataset.studioAssigning).toBeUndefined();
  expect(c.node.dataset.studioReassigning).toBeUndefined();
  expect(c.node.dataset.demoStep).toBe('0');
  expect(c.timers.size).toBe(1);
@@ -139,4 +142,21 @@ test('ecommerce changes ticket, customer and case together and restores the sale
  c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-replay]'?{}:null}});
  expect([title.textContent,name.textContent,id.textContent]).toEqual(['Ecommerce · Venta','Juan','#1042']);
  expect(c.fields[0].textContent).toBe('—');
+});
+
+test('the post-sale introduction holds Juan until playback resumes and only then opens Martín',()=>{
+ const c=setup(),query=c.node.querySelector;
+ const heading={textContent:''},caption={textContent:''};
+ c.node.querySelector=(s:string)=>s==='[data-case-heading]'?heading:s==='[data-case-caption]'?caption:query(s);
+ c.visible();c.stageHandlers.pointerenter();c.until(6);
+ for(let i=0;i<300&&!c.node.dataset.caseIntro;i++)c.tick();
+ expect(heading.textContent).toBe('Ecommerce · Postventa');
+ expect(caption.textContent).toContain('Martín');
+ expect(c.fields[0].textContent).toBe('Juan');
+ const click=()=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-shopping-hover]'?{}:null}});
+ click();expect(c.timers.size).toBe(0);
+ click();c.tick();
+ expect(c.node.dataset.caseIntro).toBeUndefined();
+ expect(c.node.dataset.demoStep).toBe('7');
+ expect(c.fields[0].textContent).toBe('Martín');
 });
