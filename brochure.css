@@ -507,7 +507,7 @@
 /* Juan stays readable as the open ticket while the middle column tells his story. */
 .br-desk-intake-demo[data-br-live-demo="dispatch"][data-desk-focus="conversation"] .br-desk-inbox{filter:none;opacity:1}
 .br-desk-intake-demo[data-br-live-demo="dispatch"][data-desk-focus="conversation"] .br-desk-inbox>header,
-.br-desk-intake-demo[data-br-live-demo="dispatch"][data-desk-focus="conversation"] .br-desk-ticket:not([data-intake-ticket="1"]){filter:blur(1.8px);opacity:.82;transition:filter .45s,opacity .45s}
+.br-desk-intake-demo[data-br-live-demo="dispatch"][data-desk-focus="conversation"] .br-desk-ticket:not([data-intake-ticket="1"]){filter:blur(1px);opacity:.64;transition:filter .45s,opacity .45s}
 .br-desk-intake-demo[data-br-live-demo="dispatch"][data-desk-focus="conversation"] [data-intake-ticket="1"]{filter:none;opacity:1;border-color:#91b8a0;box-shadow:inset 3px 0 #91b8a0;background:#1e3025}
 .br-desk-intake-demo .br-typing-particle{z-index:25;background:#c0e4d0;box-shadow:0 0 0 3px #9ac7b11c,0 0 14px #9ac7b180}
 
@@ -1076,3 +1076,18 @@
 .br-business-case-link small{font-size:.8125rem;line-height:1.4;color:var(--text-secondary)}
 .br-pdf-export .br-industry-section,.br-pdf-export .br-business-cases{display:none}
 @media(max-width:620px){.br-industry-list{grid-template-columns:1fr}}
+
+/* Desk · playback and small cues inside the ticket */
+.br-inframe-transport nav{position:absolute;bottom:100%;left:50%;transform:translate(-50%,4px);display:flex;padding:4px;border:1px solid #ffffff18;border-radius:14px;background:#141a19;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.br-inframe-transport:is(:hover,:focus-within) nav{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.br-inframe-transport nav button{background:none;color:#becac6;border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:11px;line-height:1.25;cursor:pointer}
+.br-inframe-transport nav button:is(:hover,:focus-visible,[aria-current=true]){background:#ffffff12;color:white}
+.br-desk-intake-demo [data-reply]{position:relative}
+.br-desk-intake-demo .br-writing{position:absolute;inset:0 0 0 auto;width:52px;background:#214230;display:flex;align-items:center;justify-content:center;gap:4px;visibility:hidden;border-radius:10px}
+.br-writing i{width:5px;height:5px;background:#c7ebd6;border-radius:50%}
+.br-desk-audio .br-voice{display:inline-block;font-style:normal}
+.br-desk-context [data-context-phase]{position:relative}
+.br-desk-context [data-context-phase] i{position:absolute;right:10%;top:48%;width:6px;height:6px;border-radius:50%;background:#dbffed;opacity:0;pointer-events:none}
+.br-desk-intake-demo [data-fact],.br-da-insights :is(.br-da-person,.br-da-meta-row){border-radius:5px}
+@media(max-width:560px){.br-inframe-transport nav{width:100%;flex-wrap:wrap;justify-content:center}.br-inframe-transport nav button{font-size:10px;padding:6px}}
+@media(prefers-reduced-motion:reduce){.br-inframe-transport nav{transition:none}}
