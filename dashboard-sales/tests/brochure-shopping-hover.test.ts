@@ -160,3 +160,20 @@ test('the post-sale introduction holds Juan until playback resumes and only then
  expect(c.node.dataset.demoStep).toBe('7');
  expect(c.fields[0].textContent).toBe('Martín');
 });
+
+test('Juan chooses one Aura Pro before the cart appears and the agent sends the checkout link in chat',()=>{
+ const c=setup(),query=c.node.querySelector,cart={hidden:false};
+ c.node.querySelector=(s:string)=>s==='.br-studio-receipt[data-shopping-turn="5"]'?cart:query(s);
+ c.visible();c.stageHandlers.pointerenter();c.until(5);
+ expect(cart.hidden).toBe(true);
+ c.tick();expect(cart.hidden).toBe(false);
+ c.until(6);expect(query('[data-shopping-summary]').textContent).toContain('enlace de pago');
+ const html=runInNewContext(controller+';shoppingMessages()',{}) as string;
+ const choice=html.indexOf('Quiero una Aura Pro');
+ expect(choice).toBeGreaterThan(html.indexOf('br-shopping-carousel'));
+ expect(html.indexOf('Carrito creado')).toBeGreaterThan(choice);
+ const checkout=html.slice(html.indexOf('data-shopping-turn="6"'),html.indexOf('data-shopping-turn="7"'));
+ expect(checkout).toContain('tienda.example/checkout/aura-pro');
+ expect(checkout).toContain('Agente IA · 10:34');
+ expect(html).toContain('br-shopping-ai" data-demo-show="6" data-shopping-turn="6"');
+});
