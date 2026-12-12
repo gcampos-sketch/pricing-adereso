@@ -282,21 +282,34 @@ test('assisted ecommerce recommends first, qualifies the buyer and hands the sel
   c.node.querySelectorAll=(q:string)=>q==='[data-delivery-value]'?[delivery]:q==='[data-human-preview]'?[preview]:all(q);
   const click=(selector:string,dataset:any)=>c.handlers['node-click']({target:{closest:(s:string)=>s===selector?{dataset}:null}});
   click('[data-industry]',{industry:'assisted'});
-  expect(extra['[data-case-heading]'].textContent).toBe('Ecommerce asistido');
+  expect(extra['[data-case-heading]'].textContent).toBe('Venta asistida');
   expect(controls.innerHTML).toContain('Datos');
   expect(chat.innerHTML).not.toContain('checkout');
   let last=-1;
-  for(const text of ['br-shopping-carousel','Quiero comprar una','nombre completo y correo','juan@example.com','tu RUT','data-delivery="Retiro en tienda"','data-delivery="Despacho"','Te paso con Tomás','Tomás · Ventas']){
+  for(const text of ['br-shopping-carousel','Quiero comprar una','nombre completo y correo','juan@example.com','tu RUT','data-delivery="Retiro en tienda"','data-delivery="Despacho"','Cotización_2048.pdf','Te paso con Tomás','Tomás · Ventas']){
    const index=chat.innerHTML.indexOf(text);expect(index).toBeGreaterThan(last);last=index;
   }
   c.until(7);expect(c.owner.textContent).toBe('Agente IA');
   if(choice==='Despacho')click('[data-delivery]',{delivery:choice});
   else c.tick();
   expect(delivery.textContent).toBe(choice);
+  c.until(8);expect(c.owner.textContent).toBe('Agente IA');
   c.until(9);expect(c.chip.innerHTML).toContain('Tomás · Ventas');
   c.until(10);expect(c.owner.textContent).toBe('Tomás · Ventas');
   expect(preview.textContent).toContain(choice);
   expect(c.humanCount.textContent).toBe('2');
+  click('[data-industry]',{industry:'hr'});
+  expect(extra['[data-case-heading]'].textContent).toBe('Reclutamiento (HR)');
+  expect(controls.innerHTML).toContain('CV');
+  expect(chat.innerHTML).not.toContain('Juan');
+  last=-1;
+  for(const text of ['vacante de soporte','dos años','jornada completa','ana@example.com','CV_Ana_Rojas.pdf','Sí, adelante','Camila de RRHH','Camila · RRHH']){
+   const index=chat.innerHTML.indexOf(text);expect(index).toBeGreaterThan(last);last=index;
+  }
+  c.until(8);expect(c.owner.textContent).toBe('Agente IA');
+  c.until(9);expect(c.chip.innerHTML).toContain('Camila · RRHH');
+  c.until(10);expect(c.owner.textContent).toBe('Camila · RRHH');
+  expect(preview.textContent).toContain('CV recibido');
   click('[data-industry]',{industry:'ecommerce'});
   expect(chat.innerHTML).toContain('Ir al checkout');
   expect(chat.innerHTML).not.toContain('data-delivery');
