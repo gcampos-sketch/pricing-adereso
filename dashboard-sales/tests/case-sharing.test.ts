@@ -61,3 +61,13 @@ test('each branch reconciles with its source across slider extremes',()=>{
   }
  }
 });
+
+test('sales deltas reward more revenue and fewer lost sales against the original scenario',()=>{
+ const delta=runInNewContext(simulatorScript+'\nsalesDelta');
+ expect(delta(22500000,26150000,false)).toEqual({tone:'good',label:'↑ 16,2 %'});
+ expect(delta(225,79,true)).toEqual({tone:'good',label:'↓ 64,9 %'});
+ expect(delta(225,300,true).tone).toBe('bad');
+ expect(delta(100,0,false)).toEqual({tone:'bad',label:'↓ 100 %'});
+ expect(delta(0,10,true)).toEqual({tone:'bad',label:'↑ 10'});
+ expect(delta(0,0,true).label).toBe('');
+});
