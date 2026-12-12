@@ -190,3 +190,19 @@ test('Analytics expands the existing context border and swaps surfaces only afte
  const reveal=effects.find(e=>e.target==='analytics');expect(reveal.frames[0].visibility).toBe('hidden');expect(reveal.options.delay).toBe(growth.options.duration);expect(reveal.frames.at(-1).visibility).toBe('visible');
  expect(effects.find(e=>e.target==='context'&&e.frames.at(-1).visibility==='hidden').options.delay).toBe(reveal.options.delay);
 });
+
+test('brochure resources stay in one dialog and load no simulator before opening',()=>{
+ for(const shared of [false,true]){
+  let html='';
+  const document={currentScript:{src:'https://hub.test/brochure.js'},documentElement:{dataset:{brochurePublic:String(shared)}},createElement:()=>({setAttribute(){},innerHTML:''}),body:{append:(el:{innerHTML:string})=>{html=el.innerHTML;}}};
+  runInNewContext(source.slice(0,source.indexOf('if(publicView)'))+'})();',{document,URL});
+  const $=load(html);
+  expect($('dialog#br-resource')).toHaveLength(1);
+  expect($('#br-resource iframe')).toHaveLength(0);
+  expect($('.br-credential-trust[data-br-resource="security"]')).toHaveLength(1);
+  expect($('.br-industry-list button[aria-controls="br-resource"]')).toHaveLength(shared?0:4);
+  expect($('.br-business-case-link[aria-haspopup="dialog"]')).toHaveLength(shared?0:3);
+  expect($('.br-industry-list a, .br-business-cases a, a.br-credential-trust')).toHaveLength(0);
+  expect($('#br-resource footer a[target="_blank"][rel="noopener noreferrer"]').text()).toContain('Ver completo en la web');
+ }
+});
