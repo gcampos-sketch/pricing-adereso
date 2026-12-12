@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getOnboardingDeals } from "@/lib/onboarding-deals.functions";
 import { compactOnboardingBillingLabel, expectedStartStatus, fastTrackLabels, fiscalLabels, missingWarningReason, onboardingAgeLimits, onboardingAgeStatus, onboardingStage, onboardingWarningAlerts, onboardingWarningContext, type OnboardingDeal, type OnboardingMode, type OnboardingSignal } from "@/lib/onboarding-deals";
@@ -9,6 +9,8 @@ import type { DealDTO, Drilldown } from "@/lib/pulse-types";
 import { DealActionMenu, DealActivityActions, LostDialog, NoteDialog, TaskDialog } from "./DealModal";
 import { CopyTextButton } from "./CopyControls";
 import { ProductFilter } from "./ProductFilter";
+import { WarningDealCard } from "./WarningDealCard";
+import "./DevelopmentDealsDialog.css";
 import "./OnboardingDealsDialog.css";
 
 const timezone = "America/Coyhaique";
@@ -50,10 +52,7 @@ function BillingLine({ label, amount, status }: { label: string; amount: string;
   </span>;
 }
 
-function WarningContactRow({ contact, conversation }: {
-  contact: WarningActivity;
-  conversation?: OnboardingDeal["warningConversation"];
-}) {
+function WarningContactRow({ contact }: { contact: WarningActivity }) {
   const latest = contact.lastExchange;
   const outreach = contact.lastOutreach;
   const days = contact.contactDays;
@@ -69,7 +68,6 @@ function WarningContactRow({ contact, conversation }: {
       {days === 0 && latest && contact.complete && <small>Sin intercambio reciente en Warning</small>}
       {!contact.complete && <small>Historial parcial</small>}
     </span>
-    {conversation && <small className="onboarding-conversation"><strong>{dateLabel(conversation.date)} ·</strong> {conversation.text}</small>}
   </span>;
 }
 
@@ -204,7 +202,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
 
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent
-      className="onboarding-dialog"
+      className={warning ? "onboarding-dialog development-dialog warning-cards-dialog" : "onboarding-dialog"}
+      overlayClassName={warning ? "deal-cards-backdrop" : ""}
       onOpenAutoFocus={() => {
         if (!trigger.current && document.activeElement instanceof HTMLElement) trigger.current = document.activeElement;
       }}
@@ -213,11 +212,11 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
         if (!changingDialog.current) trigger.current?.focus({ preventScroll: true });
       }}
     >
-      <header className="onboarding-header">
+      <header className={warning ? "development-heading" : "onboarding-header"}>
         <DialogTitle>{payload.title}</DialogTitle>
         <DialogDescription>{payload.subtitle}</DialogDescription>
       </header>
-      <div className="onboarding-scroll">
+      <div className={warning ? "development-body" : "onboarding-scroll"}>
         <div className="onboarding-toolbar">
           <p role="status">{visible.length} de {rows.length} deals{!result && deals.length ? " · Consultando HubSpot…" : ""}</p>
           {actionable > 0 && <button type="button" className="onboarding-action-filter" aria-pressed={onlyAction} onClick={() => setOnlyAction(value => !value)}>
@@ -287,7 +286,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
           {missing > 0 && <>{missing} sin datos verificados. <button type="button" className="cell-button" onClick={() => setRetry(n => n + 1)}>Reintentar</button></>}
           {moved > 0 && <> {moved} ya cambiaron de etapa.</>}
         </p>}
-        {visible.length ? <ul className="onboarding-list">
+        {visible.length ? <ul className={warning ? "warning-cards-grid" : "onboarding-list"}>
           {visible.map(({ deal, info, context, ownerId, owner }) => {
             const open = expanded === deal.id;
             const stage = info ? onboardingStage(info) : result ? "Sin verificar" : "Consultando…";
@@ -296,35 +295,29 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             const health = progress?.companyHealth;
             const projectAlerts = info && (info.ssppAlert || info.financeAlerts.length);
             const alerts = warning && info ? onboardingWarningAlerts(info) : null;
-            const alertLabels = alerts ? [
-              ...(alerts.kickoff ? ["Kick off pendiente"] : alerts.sspp ? [`SSPP · ${alerts.sspp}`] : []),
-              ...alerts.finance.map(value => `Finanzas · ${value}`),
-            ] : [];
-            const reasons = context?.reasons.filter(reason => !alertLabels.includes(reason)) ?? [];
+            const reasons = context?.reasons ?? [];
             const fastTrack = info?.fastTrack;
             const role = roleOfOwner(ownerId);
             const age = info?.age ?? null;
             const ageStatus = mode === "rollout" ? null : onboardingAgeStatus(mode, age);
             const mrrStatus = billingLabel(info?.mrrBillingStatus, info);
             const setupStatus = billingLabel(info?.setupBillingStatus, info);
-            return <li key={deal.id} data-action={info?.actionable || undefined}>
-              <div className="onboarding-row-wrap" data-tools={warning || undefined}>
-                <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
+            return <li key={deal.id} className={warning ? "development-card warning-card" : undefined}
+              data-health={warning ? info?.actionable ? "blocked" : "risk" : undefined}
+              data-action={info?.actionable || undefined}>
+              <div className="onboarding-row-wrap">
+                {warning ? <WarningDealCard deal={deal} info={info} owner={owner} age={duration(age)}
+                  priority={Boolean(info?.actionable)} loading={!result} expanded={open} onExpand={() => setExpanded(open ? null : deal.id)} />
+                  : <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
                   <span className="onboarding-identity">
                     <strong>{deal.name}</strong>
                     <small>{[info?.kind, ...(info?.products ?? [])].filter(Boolean).join(" · ") || "—"}</small>
-                    {alertLabels.length > 0 && <span className="onboarding-row-alerts">
-                      <span><TriangleAlert size={13} aria-hidden="true" /> Alertas</span>
-                      {alertLabels.map(value => <small key={value} title={value}>{value}</small>)}
-                    </span>}
                     {reasons.length > 0 && <small className="onboarding-reasons">Motivo · {reasons.join(" · ")}</small>}
-                    {!warning && context?.sspp && <small className="onboarding-reasons onboarding-sspp-reason">Alerta SSPP · {context.sspp}</small>}
+                    {context?.sspp && <small className="onboarding-reasons onboarding-sspp-reason">Alerta SSPP · {context.sspp}</small>}
                     {context?.hasOther && !context.sspp && <small>Otro · sin detalle en SSPP</small>}
-                    {warning && context?.groups.includes(missingWarningReason) && <small>{missingWarningReason}</small>}
-                    {info?.kickoffDate && (alerts?.kickoff || context?.groups.includes("Kick off pendiente")) && <small>Fecha de kick off registrada · {dateLabel(info.kickoffDate)}</small>}
+                    {info?.kickoffDate && context?.groups.includes("Kick off pendiente") && <small>Fecha de kick off registrada · {dateLabel(info.kickoffDate)}</small>}
                   </span>
                   <span className="onboarding-progress">
-                    {info?.actionable && <small className="onboarding-priority">Tomar acción</small>}
                     {rollout ? <>
                       <strong>Salud · <span data-risk={!!health && riskLabels.has(health) || undefined}>{health ?? (info?.companyChecked ? "Sin registro" : "Sin verificar")}</span></strong>
                       {!!projectAlerts && <small>Con alertas del proyecto</small>}
@@ -338,7 +331,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   </span>
                   <span className="onboarding-overview">
                     <strong className="onboarding-age" data-age-status={ageStatus ?? undefined}>
-                      <span>{ageStatus === "unknown" ? "Sin dato" : duration(age)} <small>{rollout ? "en E7" : warning ? "en Warning" : "en E6"}</small>
+                      <span>{ageStatus === "unknown" ? "Sin dato" : duration(age)} <small>{rollout ? "en E7" : "en E6"}</small>
                         {ageStatus && ageStatus !== "unknown" && <span className="sr-only"> · {ageLabels[ageStatus]}</span>}
                       </span>
                     </strong>
@@ -356,8 +349,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                     </>}
                   </span>
                   <ChevronDown className="onboarding-chevron" size={16} aria-hidden="true" />
-                  {warning && info?.warningContact && <WarningContactRow contact={info.warningContact} conversation={info.warningConversation} />}
-                </button>
+                </button>}
                 {warning && <div className="onboarding-row-tools">
                   <DealActionMenu name={deal.name} triggerId={toolsId(deal.id)}>
                     <div className="deal-actions" role="group" aria-label={`Herramientas de ${deal.name}`}>
@@ -391,8 +383,8 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   {!rollout && <div><dt>Último recordatorio</dt><dd>{signalLabel(info?.reminder ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   {!rollout && <div><dt>Última carga de documentos</dt><dd>{signalLabel(info?.uploaded ?? null, info?.checkedNotes ? "Sin registro" : "Sin verificar")}</dd></div>}
                   <div><dt>Portal Cliente</dt><dd>{info?.portalStep ?? "—"}</dd></div>
-                  {!rollout && <div><dt>Facturación MRR</dt><dd>{mrrStatus}</dd></div>}
-                  {!rollout && <div><dt>Facturación Setup / OTF</dt><dd>{setupStatus}</dd></div>}
+                  {!rollout && <div><dt>Facturación MRR</dt><dd>{warning ? <BillingLine label="MRR" amount={price(info?.mrr ?? null, info?.currency ?? null)} status={mrrStatus} /> : mrrStatus}</dd></div>}
+                  {!rollout && <div><dt>Facturación Setup / OTF</dt><dd>{warning ? <BillingLine label="Setup" amount={price(info?.setup ?? null, info?.currency ?? null)} status={setupStatus} /> : setupStatus}</dd></div>}
                   {!rollout && <div><dt>Control financiero</dt><dd>{info?.finance ?? "—"}</dd></div>}
                   {!warning && !!info?.financeAlerts.length && <div><dt>Alertas de Finanzas</dt><dd>{info.financeAlerts.join(" · ")}</dd></div>}
                   {!warning && info?.ssppAlert && <div><dt>Alerta SSPP</dt><dd>{info.ssppAlert}</dd></div>}
@@ -416,6 +408,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   <strong>Última conversación en Warning · {dateLabel(info.warningConversation.date)}</strong>
                   <p>{info.warningConversation.text}</p>
                 </section>}
+                {warning && info?.warningContact && <WarningContactRow contact={info.warningContact} />}
                 {warning && info?.warningContact && <p className="onboarding-contact-context">
                   La frecuencia considera los días con intercambio registrado en los últimos 14 días de esta estadía en Warning.
                 </p>}

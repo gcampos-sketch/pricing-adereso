@@ -8,6 +8,7 @@ import { readPrimaryDealCompanies } from "./loss-company-size.server";
 import type { LossHistoryVersion } from "./loss-prior-score";
 import { STAGE_FULL_LABELS } from "./pulse.server";
 import { calendarDate } from "./service-overview";
+import { PROJECT_NEXT_PARTIES } from "./project-delivery";
 import {
   PRE_KICKOFF_STAGE, WARNING_CONVERSATION, WARNING_STAGE, currentWarningConversation,
   warningActivity, warningNoteTouch, warningTimeline,
@@ -140,14 +141,19 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
   const rollout = mode === "rollout";
   const developmentStage = "1086544542";
   const pilotStage = "213244763";
+  const warningMode = mode === "warning";
   const records = await batch<DealWithHistory>("deals", ids, [
     "pipeline", "dealstage", "hubspot_owner_id", "closedate", "deal_currency_code", "hs_mrr", "otf",
     "datos_fiscales_recibidos", "crerdenciales_portal_clientes", "adobo_etapa_actual_portal_cliente",
     "folio_factura_setup", "folio_primera_factura", "motivo_de_retraso", "alerta_sspp", "fecha_kickoff",
     entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
     ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),
-    ...(mode === "warning" ? ["notes_last_contacted", "notes_last_updated", WARNING_CONVERSATION] : []),
-  ], mode === "warning" ? ["dealstage"] : undefined);
+    ...(warningMode ? [
+      "notes_last_contacted", "notes_last_updated", WARNING_CONVERSATION, "hs_next_step",
+      "sspp_motivo_del_riesgo_o_bloqueo", "sspp_pendientes_de_adereso", "sspp_pendientes_del_cliente",
+      "sspp_avance_verificado_y_proximo_hito", "sspp_de_quien_depende_el_proximo_avance",
+    ] : []),
+  ], warningMode ? ["dealstage"] : undefined);
   const rows: Record<string, OnboardingDeal | null> = {};
   const cohort = [...records.values()].filter(({ id, properties }) => {
     if (properties["pipeline"] === COMMERCIAL_PIPELINE && properties["dealstage"] === dealStage) return true;
@@ -186,7 +192,16 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     const csm = company ? company.properties["csm"]?.trim() : null;
     const health = company ? company.properties["salud"]?.trim() : null;
     const noteIds = notes?.links.get(id);
+    const text = (key: string) => p[key]?.trim() || null;
     rows[id] = {
+      ...(warningMode ? { warningUnblock: {
+        blocker: text("sspp_motivo_del_riesgo_o_bloqueo"),
+        aderesoPending: text("sspp_pendientes_de_adereso"),
+        customerPending: text("sspp_pendientes_del_cliente"),
+        nextParty: PROJECT_NEXT_PARTIES.get(text("sspp_de_quien_depende_el_proximo_avance") ?? "") ?? null,
+        milestone: text("sspp_avance_verificado_y_proximo_hito"),
+        commercialNextStep: text("hs_next_step"),
+      } } : {}),
       ...(warningChannels ? {
         warningContact: warningActivity(id, p, warningChannels, now, {
           enteredAt: warning?.enteredAt ?? null,
