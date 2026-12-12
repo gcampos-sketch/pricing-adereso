@@ -158,7 +158,7 @@
 function mountSales(body){
  const {restore,current,valid,fmt,metrics,labels,note,one,status}=setupSales(body,{
   toolbar:'<select aria-label="Abrir escenario guardado"><option value="">Mis escenarios</option></select>',
-  actions:'<div class="bs-row bs-actions"><input type="text" maxlength="64" placeholder="Nombre del escenario" aria-label="Nombre del escenario"><button data-save>Guardar escenario</button><button data-export>Copiar PNG</button><button data-share-sim>Compartir simulador</button></div>',
+  actions:present?'':'<div class="bs-row bs-actions"><input type="text" maxlength="64" placeholder="Nombre del escenario" aria-label="Nombre del escenario"><button data-save>Guardar escenario</button><button data-export>Copiar PNG</button><button data-share-sim>Compartir simulador</button></div>',
   dirty:()=>{list.value=''}
  });
  const list=one('select'),name=one('input[type=text]');
@@ -179,6 +179,7 @@ function mountSales(body){
   if(!list.value)return;
   const row=saved[Number(list.value)];name.value=row.title;restore(row);
  };
+ if(present)return;
  one('[data-share-sim]').onclick=()=>openShare(cases[0],current());
  one('[data-save]').onclick=()=>{
   if(!name.value.trim()){status.textContent='Escribe un nombre para recuperar el escenario.';name.focus();return}
