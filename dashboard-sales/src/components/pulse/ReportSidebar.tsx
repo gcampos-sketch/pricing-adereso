@@ -53,7 +53,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
   const cancelPeekClose = () => { clearTimeout(peekTimer.current); };
   const showPeek = (delay = 0) => {
     cancelPeekClose();
-    if (!collapsed || !window.matchMedia('(min-width: 1051px)').matches) return;
+    if (!collapsed || !window.matchMedia('(min-width: 800px)').matches) return;
     if (delay) peekTimer.current = setTimeout(() => setPeekOpen(true), delay);
     else setPeekOpen(true);
   };
@@ -114,7 +114,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
   if (presentation === 'panel') return <>
     <div className="report-subnav-bar" data-collapsed={collapsed}>
       <Button variant="ghost" className="report-subnav-open" aria-label="Mostrar reportes" aria-controls="dashboard-report-panel" onClick={() => {
-        if (window.matchMedia('(max-width: 1050px)').matches) setMobileOpen(true);
+        if (window.matchMedia('(max-width: 799px)').matches) setMobileOpen(true);
         else onCollapse();
       }}><PanelLeftOpen aria-hidden="true" /><span className="sr-only">Reportes</span></Button>
     </div>
@@ -134,7 +134,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
         <div><span>Dashboard comercial</span><strong>Reportes</strong></div>
         <Button variant="ghost" size="icon" aria-label={collapsed && peekOpen ? "Fijar reportes" : "Ocultar reportes"} title={collapsed && peekOpen ? "Dejar el menú abierto" : "Ocultar reportes"} onClick={() => {
           setMobileOpen(false);
-          if (!window.matchMedia('(max-width: 1050px)').matches) onCollapse();
+          if (!window.matchMedia('(max-width: 799px)').matches) onCollapse();
         }}>{collapsed && peekOpen ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}</Button>
       </header>
       <nav className="report-subnav-links" aria-label="Vistas del dashboard">

@@ -31,6 +31,9 @@ export function saveReportView(view: ReportView) {
 }
 
 export function useReportView(embedded: boolean) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(!embedded);
+  // The Hub flag can arrive after hydration. Keep manual changes until the next entry.
+  useEffect(() => { if (embedded) setSidebarCollapsed(false); }, [embedded]);
   const [view, setView] = useState<ReportView>(() => readReportView(embedded));
   const selectView = useCallback((next: ReportView) => {
     const linkedView = reportViewForHash(window.location.hash);
@@ -58,6 +61,7 @@ export function useReportView(embedded: boolean) {
     if (!embedded || window.parent === window) return;
     const onHubEntry = (event: MessageEvent) => {
       if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== HUB_DASHBOARD_ENTER) return;
+      setSidebarCollapsed(false);
       selectView(DEFAULT_REPORT_VIEW);
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
@@ -70,7 +74,7 @@ export function useReportView(embedded: boolean) {
     window.parent.postMessage({ type: 'adereso:usage/v1', source: 'dashboard', kind: 'dashboard_view', target: view }, window.location.origin);
   }, [embedded, view]);
 
-  return [view, selectView] as const;
+  return [view, selectView, sidebarCollapsed, setSidebarCollapsed] as const;
 }
 
 /** These views reuse one mounted Pulse report, its filters and its query cache. */
