@@ -16,6 +16,8 @@ test('new destinations and existing saved destinations survive a page refresh', 
     expect(readReportView()).toBe(view);
     expect(readReportView(true)).toBe('comercial');
   }
+  values.set('adereso_report_view_v1', 'avance-proyectos');
+  expect(readReportView()).toBe('proyectos');
   values.set('adereso_report_view_v1', 'removed-or-malformed');
   expect(readReportView()).toBe('comercial');
 });

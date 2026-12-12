@@ -1423,7 +1423,7 @@ export function PulseDashboard({
           <div className="exec-won-heading">
             <span>Ganados → servicio</span>
             <a className="exec-implementations-link" href={ACTIVE_IMPLEMENTATIONS_HASH}
-              title="Reportes → Proyectos ganados → Implementaciones activas"
+              title="Reportes → Avance de clientes → Proyectos"
               onClick={event => {
                 if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();

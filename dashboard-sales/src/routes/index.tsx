@@ -223,7 +223,7 @@ function Index({ embedded = false }: { embedded?: boolean }) {
     }).catch(() => { /* The query exposes the refresh error. */ });
   }, [queryClient]);
   const diagnostic = useReport(diagnosticQ, view === 'diagnostico');
-  const progressEnabled = view === 'avance-proyectos' || view === 'avance-clientes';
+  const progressEnabled = view === 'avance-clientes';
   const progress = useQuery({
     queryKey: ['client-progress'],
     queryFn: () => getClientProgress({ data: {} }),
@@ -385,7 +385,6 @@ function Index({ embedded = false }: { embedded?: boolean }) {
     simulador: 'Preparando datos del simulador', perdidos: 'Consultando negocios perdidos', calidad: 'Consultando calidad comercial',
     contactabilidad: 'Consultando actividad comercial en HubSpot',
     diagnostico: 'Consultando las ediciones del diagnóstico comercial',
-    'avance-proyectos': 'Consultando el avance de proyectos',
     'avance-clientes': 'Consultando proyectos e incidencias de clientes',
     'perfil-pipeline': 'Preparando perfil del pipeline',
     actividades: 'Preparando actividades por deal', scenarios: 'Preparando escenarios guardados', pipeline: 'Preparando pipeline y reuniones', forecast: 'Preparando forecast y prioridades', conversion: 'Preparando resultados y conversión',
@@ -437,7 +436,7 @@ function Index({ embedded = false }: { embedded?: boolean }) {
 
   if (progressEnabled && progress.data) {
     return <ClientProgress
-      view={view === 'avance-proyectos' ? 'projects' : 'companies'}
+      view="companies"
       report={progress.data}
       portalId={progress.data.portalId}
       tabs={tabs}

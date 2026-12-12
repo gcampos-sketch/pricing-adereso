@@ -1,3 +1,4 @@
+import { deliveryOptions, deliveryProperties, projectFields } from './project-delivery.server';
 import { PORTAL_ID } from './pulse.server';
 import {
   COMMERCIAL_PIPELINE, gateway, getCached, getOwners, getPropertyOptionLabels, invalidateCache, readCompleteCommercialRecords, TTL_DEALS, TTL_SLOW,
@@ -24,11 +25,12 @@ const productField = 'productos_a_contratar';
 const channelField = 'canales_a_conectar';
 const planField = 'plan_de_bot';
 
-const dealProperties = [
+const dealProperties = [...new Set([
+  ...deliveryProperties,
   'dealname', 'dealstage', 'pipeline', 'hubspot_owner_id', VIABILITY, VIABILITY_REASON, ONBOARDING,
   ONBOARDING_SUMMARY, 'pm', 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega',
   productField, channelField, planField, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
-];
+])];
 
 function optionLabels(object: 'deals' | 'companies', property: string) {
   return getCached(`client-progress-options:${object}:${property}`, TTL_SLOW, async () => {
@@ -77,14 +79,14 @@ async function readCompanies(ids: string[]) {
   return companies;
 }
 
-const CACHE = 'client-progress/v3';
+const CACHE = 'client-progress/v4';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
   return getCached(CACHE, TTL_DEALS, async () => {
     const [
       deals, owners, viabilityLabels, onboardingLabels, incidentLabels, pmLabels, csmLabels,
-      productLabels, channelLabels, planLabels, healthLabels,
+      productLabels, channelLabels, planLabels, healthLabels, extraLabels,
     ] = await Promise.all([
       readCompleteCommercialRecords(dealProperties, gateway, CLIENT_PROGRESS_STAGE_IDS),
       getOwners(),
@@ -97,6 +99,8 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       getPropertyOptionLabels(channelField),
       getPropertyOptionLabels(planField),
       optionLabels('companies', 'salud'),
+      Promise.all(deliveryOptions.filter(key => key !== 'pm' && key !== productField)
+        .map(async key => [key, await getPropertyOptionLabels(key).catch(() => new Map<string, string>())] as const)),
     ]);
     const associations = await readExactDealCompanyAssociations(deals.map(deal => deal.id));
     const people = new Map(owners.map(owner => [owner.id, [owner.firstName, owner.lastName].filter(Boolean).join(' ')]));
@@ -105,9 +109,14 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       const name = people.get(owner.id);
       if (name && owner.userId != null) users.set(String(owner.userId), name);
     }
-    const projects = deals.map(({ id, properties }): ClientProgressProject => {
+    const labels = new Map<string, Map<string, string>>(extraLabels);
+    labels.set('pm', pmLabels);
+    labels.set(productField, productLabels);
+    const assignments = new Map([...people, ...users]);
+    const projects = deals.map((record): ClientProgressProject => {
+      const { id, properties } = record;
       const stage = properties['dealstage'] as ClientProgressStage;
-      if (properties['pipeline'] !== COMMERCIAL_PIPELINE || !CLIENT_PROGRESS_STAGE_IDS.includes(stage)) {
+      if (!/^\d+$/.test(id) || properties['pipeline'] !== COMMERCIAL_PIPELINE || !CLIENT_PROGRESS_STAGE_IDS.includes(stage)) {
         throw Error('HubSpot devolvió un negocio fuera del alcance de Avance de clientes.');
       }
       const entries: ClientProgressProject['entries'] = {};
@@ -127,6 +136,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       if (!links) throw Error('Faltan asociaciones para el negocio.');
       return {
         id, stage, entries,
+        delivery: { ...projectFields(record, people, assignments, labels), stage, pm: pmName },
         name: field(properties, 'dealname') ?? `Negocio ${id}`,
         ...selectProjectCompany(links),
         ownerId,
@@ -154,6 +164,14 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       criticalIncident: field(properties, INCIDENT, incidentLabels),
       lastCriticalIncidentReason: field(properties, INCIDENT_REASON),
     }));
+    const csms = new Map(companies.map(company => [company.id, company.csm]));
+    for (const project of projects) {
+      const csm = csms.get(project.companyId ?? '');
+      if (csm) {
+        project.delivery.csm = assignments.get(csm) ?? csm;
+        project.delivery.csmSource = 'company';
+      }
+    }
     return { generatedAt: new Date().toISOString(), projects, companies };
   });
 }
