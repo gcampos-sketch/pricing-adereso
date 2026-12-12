@@ -85,32 +85,151 @@ paths.industryAuto='M5 16H3v-3l2.4-2.2L7.2 7h9.6l1.8 3.8L21 13v3h-2M9 16h6M5.4 1
 paths.industryRetail='M3 9h18l-1-4H4L3 9z M5 9v11h14V9 M9 20v-6h6v6';
 paths.industryEnergy='M13 2 4 13h7l-1 9 10-12h-8l1-8z';
 paths.industryFood='M4 4v5a3 3 0 0 0 6 0V4 M7 4v16 M17 20V4c-2 1-3 3-3 6v3h3';
-const industryCases=[
- {name:'Retail y comercio electrónico',destination:'Falabella.com',icon:'industryRetail',url:'https://adereso.ai/casos-de-exitos/falabella'},
- {name:'Energía y servicios básicos',destination:'Chilquinta',icon:'industryEnergy',url:'https://adereso.ai/casos-de-exitos/chilquinta'},
- {name:'Alimentos',destination:'Nutrisco',icon:'industryFood',url:'https://adereso.ai/casos-de-exitos/nutrisco'},
+const storyBase='https://adereso.ai/casos-de-exitos';
+const stories=[
+ {id:'falabella',name:'Falabella.com',sector:'Retail y comercio electrónico',icon:'industryRetail',
+  challenge:'Cada unidad de negocio atendía por separado. Un cliente podía terminar en el equipo equivocado y tener que explicar su caso otra vez.',
+  solution:'Falabella.com reunió los canales en Desk y mantuvo un grupo por negocio. Los equipos pueden transferir la conversación con su historial.',
+  metrics:[['15×','más rápida la primera respuesta'],['99 %','de los tickets clasificados']]},
+ {id:'chilquinta',name:'Chilquinta',sector:'Energía y servicios básicos',icon:'industryEnergy',
+  challenge:'Con más de 40.000 tickets al mes, las preguntas frecuentes competían por tiempo de atención con las urgencias eléctricas.',
+  solution:'El asistente de WhatsApp consulta los datos del suministro para resolver solicitudes habituales y priorizar los casos críticos.',
+  metrics:[['98,5 %','de consultas automatizadas en WhatsApp'],['80 mil','interacciones automáticas al mes']]},
+ {id:'nutrisco',name:'Nutrisco',sector:'Alimentos',icon:'industryFood',
+  challenge:'Una duda sobre un producto fuera del horario de atención podía dejar una compra a medias.',
+  solution:'Nutrisco conectó la postventa con sus canales de atención e incorporó IA para responder también de noche. En un caso, una respuesta a las diez de la noche permitió recuperar la venta.',
+  metrics:[['Más del 70 %','de los casos resueltos automáticamente'],['24/7','atención para consultas frecuentes']]},
+ {id:'cencosud',name:'Cencosud',sector:'Retail',icon:'industryRetail',
+  challenge:'Los ejecutivos clasificaban a mano todos los mensajes, incluso el spam, antes de poder atender.',
+  solution:'Cencosud incorporó filtros y automatizó la clasificación para que los ejecutivos dedicaran más tiempo a resolver solicitudes.',
+  metrics:[['75 %','menos tiempo de respuesta'],['6×','productividad por ejecutivo']]},
+ {id:'lena-y-cia',name:'Lena & Cia',sector:'Servicios legales',icon:'people',
+  challenge:'La cantidad de interesados superaba la capacidad del equipo para contactarlos y agendar una cita.',
+  solution:'El estudio identificó dónde se demoraba el primer contacto y coordinó el agendamiento entre ejecutivos.',
+  metrics:[['Menos de 5 min','para contactar a un interesado'],['2 a 3 días','para implementar mejoras, según Jorge Lena']]},
+ {id:'walmart',name:'Walmart Chile',sector:'Retail',icon:'industryRetail',
+  challenge:'El crecimiento del comercio electrónico exigía atender más conversaciones sin alargar la espera.',
+  solution:'Walmart combinó sus asistentes con la atención humana y usó encuestas posteriores para seguir la calidad del servicio.',
+  metrics:[['98 %','de cumplimiento de plazos de servicio'],['5 min','de atención en promedio']]},
+ {id:'sodimac',name:'Sodimac',sector:'Mejoramiento del hogar',icon:'industryRetail',
+  challenge:'El equipo necesitaba acompañar decisiones de compra por mensajería y mantener la continuidad en postventa.',
+  solution:'Sodimac sumó WhatsApp a su operación en redes sociales. Los equipos asesoran en la compra y revisan el resultado de los envíos.',
+  metrics:[['≈50 %','de crecimiento en ventas asistidas por WhatsApp'],['87–91 %','de satisfacción en WhatsApp']]},
+ {id:'grupo-k',name:'Grupo K',sector:'Retail',icon:'industryRetail',
+  challenge:'La primera respuesta tardaba hasta 100 minutos y las consultas podían requerir a varias áreas.',
+  solution:'Grupo K segmentó las solicitudes y empezó a derivarlas entre áreas dentro de la misma conversación.',
+  metrics:[['1,8 min','hasta la primera respuesta'],['85 %','de cumplimiento de plazos de servicio']]}
 ];
-const businessCases = [
- {name:'Ecommerce',icon:'industryRetail',summary:'Convertir y recuperar carritos.'},
- {name:'Automotriz',icon:'industryAuto',summary:'Responder a todos los leads.',href:'/?hubView=embed&hubTool=casos&case=automotriz'},
- {name:'Servicios básicos',icon:'industryEnergy',summary:'Resolver dudas sobre cobros.'},
+const businessCases=[
+ {id:'ecommerce',name:'Ecommerce',icon:'industryRetail',summary:'Convertir y recuperar carritos.',
+  steps:[['Carrito pendiente','Una clienta deja una cafetera en su carrito porque desconoce el costo del envío.'],['Seguimiento','Con su autorización, la tienda le escribe por WhatsApp y resuelve la duda sobre el despacho.'],['Compra','La clienta recibe el enlace a su carrito y retoma el pago sin repetir la búsqueda.']]},
+ {id:'automotriz',name:'Automotriz',icon:'industryAuto',summary:'Responder a todos los leads.',simulator:'https://simulador-inmobiliario-adereso.adereso-3974.chatgpt.site/'},
+ {id:'servicios',name:'Servicios básicos',icon:'industryEnergy',summary:'Resolver dudas sobre cobros.',
+  steps:[['Consulta','Un cliente pregunta por qué su cuenta subió este mes.'],['Explicación','Tras validar su identidad, el asistente compara el consumo y los cargos de las dos últimas boletas.'],['Resolución','El cliente puede ir al portal de pago o pedir una revisión con un ejecutivo que recibe el historial.']]}
 ];
+function resourceButton(id,cls,content){
+ return `<button type="button" class="${cls}" data-br-resource="${id}" aria-haspopup="dialog" aria-controls="br-resource">${content}</button>`;
+}
 function businessCaseCard(item){
- const content=`${icon(item.icon)}<span><strong>${item.name}</strong><small>${item.summary}</small></span>`;
- return item.href
-  ? `<li><a class="br-business-case-link" href="${item.href}" target="_top">${content}<span class="br-case-status">Simular ${icon('arrow')}</span></a></li>`
-  : `<li><div class="br-business-case-link">${content}<span class="br-case-status">Próximamente</span></div></li>`;
+ return `<li>${resourceButton(item.id,'br-business-case-link',`${icon(item.icon)}<span><strong>${item.name}</strong><small>${item.summary}</small></span><span class="br-case-status">${item.simulator?'Simular':'Ver ejemplo'} ${icon('arrow')}</span>`)}</li>`;
 }
 function brochureIndustries(){
  if (publicView) return '';
- const cards=industryCases.map(item=>`<li><a href="${item.url}" target="_blank" rel="noopener noreferrer">${icon(item.icon)}<span><strong>${item.name}</strong><small>${item.destination}</small></span></a></li>`).join('');
- return '<section class="br-industry-section" aria-labelledby="br-industry-title">'+
-  '<h3 id="br-industry-title">Casos de éxito por industria</h3>'+
-  '<ul class="br-industry-list">'+cards+
-  `<li><a class="br-industry-all" href="https://adereso.ai/casos-de-exitos" target="_blank" rel="noopener noreferrer"><strong>Ver todos los casos de éxito</strong>${icon('arrow')}</a></li></ul>`+
-  '</section>';
+ const cards=stories.slice(0,3).map(s=>`<li>${resourceButton(s.id,'br-story-link',`${icon(s.icon)}<span><strong>${s.sector}</strong><small>${s.name}</small></span>`)}</li>`).join('');
+ return `<section class="br-industry-section" aria-labelledby="br-industry-title">
+  <h3 id="br-industry-title">Casos de éxito por industria</h3>
+  <ul class="br-industry-list">${cards}<li>${resourceButton('all','br-industry-all',`<strong>Ver todos los casos de éxito</strong>${icon('arrow')}`)}</li></ul>
+ </section>`;
 }
-
+function resourceMarkup(){
+ return `<dialog class="br-resource" id="br-resource" aria-labelledby="br-resource-title">
+  <header><div><span class="br-kicker"></span><h2 id="br-resource-title" tabindex="-1"></h2></div>
+  <button type="button" data-close-resource aria-label="Cerrar ventana" autofocus>×</button></header>
+  <div class="br-resource-body"></div>
+  <footer><button type="button" data-br-resource="all">← Todos los casos</button>
+  <a target="_blank" rel="noopener noreferrer">Ver completo en la web ${icon('arrow')}</a></footer>
+ </dialog>`;
+}
+function setupResources(){
+ const dialog=section.querySelector('#br-resource'),body=dialog.querySelector('.br-resource-body');
+ const title=dialog.querySelector('h2'),link=dialog.querySelector('footer a'),back=dialog.querySelector('footer button');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let opener,closing=false;
+ const cards=items=>`<div class="br-resource-grid">${items.map(([heading,copy,badge])=>`<article>${badge?`<span>${badge}</span>`:''}<h3>${heading}</h3><p>${copy}</p></article>`).join('')}</div>`;
+ function show(group,name,html,url,kind){
+  dialog.dataset.kind=kind;
+  dialog.querySelector('.br-kicker').textContent=group;
+  title.textContent=name;
+  body.innerHTML=html;
+  body.scrollTop=0;
+  back.hidden=kind!=='story';
+  link.hidden=!url;
+  if(url)link.href=url;else link.removeAttribute('href');
+  dialog.querySelector('footer').hidden=!url;
+  if(!dialog.open){
+   section.dataset.brochureOverlay='resource';
+   document.dispatchEvent(new CustomEvent('brochure-demo-focus',{detail:dialog}));
+   dialog.showModal();
+   if(!reduced.matches)dialog.animate([{opacity:0,transform:'translateY(16px) scale(.97)'},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.22,1,.36,1)'});
+  }else{
+   title.focus({preventScroll:true});
+   if(!reduced.matches)body.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220});
+  }
+ }
+ function open(id){
+  if(id==='security'){
+   show('Centro de confianza','Seguridad de la información',cards([
+    ['ISO/IEC 27001:2022','El sistema de gestión certificado cubre Producto, Customer Success y People. El certificado de NYCE vence el 5 de febrero de 2029.','Certificación'],
+    ['SOC 2 Type I','Insight Assurance evaluó el diseño de los controles de seguridad, disponibilidad, confidencialidad y privacidad al 1 de junio de 2026.','Informe independiente'],
+    ['Ethical Hacking','Hackmetrix evaluó la aplicación web app.adere.so el 17 de diciembre de 2025 mediante una prueba de penetración.','Evaluación externa']
+   ]),'https://adereso.ai/trust','security');
+   return;
+  }
+  if (publicView) return;
+  if(id==='all'){
+   show('Por industria','Casos de éxito',`<div class="br-story-library">${stories.map(s=>`<button type="button" data-br-resource="${s.id}"><small>${s.sector}</small><strong>${s.name} ${icon('arrow')}</strong><span>${s.metrics[0].join(' ')}</span></button>`).join('')}</div>`,storyBase,'library');
+   return;
+  }
+  const s=stories.find(item=>item.id===id);
+  if(s){
+   const results=`<div class="br-resource-results">${s.metrics.map(([value,label])=>`<div><strong>${value}</strong><span>${label}</span></div>`).join('')}</div>`;
+   show('Caso de éxito · '+s.sector,s.name,results+cards([['El desafío',s.challenge],['Cómo lo resolvieron',s.solution]]),storyBase+'/'+s.id,'story');
+   return;
+  }
+  const item=businessCases.find(c=>c.id===id);
+  if(!item)return;
+  if(item.simulator){
+   show('Caso de negocio · Automotriz','Simulador de ventas',`<iframe title="Simulador automotriz" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms" src="${item.simulator}"></iframe>`,item.simulator,'simulator');
+  }else{
+   show('Caso de negocio · '+item.name,item.summary,cards(item.steps.map(([heading,copy],i)=>[heading,copy,'Ejemplo · 0'+(i+1)])),null,'example');
+  }
+ }
+ section.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-br-resource]');
+  if(!trigger||closing)return;
+  if(!dialog.open)opener=trigger;
+  open(trigger.dataset.brResource);
+ });
+ function close(){
+  if(closing||!dialog.open)return;
+  closing=true;
+  if(reduced.matches){dialog.close();return;}
+  const finish=()=>dialog.close();
+  dialog.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(10px) scale(.985)'}],{duration:190,easing:'ease-in',fill:'forwards'}).finished.then(finish,finish);
+ }
+ dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+ dialog.addEventListener('click',e=>{
+  if(e.target.closest('[data-close-resource]'))close();
+  if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}
+ });
+ dialog.addEventListener('close',()=>{
+  closing=false;
+  dialog.getAnimations().forEach(a=>a.cancel());
+  body.replaceChildren();
+  delete section.dataset.brochureOverlay;
+  opener?.focus({preventScroll:true});
+ });
+}
 const channelIcon=(channel)=>`<svg class="br-channel-icon br-channel-icon-${channel}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{
  whatsapp:'<path d="M20.5 11.7a8.5 8.5 0 0 1-12.7 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4.1Z"/><path d="m8.2 7.4 1.4 2.5-1 1.1a10 10 0 0 0 4.4 4.1l1-1.2 2.6 1.2c-.3 1.5-1.1 2-2.3 1.8-3.4-.6-7.7-4.7-8-7.9-.1-.9.6-1.8 1.9-1.6Z" fill="currentColor" stroke="none"/>',
  instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>',
@@ -228,7 +347,7 @@ const section=document.createElement('section');section.id='brochureView';sectio
 section.innerHTML=`
 <header class="br-nav"><a href="#br-top" data-br-track="nav-intro" class="br-logo"><img src="logoadereso.webp" alt="Adereso" width="132"></a><button type="button" class="br-share br-toolbar-button" data-br-share aria-label="Compartir">${icon('share')}<span>Compartir</span></button><button type="button" class="br-activity-button br-toolbar-button" data-br-activity aria-label="Actividad">${icon('activity')}<span>Actividad</span></button><button type="button" class="br-pdf-button br-toolbar-button" data-br-pdf data-br-track="download-pdf" aria-label="Descargar PDF">${icon('download')}<span class="br-pdf-long">Descargar PDF</span><span class="br-pdf-short">PDF</span></button></header>
 <main class="br-main" id="br-top">
-<section class="br-credentials br-business-proof br-reveal" id="br-credentials"><div class="br-proof-intro"><div><span class="br-kicker">EXPERIENCIA PARA OPERAR A TU ESCALA</span><h2>Más de 13 años.<br><em>Junto a equipos como el tuyo.</em></h2><p><span>Reúne los mensajes de todos tus canales en un solo lugar.</span> <span>Responde consultas y acompaña a tus clientes en la compra.</span> <span>Resuelve la postventa sin que tengan que repetir su historia.</span></p></div><div class="br-proof-brands"><span>CONFÍAN EN ADERESO</span><div><b class="br-client-logo br-client-walmart"><img src="assets/brochure-logos/walmart.svg" alt="Walmart" width="120" height="55"></b><b class="br-client-logo br-client-cencosud"><img src="assets/brochure-logos/cencosud.svg" alt="Cencosud" width="120" height="55"></b><b class="br-client-logo br-client-falabella"><img src="assets/brochure-logos/falabella.svg" alt="Falabella.com" width="120" height="55"></b><b class="br-client-logo br-client-kitchen-center"><img src="assets/brochure-logos/kitchen-center.svg" alt="Kitchen Center" width="120" height="55"></b><b class="br-client-logo br-client-bayer"><img src="assets/brochure-logos/bayer.svg" alt="Bayer" width="120" height="55"></b><b class="br-client-logo br-client-nutrisco"><img src="assets/brochure-logos/nutrisco.svg" alt="Nutrisco" width="120" height="55"></b><b class="br-client-logo br-client-chilquinta"><img src="assets/brochure-logos/chilquinta.svg" alt="Chilquinta" width="120" height="55"></b><b class="br-client-count"><strong>200+</strong><span>empresas</span></b></div></div></div><div class="br-proof-security br-official-credentials"><div class="br-credential br-credential-meta"><div class="br-credential-art br-meta-cobrand"><img class="br-cobrand-adereso" src="logoadereso.webp" alt="Adereso" width="76" height="16"><i class="br-cobrand-divider" aria-hidden="true"></i><img src="assets/brochure-credentials/meta-business-partner.webp" alt="Meta Business Partner" width="168" height="67"></div><strong>Meta Business Partner</strong><small>Proveedor de WhatsApp Business (BSP)</small></div><div class="br-credential br-credential-iso"><div class="br-credential-art br-iso-lockup"><span class="br-nyce-plate"><img src="assets/brochure-credentials/nyce-iso-27001.png" alt="NYCE · Organización certificada · Seguridad de la Información ISO/IEC 27001" width="85" height="85"></span><img src="assets/brochure-credentials/iqnet-recognized-certification.png" alt="IQNET Recognized Certification" width="85" height="85"></div><strong>ISO/IEC 27001:2022</strong><small>Sistema de Gestión de Seguridad de la Información</small></div><div class="br-credential br-credential-soc"><div class="br-credential-art"><img src="assets/brochure-credentials/insight-soc2-type1.png" alt="Distintivo Insight Assurance · Adereso · SOC 2 Type 1 · 2026" width="85" height="95"></div><strong>SOC 2 Type I</strong><small>Informe independiente · Insight Assurance</small><small>Emitido el 19-10-2026</small><small>Diseño de controles al 01-06-2026</small></div><div class="br-credential br-credential-pentest"><div class="br-credential-art">${icon('shield')}</div><strong>12 pruebas de Ethical Hacking (2023)</strong></div><a class="br-credential br-credential-trust" href="https://adereso.ai/trust" target="_blank" rel="noopener noreferrer" aria-label="Más sobre seguridad" data-br-track="link-security"><span class="br-credential-art">${icon('arrow')}</span><strong>Más sobre seguridad</strong><small>Seguridad y confianza</small></a></div>${brochureIndustries()}</section>
+<section class="br-credentials br-business-proof br-reveal" id="br-credentials"><div class="br-proof-intro"><div><span class="br-kicker">EXPERIENCIA PARA OPERAR A TU ESCALA</span><h2>Más de 13 años.<br><em>Junto a equipos como el tuyo.</em></h2><p><span>Reúne los mensajes de todos tus canales en un solo lugar.</span> <span>Responde consultas y acompaña a tus clientes en la compra.</span> <span>Resuelve la postventa sin que tengan que repetir su historia.</span></p></div><div class="br-proof-brands"><span>CONFÍAN EN ADERESO</span><div><b class="br-client-logo br-client-walmart"><img src="assets/brochure-logos/walmart.svg" alt="Walmart" width="120" height="55"></b><b class="br-client-logo br-client-cencosud"><img src="assets/brochure-logos/cencosud.svg" alt="Cencosud" width="120" height="55"></b><b class="br-client-logo br-client-falabella"><img src="assets/brochure-logos/falabella.svg" alt="Falabella.com" width="120" height="55"></b><b class="br-client-logo br-client-kitchen-center"><img src="assets/brochure-logos/kitchen-center.svg" alt="Kitchen Center" width="120" height="55"></b><b class="br-client-logo br-client-bayer"><img src="assets/brochure-logos/bayer.svg" alt="Bayer" width="120" height="55"></b><b class="br-client-logo br-client-nutrisco"><img src="assets/brochure-logos/nutrisco.svg" alt="Nutrisco" width="120" height="55"></b><b class="br-client-logo br-client-chilquinta"><img src="assets/brochure-logos/chilquinta.svg" alt="Chilquinta" width="120" height="55"></b><b class="br-client-count"><strong>200+</strong><span>empresas</span></b></div></div></div><div class="br-proof-security br-official-credentials"><div class="br-credential br-credential-meta"><div class="br-credential-art br-meta-cobrand"><img class="br-cobrand-adereso" src="logoadereso.webp" alt="Adereso" width="76" height="16"><i class="br-cobrand-divider" aria-hidden="true"></i><img src="assets/brochure-credentials/meta-business-partner.webp" alt="Meta Business Partner" width="168" height="67"></div><strong>Meta Business Partner</strong><small>Proveedor de WhatsApp Business (BSP)</small></div><div class="br-credential br-credential-iso"><div class="br-credential-art br-iso-lockup"><span class="br-nyce-plate"><img src="assets/brochure-credentials/nyce-iso-27001.png" alt="NYCE · Organización certificada · Seguridad de la Información ISO/IEC 27001" width="85" height="85"></span><img src="assets/brochure-credentials/iqnet-recognized-certification.png" alt="IQNET Recognized Certification" width="85" height="85"></div><strong>ISO/IEC 27001:2022</strong><small>Sistema de Gestión de Seguridad de la Información</small></div><div class="br-credential br-credential-soc"><div class="br-credential-art"><img src="assets/brochure-credentials/insight-soc2-type1.png" alt="Distintivo Insight Assurance · Adereso · SOC 2 Type 1 · 2026" width="85" height="95"></div><strong>SOC 2 Type I</strong><small>Informe independiente · Insight Assurance</small><small>Emitido el 19-10-2026</small><small>Diseño de controles al 01-06-2026</small></div><div class="br-credential br-credential-pentest"><div class="br-credential-art">${icon('shield')}</div><strong>12 pruebas de Ethical Hacking (2023)</strong></div><button type="button" class="br-credential br-credential-trust" data-br-resource="security" aria-haspopup="dialog" aria-controls="br-resource" aria-label="Más sobre seguridad" data-br-track="link-security"><span class="br-credential-art">${icon('arrow')}</span><strong>Más sobre seguridad</strong><small>Seguridad y confianza</small></button></div>${brochureIndustries()}</section>
 <section class="br-usecases br-business-needs br-reveal" id="br-usecases"><div class="br-section-head"><div><h2>Las consultas que<br><em>solemos resolver.</em></h2><p class="br-needs-subtitle">Desde la primera pregunta hasta la venta y postventa.</p></div></div><div class="br-needs-list">${[
  ['49,2','Atención y preguntas frecuentes','«¿Cuál es el horario? ¿Cómo funciona?»',100],
  ['12,8','Venta asistida y ecommerce','«¿Tienen stock? ¿Cuál me recomiendan?»',26],
@@ -326,7 +445,7 @@ ${deskAnalytics()}</div></div></div><div class="br-inframe-transport"><nav aria-
 
 <section class="br-closing br-accompaniment br-reveal" id="br-implementation"><div class="br-section-head"><div><span class="br-kicker">TECNOLOGÍA + EQUIPO + SEGUIMIENTO</span><h2>De tu desafío<br><em>a una operación que funciona.</em></h2></div><p>En la implementación acompañada, trabajamos contigo desde la definición hasta la puesta en marcha y la mejora continua.</p></div><div class="br-accompany-value"><div>${icon('people')}<b>Equipo que te acompaña</b><span>Coordinación del proyecto y especialistas para la implementación.</span></div><div>${icon('inbox')}<b>Un portal para seguirlo</b><span>Documentación, avance, pruebas y solicitudes en un mismo lugar.</span></div><div>${icon('chart')}<b>Mejora con dirección</b><span>Objetivos y métricas para revisar qué cambia en tu operación.</span></div></div><div class="br-delivery-steps" role="group" aria-label="Etapas de implementación acompañada">${implementation.map((p,i)=>`<button type="button" data-br-delivery="${i}" aria-pressed="${i===0}"><span>0${i+1}</span><b>${p.name}</b><small>${p.label}</small></button>`).join('')}</div><div class="br-delivery-layout"><div id="br-delivery-copy" class="br-delivery-copy"></div><div class="br-client-portal" aria-label="Demostración del portal cliente"><div class="br-portal-top"><img src="assets/adereso-symbol.svg" alt="" width="23" height="23"><b>Portal cliente</b><span>Ejemplo ilustrativo</span></div><div class="br-portal-project"><small>TU PROYECTO CON ADERESO</small><strong>Implementación de tu agente</strong><div class="br-portal-owners"><span>${icon('people')} Tu responsable de proyecto</span><span>Tu equipo + Adereso</span></div></div><div class="br-portal-milestones">${implementation.map((p,i)=>`<span data-br-milestone="${i}">${p.name}</span>`).join('')}</div><div id="br-delivery-screen"></div><div class="br-portal-foot"><span>Documentación · Avance · Pruebas · Métricas</span><button type="button" data-br-delivery-next data-br-track="delivery-next">Siguiente etapa →</button></div></div></div><div class="br-portal-payoff"><div><b>Tú conoces tu negocio. Nosotros lo llevamos a la operación.</b><p>El portal te permite saber qué está listo, qué necesita tu participación y cuál es el siguiente paso.</p></div><span>Claridad en cada etapa</span></div><p class="br-delivery-scope">El alcance, las integraciones, las sesiones y el acompañamiento se definen en la propuesta y el plan contratado.</p><div class="br-delivery-cta"><h3>Construyamos una solución a tu medida.</h3><div class="br-closing-actions"><a class="br-primary" href="https://app.adere.so" target="_blank" rel="noopener noreferrer">Ver Adereso en acción ${icon('arrow')}</a><a class="br-closing-pricing" href="/?hubView=pricing" data-br-pricing>Pricing a tu medida ${icon('arrow')}</a></div></div></section>
 
-<footer class="br-footer"><img src="logoadereso.webp" width="110" alt="Adereso"><span>Conversaciones que se convierten en resultados.</span><a href="#br-top" data-br-track="nav-intro">Volver al inicio ↑</a></footer></main>${deskDetailsMarkup()}${studioDetailsMarkup()}
+<footer class="br-footer"><img src="logoadereso.webp" width="110" alt="Adereso"><span>Conversaciones que se convierten en resultados.</span><a href="#br-top" data-br-track="nav-intro">Volver al inicio ↑</a></footer></main>${resourceMarkup()}${deskDetailsMarkup()}${studioDetailsMarkup()}
 ${walkthrough('Engage','Un recordatorio de retiro por WhatsApp',[
  ['Audiencia','¿Quién recibe el aviso?','Selecciona a quienes confirmaron su retiro y autorizaron el contacto por WhatsApp.','Juan confirmó que retirará su pedido mañana.'],
  ['Envío','¿Cuándo se envía?','Programa el recordatorio para el día anterior con una plantilla aprobada por Meta.','Hola, Juan. Te recordamos que mañana puedes retirar tu pedido.'],
@@ -360,6 +479,7 @@ if(publicView){document.body.classList.add('v-brochure','br-public');section.que
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};section.addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);new ResizeObserver(schedule).observe(section.querySelector('.br-main'));new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});schedule();
 })();
 
+setupResources();
 setupDeskDetails();
 for(const product of ['studio','engage','experience']) setupProductDetails(product);
 
