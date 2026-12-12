@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Pin, PinOff } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Pin, PinOff } from 'lucide-react';
 import { getClientProgressMeetings } from '@/lib/client-progress.functions';
 import { useClientProgressPins } from './useClientProgressPins';
 import {
@@ -252,13 +252,16 @@ function StageOverview({ rows, stage, onStage }: { rows: ClientProgressProject[]
   const counts = CLIENT_PROGRESS_STAGES.map(step => ({
     ...step, count: rows.filter(row => row.stage === step.id).length,
   }));
-  const maximum = Math.max(1, ...counts.map(step => step.count));
-  return <div className="client-progress-stage-overview" aria-label="Proyectos por etapa">
-    {counts.map(step => <button key={step.id} type="button" aria-pressed={stage === step.id}
+  const maximum = Math.max(1, ...counts.filter(step => step.code !== '8').map(step => step.count));
+  return <div className="client-progress-stage-overview" role="group" aria-label="Proyectos por etapa">
+    {counts.map(step => <button key={step.id} type="button" data-service={step.code === '8'} aria-pressed={stage === step.id}
       onClick={() => onStage(stage === step.id ? '' : step.id)}>
-      <span>{step.code} {step.label}</span>
-      <span className="client-progress-stage-bar" aria-hidden="true"><span style={{ width: 100 * step.count / maximum + '%' }} /></span>
+      <small>{step.code}{step.code === '8' && <CheckCircle2 size={15} aria-hidden="true" />}</small>
+      <span className="client-progress-stage-name">{step.label}</span>
       <strong>{step.count}</strong>
+      {step.code !== '8' && <span className="client-progress-stage-bar" aria-hidden="true">
+        <span style={{ width: 100 * step.count / maximum + '%' }} />
+      </span>}
     </button>)}
   </div>;
 }

@@ -21,25 +21,55 @@
 .apprail .ar-group {gap:4px;padding-bottom:12px;margin-bottom:12px}
 .apprail .ar-group-label {font-size:9px;color:#acb0bb}
 .apprail .hn-pin,.hn-name,.hn-row .hn-star,.hn-search span,.hn-favs {display:none}
-#apprail {gap:10px}
 @media screen and (min-width:720px) {
-  body.hn-fixed:not(.v-home):not(.shared-partners) {padding-left:264px}
+  /* Keep the icon column still as the floating panel reveals its labels. */
+  body.hn-fixed:not(.v-home):not(.shared-partners) {padding-left:244px}
+  #apprail {
+    --slide:cubic-bezier(.22,.8,.25,1);
+    top:8px;bottom:74px;left:4px;width:52px;gap:10px;padding:10px 0 12px;
+    align-items:flex-start;overflow:clip;box-sizing:border-box;
+    border:1px solid #ffffff14;border-radius:17px;background:rgba(17,19,24,.97);
+    box-shadow:0 4px 16px #0002;
+    transition:width 220ms var(--slide),box-shadow 200ms ease,border-color 200ms ease;
+  }
+  #apprail .ar-sections {overflow-x:hidden;scrollbar-width:none}
+  #apprail .ar-group {align-items:flex-start}
+  #apprail .ar-group::after {left:13px;transition:width 220ms var(--slide)}
+  #apprail .ar-group-label {
+    width:50px;line-height:16px;white-space:nowrap;text-align:center;
+    font-size:8px;letter-spacing:.02em;margin:2px 0 4px;
+  }
+  #apprail :is(.hn-top,.hn-search,.hn-row) {margin-left:5px;width:40px}
+  #apprail .ar-item::before {left:-4px}
+  #apprail .ar-fly {display:none}
+  #apprail .hn-search::before {flex-shrink:0}
   :is(.hn-fixed #apprail,#apprail:not(.hn-hide):is(:hover,:focus-within)) {
-    width:264px;background:#111318;box-shadow:8px 0 28px #0003;
-    & .hn-top,& .hn-search,& .hn-row,& .hn-favs {width:240px}
-    & .hn-search span,& .hn-name,& .hn-star,& .hn-favs {display:block}
-    & .hn-pin {display:block}
+    width:234px;box-shadow:0 14px 40px #0005,0 2px 8px #0003;border-color:#ffffff20;
+    transition-duration:290ms,240ms,240ms;
+    & :is(.hn-top,.hn-search,.hn-row) {width:220px}
+    & :is(.hn-search span,.hn-name,.hn-star,.hn-favs,.hn-pin) {
+      display:block;animation:hub-label-in 210ms var(--slide) 45ms both;
+    }
+    & .hn-pin {font-size:12px;padding:7px 10px}
     & .ar-brand {display:flex;gap:12px;width:auto;padding:0 6px}
     & .ar-brand::after {content:'Inicio';font-size:14px;color:white}
-    & .ar-group-label {font-size:11px;letter-spacing:.08em;align-self:flex-start;margin:6px 0 4px 22px}
-    & .ar-group::after {width:220px}
-    & .ar-item {display:flex;align-items:center;gap:11px;padding:0 10px;flex:1;width:auto;min-width:0;text-align:left}
+    & .ar-group-label {width:auto;text-align:left;font-size:10px;letter-spacing:.08em;margin-left:16px}
+    & .ar-group::after {width:204px}
+    & .ar-item {display:flex;align-items:center;gap:10px;padding:0 6px 0 10px;flex:1;width:auto;min-width:0;text-align:left}
     & .ar-ico {flex-shrink:0}
-    & .hn-name {font-size:13px;font-weight:500;line-height:1.2}
-    & .ar-fly {display:none}
-    & .hn-favs {margin:0 auto 12px}
+    & .hn-name {font-size:13px;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
+    & .ar-item .hn-name {display:block}
+    & .hn-favs {width:220px;margin:0 0 12px 5px}
     & .hn-favs .ar-group-label {display:block;margin-left:10px}
     & .hn-favs button {display:block;width:100%;border:0;background-color:transparent;color:#ffe39a}
     & .hn-favs button:hover {background:#ffffff0d}
+  }
+  @keyframes hub-label-in {
+    from {opacity:0;transform:translateX(-7px)}
+    to {opacity:1;transform:translateX(0)}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #apprail,#apprail .ar-group::after {transition:none!important}
+    #apprail :is(.hn-search span,.hn-name,.hn-star,.hn-favs,.hn-pin) {animation:none!important}
   }
 }
