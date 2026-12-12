@@ -843,6 +843,18 @@
 .br-shopping-v2[data-studio-focus="working"] :is(.br-studio-seed,.br-ticket-list>header){filter:blur(.8px);opacity:.75}
 .br-shopping-v2 .br-ticket-chat .br-studio-tool{background:#17261f;border-color:#85a99430;color:#d2e5d8}
 .br-studio-details .br-dd-body{padding:25px 28px}
+.br-studio-details .br-dd-tabs{flex-wrap:wrap;gap:4px}
+.br-studio-details .br-dd-tabs>button{padding-inline:10px}
+.br-studio-details .br-sd-cards{gap:12px}
+.br-studio-details .br-sd-cards .br-sd-widget{padding:18px 20px}
+.br-studio-details .br-sd-cards :is(small,h4,p){margin:0}
+.br-studio-details .br-sd-cards .br-sd-widget h4{margin:6px 0;font-size:18px}
+.br-studio-details .br-sd-cards p{line-height:1.6}
+@media(max-width:760px),(max-height:600px){
+ .br-studio-details .br-dd-tabs{flex-wrap:nowrap}
+ .br-studio-details .br-dd-header p{display:none}
+ .br-studio-details .br-dd-header h2{font-size:20px;margin:4px 0}
+}
 .br-sd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .br-sd-widget{min-width:0;padding:23px;border:1px solid #ffffff0b;border-radius:14px;background:linear-gradient(130deg,#202b2e,#1a2226);box-shadow:0 12px 25px -16px #0008}
 .br-sd-widget>small{display:block;font:500 9px var(--font-body);letter-spacing:.1em;color:#9fbcb0;margin-bottom:20px}
