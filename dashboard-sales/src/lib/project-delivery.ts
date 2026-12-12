@@ -66,6 +66,8 @@ export type ProjectDeliveryRow = {
   customerPending: string | null;
 };
 
+export type PortfolioRow = Omit<ProjectDeliveryRow, 'stage'> & { stage: import('./client-progress').ClientProgressStage };
+
 export type ProjectDeliveryReport = { readAt: string; rows: ProjectDeliveryRow[] };
 
 const billingTones = new Map([
@@ -86,7 +88,7 @@ export function projectBillingChip(status: string | null) {
   return { label, tone: billingTones.get(label) ?? 'neutral' };
 }
 
-export function projectStageEntry(project: ProjectDeliveryRow, step: typeof PROJECT_TIMELINE_STEPS[number], today: string) {
+export function projectStageEntry(project: PortfolioRow, step: typeof PROJECT_TIMELINE_STEPS[number], today: string) {
   const day = project[step.entry];
   return day && day <= today ? day : null;
 }
@@ -100,14 +102,14 @@ export const PROJECT_HEALTH_GROUPS = [
 
 export type ProjectHealth = typeof PROJECT_HEALTH_GROUPS[number]['id'];
 
-export function deliveryOverdue(project: Pick<ProjectDeliveryRow, 'stage' | 'targetDelivery' | 'serviceStart'>, today: string) {
+export function deliveryOverdue(project: Pick<PortfolioRow, 'stage' | 'targetDelivery' | 'serviceStart'>, today: string) {
   // CRM SSPP precarga entrega_a_cliente al fijar el kickoff. Solo el registro de arranque o el paso a Marcha Blanca
   // aporta una señal adicional a la fecha objetivo cuando la implementación todavía requiere revisión.
   return project.stage === PROJECT_DEVELOPMENT_STAGE && expectedStartStatus(project.targetDelivery, today) === 'overdue' &&
     (!project.serviceStart || project.serviceStart > today);
 }
 
-export function projectHealth(project: ProjectDeliveryRow, today: string): ProjectHealth {
+export function projectHealth(project: PortfolioRow, today: string): ProjectHealth {
   if (project.advanceStatus === 'bloqueado') return 'blocked';
   if (project.launchRisk === true || deliveryOverdue(project, today)) return 'risk';
   return project.launchRisk === false ? 'clear' : 'unreviewed';

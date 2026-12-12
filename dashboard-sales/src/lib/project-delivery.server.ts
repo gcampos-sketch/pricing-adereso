@@ -13,11 +13,11 @@ import { PORTAL_ID } from './pulse.server';
 import { calendarDate } from './service-overview';
 
 const CACHE = 'project-delivery/v3';
-const options = ['pm', 'csm', 'onboarder', 'productos_a_contratar', 'status_cobranza_otf_setup', 'status_cobranzofacturacion'] as const;
+export const deliveryOptions = ['pm', 'csm', 'onboarder', 'productos_a_contratar', 'status_cobranza_otf_setup', 'status_cobranzofacturacion'] as const;
 const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
-const properties = [
+export const deliveryProperties = [
   'dealname', 'pipeline', 'dealstage', 'hubspot_owner_id', 'dealtype', 'fuente_de_creacion', 'negocio_inbound',
-  ...options, 'folio_factura_setup', 'folio_primera_factura',
+  ...deliveryOptions, 'folio_factura_setup', 'folio_primera_factura',
   'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega', 'entrega_a_cliente', 'inicio_del_servicio',
   ...PROJECT_DELIVERY_STAGES.map(entry), 'adobo_etapa_actual_portal_cliente', 'etapa_onboarding',
   'sspp_estado_del_avance', 'sspp_avance_verificado_y_proximo_hito', 'sspp_fecha_de_salida_a_produccion_en_riesgo',
@@ -26,7 +26,7 @@ const properties = [
 ];
 
 export function readProjectDeliveryRecords(request = gateway): Promise<RawDeal[]> {
-  return readCompleteCommercialRecords(properties, request, PROJECT_DELIVERY_STAGES);
+  return readCompleteCommercialRecords(deliveryProperties, request, PROJECT_DELIVERY_STAGES);
 }
 
 function assignment(value: string | null, people: Map<string, string>) {
@@ -45,6 +45,16 @@ export function toProjectDeliveryRow(
   if (p['pipeline'] !== COMMERCIAL_PIPELINE || !PROJECT_DELIVERY_STAGES.includes(stage) || !/^\d+$/.test(id)) {
     throw Error('HubSpot devolvió un negocio fuera de las etapas de implementación.');
   }
+  return { ...projectFields({ id, properties: p }, owners, people, labels, companyCsm), stage };
+}
+
+export function projectFields(
+  { id, properties: p }: RawDeal,
+  owners: Map<string, string>,
+  people: Map<string, string>,
+  labels: Map<string, Map<string, string>>,
+  companyCsm?: string,
+): Omit<ProjectDeliveryRow, 'stage'> {
   const text = (key: string) => p[key]?.trim() || null;
   const label = (key: string, value = text(key)) => value ? labels.get(key)?.get(value) ?? value : null;
   const date = (key: string) => calendarDate(text(key)) || null;
@@ -54,7 +64,7 @@ export function toProjectDeliveryRow(
   const risk = text('sspp_fecha_de_salida_a_produccion_en_riesgo');
   const products = (text('productos_a_contratar') ?? '').split(';').map(value => label('productos_a_contratar', value.trim()));
   return {
-    id, stage, name: text('dealname') ?? `Negocio ${id}`,
+    id, name: text('dealname') ?? `Negocio ${id}`,
     url: `https://app.hubspot.com/contacts/${PORTAL_ID}/record/0-3/${id}`,
     ownerId: text('hubspot_owner_id') ?? '', owner: owners.get(text('hubspot_owner_id') ?? '') ?? null,
     segment: segmentOf(p), warningEntry: stageDay(DEAL_WARNING_STAGE), developmentEntry: stageDay(PROJECT_DEVELOPMENT_STAGE),
@@ -80,7 +90,7 @@ export async function readProjectDelivery(role: RoleFilter, fresh = false): Prom
   const report = await getCached(CACHE, TTL_DEALS, async () => {
     const [records, owners, optionLabels] = await Promise.all([
       readProjectDeliveryRecords(), getOwners(),
-      Promise.all(options.map(async key => [key, await getPropertyOptionLabels(key).catch(() => new Map<string, string>())] as const)),
+      Promise.all(deliveryOptions.map(async key => [key, await getPropertyOptionLabels(key).catch(() => new Map<string, string>())] as const)),
     ]);
     const companyCsms = await readProjectCompanyCsms(records.map(record => record.id)).catch(() => new Map<string, string>());
     const names = new Map<string, string>();

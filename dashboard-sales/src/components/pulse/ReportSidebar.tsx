@@ -18,10 +18,9 @@ const groups = [
     { id: "contactabilidad", label: "Contactabilidad" },
     { id: "actividades", label: "Actividades por deal" },
   ] },
-  { id: "avance-proyectos", label: "Avance de clientes", icon: ClipboardList, children: [
-    { id: "avance-proyectos", label: "Proyectos (deals)" },
+  { id: "proyectos", label: "Avance de clientes", icon: ClipboardList, children: [
+    { id: "proyectos", label: "Proyectos" },
     { id: "avance-clientes", label: "Clientes" },
-    { id: "proyectos", label: "Proyectos ganados" },
   ] },
   { id: "conversion", label: "Resultados", icon: BarChart3, children: [
     { id: "conversion", label: "Análisis de pipeline" },
