@@ -194,8 +194,7 @@ function ago(iso: string | undefined) {
 }
 
 function Index({ embedded = false }: { embedded?: boolean }) {
-  const [view, setView] = useReportView(embedded);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [view, setView, sidebarCollapsed, setSidebarCollapsed] = useReportView(embedded);
   const [simulateOwner, setSimulateOwner] = useState<string | undefined>(undefined);
   /** Rol comercial para todo el tablero: todos (predeterminado), AE o KAM. */
   const [roleFilter, setRoleFilter] = useState<"all" | "AE" | "KAM">("all");
