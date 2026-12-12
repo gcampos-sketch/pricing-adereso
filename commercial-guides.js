@@ -4,6 +4,9 @@
  const flowPageId='4219c274-7df5-81d4-b9c8-f940f928eb50';
 
   const el=(tag,cls,value)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(value!=null)x.textContent=value;return x;};
+  // The Hub also embeds a legacy srcdoc whose chapter script can still add this menu.
+  if(guide==='playbook'){const visibility=el('style');visibility.textContent='.chapter-resources{display:none!important}';document.head.append(visibility);}
+
  function mountPracticeStyle(){
   const practiceStyle=el('style');
   practiceStyle.textContent=`
