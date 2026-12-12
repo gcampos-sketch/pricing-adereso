@@ -91,9 +91,9 @@ const industryCases=[
  {name:'Alimentos',destination:'Nutrisco',icon:'industryFood',url:'https://adereso.ai/casos-de-exitos/nutrisco'},
 ];
 const businessCases = [
- {name:'Ecommerce',icon:'industryRetail',summary:'Del carrito abandonado a la compra.'},
- {name:'Automotriz',icon:'industryAuto',summary:'Del primer contacto a la venta.',href:'/?hubView=embed&hubTool=casos&case=automotriz'},
- {name:'Servicios básicos',icon:'industryEnergy',summary:'De la consulta de saldo al pago de la cuenta.'},
+ {name:'Ecommerce',icon:'industryRetail',summary:'Convertir y recuperar carritos.'},
+ {name:'Automotriz',icon:'industryAuto',summary:'Responder a todos los leads.',href:'/?hubView=embed&hubTool=casos&case=automotriz'},
+ {name:'Servicios básicos',icon:'industryEnergy',summary:'Resolver dudas sobre cobros.'},
 ];
 function businessCaseCard(item){
  const content=`${icon(item.icon)}<span><strong>${item.name}</strong><small>${item.summary}</small></span>`;
