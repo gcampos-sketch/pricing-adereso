@@ -289,7 +289,7 @@
     if(j==null)return;
     e.preventDefault();buttons[j].focus();buttons[j].click();
    });
-   controls.append(bands,roleLegend,tabs);host.before(controls);host.append(complete,objections,practicePanel);
+   controls.append(bands,roleLegend,goodSeller.inline,tabs);host.before(controls);host.append(complete,objections,practicePanel);
    return buttons;
   }
   function showPlaybookView(next){
@@ -470,6 +470,7 @@
   function createGoodSeller(){
    const style=el('style');style.textContent=`
     .guide-seller-trigger{position:fixed;z-index:40;inset-inline-end:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;border-radius:50%;border:1px solid var(--brand,#ffd540);background:var(--brand,#ffd540);color:#201900;cursor:pointer;box-shadow:0 8px 26px #0005}.guide-seller-trigger[hidden]{display:none}
+    .guide-seller-inline{justify-self:start;display:inline-flex;align-items:center;gap:.55rem;min-height:44px;color:var(--brand,#ffd540);border-color:var(--brand,#ffd540);text-align:start}.guide-seller-inline[hidden]{display:none}.guide-seller-inline svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .guide-seller-trigger svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.guide-seller-trigger:focus-visible,.guide-seller-close:focus-visible{outline:2px solid var(--brand,#ffd540);outline-offset:4px}
     .guide-seller-dialog{box-sizing:border-box;width:min(720px,calc(100% - 28px));max-height:min(760px,calc(100dvh - 36px));padding:0;background:var(--surface,#191b20);color:var(--t,#fff);border:1px solid var(--b,#41434b);border-radius:20px;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 96px #0008}.guide-seller-dialog::backdrop{background:#080a10b8}
     .guide-seller-header{position:sticky;z-index:1;top:0;padding:20px clamp(15px,4vw,28px);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--b,#41434b);background:var(--surface,#191b20)}.guide-seller-header h2{margin:3px 0 0;font-size:clamp(1.28rem,4.5vw,1.75rem);line-height:1.2}.guide-seller-kicker{font-size:.75rem;color:var(--brand,#ffd540);font-weight:650;letter-spacing:.07em;text-transform:uppercase}.guide-seller-close{display:grid;place-items:center;width:44px;height:44px;flex:none;background:transparent;color:inherit;border:1px solid var(--b,#41434b);border-radius:10px;cursor:pointer;font-size:1.25rem}
@@ -480,6 +481,9 @@
    trigger.setAttribute('aria-label',trigger.title);trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','guide-good-seller');
    const svgNS='http://www.w3.org/2000/svg',svg=(tag,attrs)=>{const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
    const icon=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'});icon.append(svg('path',{d:'M12 7c-3-2-6-2-9-1v12c3-1 6-1 9 1 3-2 6-2 9-1V6c-3-1-6-1-9 1zm0 0v12'}));trigger.append(icon);
+   const inline=el('button','guide-tab guide-seller-inline');inline.id='guide-good-seller-inline';inline.type='button';inline.hidden=true;
+   inline.setAttribute('aria-haspopup','dialog');inline.setAttribute('aria-controls','guide-good-seller');
+   inline.append(icon.cloneNode(true),el('span','','Guía del buen comercial'));
    const dialog=el('dialog','guide-seller-dialog');dialog.id='guide-good-seller';dialog.setAttribute('aria-labelledby','guide-good-seller-title');
    const header=el('header','guide-seller-header'),heading=el('div'),title=el('h2','','Guía del buen comercial en Adereso');title.id='guide-good-seller-title';heading.append(el('div','guide-seller-kicker','Playbook comercial'),title);
    const close=el('button','guide-seller-close','×');close.type='button';close.setAttribute('aria-label','Cerrar guía');close.autofocus=true;
@@ -492,13 +496,17 @@
     }
     return graphic;
    }
-   trigger.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});notifyUsage('playbook','playbook_view','good-seller');}});
+   let opener=trigger;
+   function open(event){if(dialog.open)return;opener=event.currentTarget;dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});notifyUsage('playbook','playbook_view','good-seller');}
+   trigger.addEventListener('click',open);
+   inline.addEventListener('click',open);
    close.addEventListener('click',()=>dialog.close());
    dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const b=dialog.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close();});
-   dialog.addEventListener('close',()=>{if(!trigger.hidden)trigger.focus({preventScroll:true});});
-   return {render(block){
-    if(!block?.children?.length){if(dialog.open)dialog.close();trigger.hidden=true;return;}
-    trigger.hidden=false;
+   dialog.addEventListener('close',()=>{if(!opener.hidden)opener.focus({preventScroll:true});});
+   return {inline,render(block){
+    const ready=Boolean(block?.children?.length);
+    trigger.hidden=inline.hidden=!ready;
+    if(!ready){if(dialog.open)dialog.close();return;}
     body.replaceChildren(venn(),...block.children.filter(b=>b.type!=='image').map(b=>node(b,'seller',false)));
    }};
   }
