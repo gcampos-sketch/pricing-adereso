@@ -61,7 +61,8 @@ function Project({ project, company, portalId, expanded, pin }: {
     {pin && <PinButton pin={pin} name={project.name} />}
     <details className="client-progress-item" open={expanded}>
     <summary>
-      <span>{project.name}</span>
+      <span>{project.name} {project.viability && <small data-signal={tone(project.viability)}>{project.viability}</small>}
+        {company?.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica</small>}</span>
       <small>{company?.name ?? (project.companyAssociation === 'ambiguous' ? 'Empresa por confirmar' : 'Sin empresa vinculada')}</small>
       <span className="client-progress-stage">{stage?.code} {stage?.label}</span>
     </summary>
@@ -155,11 +156,12 @@ function ProjectTable({ rows, portalId, pinFor }: {
             </th>
             <td><span className="client-progress-stage">{stage?.code} {stage?.label}</span></td>
             <td className="client-progress-team">
-              <span><small>PM</small> {project.pm ?? 'Sin asignar'}</span>
-              <span><small>CS</small> {company ? company.csm ?? 'Sin asignar' : '—'}</span>
+              <span><small>PM</small><Avatar name={project.pm} /> {project.pm ?? 'Sin asignar'}</span>
+              <span><small>CS</small><Avatar name={company?.csm ?? null} /> {company ? company.csm ?? 'Sin asignar' : '—'}</span>
             </td>
             <td className="client-progress-team">
-              <span><small>Salida</small> {project.viability ?? '—'}</span>
+              <span><small>Salida</small> <b data-signal={tone(project.viability)}>{project.viability ?? '—'}</b></span>
+              {company?.criticalIncident === 'Sí' && <b data-signal="critical">Incidencia crítica</b>}
               <span><small>Salud</small> {company?.health ?? '—'}</span>
             </td>
             <td><PinButton pin={pinFor(project.id)} name={project.name} /></td>
@@ -175,16 +177,37 @@ const meetingDate = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Coyhaique',
 });
 
-function MeetingChronology({ rows, portalId, pinFor }: {
-  rows: ProjectRow[]; portalId: string; pinFor: (id: string) => PinControl;
-}) {
-  const [oldest, setOldest] = useState(false);
-  const query = useQuery({
+function useMeetings() {
+  return useQuery({
     queryKey: ['client-progress-meetings'],
     queryFn: () => getClientProgressMeetings(),
     staleTime: 60_000,
     refetchInterval: 90_000,
   });
+}
+const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Coyhaique' });
+function age(at: number) {
+  return (Date.parse(localDay.format(Date.now())) - Date.parse(localDay.format(at))) / 86400000;
+}
+function relative(at: number) {
+  const days = age(at);
+  return days === 0 ? 'Hoy' : days === 1 ? 'Ayer' : 'Hace ' + days + ' días';
+}
+function tone(value: string | null) {
+  if (value === 'Bloqueada') return 'critical';
+  if (value === 'En riesgo' || value === 'Replanificación requerida') return 'warning';
+  return value === 'Viable On track' ? 'ok' : 'neutral';
+}
+function Avatar({ name }: { name?: string | null }) {
+  if (!name || name.includes('sin resolver')) return null;
+  return <i className="cp-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase()}</i>;
+}
+
+function MeetingChronology({ rows, portalId, pinFor }: {
+  rows: ProjectRow[]; portalId: string; pinFor: (id: string) => PinControl;
+}) {
+  const [oldest, setOldest] = useState(false);
+  const query = useMeetings();
   if (query.isPending) return <p className="client-progress-feedback" role="status">Consultando reuniones en HubSpot…</p>;
   const meetings = query.data;
   if (!meetings) return <p className="client-progress-feedback" role="status">
@@ -214,7 +237,7 @@ function MeetingChronology({ rows, portalId, pinFor }: {
     </div>
     {query.isError && <p className="client-progress-feedback" role="status">Se muestran datos de la última lectura disponible.</p>}
     {[...dates].map(([day, deals]) => <section key={day} className="client-progress-date-group">
-      <h2>{day}</h2>{deals.map(card)}
+      <h2><strong>{relative(deals[0]!.at)}</strong> · {day} · {deals.length}</h2>{deals.map(card)}
     </section>)}
     {missing.length > 0 && <details className="client-progress-meeting-empty">
       <summary>Sin reunión realizada registrada <span>{missing.length}</span></summary>{missing.map(card)}
@@ -252,7 +275,12 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
   const [layout, setLayout] = useState<typeof layouts[number]['id']>('table');
   const pins = useClientProgressPins();
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
-  const { companies, projects, stageRows, pmOptions, csOptions, productOptions } = useMemo(() => {
+  const [metric, setMetric] = useState(0);
+  const meetingsQuery = useMeetings();
+  const meetings = meetingsQuery.data;
+  const active = view === 'projects' ? metric : 0;
+  const today = localDay.format(Date.now());
+  const { counts, companies, projects, stageRows, pmOptions, csOptions, productOptions } = useMemo(() => {
     const allowed = roleOwnerIds(role);
     const companyById = new Map(report.companies.map(company => [company.id, company]));
     const query = findable(search.trim());
@@ -266,7 +294,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
       if (csm) csms.add(csm);
       for (const option of project.products) productOptions.add(option);
     }
-    const stageRows = scope.filter(project => {
+    const candidates = scope.filter(project => {
       if (product && (product === UNASSIGNED ? project.products.length > 0 : !project.products.includes(product))) return false;
       if (pm && (pm === UNASSIGNED ? project.pm !== null : pm !== project.pm)) return false;
       const company = companyById.get(project.companyId ?? '');
@@ -274,7 +302,19 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
       return !query || [project.name, project.owner, project.pm, company?.name, company?.csm]
         .some(value => value && findable(value).includes(query));
     });
-    const rows = stageRows.filter(project => !stage || stage === project.stage);
+    const matches = (project: ClientProgressProject, key: number) => {
+      if (key === 1) return ['warning','critical'].includes(tone(project.viability));
+      if (key === 2) {
+        const last = meetings?.[project.id];
+        return last?.state === 'dated' && age(last.at) > 14;
+      }
+      if (key === 3) return companyById.get(project.companyId ?? '')?.criticalIncident === 'Sí';
+      return true;
+    };
+    const inStage = (project: ClientProgressProject) => !stage || stage === project.stage;
+    const counts = [0,1,2,3].map(key => candidates.filter(p => inStage(p) && matches(p,key)).length);
+    const stageRows = candidates.filter(p => matches(p,active));
+    const rows = stageRows.filter(inStage);
     rows.sort((a, b) => CLIENT_PROGRESS_STAGES.findIndex(step => step.id === a.stage) -
       CLIENT_PROGRESS_STAGES.findIndex(step => step.id === b.stage) || collator.compare(a.name, b.name));
     const byCompany = new Map<string, ClientProgressProject[]>();
@@ -288,11 +328,11 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
       .sort((a, b) => collator.compare(a.name, b.name))
       .map(company => ({ company, rows: byCompany.get(company.id) ?? [] }));
     return {
-      companies: groups, stageRows, pmOptions: [...pms].sort(collator.compare), csOptions: [...csms].sort(collator.compare),
+      counts, companies: groups, stageRows, pmOptions: [...pms].sort(collator.compare), csOptions: [...csms].sort(collator.compare),
       productOptions: [...productOptions].sort(collator.compare),
       projects: rows.map(project => ({ project, company: companyById.get(project.companyId ?? '') })),
     };
-  }, [report, role, search, stage, pm, cs, product]);
+  }, [report, role, search, stage, pm, cs, product, active, meetings, today]);
 
   const selected = companies.find(group => group.company.id === selectedCompany);
   const projectPin = (id: string): PinControl => ({
@@ -313,7 +353,7 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
           ? 'Seguimiento por negocio, etapa y responsables.'
           : 'Salud de la empresa, incidencias reportadas en Diio y negocios asociados.'}</p>
       </div>
-      <button type="button" className="tab" onClick={onRefresh} disabled={isRefreshing}>Actualizar</button>
+      <button type="button" className="tab" onClick={() => { onRefresh(); void meetingsQuery.refetch(); }} disabled={isRefreshing}>Actualizar</button>
     </header>
     {refreshFailed && <p role="status">Falló la última actualización. Se muestran los datos de la lectura anterior.</p>}
     <div className="client-progress-filters" aria-label="Filtros">
@@ -338,7 +378,21 @@ export function ClientProgress({ view, report, portalId, tabs, role, onRefresh, 
         </select>
       </label>
     </div>
+    {(search || stage || pm || cs || product || active !== 0) && <div className="cp-clear">
+      <button type="button" onClick={() => { setSearch(''); setStage(''); setPm(''); setCs(''); setProduct(''); setMetric(0); }}>
+        Limpiar filtros ({[search,stage,pm,cs,product,active].filter(Boolean).length}) ×
+      </button></div>}
     {view === 'projects' ? <>
+      <div className="cp-metrics" role="group" aria-label="Filtrar proyectos">
+        {['Todos los proyectos','Salida en riesgo','Última reunión hace más de 14 días','Empresa con incidencia crítica'].map((label,i) =>
+          <button key={label} type="button" aria-pressed={active === i} disabled={i === 2 && !meetings}
+            onClick={() => setMetric(active === i ? 0 : i)}>
+            <strong>{i === 2 && !meetings ? (meetingsQuery.isPending ? '…' : '—') : counts[i]}</strong>{label}
+          </button>)}
+      </div>
+      {active === 1 && <p className="client-progress-feedback">Incluye salidas en riesgo, bloqueadas o con replanificación requerida.</p>}
+      {active === 2 && <p className="client-progress-feedback">Solo reuniones realizadas con fecha confirmada en HubSpot.</p>}
+      {meetingsQuery.isError && layout !== 'meetings' && <p role="status">Falló la actualización de reuniones. Usa Actualizar para reintentar.</p>}
       <div className="client-progress-layout" role="group" aria-label="Vista de proyectos">
         {layouts.map(item => <button key={item.id} type="button" className="tab" aria-pressed={layout === item.id}
           onClick={() => setLayout(item.id)}>{item.label}</button>)}
