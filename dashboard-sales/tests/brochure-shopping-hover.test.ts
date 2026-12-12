@@ -16,7 +16,7 @@ function setup(reduced=false,withBar=false){
  const node:any={dataset:{},querySelector:select,querySelectorAll:selectAll,addEventListener:(name:string,fn:any)=>handlers['node-'+name]=fn};
  const doc:any={hidden:false,addEventListener:(name:string,fn:any)=>handlers[name]=fn,dispatchEvent:(event:any)=>handlers[event.type]?.(event)};
  const media={matches:reduced,addEventListener() {}};
- const context:any={requestAnimationFrame:()=>1,cancelAnimationFrame(){},document:doc,matchMedia:()=>media,CustomEvent:class{type:string;detail:any;constructor(type:string,options:any){this.type=type;this.detail=options.detail;}},clearTimeout:(id:number)=>timers.delete(id),setTimeout:(fn:()=>void,ms:number)=>{wait=ms;timers.set(++timerId,fn);return timerId;},IntersectionObserver:class{constructor(fn:any){observers.push(fn);}observe(){}}};
+ const context:any={Date:{now:()=>0},requestAnimationFrame:()=>1,cancelAnimationFrame(){},document:doc,matchMedia:()=>media,CustomEvent:class{type:string;detail:any;constructor(type:string,options:any){this.type=type;this.detail=options.detail;}},clearTimeout:(id:number)=>timers.delete(id),setTimeout:(fn:()=>void,ms:number)=>{wait=ms;timers.set(++timerId,fn);return timerId;},IntersectionObserver:class{constructor(fn:any){observers.push(fn);}observe(){}}};
  runInNewContext(controller,context);context.createShoppingDemo(node);
  const tick=()=>{const entry=timers.entries().next().value;if(entry){timers.delete(entry[0]);entry[1]();}};
  const until=(phase:number)=>{for(let n=0;n<2500&&Number(node.dataset.demoStep)<phase;n++)tick();expect(node.dataset.demoStep).toBe(String(phase));};
@@ -148,11 +148,16 @@ test('ecommerce changes ticket, customer and case together and restores the sale
 
 test('the post-sale introduction holds Juan until playback resumes and only then opens Martín',()=>{
  const c=setup(),query=c.node.querySelector;
- const heading={textContent:''},caption={textContent:''};
- c.node.querySelector=(s:string)=>s==='[data-case-heading]'?heading:s==='[data-case-caption]'?caption:query(s);
+ const rolls:any[]=[];
+ const animate=(_:unknown,timing:any)=>{rolls.push(timing);return {cancel(){}}};
+ const previous={textContent:'',animate},heading={textContent:'',animate},caption={textContent:''};
+ c.node.querySelector=(s:string)=>s==='[data-case-previous]'?previous:s==='[data-case-heading]'?heading:s==='[data-case-caption]'?caption:query(s);
  c.visible();c.stageHandlers.pointerenter();c.until(6);
  for(let i=0;i<300&&!c.node.dataset.caseIntro;i++)c.tick();
  expect(heading.textContent).toBe('Ecommerce · Postventa');
+ expect(previous.textContent).toBe('Ecommerce · Venta');
+ expect(rolls).toHaveLength(2);
+ expect(c.wait-rolls[0].duration-rolls[0].delay).toBe(4000);
  expect(caption.textContent).toContain('Martín');
  expect(c.fields[0].textContent).toBe('Juan');
  const click=()=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-shopping-hover]'?{}:null}});
@@ -204,8 +209,8 @@ test('the Studio sphere follows the assignment clock and releases its frame on p
 
 test('Studio waits for the midpoint, counts down, assigns AI and then shows the reason on each replay',()=>{
  const c=setup(false,true),query=c.node.querySelector;
- const title={textContent:''},caption={textContent:''};
- c.node.querySelector=(q:string)=>q==='[data-case-heading]'?title:q==='[data-case-caption]'?caption:query(q);
+ const previous={textContent:'Ecommerce · Postventa'},title={textContent:''},caption={textContent:''};
+ c.node.querySelector=(q:string)=>q==='[data-case-previous]'?previous:q==='[data-case-heading]'?title:q==='[data-case-caption]'?caption:query(q);
  c.visible();c.stageHandlers.pointerenter();expect(c.timers.size).toBe(0);c.arrive();
  for(let pass=0;pass<2;pass++){
   if(pass)c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-replay]'?{}:null}});
@@ -219,6 +224,9 @@ test('Studio waits for the midpoint, counts down, assigns AI and then shows the 
   c.tick();
   expect(c.node.dataset.caseIntro).toBe('true');
   expect(title.textContent).toBe('Ecommerce · Venta');
+  expect(c.node.dataset.introMode).toBe('sale');
+  expect(previous.textContent).toBe('');
+  expect(c.wait).toBe(5000);
   expect(caption.textContent).toContain('Juan');
   expect(c.node.dataset.demoStep).toBe('0');
   c.stageHandlers.pointerenter();c.tick();
