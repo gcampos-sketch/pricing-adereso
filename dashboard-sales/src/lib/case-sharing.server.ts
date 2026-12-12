@@ -172,6 +172,7 @@ const simulatorStyle = `.br-sales{max-width:1280px;margin:auto;font:400 14px/1.4
 .bs-step i{display:block;margin:13px auto 10px;height:12px;width:12px;background:#ffda68;border-radius:50%;box-shadow:0 0 0 3px #ffda6826;position:relative;z-index:1}
 .bs-step:not(:first-child):before{content:'';position:absolute;top:38px;right:50%;width:100%;height:3px;background:#e7c467}
 .bs-step b{display:block;color:white;font:500 clamp(18px,2cqw,26px)/1.2 var(--font-head);margin-bottom:6px}
+.bs-grid:first-child>div:nth-child(3)>b,.bs-step:last-child>b{font-weight:700}
 .bs-loss{position:absolute;left:0;top:176px;transform:translateX(-50%);width:98%;color:#ffa997}
 .bs-loss:before{content:'';position:absolute;bottom:calc(100% + 7px);left:50%;height:127px;width:11px;border-right:1.5px solid #eb8b77;border-top:1.5px solid #eb8b77;border-top-right-radius:10px;margin-left:-11px;transform:translateY(-1px)}
 .bs-loss:after{content:'';position:absolute;left:50%;bottom:calc(100% + 6px);width:7px;height:7px;transform:translateX(-40%) rotate(45deg);border:solid #eb8b77;border-width:0 2px 2px 0}
