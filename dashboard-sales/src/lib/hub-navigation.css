@@ -48,7 +48,18 @@
   /* Keep the icon column still as the floating panel reveals its labels. */
   body.hn-fixed:not(.v-home):not(.shared-partners) {padding-left:226px}
   body.v-brochure {background:#0e0f12}
-  body.v-brochure::before {content:none}
+  body:is(.v-brochure,.v-pp,.v-pb,.v-arg,.v-op,.v-acad,.v-wiki,.v-embed)::before {content:none}
+  body.v-pp {background:var(--hn-pp,#292a2d)}
+  body.v-pb {background:var(--hn-pb,#0e0f12)}
+  body.v-arg {background:var(--hn-arg,#0e0f12)}
+  body.v-op {background:var(--hn-op,#0e0f12)}
+  body.v-acad {background:var(--hn-acad,#0e0f12)}
+  body.v-wiki {background:var(--hn-wiki,#0e0f12)}
+  .pp-view,.pb-view,.arg-view,.op-view,.acad-view,.wiki-view,
+  #ppFrame,#pbFrame,#argFrame,#opFrame,#acadFrame,#wikiFrame,
+  body.v-embed .ev-bar {background:transparent}
+  body.v-embed:not(:has(#evFrame[src*="dashboard=1"])) {background:#0e0f12}
+  body.v-embed.hn-reports-open {background:#13151a}
   body.v-brochure.hn-fixed .br-view {left:226px}
   #apprail {
     --slide:cubic-bezier(.22,.8,.25,1);

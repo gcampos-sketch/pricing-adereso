@@ -15,6 +15,59 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
   doc.body.classList.toggle('hn-fixed', pinned);
   const controller = new AbortController();
   const options = { signal: controller.signal };
+  // Paint one continuous backdrop across the rail and each internal document.
+  const desktop = doc.defaultView?.matchMedia('(min-width:720px)');
+  for (const key of ['pp', 'pb', 'arg', 'op', 'acad', 'wiki']) {
+    const frame = doc.querySelector<HTMLIFrameElement>('#' + key + 'Frame');
+    if (!frame || !desktop) continue;
+    let sheet: HTMLStyleElement | undefined;
+    const property = '--hn-' + key;
+    const sync = () => {
+      const page = frame.contentDocument;
+      if (!page?.body || !page.defaultView || page.URL === 'about:blank' || page.readyState !== 'complete') return;
+      if (sheet?.ownerDocument !== page) {
+        const fill = page.defaultView.getComputedStyle(page.body).background;
+        if (!fill || !CSS.supports('background', fill)) return;
+        doc.body.style.setProperty(property, fill);
+        sheet = page.createElement('style');
+        sheet.textContent = '@media screen { body {background:transparent!important} }';
+        page.head.append(sheet);
+      }
+      sheet.disabled = !desktop.matches;
+    };
+    frame.addEventListener('load', sync, options);
+    desktop.addEventListener('change', sync, options);
+    controller.signal.addEventListener('abort', () => {
+      sheet?.remove();
+      doc.body.style.removeProperty(property);
+    });
+    sync();
+  }
+
+  const embed = doc.querySelector<HTMLIFrameElement>('#evFrame');
+  if (embed) {
+    const syncReports = () => {
+      const mode = embed.contentDocument?.body?.dataset['reportNavigation'];
+      doc.body.classList.toggle('hn-reports-open', mode === 'embedded-panel' && embed.clientWidth >= 800);
+    };
+    const reports = new MutationObserver(syncReports);
+    const size = new ResizeObserver(syncReports);
+    size.observe(embed);
+    const watchReports = () => {
+      reports.disconnect();
+      const body = embed.contentDocument?.body;
+      if (body) reports.observe(body, { attributes: true, attributeFilter: ['data-report-navigation'] });
+      syncReports();
+    };
+    embed.addEventListener('load', watchReports, options);
+    watchReports();
+    controller.signal.addEventListener('abort', () => {
+      reports.disconnect();
+      size.disconnect();
+      doc.body.classList.remove('hn-reports-open');
+    });
+  }
+
   function save() {
     try { localStorage.setItem(key, JSON.stringify({ favorites: [...favorites], pinned: doc.body.classList.contains('hn-fixed') })); }
     catch { /* Private browsing can disable storage. */ }

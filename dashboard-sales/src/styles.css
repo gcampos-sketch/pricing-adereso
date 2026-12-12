@@ -5703,7 +5703,7 @@ body[data-report-navigation] { --sidebar-ease: cubic-bezier(.32,.72,0,1); transi
 .hub-account-actions { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; gap: 8px; }
 .hub-account-actions button { border: 1px solid var(--border-default); border-radius: 999px; padding: 8px 14px; background: var(--surface); color: var(--foreground); font: inherit; font-size: 12px; cursor: pointer; }
 .hub-account-actions button:hover { background: var(--surface-hover, #303035); }
-.hub-account-dock {position:fixed;left:0;bottom:0;z-index:95;display:grid;place-items:center;width:60px;height:70px;border-top:1px solid var(--border-subtle);background:#101216;}
+.hub-account-dock {position:fixed;left:0;bottom:0;z-index:95;display:grid;place-items:center;width:60px;height:70px;background:transparent;}
 .hub-account-dock .sidebar-account {margin:0;}
 .hub-account-dock .sidebar-account-trigger {display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--border-default);border-radius:50%;background:var(--surface);color:var(--body);}
 .hub-account-dock .sidebar-account-trigger:hover,.hub-account-dock .sidebar-account-trigger[data-state="open"] {border-color:var(--brand);color:var(--brand);}
