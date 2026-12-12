@@ -40,7 +40,12 @@ export const simulatorScript = `function salesProjection([leads,ticket,cost,...r
  const missed=leads*(1-rates[0]/100);
  return {steps,values:[steps[4],100*volume/leads,steps[4]*ticket,Math.round(rates.slice(1).reduce((v,r)=>v*r/100,missed)),Math.round(missed*cost*100)/100]};
 }
+const lossLabels=['Sin contacto','No agendan','No asisten','No compran'];
+function salesLosses(steps,rates){
+ return rates.map((rate,i)=>({label:lossLabels[i],count:steps[i]-steps[i+1],percent:100-rate}));
+}
 function setupSales(body,options){
+ const follow=['Reúne las consultas de cada canal y asigna un responsable.','Si el lead no responde, retoma el contacto y ofrece otro horario.','Si aún no agenda, ofrece dos horarios para una prueba de manejo.','Confirma la cita y ofrece reagendar si no puede asistir.','Después de la visita, envía la cotización y acuerda el siguiente contacto.'];
  const labels=['Leads captados','Ticket medio (USD)','Costo por lead (USD)','Contacto (%)','Agenda (%)','Asistencia (%)','Cierre (%)'];
  const metrics=['Ventas estimadas','Conversión total','Ingresos estimados','Ventas perdidas¹','Costo sin contacto'];
  const stages=['Captación','Contactados','Agendan','Asisten','Compran'];
@@ -58,7 +63,14 @@ function setupSales(body,options){
  <div class="bs-grid">\${metrics.map(m=>\`<div>\${m}<b></b><small></small></div>\`).join('')}</div>
  <small>\${note}</small>
  <div class="bs-row"><strong tabindex="-1">Simulación</strong><button data-reset>Restablecer al escenario actual</button></div>
- <div class="bs-grid bs-funnel">\${stages.map((s,i)=>\`<div>\${s}<b></b>\${i?\`<output></output> <button aria-label="Restablecer \${s}" data-stage="\${i}">↺</button><input type="range" aria-label="\${labels[i+2]}" min="0" max="100" step="1"><small></small>\`:'<small>Leads captados</small>'}<p>\${help[i]}</p></div>\`).join('')}</div>
+ <div class="bs-funnel" aria-label="Embudo de ventas">
+ \${stages.map((s,i)=>\`<div class="bs-step">
+  <strong>\${s}</strong><i aria-hidden="true"></i><b></b>
+  \${i?\`<output></output> <button aria-label="Restablecer \${s}" data-stage="\${i}">↺</button><input type="range" aria-label="\${labels[i+2]}" min="0" max="100" step="1">
+   <div class="bs-loss"><em></em><small>\${lossLabels[i-1]} · <span></span></small></div>\`:'<small>Leads captados</small>'}
+ </div>\`).join('')}</div>
+ <div class="bs-row"><strong>Cómo ayuda Adereso en cada etapa</strong></div>
+ <div class="bs-grid bs-help">\${help.map((text,i)=>\`<div><strong>\${stages[i]}</strong><p>\${text}</p><details><summary>Ver seguimiento</summary><p>\${follow[i]}</p></details></div>\`).join('')}</div>
  \${options.actions||""}
  <span role="status"></span></div></div>\`;
  const one=s=>body.querySelector(s),all=s=>Array.from(body.querySelectorAll(s));
@@ -72,12 +84,15 @@ function setupSales(body,options){
    b.textContent=value(after.values[i],i);
    b.nextElementSibling.textContent='Actual · '+value(before.values[i],i);
   });
+  const losses=salesLosses(after.steps,rates());
   all('.bs-funnel b').forEach((b,i)=>{
    b.textContent=fmt(after.steps[i]);
    if(!i)return;
    const slider=sliders[i-1];
    slider.previousElementSibling.previousElementSibling.textContent=fmt(slider.valueAsNumber)+'%';
-   slider.nextElementSibling.textContent=fmt(after.steps[i-1]-after.steps[i])+' no avanzan';
+   const loss=losses[i-1],branch=slider.nextElementSibling;
+   branch.querySelector('em').textContent=fmt(loss.count);
+   branch.querySelector('span').textContent=fmt(loss.percent)+'%';
   });
  }
  function reset(r=base.slice(3)){sliders.forEach((s,i)=>s.value=r[i]);render()}
@@ -131,11 +146,38 @@ const simulatorStyle = `.br-sales{max-width:1280px;margin:auto;font:400 14px/1.4
 .bs-grid b{display:block;font:500 clamp(18px,2cqw,27px)/1.2 var(--font-head);color:white;margin:6px 0}
 .br-sales small,.br-sales p,.br-sales form span{font:400 13px/1.45 var(--font-body);color:#acb1bb;margin:0}
 .bs-output>.bs-row{margin-top:18px}
-.bs-funnel>div{border-top:2px solid #e7c467}
+.bs-funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:24px 0 18px}
+.bs-step{position:relative;text-align:center;min-width:0;height:246px;font-size:14px}
+.bs-step strong,.bs-help strong{color:#f8f8fa;font-weight:600}
+.bs-step i{display:block;margin:13px auto 10px;height:12px;width:12px;background:#ffda68;border-radius:50%;box-shadow:0 0 0 3px #ffda6826;position:relative;z-index:1}
+.bs-step:not(:first-child):before{content:'';position:absolute;top:38px;right:50%;width:100%;height:3px;background:#e7c467}
+.bs-step b{display:block;color:white;font:500 clamp(18px,2cqw,26px)/1.2 var(--font-head);margin-bottom:6px}
+.bs-loss{position:absolute;left:0;top:176px;transform:translateX(-50%);width:98%;color:#ffa997}
+.bs-loss:before{content:'';position:absolute;bottom:calc(100% + 7px);left:50%;height:127px;width:11px;border-right:1.5px solid #eb8b77;border-top:1.5px solid #eb8b77;border-top-right-radius:10px;margin-left:-11px;transform:translateY(-1px)}
+.bs-loss:after{content:'';position:absolute;left:50%;bottom:calc(100% + 6px);width:7px;height:7px;transform:translateX(-40%) rotate(45deg);border:solid #eb8b77;border-width:0 2px 2px 0}
+.bs-loss em{display:block;font:500 20px/1.3 var(--font-head)}
+.bs-loss small{color:#f6bdb3;display:block}
+.bs-help p{margin:6px 0}
+.bs-help summary{cursor:pointer;color:#ffda68}
+@container(min-width:761px){.bs-funnel input[type=range]{width:70%;margin:10px auto}}
+@container(max-width:760px){
+ .bs-funnel{display:block;margin-left:6px}
+ .bs-step{height:auto;min-height:95px;text-align:left;padding:0 0 20px 24px}
+ .bs-step:not(:first-child):before{height:100%;left:5px;top:10px;width:2px;transform:translateY(-100%)}
+ .bs-step i{position:absolute;left:0;top:4px;margin:0}
+ .bs-step b{font-size:19px}
+ .bs-funnel input[type=range]{width:46%;margin:6px 0}
+ .bs-loss{left:auto;right:0;top:14px;text-align:right;transform:none;width:45%}
+ .bs-loss:before{left:auto;right:0;bottom:calc(100% + 7px);width:86%;height:13px;border-top:0;border-bottom:1px solid #eb8b77;border-radius:0 0 0 10px;border-left:1px solid #eb8b77;border-right:none}
+ .bs-loss:after{left:auto;right:0;bottom:calc(100% + 4px);transform:rotate(-45deg)}
+}
 .bs-funnel output,.br-sales [role=status]{color:#ffda68}
 .br-sales button[data-stage]{padding:3px 9px;margin-left:6px}
 .br-sales input[type=range]{display:block;accent-color:#ffda68;padding:0;margin:10px 0;cursor:pointer}
-.bs-funnel p{border-top:1px solid #ffffff18;margin-top:12px;padding-top:10px}
+
+.bs-actions button{background:#24272d;color:#ebedf1;border:1px solid #ffffff21;font-weight:500;transition:background .18s,border-color .18s}
+.bs-actions button:hover,.bs-actions button:focus-visible{background:#32363e;border-color:#ffffff45}
+.bs-actions button:active{background:#191c21}
 .bs-actions input{flex:1 1 200px}
 .br-sales [role=status]{display:block;margin-top:8px}
 @container(max-width:990px){.bs-fields{grid-template-columns:repeat(4,minmax(0,1fr))}.bs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
