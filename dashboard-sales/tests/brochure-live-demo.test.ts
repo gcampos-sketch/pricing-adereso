@@ -8,6 +8,12 @@ function setup(reduced=false,count=3,dispatch=false,scrubber=false){const phases
 test('each example advances only when visible, stops at the result, and pauses in a hidden tab',()=>{const c=setup();expect(c.timers.size).toBe(0);c.intersect(true);c.tick();expect(c.node.dataset.demoStep).toBe('1');c.doc.hidden=true;c.handlers.visibilitychange();expect(c.timers.size).toBe(0);c.doc.hidden=false;c.handlers.visibilitychange();c.tick();expect(c.node.dataset.demoStep).toBe('2');expect(c.timers.size).toBe(0);expect(c.content[0].hidden).toBe(true);expect(c.content[2].hidden).toBe(false);});
 test('manual steps stay selected and reduced motion starts at the complete result',()=>{const c=setup();c.intersect(true);c.click('1');expect(c.node.dataset.demoStep).toBe('1');expect(c.timers.size).toBe(0);expect(c.phases[1].value).toBe('true');const reduced=setup(true);reduced.intersect(true);expect(reduced.node.dataset.demoStep).toBe('2');expect(reduced.timers.size).toBe(0);});
 test('the product mockups keep one continuous Studio handoff instead of a duplicate chapter',()=>{let html='';const element:any={setAttribute(){},innerHTML:''};const document:any={currentScript:{src:'https://hub.test/brochure.js'},documentElement:{dataset:{}},createElement:()=>element,body:{append:(el:any)=>{html=el.innerHTML;}}};runInNewContext(source.slice(0,source.indexOf('if(publicView)'))+'})();',{document,URL});const $=load(html);expect($('[data-br-live-demo]').length).toBe(3);expect($('#br-journey-2').length).toBe(0);expect($('#br-studio-details [role=tab]').length).toBe(4);for(const [mode,chapter]of[['dispatch','0'],['capture','1'],['followup','3']]){const demo=$('[data-br-live-demo="'+mode+'"]');expect(demo.closest('article.br-journey-panel').attr('id')).toBe('br-journey-'+chapter);expect(demo.find('[data-demo-phase]').length).toBe(mode==='dispatch'?13:mode==='capture'?11:3);expect(demo.find('[data-demo-replay]').length).toBe(mode==='dispatch'?2:1);}expect($('[data-br-live-demo="capture"] .br-shopping-carousel article').length).toBe(2);expect($('[data-br-live-demo="capture"] .br-capture-agents').length).toBe(0);expect($('.br-studio-ai-queue [data-studio-ai-card]').length).toBe(1);expect($('.br-studio-human-queue [data-studio-human-card]').length).toBe(1);expect($('[data-br-live-demo="capture"]').attr('data-shopping-view')).toBe('team');expect($('.br-studio-conversation').length).toBe(1);expect($('#br-shopping-client-panel').length).toBe(0);expect($('.br-studio-conversation .br-ticket-properties').attr('hidden')).toBeDefined();expect($('#br-shopping-team-panel').attr('aria-label')).toBe('Cola de IA y conversación');expect($('[data-studio-human-card]').attr('data-demo-show')).toBe('10');expect($('[data-studio-ai-card]').attr('data-demo-show')).toContain('8,9');expect($('.br-studio-human-queue>header').text()).toContain('Nueva conversación');expect($('[data-shopping-turn="8"]').first().text()).toContain('Quiero hablar con un ejecutivo');expect($('[data-br-live-demo="capture"]').text()).not.toContain('autoricé el cambio');expect($('[data-br-live-demo="capture"] .br-shopping-tagged').text()).toContain('Venta asistida');const desk=$('[data-br-live-demo="dispatch"]');expect(desk.find('.br-desk-product').length).toBe(1);expect(desk.find('[data-intake-channel]').length).toBe(4);expect(desk.find('[data-intake-route] path').attr('d')).toContain('M500 30V100');expect(desk.find('[data-context-phase="16"]').text()).toBe('Comentarios');
+const facts=desk.find('.br-ticket-facts');
+expect(facts.find('header').first().text()).toBe('Datos del cliente');
+expect(facts.find('.br-client-details dd').length).toBe(3);
+expect(facts.find('[data-demo-show="13"][data-human-value]').length).toBe(4);
+expect(facts.find('.br-human-tags').attr('data-demo-show')).toBe('13');
+expect(facts.find('.br-crm-note[data-demo-show="13"]').text()).toContain('Salesforce');
 expect(desk.find('.br-comments [data-comment-step="mention"] b').text()).toBe('@Pedro');
 expect(desk.find('.br-comments .br-comment-reply').length).toBe(2);
 expect(desk.find('.br-existing-ticket').length).toBe(2);expect(desk.find('[data-intake-ticket]').length).toBe(4);expect($('#br-journey-0 .br-parallel-case').length).toBe(0);expect($('.br-business-gain').length).toBe(0);expect($('.br-platform-guide').length).toBe(0);expect($('.br-platform-cards>a').length).toBe(4);expect($('.br-platform-cards .br-stage-icon svg').length).toBe(4);expect(desk.find('.br-desk-inbox [data-intake-ticket="1"]').length).toBe(1);expect(desk.find('.br-desk-assignment .br-desk-executive').length).toBe(0);expect(desk.find('[data-desk-owner]').length).toBe(4);expect($('.br-desk-detail').length).toBe(0);expect($('.br-credential-trust').parent().hasClass('br-proof-security')).toBe(true);expect($('.br-credential-pentest .br-credential-trust').length).toBe(0);});
@@ -81,7 +87,7 @@ test('classification dots arrive before each field fills and the next field wait
  c.doc.createElement=()=>({className:'',animate,remove(){}});c.node.append=()=>{};c.node.getBoundingClientRect=()=>({left:0,top:0});
  c.node.querySelector=(s:string)=>s.startsWith('.br-desk-')?{getBoundingClientRect:()=>({right:600,top:200,height:50})}:query(s);
  c.node.querySelectorAll=(s:string)=>s==='[data-human-value]'?fields:queryAll(s);
- for(const [phase,length,budget] of [[10,4,6200],[11,2,4800],[12,2,4200],[13,0,1400]]){
+ for(const [phase,length,budget] of [[10,0,4900],[11,0,3800],[12,0,3600],[13,8,10000]]){
   effects.length=0;c.click(String(phase));expect(effects.length).toBe(length);
   for(let i=0;i<length;i+=2){
    const dot=effects[i].options,field=effects[i+1].options;
@@ -90,6 +96,28 @@ test('classification dots arrive before each field fills and the next field wait
    expect(field.delay+field.duration).toBeLessThan(effects[i+2]?.options.delay??budget);
   }
  }
+});
+
+test('Desk waits for the last reply, then shows tags, fields and the CRM option in order',()=>{
+ const c=setup(false,18,true),query=c.node.querySelector,all=c.node.querySelectorAll;
+ const times:Record<string,number[]>={};
+ const item=(name:string)=>({getBoundingClientRect:()=>({width:0}),animate:(_:unknown,{delay,duration}:any)=>{
+  times[name]=[delay,delay+duration];
+  return {cancel(){},pause(){},play(){},finished:new Promise(()=>{})};
+ }});
+ c.node.getBoundingClientRect=()=>({left:0,top:0});
+ c.node.querySelector=(q:string)=>q==='.br-crm-note'?item('crm'):query(q);
+ c.node.querySelectorAll=(q:string)=>q==='.br-human-tags b'?[item('first'),item('second')]:q==='[data-human-value]'?['product','order','reason','summary'].map(item):all(q);
+ c.intersect(true);
+ for(let i=0;i<7;i++)c.tick();
+ expect(c.node.dataset.demoStep).toBe('12');
+ expect(Object.keys(times)).toHaveLength(0);
+ c.tick();
+ expect(c.node.dataset.demoStep).toBe('13');
+ expect(times.first[1]).toBeLessThan(times.second[0]);
+ expect(times.second[1]).toBeLessThan(times.product[0]);
+ expect(times.summary[1]).toBeLessThan(times.crm[0]);
+ expect(times.crm[1]).toBeLessThan(8000);
 });
 
 test('Desk shows the Shopify lookup before revealing both orders in sequence',()=>{
@@ -144,9 +172,9 @@ test('scrolling or clicking completed analytics never replays finished charts or
 
 test('Desk scrubber seeks backwards and forwards, stays paused through hover and resumes explicitly',async()=>{
  const c=setup(true,18,true,true);
- c.scrub.value='1000';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('17');expect(c.node.dataset.timelinePaused).toBe('true');expect(c.scrubTime.textContent).toBe('1:06 / 1:06');
- c.scrub.value='450';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('10');
- c.scrub.value='100';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('1');expect(c.scrubTime.textContent).toBe('0:07 / 1:06');c.hoverHandlers.pointerenter();expect(c.node.dataset.timelinePaused).toBe('true');expect(c.timers.size).toBe(0);
+ c.scrub.value='1000';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('17');expect(c.node.dataset.timelinePaused).toBe('true');expect(c.scrubTime.textContent).toBe('1:12 / 1:12');
+ c.scrub.value='360';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('10');
+ c.scrub.value='100';await c.scrubHandlers.input();await Promise.resolve();expect(c.node.dataset.demoStep).toBe('1');expect(c.scrubTime.textContent).toBe('0:07 / 1:12');c.hoverHandlers.pointerenter();expect(c.node.dataset.timelinePaused).toBe('true');expect(c.timers.size).toBe(0);
  c.media.matches=false;c.intersect(true);c.scrubPlayHandlers.click();expect(c.node.dataset.timelinePaused).toBeUndefined();expect(c.timers.size).toBe(1);
 });
 
