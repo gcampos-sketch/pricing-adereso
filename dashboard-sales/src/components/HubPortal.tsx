@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { installHubNavigation } from '@/lib/hub-navigation';
 import { supabase } from '@/integrations/supabase/client';
 import { readTrustToken } from '@/lib/mfa-trust';
 import { AccountMenu } from '@/components/AuthGate';
@@ -12,6 +13,12 @@ export function HubPortal() {
   const [error, setError] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
+  const [account, setAccount] = useState('');
+  useEffect(() => {
+    const doc = frame.current?.contentDocument;
+    if (frameReady && doc && account) return installHubNavigation(doc, account);
+    return undefined;
+  }, [frameReady, account]);
   const loading = useHubLoadingHost(frame, !frameReady);
   // The child keeps the address in sync; unrelated renders must not reload its frame.
   const [frameSrc] = useState(() => '/hub-content/index.html' + window.location.search);
@@ -25,7 +32,7 @@ export function HubPortal() {
         const response = await fetch('/api/hub/session', { method: 'POST', credentials: 'same-origin', headers: {
           Authorization: `Bearer ${data.session.access_token}`, ...(trust ? { 'x-mfa-trust': trust } : {}),
         } });
-        if (active) { setReady(response.ok); setError(!response.ok); }
+        if (active) { if (response.ok) setAccount(data.session.user.id); setReady(response.ok); setError(!response.ok); }
       } catch { if (active) { setReady(false); setError(true); } }
     };
     void sync();
