@@ -123,7 +123,7 @@ const studioIndustries={
  ecommerce:{
   name:'Ecommerce',service:'Venta y postventa',intro:'Dos casos de ecommerce. Juan elige una cafetera y Martín consulta su pedido.',
   labels:['Agente IA','Venta','Recomendación','Carrusel','Comparar','Carrito','Checkout','Postventa','Ejecutivo','Reasignar','Entrega'],
-  preview:['Busco una cafetera de cápsulas.','Aura Pro · Carrito','Checkout · Aura Pro','Pedido #1087 · En preparación','Pedido #1087 · Solicita un ejecutivo.'],
+  preview:['Busco una cafetera de cápsulas.','Aura Pro · Carrito','Aura Pro · Enlace de pago enviado','Pedido #1087 · En preparación','Pedido #1087 · Solicita un ejecutivo.'],
   question:'Somos cuatro en casa. ¿Qué cafetera me recomiendas?',
   reply:'Juan, te recomiendo la Aura Pro por su depósito de un litro.',
   tools:['Tienda conectada','Consultando catálogo y stock…','2 cafeteras disponibles'],
@@ -172,10 +172,10 @@ function shoppingMessages(key='ecommerce'){
   html+=card(3,'Primera visita','Evaluación facial','Consulta presencial · 30 minutos','Clínica Las Condes')+ai(4,'La evaluación es solo una consulta. ¿Quieres que busque una hora para ti?','10:33');
  }
  if(key==='ecommerce')return html+
-  user(5,'Me llevo la Pro.','10:33')+
+  user(5,'Quiero una Aura Pro. ¿Cómo pago?','10:33')+
   card(5,'Carrito creado · 1 producto','Cafetera Aura Pro × 1','Retiro en tienda · Sin costo','Total $84.990')+
-  ai(6,'Aquí puedes completar tu compra, Juan.','10:34')+
-  card(6,'Checkout · Tienda conectada','Aura Pro · $84.990','Retiro en tienda','Ir al checkout ↗')+
+  ai(6,'Listo, Juan. Te dejo el enlace para pagar tu Aura Pro.'+
+   '<span class="br-checkout-link"><b>Ir al checkout ↗</b><span>tienda.example/checkout/aura-pro</span></span>','10:34')+
   user(7,'Hola, ¿cómo va mi pedido #1087?','11:10')+
   '<div class="br-studio-tool" data-demo-show="7"><b data-studio-query-pending>Consultando el pedido #1087…</b><b data-studio-query-result>Pedido encontrado</b></div>'+
   ai(7,'Martín, tu pedido #1087 está en preparación. Podrás retirarlo el sábado en tienda.','11:11','data-studio-query-result')+
@@ -825,10 +825,12 @@ function createShoppingDemo(node){
   node.dataset.demoStep=String(phase);node.dataset.studioFocus=phase===0?'assign':commerce&&phase>=9?'handoff':phase>=5&&phase<=7?'working':'conversation';node.querySelectorAll('[data-studio-owner]').forEach(el=>el.textContent=owner);const ticketOwner=node.querySelector('[data-studio-ticket-owner]');if(ticketOwner&&!node.dataset.studioReassigning&&!node.dataset.studioAssigning)ticketOwner.textContent=owner==='Agente IA'?'✦ Agente IA':owner;const aiCount=node.querySelector('[data-studio-ai-count]'),humanCount=node.querySelector('[data-studio-human-count]');if(aiCount)aiCount.textContent=commerce&&phase>=10||phase===0&&!node.dataset.studioArrived?'2':'3';if(humanCount)humanCount.textContent=commerce&&phase>=10?'2':'1';node.dataset.shoppingWriting=String(phase===1);node.querySelectorAll('[data-demo-show]').forEach(el=>el.hidden=!el.dataset.demoShow.split(',').includes(String(phase))||(handingOff&&el.dataset.shoppingTurn==='9'));node.querySelectorAll('[data-demo-phase]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.demoPhase)===phase)));
   node.querySelectorAll('[data-shopping-reply]').forEach(el=>el.textContent=phase===1?reply.slice(0,progress):reply);
   if(commerce){
+  const cart=node.querySelector('.br-studio-receipt[data-shopping-turn="5"]');
+  if(cart&&phase===5)cart.hidden=progress===0;
   tags.forEach((tag,index)=>{tag.hidden=!(index===0?!post&&(phase>5||phase===5&&progress>0):index===1?post:phase>=8);if(index===2)tag.textContent='Solicita ejecutivo';});node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent='Abierto');node.querySelector('[data-shopping-empty-tags]').hidden=phase>5||phase===5&&progress>0;
   let remaining=phase>6?fieldLength:phase===6?progress:0;
   fields.forEach((field,index)=>{const length=field.dataset.shoppingValue.length,typed=Math.max(0,Math.min(length,remaining));field.textContent=index===3&&phase<8?'—':phase===finalPhase&&index===3?'Sofía · Logística':typed?field.dataset.shoppingValue.slice(0,typed):'—';field.classList.toggle('is-filling',phase===6&&remaining>=0&&remaining<length);remaining-=length+12;});
-  node.querySelector('[data-shopping-summary]').textContent=phase===finalPhase?'Sofía recibe el ticket #1043 con el pedido #1087, su estado y la conversación completa. Pendiente de atención humana.':phase>=8?summary:phase>=7?'Pedido #1087 en preparación. Retiro previsto para el sábado. La IA respondió con los datos de la tienda.':phase>=5?'Juan agregó una Aura Pro al carrito.':'La IA dejará el contexto de la conversación.';
+  node.querySelector('[data-shopping-summary]').textContent=phase===finalPhase?'Sofía recibe el ticket #1043 con el pedido #1087, su estado y la conversación completa. Pendiente de atención humana.':phase>=8?summary:phase>=7?'Pedido #1087 en preparación. Retiro previsto para el sábado. La IA respondió con los datos de la tienda.':phase===6?'La IA envió a Juan el enlace de pago de su Aura Pro.':phase===5&&progress>0?'Carrito creado con una Aura Pro.':phase===5?'Juan quiere comprar una Aura Pro.':'La IA dejará el contexto de la conversación.';
   node.querySelector('.br-ticket-tag-area').classList.toggle('is-filling',phase===5);
   }else{
    node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent=phase===10?'Confirmado':'Abierto');
@@ -862,7 +864,7 @@ function createShoppingDemo(node){
   scrollConversation(handoff?8:next,animate&&!switching);
   if(industry==='ecommerce'&&next===7&&animate&&!reduce.matches){node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1,offset:0},{opacity:1,offset:.85},{opacity:0,offset:1}],{duration:1700,fill:'both'})));node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:600,delay:1700,fill:'both',easing:'ease-out'})));}if(industry==='ecommerce'&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);}
  function schedule(){clear();paint();for(const effect of visuals){if(effect.playState==='finished')continue;if(active())effect.play?.();else effect.pause?.();}if(!active()||phase===finalPhase)return;
-  const delay=industry==='ecommerce'&&phase<=6?[intakeDelay+intakeDuration+350,38,650,1650,1450,1200,36][phase]:
+  const delay=industry==='ecommerce'&&phase<=6?[intakeDelay+intakeDuration+350,38,650,1650,1450,1200,46][phase]:
    phase===1?38:phase===5?3200:phase===6?3950:({0:intakeDelay+intakeDuration+500,2:1500,3:4000,4:3400,7:5800,8:6200,9:handoffDuration+750}[phase]||2200);
   const wait=remainingDelay??(caseIntro!==null?2400:delay);
   remainingDelay=null;deadline=Date.now()+wait;
@@ -877,7 +879,9 @@ function createShoppingDemo(node){
     schedule();return;
    }
    if(phase===1&&progress<reply.length){progress=Math.min(reply.length,progress+2);paint();schedule();return;}
-   if(industry==='ecommerce'&&phase===5&&progress===0){progress=1;paint();schedule();return;}
+   if(industry==='ecommerce'&&phase===5&&progress===0){
+    progress=1;paint();scrollConversation(5,true);schedule();return;
+   }
    if(industry==='ecommerce'&&phase===6&&progress<fieldLength){progress++;paint();schedule();return;}
    enter(phase+1);schedule();
   },wait);
