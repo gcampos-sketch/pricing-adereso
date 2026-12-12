@@ -170,13 +170,19 @@
 .br-pdf-export .br-journey-index>a {min-width:0;border:1px solid #ffffff15;border-radius:13px;padding:20px}
 .br-pdf-export .br-journey-panel {padding:24px;border:1px solid #ffffff17;border-radius:18px;background:#14161b;gap:30px}
 /* Secondary trust footer: separated from the customer proof, with one consistent layout. */
+.br-proof-intro>div:first-child{min-width:0;container:proof-copy / inline-size}
+.br-proof-intro>div:first-child h2{font-size:clamp(18px,6.85cqi,36px)}
+.br-proof-intro>div:first-child p{max-width:none;font-size:clamp(12px,2.78cqi,14px);text-wrap:balance}
+@container proof-copy (min-width:390px){
+  .br-proof-intro p>span{display:block}
+}
 #brochureView .br-proof-security.br-official-credentials {
   grid-template-columns:1.1fr 1.05fr .75fr .75fr;
   align-items:center;
   gap:28px;
-  margin-top:40px;
-  padding-top:24px;
-  border-top:1px solid #ffffff12;
+  margin-top:36px;
+  padding-top:0;
+  border-top:0;
 }
 #brochureView .br-official-credentials>.br-credential {
   display:grid;
@@ -211,10 +217,10 @@
 
 #brochureView #br-credentials>.br-source-note {margin-top:12px}
 @media(max-width:1050px) {
-  #brochureView .br-proof-security.br-official-credentials {grid-template-columns:1fr 1fr;gap:20px 24px;margin-top:32px;padding-top:22px}
+  #brochureView .br-proof-security.br-official-credentials {grid-template-columns:1fr 1fr;gap:20px 24px;margin-top:32px;padding-top:0}
 }
 @media(max-width:540px) {
-  #brochureView .br-proof-security.br-official-credentials {gap:18px 16px;margin-top:30px;padding-top:22px}
+  #brochureView .br-proof-security.br-official-credentials {gap:18px 16px;margin-top:30px;padding-top:0}
   #brochureView .br-official-credentials>.br-credential {border:0!important;padding:0;min-height:36px}
   #brochureView .br-official-credentials>.br-credential-meta {grid-column:1/-1;margin-bottom:4px}
   #brochureView .br-official-credentials>.br-credential-iso {grid-column:1/-1;grid-template-columns:84px minmax(0,1fr)}
