@@ -162,15 +162,26 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
   const observer = new MutationObserver(decorate);
   observer.observe(rail, { childList: true });
   decorate();
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
   rail.addEventListener('pointerleave', () => {
+    clearTimeout(hoverTimer);
     if (!rail.matches(':focus-visible') && !rail.querySelector(':focus-visible')) rail.classList.add('hn-hide');
   }, options);
   rail.addEventListener('focusin', () => {
     if (rail.querySelector(':focus-visible')) rail.classList.remove('hn-hide');
   }, options);
-  rail.addEventListener('pointerenter', () => rail.classList.remove('hn-hide'), options);
+  // Allow brief crossings from Reports without covering the active report menu.
+  rail.addEventListener('pointerenter', event => {
+    clearTimeout(hoverTimer);
+    if (event.pointerType === 'mouse' && rail.querySelector('[data-tool="dashboard"][aria-current="page"]')
+        && !rail.querySelector(':focus-visible')) {
+      rail.classList.add('hn-hide');
+      hoverTimer = setTimeout(() => rail.classList.remove('hn-hide'), 320);
+    } else rail.classList.remove('hn-hide');
+  }, options);
   rail.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      clearTimeout(hoverTimer);
       rail.querySelector<HTMLButtonElement>('.ar-brand')?.focus();
       rail.classList.add('hn-hide');
     } else rail.classList.remove('hn-hide');
@@ -195,6 +206,7 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
   listen(doc);
   window.addEventListener('keydown', shortcutHandler, options);
   return () => {
+    clearTimeout(hoverTimer);
     controller.abort();
     observer.disconnect();
     dialog.remove();

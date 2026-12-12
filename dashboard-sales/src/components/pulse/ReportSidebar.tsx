@@ -51,18 +51,22 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
   const [peekOpen, setPeekOpen] = useState(false);
   const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancelPeekClose = () => { clearTimeout(peekTimer.current); };
-  const showPeek = () => {
+  const showPeek = (delay = 0) => {
     cancelPeekClose();
-    if (collapsed && window.matchMedia('(min-width: 1051px)').matches) setPeekOpen(true);
+    if (!collapsed || !window.matchMedia('(min-width: 1051px)').matches) return;
+    if (delay) peekTimer.current = setTimeout(() => setPeekOpen(true), delay);
+    else setPeekOpen(true);
   };
   const hidePeek = () => {
     cancelPeekClose();
+    if (!peekOpen) return;
     peekTimer.current = setTimeout(() => {
-      if (!document.getElementById('dashboard-report-panel')?.contains(document.activeElement)) setPeekOpen(false);
-    }, 180);
+      if (!document.querySelector('#dashboard-report-panel :focus-visible')) setPeekOpen(false);
+    }, 110);
   };
   useEffect(() => () => clearTimeout(peekTimer.current), []);
   useEffect(() => {
+    cancelPeekClose();
     setPeekOpen(false);
     if (collapsed && presentation === 'panel' && document.getElementById('dashboard-report-panel')?.contains(document.activeElement)) {
       document.querySelector<HTMLButtonElement>('.report-subnav-open')?.focus();
@@ -116,13 +120,13 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
     </div>
     {mobileOpen && <div className="report-subnav-backdrop" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
     <div className="report-subnav-hover-zone"
-      onPointerEnter={event => { if (event.pointerType === 'mouse') showPeek(); }}
+      onPointerEnter={event => { if (event.pointerType === 'mouse') showPeek(260); }}
       onPointerLeave={hidePeek}
-      onFocusCapture={showPeek}
+      onFocusCapture={event => { if (event.target.matches(':focus-visible')) showPeek(); }}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) hidePeek(); }}>
       {collapsed && <div className="report-subnav-edge" data-peek={peekOpen}>
-        <button type="button" aria-label="Abrir reportes desde el borde" aria-controls="dashboard-report-panel" aria-expanded={peekOpen} onClick={onCollapse}>
-          <PanelLeftOpen aria-hidden="true" />
+        <button type="button" aria-label="Fijar reportes" aria-controls="dashboard-report-panel" aria-expanded={peekOpen} onClick={onCollapse}>
+          <PanelLeftOpen aria-hidden="true" /><span>Reportes</span>
         </button>
       </div>}
     <aside id="dashboard-report-panel" className="report-subnav" data-collapsed={collapsed} data-peek={peekOpen} data-mobile-open={mobileOpen} aria-label="Reportes del dashboard">
