@@ -204,6 +204,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     <DialogContent
       className={warning ? "onboarding-dialog development-dialog warning-cards-dialog" : "onboarding-dialog"}
       overlayClassName={warning ? "deal-cards-backdrop" : ""}
+      positionByInsets={warning}
       onOpenAutoFocus={() => {
         if (!trigger.current && document.activeElement instanceof HTMLElement) trigger.current = document.activeElement;
       }}
