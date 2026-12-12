@@ -103,20 +103,32 @@
 .client-progress-table tbody th { min-width: 170px; }
 .client-progress-table td { min-width: 95px; }
 .client-progress-table th button { color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
-.client-progress-stage-overview { display: grid; gap: 6px; margin-block: 16px; }
-.client-progress-stage-overview button {
+.client-progress-stage-overview {
   display: grid;
-  grid-template-columns: minmax(110px, 1fr) minmax(60px, 3fr) 3ch;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 10px;
-  text-align: left;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  grid-template-columns: repeat(5, minmax(94px, 1fr)) clamp(102px, 12%, 148px);
+  gap: 8px; margin-block: 16px; padding: 3px;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin;
 }
-.client-progress-stage-overview strong { text-align: end; }
-.client-progress-stage-bar { height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 8%, transparent); }
-.client-progress-stage-bar span { display: block; height: 100%; background: #578afa; border-radius: inherit; }
+.client-progress-stage-overview button {
+  display: grid; grid-template-rows: auto 1fr auto 5px;
+  min-width: 0; gap: 8px; padding: 12px 9px; text-align: left;
+  border: 1px solid var(--border); background: var(--progress-surface);
+  scroll-snap-align: start; cursor: pointer;
+}
+.client-progress-stage-overview button[aria-pressed="false"]:hover { background: var(--progress-hover); }
+.client-progress-stage-overview button:focus-visible { outline: 2px solid #90b7ff; outline-offset: 1px; }
+.client-progress-stage-overview small {
+  display: flex; align-items: center; justify-content: space-between;
+  color: var(--muted-foreground); font-size: 11px; line-height: 16px; font-weight: 600;
+}
+.client-progress-stage-name { font-size: 12px; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
+.client-progress-stage-overview strong { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.client-progress-stage-bar { overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+.client-progress-stage-bar span { display: block; height: 100%; background: #75a0ff; border-radius: inherit; }
+.client-progress-stage-overview button[data-service="true"][aria-pressed="false"] {
+  border-color: #50c99b48; background: #50c99b0c;
+}
+.client-progress-stage-overview button[data-service="true"] small { color: #69dcac; }
 .client-progress-matrix { border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
 .client-progress-matrix h2 { font-weight: 650; }
 .client-progress-matrix p { margin: 8px 0; color: var(--muted-foreground); }
