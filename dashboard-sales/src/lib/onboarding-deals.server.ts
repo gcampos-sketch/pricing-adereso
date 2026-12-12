@@ -10,7 +10,7 @@ import { STAGE_FULL_LABELS } from "./pulse.server";
 import { calendarDate } from "./service-overview";
 import { PROJECT_NEXT_PARTIES } from "./project-delivery";
 import {
-  PRE_KICKOFF_STAGE, WARNING_CONVERSATION, WARNING_STAGE, currentWarningConversation,
+  DEAL_CONTACT_PROPERTIES, PRE_KICKOFF_STAGE, WARNING_CONVERSATION, WARNING_STAGE, currentWarningConversation, dealContactSummary,
   warningActivity, warningNoteTouch, warningTimeline,
 } from "./warning-deals";
 import {
@@ -90,7 +90,7 @@ export async function readProjectCompanyCsms(ids: string[]) {
 const plainNote = (html: string) => load(html.replace(/<(?:br\b[^>]*|\/p|\/div|\/li|\/h[1-6])>/gi, " "), {}, false)
   .text().replace(/\s+/g, " ").trim();
 
-async function readWarningChannels(deals: readonly { id: string }[]) {
+async function readDealContactChannels(deals: readonly { id: string }[]) {
   const names = new Map<string, string>();
   const [emails, communications, calls, meetings] = await Promise.all([
     readDealActivityChannel("emails", deals, names),
@@ -105,6 +105,30 @@ async function readWarningChannels(deals: readonly { id: string }[]) {
     readDealActivityChannel("meetings", deals, names),
   ]);
   return { emails, communications, calls, meetings };
+}
+
+function contactNotes(id: string, data: Awaited<ReturnType<typeof readActivities>> | null) {
+  const links = data?.links.get(id);
+  if (!data || !links) return { notes: [], notesComplete: false };
+  return {
+    notesComplete: links.every(note => data.records.has(note)),
+    notes: links.flatMap(note => {
+      const p = data.records.get(note)?.properties;
+      const touch = p && warningNoteTouch(plainNote(p["hs_note_body"] ?? ""), p["hs_timestamp"] ?? null);
+      return touch ? [touch] : [];
+    }),
+  };
+}
+
+export async function readDealContactSummaries(deals: readonly RawDeal[]) {
+  if (!deals.length) return {};
+  const [channels, notes] = await Promise.all([
+    readDealContactChannels(deals),
+    readActivities(deals.map(deal => deal.id), "notes").catch(() => null),
+  ]);
+  const now = Date.now();
+  return Object.fromEntries(deals.map(({ id, properties }) =>
+    [id, dealContactSummary(warningActivity(id, properties, channels, now, contactNotes(id, notes)))] as const));
 }
 
 function evidenceFor(
@@ -149,7 +173,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
     ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),
     ...(warningMode ? [
-      "notes_last_contacted", "notes_last_updated", WARNING_CONVERSATION, "hs_next_step",
+      ...DEAL_CONTACT_PROPERTIES, WARNING_CONVERSATION,
       "sspp_motivo_del_riesgo_o_bloqueo", "sspp_pendientes_de_adereso", "sspp_pendientes_del_cliente",
       "sspp_avance_verificado_y_proximo_hito", "sspp_de_quien_depende_el_proximo_avance",
     ] : []),
@@ -167,7 +191,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     readCompanies(scope, rollout).catch(() => null),
     rollout ? null : readActivities(scope, "emails").catch(() => null),
     rollout ? null : readActivities(scope, "notes").catch(() => null),
-    mode === "warning" ? readWarningChannels(cohort) : null,
+    warningMode ? readDealContactChannels(cohort) : null,
   ]);
   const now = Date.now();
   const stageDate = (raw?: string | null) => {
@@ -191,7 +215,6 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     const company = companyId && companies?.companies.get(companyId);
     const csm = company ? company.properties["csm"]?.trim() : null;
     const health = company ? company.properties["salud"]?.trim() : null;
-    const noteIds = notes?.links.get(id);
     const text = (key: string) => p[key]?.trim() || null;
     rows[id] = {
       ...(warningMode ? { warningUnblock: {
@@ -204,13 +227,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
       } } : {}),
       ...(warningChannels ? {
         warningContact: warningActivity(id, p, warningChannels, now, {
-          enteredAt: warning?.enteredAt ?? null,
-          notesComplete: !!noteIds && noteIds.every(noteId => notes!.records.has(noteId)),
-          notes: (noteIds ?? []).flatMap(noteId => {
-            const props = notes?.records.get(noteId)?.properties;
-            const touch = props && warningNoteTouch(plainNote(props["hs_note_body"] ?? ""), props["hs_timestamp"] ?? null);
-            return touch ? [touch] : [];
-          }),
+          ...contactNotes(id, notes), enteredAt: warning?.enteredAt ?? null,
         }),
         warningConversation: currentWarningConversation(p[WARNING_CONVERSATION], warning?.enteredAt ?? null, now),
       } : {}),

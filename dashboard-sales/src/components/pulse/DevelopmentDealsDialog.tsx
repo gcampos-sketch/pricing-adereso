@@ -9,7 +9,9 @@ import { pipelineLocalDay } from '@/lib/pipeline-cohorts';
 import {
   deliveryOverdue, developmentHealth, PROJECT_ADVANCE_LABEL, type DevelopmentDealSignals, type ProjectHealth,
 } from '@/lib/project-delivery';
-import { getDevelopmentDealSignals } from '@/lib/project-delivery.functions';
+import { getDevelopmentDealContact, getDevelopmentDealSignals } from '@/lib/project-delivery.functions';
+import type { DealContactSummary } from '@/lib/warning-deals';
+import { DealCardOperations } from './DealCardOperations';
 import type { DealDTO } from '@/lib/pulse-types';
 import './DevelopmentDealsDialog.css';
 
@@ -28,13 +30,13 @@ const dateLabel = new Intl.DateTimeFormat('es-CL', {
 });
 const findable = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-function DevelopmentDealCard({ deal, signals, health, today }: {
-  deal: DealDTO; signals: DevelopmentDealSignals | null | undefined; health: ProjectHealth; today: string;
+function DevelopmentDealCard({ deal, signals, contact, loadingContact, health, today }: {
+  deal: DealDTO; signals: DevelopmentDealSignals | null | undefined; contact: DealContactSummary | undefined;
+  loadingContact: boolean; health: ProjectHealth; today: string;
 }) {
   const status = healthLabels[health];
   const stage = (signals?.stage ?? deal.stageId) === PROJECT_PILOT_STAGE ? 'E6.3 · Piloto' : 'E6.2 · Desarrollo';
   const headline = signals?.blocker ?? signals?.viabilityReason;
-  const legacyAlert = deal.financeAlert?.trim() || null;
   const warningReasons = signals?.warningReasons ?? [];
   const date = signals?.targetDelivery;
   const overdue = signals && deliveryOverdue(signals, today);
@@ -71,13 +73,14 @@ function DevelopmentDealCard({ deal, signals, health, today }: {
       </dl>
       {overdue && <span>Vencida</span>}
     </div>
-    {(headline || warningReasons.length > 0 || legacyAlert) && <div className="development-signals">
+    {(headline || warningReasons.length > 0) && <div className="development-signals">
       {headline && <div><h4>{reasonLabel}</h4><p className={longReason ? 'development-reason-preview' : undefined}>{headline}</p></div>}
       {warningReasons.length > 0 && <div><h4>Motivos de Warning registrados</h4><ul className="development-tags">
         {warningReasons.map(reason => <li key={reason}>{reason}</li>)}
       </ul></div>}
-      {legacyAlert && <div><h4>Alerta de Finanzas</h4><p>{legacyAlert}</p></div>}
+
     </div>}
+    <DealCardOperations billing={signals?.billing} contact={contact} loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
     {more.length > 0 && <details className="development-more">
       <summary>Hitos y detalles <ChevronDown size={15} aria-hidden="true" /></summary>
       <dl>{more.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>
@@ -85,8 +88,9 @@ function DevelopmentDealCard({ deal, signals, health, today }: {
   </article>;
 }
 
-export function DevelopmentDealCards({ deals, details, today }: {
-  deals: DealDTO[]; details: SignalsById | undefined; today: string;
+export function DevelopmentDealCards({ deals, details, contacts, loadingContact, today }: {
+  deals: DealDTO[]; details: SignalsById | undefined; contacts: Record<string, DealContactSummary> | undefined;
+  loadingContact: boolean; today: string;
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -119,7 +123,7 @@ export function DevelopmentDealCards({ deals, details, today }: {
       </label>
     </div>
     {visible.length ? <div className="development-grid">
-      {visible.map(card => <DevelopmentDealCard {...card} today={today} key={card.deal.id} />)}
+      {visible.map(card => <DevelopmentDealCard {...card} contact={contacts?.[card.deal.id]} loadingContact={loadingContact} today={today} key={card.deal.id} />)}
     </div> : <p className="development-message">No hay deals que coincidan con esta búsqueda y estado.</p>}
   </>;
 }
@@ -134,6 +138,19 @@ export function DevelopmentDealsDialog({ deals, now, onClose, returnFocus }: {
       const batches = Array.from({ length: Math.ceil(ids.length / 100) }, (_, batch) => ids.slice(batch * 100, batch * 100 + 100));
       const received = await Promise.all(batches.map(group => getDevelopmentDealSignals({ data: { ids: group } })));
       return Object.assign({}, ...received) as SignalsById;
+    },
+    enabled: ids.length > 0,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const contact = useQuery({
+    queryKey: ['development-deal-contact', ids],
+    queryFn: async () => {
+      const batches = Array.from({ length: Math.ceil(ids.length / 50) }, (_, batch) => ids.slice(batch * 50, batch * 50 + 50));
+      const responses = await Promise.allSettled(batches.map(group => getDevelopmentDealContact({ data: { ids: group } })));
+      const successful = responses.filter(response => response.status === 'fulfilled');
+      const rows: Record<string, DealContactSummary> = Object.assign({}, ...successful.map(response => response.value));
+      return { rows, partial: successful.length !== responses.length };
     },
     enabled: ids.length > 0,
     retry: false,
@@ -154,7 +171,11 @@ export function DevelopmentDealsDialog({ deals, now, onClose, returnFocus }: {
         {result.isError && <div className="development-message" role="status">
           No se pudieron consultar todos los detalles de HubSpot. <button type="button" onClick={() => void result.refetch()}>Reintentar</button>
         </div>}
-        {!result.isLoading && <DevelopmentDealCards deals={deals} details={result.data} today={today} />}
+        {contact.data?.partial && <p className="development-message" role="status">
+          Faltan algunas lecturas de actividad. <button type="button" onClick={() => void contact.refetch()}>Reintentar actividad</button>
+        </p>}
+        {!result.isLoading && <DevelopmentDealCards deals={deals} details={result.data}
+          contacts={contact.data?.rows} loadingContact={contact.isLoading || contact.isFetching} today={today} />}
       </div>
     </DialogContent>
   </Dialog>;

@@ -13,16 +13,26 @@ export const getProjectDelivery = createServerFn({ method: 'GET' })
     return readProjectDelivery(data.role, data.fresh);
   });
 
+function validateDevelopmentDeals(input: { ids: string[] }) {
+  if (!Array.isArray(input?.ids) || !input.ids.length || input.ids.length > 100 ||
+    input.ids.some(id => typeof id !== 'string' || !/^\d{1,20}$/.test(id))) {
+    throw new Error('Selección de negocios inválida.');
+  }
+  return { ids: [...new Set(input.ids)] };
+}
+
 export const getDevelopmentDealSignals = createServerFn({ method: 'POST' })
   .middleware([requireMfa])
-  .validator((input: { ids: string[] }) => {
-    if (!Array.isArray(input?.ids) || !input.ids.length || input.ids.length > 100 ||
-      input.ids.some(id => typeof id !== 'string' || !/^\d{1,20}$/.test(id))) {
-      throw new Error('Selección de negocios inválida.');
-    }
-    return { ids: [...new Set(input.ids)] };
-  })
+  .validator(validateDevelopmentDeals)
   .handler(async ({ data }) => {
     const { readDevelopmentDealSignals } = await import('./project-delivery.server');
     return readDevelopmentDealSignals(data.ids);
+  });
+
+export const getDevelopmentDealContact = createServerFn({ method: 'POST' })
+  .middleware([requireMfa])
+  .validator(validateDevelopmentDeals)
+  .handler(async ({ data }) => {
+    const { readDevelopmentDealContact } = await import('./project-delivery.server');
+    return readDevelopmentDealContact(data.ids);
   });

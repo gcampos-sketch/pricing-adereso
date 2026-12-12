@@ -1,6 +1,9 @@
 import { ArrowUpRight, ChevronDown, ListChecks, TriangleAlert } from "lucide-react";
 import { fastTrackLabels, warningUnblockDetails, type OnboardingDeal } from "@/lib/onboarding-deals";
+import { DealCardOperations } from "./DealCardOperations";
 import type { DealDTO } from "@/lib/pulse-types";
+
+const conversationDate = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
 
 export function WarningDealCard({ deal, info, owner, age, priority, loading, expanded, onExpand }: {
   deal: DealDTO; info: OnboardingDeal | undefined; owner: string; age: string;
@@ -38,8 +41,13 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
         <ul className="warning-card-suggestions">{evidence.suggested.map(text => <li key={text}>{text}</li>)}</ul>
       </> : <p>{loading ? "Consultando pendientes…" : info ? "Sin un paso de desbloqueo registrado." : "Pendientes sin verificar."}</p>}
     </section>
+    <DealCardOperations billing={info} contact={info?.warningContact} loadingContact={loading} fallbackFinanceAlert={deal.financeAlert} />
+    {info?.warningConversation && <section className="warning-card-reason warning-card-conversation">
+      <h4>Última conversación en Warning · <time dateTime={info.warningConversation.date}>{conversationDate.format(new Date(info.warningConversation.date))}</time></h4>
+      <p>{info.warningConversation.text}</p>
+    </section>}
     <button type="button" className="warning-card-details" aria-expanded={expanded} onClick={onExpand}>
-      Contacto, facturación y detalles <ChevronDown size={16} aria-hidden="true" />
+      Historial y detalles <ChevronDown size={16} aria-hidden="true" />
     </button>
   </div>;
 }
