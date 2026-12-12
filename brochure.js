@@ -240,9 +240,11 @@ const channelIcon=(channel)=>`<svg class="br-channel-icon br-channel-icon-${chan
 const demoControls=(labels,skip=[])=>`<div class="br-demo-controls ${skip.length?'br-demo-scrubber':''}" aria-label="${skip.length?'Reproducción del recorrido':'Pasos del ejemplo'}">${skip.length?`<button type="button" data-desk-timeline-play aria-label="Reproducir o pausar recorrido">▶</button><div class="br-scrub-main"><div class="br-scrub-heading"><span data-desk-timeline-label>Consulta</span><time data-desk-timeline-time>0:00</time></div><input type="range" min="0" max="1000" step="1" value="0" data-desk-timeline aria-label="Posición de la animación de Desk"><div class="br-scrub-ends"><span>Consulta</span><span>Analítica</span></div></div>`:''}${labels.map((label,i)=>skip.includes(i)?'':`<button type="button" data-demo-phase="${i}" aria-pressed="${i===0}"><i>${i+1}</i>${label}</button>`).join('')}<button type="button" data-demo-replay aria-label="Repetir ejemplo" title="Repetir ejemplo">↻</button></div>`;
 function studioChapters(industry){
  const chapters=industry==='ecommerce'?[[0,'Agente IA'],[1,'Venta'],[5,'Checkout'],[7,'Postventa'],[8,'Derivación']]:
+  industry==='assisted'?[[0,'Agente IA'],[3,'Productos'],[5,'Datos'],[7,'Entrega'],[8,'Derivación']]:
   [[0,'Agente IA'],[1,'Consulta'],[3,industry==='auto'?'Modelos':'Evaluación'],[5,industry==='auto'?'Test drive':'Reserva'],[9,'Asistencia']];
  return chapters.map(([step,label])=>`<button type="button" data-studio-chapter data-demo-phase="${step}">${label}</button>`).join('');
 }
+const coffeeCards=[['Compacta','Aura Mini','Depósito de 600 ml','$49.990'],['Recomendada','Aura Pro','Depósito de 1 litro','$84.990']];
 const studioIndustries={
  ecommerce:{
   name:'Ecommerce',service:'Venta y postventa',intro:'Dos casos de ecommerce. Juan elige una cafetera y Martín consulta su pedido.',
@@ -251,8 +253,17 @@ const studioIndustries={
   question:'Somos cuatro en casa. ¿Qué cafetera me recomiendas?',
   reply:'Juan, ¿cuántos cafés preparan al día entre los cuatro?',
   tools:['Tienda conectada','Consultando catálogo y stock…','2 cafeteras disponibles'],
-  cards:[['Compacta','Aura Mini','Depósito de 600 ml','$49.990'],['Recomendada','Aura Pro','Depósito de 1 litro','$84.990']],
+  cards:coffeeCards,
   seeds:['¿Dónde está mi pedido?','¿Tienen stock disponible?'],
+ },
+ assisted:{
+  name:'Ecommerce asistido',service:'Venta asistida',intro:'La IA recomienda un producto y reúne los datos para que Ventas cierre la compra.',
+  labels:['Agente IA','Consulta','Preferencias','Productos','Elección','Contacto','RUT','Entrega','Derivación','Asignación','Ventas'],
+  preview:['Busco una cafetera para la oficina.','Quiero comprar la Aura Pro.','Aura Pro · Datos de contacto','Aura Pro · Entrega','Aura Pro · Ventas'],
+  question:'Busco una cafetera de cápsulas para la oficina. ¿Cuál me recomiendas?',
+  reply:'Hola, Juan. ¿Cuántas personas la usarían?',
+  tools:['Tienda conectada','Consultando catálogo y stock…','2 cafeteras disponibles'],
+  cards:coffeeCards,seeds:['¿Tienen descuentos por volumen?','¿Dónde puedo retirar mi compra?'],
  },
  auto:{
   name:'Automotriz',service:'Asesoría automotriz',intro:'De la recomendación del auto a la prueba de manejo.',
@@ -281,24 +292,37 @@ function shoppingMessages(key='ecommerce'){
  const s=studioIndustries[key];
  // The second ecommerce ticket has its own message history.
  const visibleFrom=n=>studioFrom(n,key==='ecommerce'&&n<7?6:10);
- const bubble=(n,client,body,time,attrs='')=>`<div class="br-shopping-message br-shopping-${client?'customer':'ai'}" data-demo-show="${visibleFrom(n)}" data-shopping-turn="${n}" ${attrs}>${body}<small>${client?(key==='ecommerce'&&n>=7?'Martín':'Juan'):'Agente IA'} · ${time}</small></div>`;
+ const bubble=(n,client,body,time,attrs='',sender='Agente IA')=>`<div class="br-shopping-message br-shopping-${client?'customer':'ai'}" data-demo-show="${visibleFrom(n)}" data-shopping-turn="${n}" ${attrs}>${body}<small>${client?(key==='ecommerce'&&n>=7?'Martín':'Juan'):sender} · ${time}</small></div>`;
  const user=(n,text,time)=>bubble(n,true,text,time);
  const ai=(n,text,time,attrs)=>bubble(n,false,text,time,attrs);
  const card=(n,label,title,detail,action)=>`<div class="br-studio-receipt" data-demo-show="${visibleFrom(n)}" data-shopping-turn="${n}"><small>${label}</small><strong>${title}</strong><span>${detail}</span><b>${action}</b></div>`;
  const later=(n,label)=>`<div class="br-shopping-timejump" data-demo-show="${visibleFrom(n)}">${label}</div>`;
  const art=i=>key==='auto'?`<svg viewBox="0 0 220 110" aria-hidden="true"><ellipse cx="110" cy="93" rx="96" ry="5" fill="#15262933"/><path d="${i?'M16 74L22 47L55 33H130L163 54L198 60L206 79L196 85H14Z':'M18 82V61L49 54Q95 12 155 54L193 63L202 82Z'}" fill="${i?'#536978':'#b38761'}"/><path d="${i?'M34 52L59 37H95V53ZM100 37H128L153 54H100Z':'M58 54Q74 39 97 39V54ZM102 39Q126 39 146 54H102Z'}" fill="#25363d"/><path d="M23 62H36M184 67H199M76 77H142" stroke="#faf5dc" stroke-width="3"/>${[51,165].map(x=>`<circle cx="${x}" cy="81" r="16" fill="#20262b"/><circle cx="${x}" cy="81" r="9" fill="#c1c9c6"/><circle cx="${x}" cy="81" r="4" fill="#657377"/>`).join('')}</svg>`:`<svg viewBox="0 0 180 120" aria-hidden="true"><ellipse cx="90" cy="110" rx="49" ry="5" fill="#0003"/><path d="M62 18h50l12 16v68H50V34z" fill="${i?'#7d8582':'#c0c4b5'}"/><rect x="55" y="34" width="64" height="61" rx="6" fill="#222923"/><rect x="60" y="39" width="54" height="18" rx="4" fill="#414c42"/><circle cx="105" cy="48" r="3" fill="#dbd8a4"/><path d="M81 57h12v13H81z" fill="#afb7a7"/><path d="M75 78h27v20H75zM102 81q15-2 11 10h-11" fill="#e9e7d7"/><rect x="50" y="102" width="74" height="5" rx="2" fill="#77836f"/></svg>`;
- const sale=key==='ecommerce';
+ const assisted=key==='assisted',sale=key==='ecommerce'||assisted;
  const toolStart=sale?2:1;
  const tool=`<div class="br-studio-tool" data-demo-show="${visibleFrom(toolStart)}"><i>✧</i><span><small>${s.tools[0]}</small><b data-demo-show="${toolStart}">${s.tools[1]}</b><b data-demo-show="${visibleFrom(toolStart+1)}">${s.tools[2]}</b></span></div>`;
  let html='<small class="br-shopping-day">HOY</small>'+user(0,s.question,'10:32')+(sale?'':tool)+
  ai(1,`<span data-shopping-reply>${s.reply}</span><i class="br-shopping-caret" aria-hidden="true"></i>`,'10:32');
- if(sale)html+=user(2,'Unos seis. Idealmente, sin tener que rellenar el depósito a cada rato.','10:32')+tool+
+ if(assisted)html+=user(2,'Somos ocho y la usamos todas las mañanas.','10:32')+tool+
+  ai(3,'Para ocho personas te recomiendo la Aura Pro. Su depósito de un litro permite preparar más cafés antes de rellenarlo.','10:33');
+ else if(sale)html+=user(2,'Unos seis. Idealmente, sin tener que rellenar el depósito a cada rato.','10:32')+tool+
   ai(3,'Para seis cafés al día, te recomiendo la Aura Pro. Con su depósito de un litro, tendrás que rellenarlo menos.','10:33');
  if(s.cards){
   html+=`<div class="br-shopping-carousel" data-demo-show="${visibleFrom(3)}" data-shopping-turn="3"><div class="br-shopping-products">${s.cards.map(([tag,name,desc,value],i)=>`<article><div class="br-shopping-product-art">${art(i)}<small>${tag}</small></div><b>${name}</b><span>${desc}</span><strong>${value}</strong></article>`).join('')}</div><small>Catálogo de ejemplo</small></div>`;
  }else{
   html+=card(3,'Primera visita','Evaluación facial','Consulta presencial · 30 minutos','Clínica Las Condes')+ai(4,'La evaluación es solo una consulta. ¿Quieres que busque una hora para ti?','10:33');
  }
+ if(assisted)return html+
+  user(4,'Me gustó la Aura Pro. Quiero comprar una.','10:33')+
+  ai(5,'¡Perfecto! Para preparar tu compra, ¿me das tu nombre completo y correo?','10:34')+
+  bubble(5,true,'Juan Pérez · juan@example.com','10:34','data-assisted-answer')+
+  ai(6,'Gracias, Juan. ¿Cuál es tu RUT para la compra?','10:34')+
+  bubble(6,true,'Mi RUT es ••.•••.•••-K.','10:35','data-assisted-answer')+
+  ai(7,'¿Cómo prefieres recibir tu Aura Pro?<span class="br-fulfillment" role="group" aria-label="Forma de entrega"><button type="button" data-delivery="Retiro en tienda">Retiro en tienda</button><button type="button" data-delivery="Despacho">Despacho</button></span>','10:35')+
+  bubble(7,true,'<span data-delivery-value></span>','10:35','data-assisted-answer')+
+  ai(8,'Listo, Juan. Te paso con Tomás de Ventas para finalizar la compra. Ya tiene tus datos y tu opción de entrega.','10:36')+
+  '<div class="br-shopping-handoff-note" data-demo-show="9,10" data-shopping-turn="9">✓ Tomás · Ventas<br><small>1 Aura Pro · <span data-delivery-value></span><br>Juan Pérez · juan@example.com · RUT ••.•••.•••-K</small></div>'+
+  bubble(10,false,'Hola, Juan. Ya tengo tus datos. Sigamos con la compra de tu Aura Pro.','10:36','','Tomás · Ventas');
  if(sale)return html+
   ai(4,'¿Te preparo el carrito con la Aura Pro?','10:33')+
   user(5,'Quiero una Aura Pro. ¿Cómo pago?','10:33')+
@@ -437,7 +461,7 @@ ${deskAnalytics()}</div></div></div><div class="br-inframe-transport"><nav aria-
 <div class="br-case-intro" aria-hidden="true"><div><strong data-case-heading></strong><span data-case-caption></span></div></div>
 <div id="br-shopping-team-panel" role="region" aria-label="Cola de IA y conversación" data-shopping-panel="team"><div class="br-ticket-demo br-studio-desk-product"><div class="br-desk-rail" aria-hidden="true"><span>＋</span><span>▦</span><span>⌕</span><span>⚙</span><b>✦</b></div><div class="br-desk-shell"><header class="br-desk-header"><img src="logoadereso.webp" alt="Adereso"><b><i></i> Bandeja de entrada</b><span>Analítica⌄</span><span>Módulos</span><span>Administrador</span><small>Ejemplo ilustrativo</small></header><div class="br-desk-session-note"><b>Vista de administrador</b><span>La IA atiende desde la misma bandeja de Desk.</span></div><div class="br-ticket-inside">
 <aside class="br-ticket-list br-studio-ai-queue"><header><b>${icon('ai')} Agente IA</b><span data-studio-ai-count>3</span></header><small><span data-industry-service>Venta y postventa</span> · Atención automática</small><article data-studio-ai-card data-demo-show="0,1,2,3,4,5,6,7,8,9"><div><i class="br-desk-avatar"><span data-case-initial>J</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Juan</span><small>WhatsApp · <span data-case-id>#1042</span></small></b></div><p data-studio-ticket-preview>Busco una cafetera de cápsulas.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-studio-ticket-owner>✦ Agente IA</span></footer></article><article class="br-studio-seed" data-other-ticket><b>Martín</b><p>¿Dónde está mi pedido?</p><small>IA · Consulta de pedido</small></article><article class="br-studio-seed"><b>Elena</b><p>¿Tienen stock disponible?</p><small>IA · Catálogo y stock</small></article></aside>
-<aside class="br-ticket-list br-studio-human-queue"><header><b>Nueva conversación <small>(ejecutivo)</small></b><span data-studio-human-count>1</span></header><small>Conversaciones asignadas</small><article data-studio-human-card data-demo-show="10"><div><i class="br-desk-avatar">M<em>${channelIcon('whatsapp')}</em></i><b>Martín<small>WhatsApp · #1043</small></b></div><p>Pedido #1087 · Solicita un ejecutivo.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip">Sofía · Logística</span></footer></article><article class="br-studio-seed"><b>Paula</b><p>Necesito un cambio.</p><small>Pedro · Postventa</small></article></aside>
+<aside class="br-ticket-list br-studio-human-queue"><header><b>Nueva conversación <small>(ejecutivo)</small></b><span data-studio-human-count>1</span></header><small>Conversaciones asignadas</small><article data-studio-human-card data-demo-show="10"><div><i class="br-desk-avatar"><span data-case-initial>M</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Martín</span><small>WhatsApp · <span data-case-id>#1043</span></small></b></div><p data-human-preview>Pedido #1087 · Solicita un ejecutivo.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-human-owner>Sofía · Logística</span></footer></article><article class="br-studio-seed"><b>Paula</b><p>Necesito un cambio.</p><small>Pedro · Postventa</small></article></aside>
 <section class="br-ticket-thread"><header><i data-case-initial>J</i><div><b><span data-case-name>Juan</span> <small data-case-id>#1042</small></b><span>${channelIcon('whatsapp')} WhatsApp · <span data-studio-owner>Agente IA</span></span></div><strong class="br-case-label" data-case-label>Ecommerce · Venta</strong></header><div class="br-shopping-chatbody br-ticket-chat">${shoppingMessages()}</div><footer><span data-studio-state>◷ Abierto</span><b data-studio-owner>Agente IA</b><span data-industry-service>Venta y postventa</span></footer></section>
 <aside class="br-ticket-properties" hidden aria-hidden="true"><nav aria-label="Información del ticket"><span>▣ Perfil</span><b>◇ Tipificación</b></nav><div class="br-ticket-tag-area"><b>Etiquetas</b><div class="br-ticket-tag-input">Selecciona las etiquetas <span>⌄</span></div><small data-shopping-empty-tags>No se han ingresado etiquetas</small><div class="br-shopping-tags br-shopping-tagged">${['Venta asistida','Estado de pedido','Solicita ejecutivo'].map((label,i)=>`<span data-shopping-tag="${i}" hidden>${label}</span>`).join('')}</div></div>
 <div class="br-ticket-field"><label>Nombre</label><div data-shopping-value="Juan" data-shopping-field="0">—</div></div><div class="br-ticket-field"><label>Producto cotizado</label><div data-shopping-value="Aura Pro" data-shopping-field="1">—</div></div><div class="br-ticket-field"><label>Motivo de consulta</label><div data-shopping-value="Venta asistida" data-shopping-field="2">—</div></div><div class="br-ticket-field"><label>Próximo paso</label><div data-shopping-value="Checkout" data-shopping-field="3">—</div></div><div class="br-ticket-field br-ticket-summary"><label>Resumen de atención</label><div data-shopping-summary>La IA dejará el contexto de la conversación.</div></div><div class="br-ticket-saved" data-demo-show="7,8,9,10">✓ Tipificación lista para continuar</div></aside>
@@ -819,6 +843,10 @@ function createShoppingDemo(node){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),summary='Martín solicita cambiar la fecha de retiro del pedido #1087.';
  let industry='ecommerce',scenario=studioIndustries[industry],reply=node.querySelector('[data-shopping-reply]').textContent;
  const fields=[...node.querySelectorAll('[data-shopping-field]')],tags=[...node.querySelectorAll('[data-shopping-tag]')],stage=node.querySelector('[data-shopping-hover]');
+ let delivery='Retiro en tienda';
+ const assisted=()=>industry==='assisted';
+ const hasHandoff=()=>industry==='ecommerce'||assisted();
+ const executive=()=>assisted()?'Tomás · Ventas':'Sofía · Logística';
  const finalPhase=10,visuals=new Set();let entryPlayed=false,assignmentCleanup=null;
  let phase=reduce.matches?finalPhase:0,progress=0,view='team',entryView='team',visible=false,hovering=false,pinned=false,manual=false,focused=true,timer=null,manualTimer=null;
  let fieldLength=fields.reduce((n,field)=>n+field.dataset.shoppingValue.length+12,0);
@@ -848,7 +876,7 @@ function createShoppingDemo(node){
  let cues=[],duration=0,buttons=[],frame=null,dragging=false,resume=false;
  // The player and scrubber share the delays, including typing and case introductions.
  function buildTimeline(){
-  const sale=industry==='ecommerce';
+  const sale=hasHandoff();
   cues=[];duration=0;
   function add(step,amount,ms,intro=null){
    cues.push({step,amount,ms,intro,start:duration});
@@ -858,14 +886,19 @@ function createShoppingDemo(node){
   add(0,0,intakeDelay+intakeDuration+(sale?350:500));
   for(let n=0;n<reply.length;n+=2)add(1,n,sale?(n?40:3600):38);
   add(1,reply.length,sale?2600:38);
-  if(sale){
+  if(assisted()){
+   [[3200,1200],[5100,2100],[2200,3100],[3600,2600],[3000,2000],[3800,2200]].forEach(([first,last],i)=>{
+    add(i+2,0,first);add(i+2,1,last);
+   });
+  }else if(sale){
    [[3600,1200],[5200,2000],[2200,2700],[2600,1900]].forEach(([first,last],i)=>{
     add(i+2,0,first);add(i+2,1,last);
    });
    for(let n=0;n<=fieldLength;n++)add(6,n,46);
    add(6,fieldLength,2400,7);
   }else [1500,4000,3400,3200,3950].forEach((ms,i)=>add(i+2,0,ms));
-  add(7,0,5800);add(8,0,6200);add(9,0,handoffDuration+750);add(10,0,0);
+  if(!assisted())add(7,0,5800);
+  add(8,0,6200);add(9,0,handoffDuration+750);add(10,0,0);
   buttons=Array.from(node.querySelectorAll('[data-studio-chapter]'));
  }
  function currentCue(){
@@ -982,9 +1015,9 @@ function createShoppingDemo(node){
   const closed={width:start.width+'px',height:start.height+'px',borderRadius:'24px',transform:'translate(0,0)'};
   const open={width:width+'px',height:height+'px',borderRadius:'21px',transform:'translate('+(right-start.right)+'px,'+dy+'px)',boxShadow:'0 16px 38px #0006'};
   node.dataset[key]='true';
-  const current=human?'✦ Agente IA':'Sin asignar',assigned=human?'Sofía · Logística':'✦ Agente IA';
+  const current=human?'✦ Agente IA':'Sin asignar',assigned=human?executive():'✦ Agente IA';
   const focus=human
-   ? '<small>DERIVANDO A EJECUTIVO</small><span class="br-owner-pair"><i>✦</i>→<i>S</i></span><strong>Sofía · Logística</strong><em>Recibe el pedido y el historial</em>'
+   ? `<small>DERIVANDO A EJECUTIVO</small><span class="br-owner-pair"><i>✦</i>→<i>${assigned[0]}</i></span><strong>${assigned}</strong><em>${assisted()?'Recibe los datos de compra':'Recibe el pedido y el historial'}</em>`
    : '<canvas class="br-ai-sphere" width="324" height="324" aria-hidden="true"></canvas><strong>Agente IA</strong><small>Asignando ticket #1042</small>';
   chip.innerHTML='<span class="br-owner-compact">'+current+'</span><span class="br-owner-focus">'+focus+
    '</span><span class="br-owner-compact">'+assigned+'</span>';
@@ -1038,13 +1071,13 @@ function createShoppingDemo(node){
  }
  function active(){return visible&&focused&&(hovering||pinned)&&!manual&&!document.hidden&&!reduce.matches;}
  function switchView(next){view=next;node.dataset.shoppingView=next;node.querySelectorAll('[data-shopping-panel]').forEach(panel=>panel.hidden=panel.dataset.shoppingPanel!==next);node.querySelectorAll('[data-shopping-view-button]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.shoppingViewButton===next)));}
- function scrollConversation(index,animate){node.querySelectorAll('[data-shopping-panel]').forEach(panel=>{if(panel.hidden)return;const body=panel.querySelector('.br-shopping-chatbody'),turn=body.querySelector('[data-shopping-turn="'+(index===4&&scenario.cards&&!(industry==='ecommerce'&&progress)?3:index)+'"]');if(body&&turn)body.scrollTo({top:index<3&&!(industry==='ecommerce'&&index===2)?0:turn.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop-12,behavior:animate&&!reduce.matches?'smooth':'instant'});const carousel=body.querySelector('.br-shopping-products');carousel?.scrollTo({left:index>=4?carousel.children[1].offsetLeft-carousel.children[0].offsetLeft:0,behavior:animate&&index===4&&!reduce.matches?'smooth':'instant'});});}
+ function scrollConversation(index,animate){node.querySelectorAll('[data-shopping-panel]').forEach(panel=>{if(panel.hidden)return;const body=panel.querySelector('.br-shopping-chatbody'),turn=body.querySelector('[data-shopping-turn="'+(index===4&&scenario.cards&&!(hasHandoff()&&progress)?3:index)+'"]');if(body&&turn)body.scrollTo({top:index<3&&!(hasHandoff()&&index===2)?0:turn.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop-12,behavior:animate&&!reduce.matches?'smooth':'instant'});const carousel=body.querySelector('.br-shopping-products');carousel?.scrollTo({left:index>=4?carousel.children[1].offsetLeft-carousel.children[0].offsetLeft:0,behavior:animate&&index===4&&!reduce.matches?'smooth':'instant'});});}
  function showCase(post){
-  const label=post?'Ecommerce · Postventa':'Ecommerce · Venta';
+  const label=assisted()?scenario.name:post?'Ecommerce · Postventa':'Ecommerce · Venta';
   const other=node.querySelector('[data-other-ticket]');
   const title=node.querySelector('[data-case-label]');
   node.querySelectorAll('[data-industry-service]').forEach(el=>el.textContent=industry==='ecommerce'?(post?'Postventa':'Venta'):scenario.service);
-  if(title){title.hidden=industry!=='ecommerce';title.textContent=label;}
+  if(title){title.hidden=!hasHandoff();title.textContent=label;}
   node.querySelectorAll('[data-case-initial]').forEach(el=>el.textContent=post?'M':'J');
   node.querySelectorAll('[data-case-name]').forEach(el=>el.textContent=post?'Martín':'Juan');
   node.querySelectorAll('[data-case-id]').forEach(el=>el.textContent=post?'#1043':'#1042');
@@ -1067,17 +1100,27 @@ function createShoppingDemo(node){
    node.dataset.studioCase=post?'postventa':industry;
    showCase(post);
   }
-  const human=commerce&&phase>=9&&!handingOff;
-  const owner=human?'Sofía · Logística':phase===0&&(!entryPlayed||node.dataset.studioAssigning)?'Sin asignar':'Agente IA';
+  const human=hasHandoff()&&phase>=9&&!handingOff;
+  const owner=human?executive():phase===0&&(!entryPlayed||node.dataset.studioAssigning)?'Sin asignar':'Agente IA';
   node.querySelectorAll('[data-studio-query-pending]').forEach(el=>el.hidden=phase!==7||reduce.matches);node.querySelectorAll('[data-studio-ticket-preview]').forEach(el=>el.textContent=scenario.preview[Math.min(scenario.preview.length-1,Math.max(0,phase-4))]);
-  node.dataset.demoStep=String(phase);node.dataset.studioFocus=phase===0?'assign':commerce&&phase>=9?'handoff':phase>=5&&phase<=7?'working':'conversation';node.querySelectorAll('[data-studio-owner]').forEach(el=>el.textContent=owner);const ticketOwner=node.querySelector('[data-studio-ticket-owner]');if(ticketOwner&&!node.dataset.studioReassigning&&!node.dataset.studioAssigning)ticketOwner.textContent=owner==='Agente IA'?'✦ Agente IA':owner;const aiCount=node.querySelector('[data-studio-ai-count]'),humanCount=node.querySelector('[data-studio-human-count]');if(aiCount)aiCount.textContent=commerce&&phase>=10||phase===0&&!node.dataset.studioArrived?'2':'3';if(humanCount)humanCount.textContent=commerce&&phase>=10?'2':'1';node.dataset.shoppingWriting=String(phase===1);node.querySelectorAll('[data-demo-show]').forEach(el=>el.hidden=!el.dataset.demoShow.split(',').includes(String(phase))||(handingOff&&el.dataset.shoppingTurn==='9'));node.querySelectorAll('[data-demo-phase]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.demoPhase)===phase)));
+  node.dataset.demoStep=String(phase);node.dataset.studioFocus=phase===0?'assign':hasHandoff()&&phase>=9?'handoff':phase>=5&&phase<=7?'working':'conversation';node.querySelectorAll('[data-studio-owner]').forEach(el=>el.textContent=owner);const ticketOwner=node.querySelector('[data-studio-ticket-owner]');if(ticketOwner&&!node.dataset.studioReassigning&&!node.dataset.studioAssigning)ticketOwner.textContent=owner==='Agente IA'?'✦ Agente IA':owner;const aiCount=node.querySelector('[data-studio-ai-count]'),humanCount=node.querySelector('[data-studio-human-count]');if(aiCount)aiCount.textContent=hasHandoff()&&phase>=10||phase===0&&!node.dataset.studioArrived?'2':'3';if(humanCount)humanCount.textContent=hasHandoff()&&phase>=10?'2':'1';node.dataset.shoppingWriting=String(phase===1);node.querySelectorAll('[data-demo-show]').forEach(el=>el.hidden=!el.dataset.demoShow.split(',').includes(String(phase))||(handingOff&&el.dataset.shoppingTurn==='9'));node.querySelectorAll('[data-demo-phase]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.demoPhase)===phase)));
   node.querySelectorAll('[data-shopping-reply]').forEach(el=>el.textContent=phase===1?reply.slice(0,progress):reply);
-  node.dataset.juanChat=String(commerce&&!post&&phase>=1);
-  if(commerce){
+  node.dataset.juanChat=String(hasHandoff()&&!post&&phase>=1&&phase<9);
+  if(hasHandoff()){
   if(phase===1&&!progress)node.querySelectorAll('[data-shopping-turn="1"]').forEach(el=>el.hidden=true);
   if(phase===2&&!progress)node.querySelectorAll('.br-studio-tool').forEach(el=>el.hidden=true);
   if(phase===3&&!progress)node.querySelectorAll('.br-shopping-carousel').forEach(el=>el.hidden=true);
   if(phase===4&&!progress)node.querySelectorAll('[data-shopping-turn="4"]').forEach(el=>el.hidden=true);
+  }
+  if(assisted()){
+   if(!progress)node.querySelectorAll('[data-assisted-answer]').forEach(el=>{if(phase===Number(el.dataset.shoppingTurn))el.hidden=true;});
+   const chosen=phase>7||phase===7&&progress>0;
+   node.querySelectorAll('[data-delivery]').forEach(el=>el.setAttribute('aria-pressed',String(chosen&&el.dataset.delivery===delivery)));
+   node.querySelectorAll('[data-delivery-value]').forEach(el=>el.textContent=delivery);
+  }
+  node.querySelectorAll('[data-human-owner]').forEach(el=>el.textContent=executive());
+  node.querySelectorAll('[data-human-preview]').forEach(el=>el.textContent=assisted()?'Aura Pro · '+delivery:'Pedido #1087 · Solicita un ejecutivo.');
+  if(commerce){
   const cart=node.querySelector('.br-studio-receipt[data-shopping-turn="5"]');
   if(cart&&phase===5)cart.hidden=progress===0;
   tags.forEach((tag,index)=>{tag.hidden=!(index===0?!post&&(phase>5||phase===5&&progress>0):index===1?post:phase>=8);if(index===2)tag.textContent='Solicita ejecutivo';});node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent='Abierto');node.querySelector('[data-shopping-empty-tags]').hidden=phase>5||phase===5&&progress>0;
@@ -1086,9 +1129,9 @@ function createShoppingDemo(node){
   node.querySelector('[data-shopping-summary]').textContent=phase===finalPhase?'Sofía recibe el ticket #1043 con el pedido #1087, su estado y la conversación completa. Pendiente de atención humana.':phase>=8?summary:phase>=7?'Pedido #1087 en preparación. Retiro previsto para el sábado. La IA respondió con los datos de la tienda.':phase===6?'La IA envió a Juan el enlace de pago de su Aura Pro.':phase===5&&progress>0?'Carrito creado con una Aura Pro.':phase===5?'Juan quiere comprar una Aura Pro.':'La IA dejará el contexto de la conversación.';
   node.querySelector('.br-ticket-tag-area').classList.toggle('is-filling',phase===5);
   }else{
-   node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent=phase===10?'Confirmado':'Abierto');
+   node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent=phase===10&&!assisted()?'Confirmado':'Abierto');
   }
-  node.querySelector('[data-shopping-status]').textContent=reduce.matches?'Ejemplo completo. Elige otra industria.':phase===finalPhase?'Recorrido completo. Elige otra industria o repite el ejemplo.':manual?'En pausa. Haz clic en el mockup para continuar.':caseIntro!==null?'Nuevo caso de negocio':handingOff?'La IA deriva el ticket de Martín a Logística…':human?'Sofía recibe el ticket con el historial.':phase===0&&owner==='Agente IA'?'El Agente IA recibe el ticket de Juan.':phase===0?(active()?'Asignando el ticket a Agente IA…':'El ticket se asigna a Agente IA. Luego comienza la atención.'):active()?commerce?(post?'Ecommerce · Postventa con Martín':'Ecommerce · Venta con Juan'):scenario.labels[phase]+' · '+scenario.service:'En pausa. Pasa el cursor sobre el chat para continuar.';
+  node.querySelector('[data-shopping-status]').textContent=reduce.matches?'Ejemplo completo. Elige otra industria.':phase===finalPhase?'Recorrido completo. Elige otra industria o repite el ejemplo.':manual?'En pausa. Haz clic en el mockup para continuar.':caseIntro!==null?'Nuevo caso de negocio':handingOff?(assisted()?'La IA deriva la compra de Juan a Ventas…':'La IA deriva el ticket de Martín a Logística…'):human?executive()+' recibe el ticket con el historial.':phase===0&&owner==='Agente IA'?'El Agente IA recibe el ticket de Juan.':phase===0?(active()?'Asignando el ticket a Agente IA…':'El ticket se asigna a Agente IA. Luego comienza la atención.'):active()?commerce?(post?'Ecommerce · Postventa con Martín':'Ecommerce · Venta con Juan'):scenario.labels[phase]+' · '+scenario.service:'En pausa. Pasa el cursor sobre el chat para continuar.';
   node.querySelector('[data-shopping-play]').textContent=phase===finalPhase?'↻ Repetir recorrido':active()?'Ⅱ Pausar':'▶ Ver animación';
  }
  // Hold the current scene while the next case is introduced on the playback clock.
@@ -1109,13 +1152,13 @@ function createShoppingDemo(node){
  }
  function enter(next,animate=true,seeking=false){endIntro();remainingDelay=null;assignmentCleanup?.();for(const effect of visuals)effect.cancel?.();visuals.clear();const sourceRect=next===10?node.querySelector('[data-studio-ai-card]')?.getBoundingClientRect?.():null;phase=next;progress=0;if(next===5)switchView('team');
   const owner=node.querySelector('[data-studio-ticket-owner]');
-  const handoff=industry==='ecommerce'&&next===9&&animate&&!reduce.matches&&owner?.animate;
+  const handoff=hasHandoff()&&next===9&&animate&&!reduce.matches&&owner?.animate;
   if(handoff)node.dataset.studioReassigning='true';
   paint();
   if(handoff)spotlight(owner,true);
   const switching=industry==='ecommerce'&&next===7;
   scrollConversation(handoff?8:next,animate&&!switching&&!seeking);
-  if(industry==='ecommerce'&&next===7&&animate&&!reduce.matches){node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1,offset:0},{opacity:1,offset:.85},{opacity:0,offset:1}],{duration:1700,fill:'both'})));node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:600,delay:1700,fill:'both',easing:'ease-out'})));}if(industry==='ecommerce'&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);}
+  if(industry==='ecommerce'&&next===7&&animate&&!reduce.matches){node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1,offset:0},{opacity:1,offset:.85},{opacity:0,offset:1}],{duration:1700,fill:'both'})));node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:600,delay:1700,fill:'both',easing:'ease-out'})));}if(hasHandoff()&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);}
  function schedule(){clear();paint();for(const effect of visuals){if(effect.playState==='finished')continue;if(active())effect.play?.();else effect.pause?.();}if(!active()||phase===finalPhase){updateBar();return;}
   const wait=remainingDelay??currentCue().ms;
   remainingDelay=null;deadline=Date.now()+wait;
@@ -1130,7 +1173,7 @@ function createShoppingDemo(node){
     schedule();return;
    }
    if(phase===1&&progress<reply.length){progress=Math.min(reply.length,progress+2);paint();schedule();return;}
-   if(industry==='ecommerce'&&phase>=2&&phase<=5&&progress===0){
+   if(hasHandoff()&&phase>=2&&phase<=(assisted()?7:5)&&progress===0){
     progress=1;paint();scrollConversation(phase,true);schedule();return;
    }
    if(industry==='ecommerce'&&phase===6&&progress<fieldLength){progress++;paint();schedule();return;}
@@ -1155,9 +1198,8 @@ function createShoppingDemo(node){
  function selectIndustry(tab){
   if(tab.dataset.industry===industry)return;
   dragging=false;clearTimeout(manualTimer);clear();assignmentCleanup?.();
-  industry=tab.dataset.industry;
+  delivery='Retiro en tienda';industry=tab.dataset.industry;
   scenario=studioIndustries[industry];reply=scenario.reply;
-  const commerce=industry==='ecommerce';
   tabs.forEach(item=>{
    item.tabIndex=item===tab?0:-1;
    item.setAttribute('aria-selected',String(item===tab));
@@ -1170,7 +1212,7 @@ function createShoppingDemo(node){
    el.querySelector('p').textContent=scenario.seeds[i];
    el.querySelector('small').textContent='IA · '+scenario.name;
   });
-  node.querySelector('[data-studio-ai-card]').dataset.demoShow=commerce?'0,1,2,3,4,5,6,7,8,9':studioFrom(0);
+  node.querySelector('[data-studio-ai-card]').dataset.demoShow=hasHandoff()?'0,1,2,3,4,5,6,7,8,9':studioFrom(0);
   node.querySelector('.br-shopping-chatbody').innerHTML=shoppingMessages(industry);
   node.querySelector('[data-industry-controls]').innerHTML=studioChapters(industry);
   pinned=true;manual=false;entryPlayed=false;
@@ -1190,6 +1232,15 @@ function createShoppingDemo(node){
   if(tab){selectIndustry(tab);return;}
   const toggle=event.target.closest('[data-shopping-view-button]');if(toggle){entryView=toggle.dataset.shoppingViewButton;switchView(entryView);scrollConversation(phase,false);schedule();return;}
   if(event.target.closest('[data-shopping-play]')){if(phase===finalPhase){pinned=true;start(true);return;}togglePlayback();return;}
+  const option=event.target.closest('[data-delivery]');
+  if(option&&assisted()){
+   delivery=option.dataset.delivery;
+   if(reduce.matches){paint();return;}
+   const playing=active()||phase===finalPhase;
+   seekStudio(cues.find(c=>c.step===7&&c.amount===1).start);
+   if(playing){manual=false;pinned=true;claim();schedule();}
+   return;
+  }
   const chapter=event.target.closest('[data-studio-chapter]');
   if(chapter){
    const step=Number(chapter.dataset.demoPhase);

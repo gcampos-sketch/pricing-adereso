@@ -1032,8 +1032,8 @@
 .br-shopping-v2.br-studio-conversation .br-studio-desk-product{overflow:visible}
 .br-shopping-v2.br-studio-conversation .br-studio-desk-product .br-ticket-inside{grid-template-columns:minmax(200px,.72fr) minmax(0,1.8fr);height:650px;min-width:0;gap:18px;padding:18px}
 .br-studio-conversation .br-ticket-properties,.br-studio-conversation .br-studio-human-queue{display:none!important}
-.br-studio-conversation[data-industry-active="ecommerce"][data-demo-step="10"] .br-studio-ai-queue{display:none!important}
-.br-studio-conversation[data-industry-active="ecommerce"][data-demo-step="10"] .br-studio-human-queue{display:block!important;grid-column:1;grid-row:1}
+.br-studio-conversation:is([data-industry-active="ecommerce"],[data-industry-active="assisted"])[data-demo-step="10"] .br-studio-ai-queue{display:none!important}
+.br-studio-conversation:is([data-industry-active="ecommerce"],[data-industry-active="assisted"])[data-demo-step="10"] .br-studio-human-queue{display:block!important;grid-column:1;grid-row:1}
 .br-studio-conversation .br-ticket-thread{grid-column:2;grid-row:1}
 .br-shopping-v2.br-studio-conversation[data-shopping-view="team"] .br-ticket-thread{height:auto;min-height:0}
 .br-shopping-v2.br-studio-conversation .br-studio-desk-product .br-ticket-chat{padding:24px;gap:18px;background:radial-gradient(ellipse at top right,#9691c608,transparent 65%),#111413}
@@ -1054,6 +1054,10 @@
 .br-shopping-v2.br-studio-conversation .br-ticket-thread>footer{padding:12px 20px;font-size:10px}
 
 /* Industry switcher shares the Desk shell and the Studio playback controls. */
+.br-fulfillment{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.br-fulfillment button{padding:8px 14px;border:1px solid #99cdb552;border-radius:12px;background:#172721;color:#c3ebd9;font:500 13px/1.4 var(--font-head);cursor:pointer;transition:background .25s,color .25s}
+.br-fulfillment button:is(:hover,:focus-visible){border-color:#b6ecd5}
+.br-fulfillment button[aria-pressed="true"]{background:#b6ecd5;color:#10231b}
 .br-industry-tabs{display:flex;gap:clamp(16px,3vw,38px);border-bottom:1px solid #ffffff16;overflow-x:auto;scrollbar-width:thin}
 .br-industry-tabs button{position:relative;padding:13px 2px 15px;flex:none;border:0;background:none;color:#a3adba;cursor:pointer;font:500 clamp(12px,1.2vw,15px)/1.5 var(--font-head);transition:color .2s}
 .br-industry-tabs button:hover{color:#fff}
