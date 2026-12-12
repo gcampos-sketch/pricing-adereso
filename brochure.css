@@ -195,7 +195,7 @@
 #brochureView .br-official-credentials>.br-credential-meta {display:flex;flex-direction:row;align-items:center;justify-content:flex-start;padding:0}
 .br-meta-cobrand {display:flex;align-items:center;gap:13px}
 #brochureView .br-meta-cobrand>.br-cobrand-adereso {width:76px;height:auto}
-#brochureView .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:86px;height:auto}
+#brochureView .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:76px;height:auto}
 .br-cobrand-divider {display:block;width:1px;height:23px;background:#ffffff35;flex-shrink:0}
 #brochureView .br-credential-meta>strong {display:none}
 #brochureView .br-official-credentials>.br-credential-iso {grid-template-columns:84px minmax(0,1fr)}
@@ -222,7 +222,7 @@
 }
 .br-pdf-export .br-meta-cobrand {gap:13px}
 .br-pdf-export .br-meta-cobrand>.br-cobrand-adereso {width:76px;height:auto}
-.br-pdf-export .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:86px;height:auto}
+.br-pdf-export .br-meta-cobrand>img:not(.br-cobrand-adereso) {width:76px;height:auto}
 #brochureView .br-full-certification-marks {display:flex;align-items:center;gap:43px;margin:18px 0}
 #brochureView .br-full-certification-marks>span {display:flex;background:#fff;padding:4px}
 #brochureView .br-full-certification-marks img {display:block;width:85px;height:85px;object-fit:contain;filter:none}
@@ -1103,3 +1103,50 @@
 .br-ai-core [data-orbit]{transform-origin:50% 50%}
 .br-studio-conversation .br-ticket-list article .br-ai-core i{display:grid;place-items:center;width:48px;height:48px;background:radial-gradient(circle,#c1b3ff33,#8d92ff0d);border:1px solid #dedaff55;font:normal 32px/1 var(--font-head);color:white;text-shadow:0 0 14px #dbd3ff}
 @media(max-width:680px){.br-studio-conversation .br-ticket-thread>header{flex-wrap:wrap}.br-studio-conversation .br-ticket-thread>header .br-case-label{font-size:11px;padding:5px 8px}}
+
+/* Consultas: el porcentaje encabeza cada fila y comparte línea con su título. */
+@media screen {
+  #brochureView .br-business-needs {
+    container:consultas / inline-size;
+    display:grid;
+    grid-template-columns:auto;
+    grid-auto-columns:minmax(0,1fr);
+    grid-auto-rows:auto;
+    gap:26px;
+    padding:clamp(20px,3.2vw,38px)!important;
+    margin-bottom:36px;
+    border:1px solid #ffffff16;
+    border-radius:22px;
+    background:linear-gradient(125deg,#1a1d24,#14171c);
+  }
+  .br-business-needs>.br-section-head {align-self:start;margin:0}
+  .br-business-needs>.br-business-cases {align-self:start;margin:0}
+  .br-business-needs>.br-needs-list {margin:0;min-width:0}
+  .br-business-needs .br-needs-list article {
+    grid-template-columns:4.6rem minmax(0,1fr);
+    align-items:start;gap:18px;padding:18px 0;
+  }
+  .br-business-needs .br-need-order {display:none}
+  .br-business-needs .br-needs-list article>b {
+    grid-column:1;grid-row:1;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .br-business-needs .br-needs-list article>div {grid-column:2;grid-row:1;min-width:0}
+  .br-business-needs .br-needs-list h3 {line-height:1.4}
+  .br-business-needs .br-needs-list p {font-size:13px;line-height:1.5}
+  .br-business-needs .br-need-bar {max-width:none;margin-top:10px}
+  .br-business-needs .br-needs-list article:last-child {border-bottom:0;padding-bottom:0}
+  @container consultas (min-width:800px) {
+    .br-business-needs>.br-section-head {grid-column:1;grid-row:1;width:clamp(280px,34cqi,405px)}
+    .br-business-needs>.br-section-head h2 {font-size:clamp(30px,3.6cqi,42px)}
+    .br-business-needs>.br-business-cases {grid-column:1;grid-row:2}
+    .br-business-needs>.br-needs-list {grid-column:2;grid-row:1 / span 2;border-top:0}
+    .br-business-needs .br-needs-list article:first-child {padding-top:0}
+  }
+  @container consultas (max-width:500px) {
+    .br-business-needs .br-needs-list article {grid-template-columns:3.4rem minmax(0,1fr);gap:10px;padding:15px 0}
+    .br-business-needs .br-needs-list article>b {font-size:18px}
+    .br-business-needs .br-needs-list article>b small {font-size:11px;margin-left:1px}
+    .br-business-needs .br-needs-list h3 {font-size:15px}
+    .br-business-needs .br-needs-list p {font-size:12px}
+  }
+}

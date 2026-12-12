@@ -64,19 +64,23 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
     dialog.close();
     tool.target.click();
   };
-  function star(tool: Tool) {
-    const selected = favorites.has(tool.id);
-    const b = button(selected ? '★' : '☆', 'hn-star', () => {
-      if (selected) favorites.delete(tool.id); else favorites.add(tool.id);
+  function bookmark(tool: Tool) {
+    const b = button('', 'hn-bookmark', () => {
+      if (favorites.has(tool.id)) favorites.delete(tool.id); else favorites.add(tool.id);
       save();
-      const replacement = star(tool);
-      b.replaceWith(replacement);
+      for (const control of doc.querySelectorAll<HTMLButtonElement>('.hn-bookmark')) {
+        if (control.dataset['favorite'] === tool.id) sync(control);
+      }
       refreshFavorites();
-      replacement.focus({ preventScroll: true });
     });
-    b.title = (selected ? 'Quitar de favoritos · ' : 'Agregar a favoritos · ') + tool.name;
-    b.setAttribute('aria-label', b.title);
-    b.setAttribute('aria-pressed', String(selected));
+    function sync(control: HTMLButtonElement) {
+      const selected = favorites.has(tool.id);
+      control.title = (selected ? 'Quitar de favoritos · ' : 'Agregar a favoritos · ') + tool.name;
+      control.setAttribute('aria-label', control.title);
+      control.setAttribute('aria-pressed', String(selected));
+    }
+    b.dataset['favorite'] = tool.id;
+    sync(b);
     return b;
   }
   function populate() {
@@ -89,7 +93,7 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
       const group = doc.createElement('small');
       group.textContent = tool.group;
       link.append(group);
-      row.append(link, star(tool));
+      row.append(link, bookmark(tool));
       results.append(row);
     }
     if (!results.childElementCount) results.textContent = 'Sin resultados. Prueba con otro nombre.';
@@ -116,9 +120,9 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
     section.append(label);
     for (const tool of catalog()) {
       if (!favorites.has(tool.id)) continue;
-      const link = button('★  ' + tool.name + (tool.external ? ' ↗' : ''), 'hn-control', () => open(tool));
+      const link = button(tool.name + (tool.external ? ' ↗' : ''), 'hn-control hn-saved', () => open(tool));
       home.append(link);
-      section.append(button(link.textContent!, 'hn-control', () => open(tool)));
+      section.append(button(link.textContent!, 'hn-control hn-saved', () => open(tool)));
     }
     if (section.childElementCount > 1) rail!.querySelector('.ar-sections')?.prepend(section);
   }
@@ -135,7 +139,8 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
     });
     function syncPin() {
       const fixed = doc.body.classList.contains('hn-fixed');
-      pin.textContent = fixed ? 'Soltar barra' : 'Fijar barra';
+      pin.title = fixed ? 'Soltar barra' : 'Fijar barra';
+      pin.setAttribute('aria-label', pin.title);
       pin.setAttribute('aria-pressed', String(fixed));
     }
     syncPin();
@@ -154,7 +159,7 @@ export function installHubNavigation(doc: Document, account: string): (() => voi
       text.className = 'hn-name';
       text.textContent = tool.name + (tool.external ? ' ↗' : '');
       tool.target.append(text);
-      row.append(tool.target, star(tool));
+      row.append(tool.target, bookmark(tool));
     }
     refreshFavorites();
     if (dialog.open) populate();
