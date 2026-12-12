@@ -44,6 +44,14 @@ const lossLabels=['Sin contacto','No agendan','No asisten','No compran'];
 function salesLosses(steps,rates){
  return rates.map((rate,i)=>({label:lossLabels[i],count:steps[i]-steps[i+1],percent:100-rate}));
 }
+function salesDelta(before,after,inverse){
+ if(before===after)return {tone:'same',label:''};
+ const up=after>before;
+ const change=Math.abs(after-before);
+ const percent=before?change*100/before:null;
+ const amount=percent===null?change.toLocaleString('es-CL'):(percent<0.1?'<0,1':percent.toLocaleString('es-CL',{maximumFractionDigits:1}))+' %';
+ return {tone:up!==inverse?'good':'bad',label:(up?'↑ ':'↓ ')+amount};
+}
 function setupSales(body,options){
  const follow=['Reúne las consultas de cada canal y asigna un responsable.','Si el lead no responde, retoma el contacto y ofrece otro horario.','Si aún no agenda, ofrece dos horarios para una prueba de manejo.','Confirma la cita y ofrece reagendar si no puede asistir.','Después de la visita, envía la cotización y acuerda el siguiente contacto.'];
  const labels=['Leads captados','Ticket medio (USD)','Costo por lead (USD)','Contacto (%)','Agenda (%)','Asistencia (%)','Cierre (%)'];
@@ -60,7 +68,7 @@ function setupSales(body,options){
  <div class="bs-fields">\${labels.map((l,i)=>\`<label>\${l}<input type="number" required min="\${i?0:1}" max="\${max[i]}" step="\${i===2?0.01:1}" value="\${defaults[i]}"></label>\`).join('')}</div>
  <div class="bs-row"><span>Reemplaza el ejemplo con los datos del cliente o úsalo como referencia.</span><button class="bs-primary">Ver simulación ↓</button></div></form>
  <div class="bs-output" inert>
- <div class="bs-grid">\${metrics.map(m=>\`<div>\${m}<b></b><small></small></div>\`).join('')}</div>
+ <div class="bs-grid">\${metrics.map((m,i)=>\`<div>\${m}<b></b><small></small>\${i===2||i===3?'<span class="bs-delta"></span>':""}</div>\`).join('')}</div>
  <small>\${note}</small>
  <div class="bs-row"><strong tabindex="-1">Simulación</strong><button data-reset>Restablecer al escenario actual</button></div>
  <div class="bs-funnel" aria-label="Embudo de ventas">
@@ -83,6 +91,13 @@ function setupSales(body,options){
   all('.bs-grid:first-child b').forEach((b,i)=>{
    b.textContent=value(after.values[i],i);
    b.nextElementSibling.textContent='Actual · '+value(before.values[i],i);
+   const chip=b.parentElement.querySelector('.bs-delta');
+   if(chip){
+    const delta=salesDelta(before.values[i],after.values[i],i===3);
+    chip.dataset.tone=delta.tone;
+    chip.textContent=before.values[i]===0&&delta.label&&i===2?delta.label.replace('↑ ','↑ USD '):delta.label;
+    chip.title=delta.label?(delta.tone==='good'?'Mejora':'Empeora')+' frente al escenario actual':'';
+   }
   });
   const losses=salesLosses(after.steps,rates());
   all('.bs-funnel b').forEach((b,i)=>{
@@ -145,6 +160,11 @@ const simulatorStyle = `.br-sales{max-width:1280px;margin:auto;font:400 14px/1.4
 .bs-grid>div{padding:clamp(10px,1.2cqw,17px);font-size:13px;overflow-wrap:anywhere}
 .bs-grid b{display:block;font:500 clamp(18px,2cqw,27px)/1.2 var(--font-head);color:white;margin:6px 0}
 .br-sales small,.br-sales p,.br-sales form span{font:400 13px/1.45 var(--font-body);color:#acb1bb;margin:0}
+.bs-delta{display:table;min-height:24px;height:24px;margin-top:7px;padding:3px 8px;border-radius:7px;font-size:13px;font-weight:600;line-height:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bs-delta[data-tone=good]{background:#36d3991c;color:#79e6b0}
+.bs-delta[data-tone=bad]{background:#ff786e1c;color:#ffa198}
+.bs-grid:first-child>div{min-height:133px}
+.bs-grid:first-child b{font-size:clamp(17px,1.75cqw,25px);font-variant-numeric:tabular-nums}
 .bs-output>.bs-row{margin-top:18px}
 .bs-funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:24px 0 18px}
 .bs-step{position:relative;text-align:center;min-width:0;height:246px;font-size:14px}
