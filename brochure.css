@@ -1190,6 +1190,20 @@ button.br-business-case-link:is(:hover,:focus-visible){background:#ffd54014;bord
 
 /* Studio · the current case stays visible as the conversation scrolls. */
 .br-studio-conversation .br-shopping-stage{position:relative;isolation:isolate}
+.br-studio-conversation[data-demo-step="0"] .br-ticket-thread .br-ticket-chat{visibility:hidden}
+.br-studio-conversation [data-studio-start]{position:absolute;top:50%;left:50%;width:1px;height:1px;pointer-events:none}
+.br-studio-conversation .br-case-intro>.br-studio-count,
+.br-studio-conversation[data-intro-mode=count] .br-case-intro>.br-case-reason,
+.br-studio-conversation .br-case-label[hidden]{display:none}
+.br-studio-conversation[data-intro-mode=count] .br-case-intro>.br-studio-count{display:grid}
+.br-case-intro small,.br-case-label::before{font:500 10px/1.4 var(--font-body);letter-spacing:.15em;color:#b0c8bf}
+.br-case-label::before{content:"MOTIVO DE CONTACTO";display:block;font-size:8px;margin-bottom:3px}
+.br-case-intro .br-studio-count b{display:grid;place-items:center;width:1.8em;aspect-ratio:1;border-radius:50%;border:1px solid #b7ead54d;background:#192922;color:#d8f6e8;font:500 clamp(34px,4vw,48px)/1 var(--font-head)}
+.br-case-reason strong{display:grid;overflow:hidden;perspective:220px}
+.br-case-reason strong i{grid-area:1/1;font-style:normal;align-self:center}
+.br-case-reason [data-case-previous]{visibility:hidden}
+.br-studio-conversation[data-case-intro] .br-case-reason [data-case-previous]{visibility:visible}
+.br-case-reason>span{max-width:45ch}
 .br-case-intro{position:absolute;inset:0;z-index:80;display:grid;place-items:center;padding:20px;border-radius:18px;pointer-events:none;visibility:hidden;opacity:0;background:#080e12a8;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);transition:opacity .36s ease,visibility 0s .36s}
 .br-case-intro>div{display:grid;gap:13px;justify-items:center;text-align:center;transform:translateY(5px);transition:transform .4s ease}
 .br-case-intro strong{padding:10px 20px;border-radius:999px;border:1px solid #93d8c24d;background:#172822;color:#beefdd;font:500 clamp(17px,2vw,26px)/1.35 var(--font-head)}
