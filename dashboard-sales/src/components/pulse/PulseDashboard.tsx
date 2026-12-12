@@ -1256,12 +1256,20 @@ export function PulseDashboard({
         }} generatedAt={report.generatedAt}/>}
       />
 
-      {section === "general" && scopedGapDrilldown && (
+      {section === "general" && (
         <div className="overview-shortcuts" role="group" aria-label="Atajos">
           <span aria-hidden="true">Atajos</span>
-          <button type="button" aria-haspopup="dialog" onClick={() => openGapDeals()}>
-            Ver deals para cubrir la cuota <ArrowRight size={14} aria-hidden="true" />
-          </button>
+          {scopedGapDrilldown && (
+            <button type="button" aria-haspopup="dialog" onClick={() => openGapDeals()}>
+              Ver deals para cubrir la cuota <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          )}
+          {wonJourney.stages.filter(stage => stage.key === "e61" || stage.key === "e62").map(stage => (
+            <button key={stage.key} type="button" aria-haspopup="dialog" onClick={() => openServiceStage(stage)}>
+              {stage.key === "e61" ? "Ver deals en Warning" : "Ver deals en desarrollo"}
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          ))}
         </div>
       )}
 
