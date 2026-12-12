@@ -1091,3 +1091,15 @@
 .br-desk-intake-demo [data-fact],.br-da-insights :is(.br-da-person,.br-da-meta-row){border-radius:5px}
 @media(max-width:560px){.br-inframe-transport nav{width:100%;flex-wrap:wrap;justify-content:center}.br-inframe-transport nav button{font-size:10px;padding:6px}}
 @media(prefers-reduced-motion:reduce){.br-inframe-transport nav{transition:none}}
+
+/* Studio · the current case stays visible as the conversation scrolls. */
+.br-studio-conversation .br-ticket-thread>header .br-case-label{margin-left:auto;padding:7px 12px;color:#e2dcff;background:#b49aff12;border:1px solid #c3afff36;border-radius:20px;font:500 13px/1.4 var(--font-head);text-align:center}
+.br-studio-conversation[data-studio-case=postventa] .br-ticket-thread>header .br-case-label{background:#74dbbd12;color:#beefdd;border-color:#93d8c233}
+.br-studio-conversation[data-studio-case=postventa] :is([data-case-initial],.br-studio-human-queue .br-desk-avatar,.br-studio-ai-queue .br-desk-avatar){background:#566880;color:#fff}
+.br-studio-conversation[data-studio-assigning] [data-studio-ai-card] .br-studio-owner-chip{background:radial-gradient(ellipse at 50% 41%,#4b4175 0%,#1c1c35 32%,#090b13 72%);border-color:#c4baff99}
+.br-studio-conversation[data-studio-assigning] .br-owner-focus{gap:6px}
+.br-studio-conversation .br-ai-core{position:relative;display:grid;place-items:center;width:88px;height:88px}
+.br-studio-conversation .br-ai-core svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 5px #afa2ff88)}
+.br-ai-core [data-orbit]{transform-origin:50% 50%}
+.br-studio-conversation .br-ticket-list article .br-ai-core i{display:grid;place-items:center;width:48px;height:48px;background:radial-gradient(circle,#c1b3ff33,#8d92ff0d);border:1px solid #dedaff55;font:normal 32px/1 var(--font-head);color:white;text-shadow:0 0 14px #dbd3ff}
+@media(max-width:680px){.br-studio-conversation .br-ticket-thread>header{flex-wrap:wrap}.br-studio-conversation .br-ticket-thread>header .br-case-label{font-size:11px;padding:5px 8px}}

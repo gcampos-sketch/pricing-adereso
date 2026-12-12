@@ -5,7 +5,7 @@ const source=await readFile(new URL('../../brochure.js',import.meta.url),'utf8')
 const controller=source.slice(source.indexOf('const demoControls='),source.indexOf('function studioDetailsMarkup()'))+source.slice(source.indexOf('function createShoppingDemo(node)'),source.indexOf("section.querySelectorAll('[data-br-live-demo]').forEach"));
 function setup(reduced=false){
  const classes=()=>({toggle() {}}),handlers:any={},stageHandlers:any={},timers=new Map<number,()=>void>();let timerId=0;const observers:any[]=[];
- const fields=['Juan','Aura Pro','Estado del pedido #1061','Atención con un ejecutivo'].map(shoppingValue=>({dataset:{shoppingValue},textContent:'—',classList:classes()}));
+ const fields=['Juan','Aura Pro','Estado del pedido #1087','Atención con un ejecutivo'].map(shoppingValue=>({dataset:{shoppingValue},textContent:'—',classList:classes()}));
  const tags=[0,1,2].map(()=>({hidden:true})),reply={textContent:'Respuesta de la IA para el cliente.'},status={textContent:''},play={textContent:''},empty={hidden:false},summary={textContent:''},tagArea={classList:classes()};
  const stage={addEventListener:(name:string,fn:any)=>stageHandlers[name]=fn,contains:()=>false};
  const bodies=[0,1].map(()=>{const carousel:any={children:[{offsetLeft:0},{offsetLeft:210}],scrollTo:(v:any)=>carousel.lastScroll=v};const body:any={scrollTop:0,getBoundingClientRect:()=>({top:0}),querySelector:(s:string)=>s==='.br-shopping-products'?carousel:{getBoundingClientRect:()=>({top:100})},scrollTo:(v:any)=>body.lastScroll=v};return{body,carousel};});
@@ -58,7 +58,7 @@ test('the requested handoff changes owner before moving the same ticket to the e
  expect(c.owner.textContent).toBe('Agente IA');
  expect(c.aiCount.textContent).toBe('3');expect(c.humanCount.textContent).toBe('1');
  c.tick();
- c.effects[6].finish();await Promise.resolve();
+ c.effects.find((e:any)=>e.options.duration===3900).finish();await Promise.resolve();
  expect(c.owner.textContent).toBe('Sofía · Logística');
  expect(c.chip.textContent).toBe(c.owner.textContent);
  expect(c.node.dataset.demoStep).toBe('9');
@@ -77,8 +77,8 @@ test('Studio receives the ticket first, expands inside the demo and returns to t
  const c=setupAssignment(),assignment=c.effects[0];
  expect(c.node.dataset.studioArrived).toBe('true');
  expect(c.owner.textContent).toBe('Sin asignar');
- expect(assignment.options.delay).toBeGreaterThan(c.effects[5].options.duration);
- expect(assignment.frames[1].transform).toBe('translate(114px,-12px)');
+ expect(assignment.options.delay).toBeGreaterThan(c.effects.find((e:any)=>e.frames[0].transform==='translateY(-14px)').options.duration);
+ expect(assignment.frames[1].transform).toBe('translate(142px,-10px)');
  expect(assignment.frames[0]).toMatchObject(assignment.frames.at(-1));
  assignment.finish();await Promise.resolve();
  expect(c.node.dataset.studioAssigning).toBeUndefined();
@@ -93,7 +93,7 @@ test('jumping between assignments discards stale completions',async()=>{
  expect(c.node.dataset.studioReassigning).toBe('true');
  c.select('10');expect(c.chip.textContent).toBe('Sofía · Logística');
  expect(c.node.dataset.studioReassigning).toBeUndefined();
- c.select('2');c.effects[6].finish();await Promise.resolve();
+ c.select('2');c.effects.find((e:any)=>e.options.duration===3900).finish();await Promise.resolve();
  expect(c.owner.textContent).toBe('Agente IA');
 });
 
@@ -123,6 +123,20 @@ test('switching industries cancels the previous handoff and keeps bookings with 
  expect(ai.dataset.demoShow.split(',')).toContain('10');
  change('ecommerce');expect(chat.innerHTML).toContain('Carrito creado');
  expect(chat.innerHTML.indexOf('Ir al checkout')).toBeGreaterThan(chat.innerHTML.indexOf('Carrito creado'));
- expect(chat.innerHTML.indexOf('pedido #1061')).toBeGreaterThan(chat.innerHTML.indexOf('Ir al checkout'));
+ expect(chat.innerHTML.indexOf('pedido #1087')).toBeGreaterThan(chat.innerHTML.indexOf('Ir al checkout'));
  expect(ai.dataset.demoShow.split(',')).not.toContain('10');
+});
+
+test('ecommerce changes ticket, customer and case together and restores the sale on replay',()=>{
+ const c=setup(),query=c.node.querySelector,all=c.node.querySelectorAll;
+ const title={textContent:''},name={textContent:''},id={textContent:''};
+ c.node.querySelector=(q:string)=>q==='[data-case-label]'?title:query(q);
+ c.node.querySelectorAll=(q:string)=>q==='[data-case-name]'?[name]:q==='[data-case-id]'?[id]:all(q);
+ c.visible();c.stageHandlers.pointerenter();c.until(7);
+ expect([title.textContent,name.textContent,id.textContent]).toEqual(['Ecommerce · Postventa','Martín','#1043']);
+ expect(c.fields[0].textContent).toBe('Martín');
+ expect(c.fields[2].textContent).toBe('Estado del pedido #1087');
+ c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-replay]'?{}:null}});
+ expect([title.textContent,name.textContent,id.textContent]).toEqual(['Ecommerce · Venta','Juan','#1042']);
+ expect(c.fields[0].textContent).toBe('—');
 });
