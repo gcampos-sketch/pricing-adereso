@@ -14,8 +14,8 @@ import {
   warningActivity, warningNoteTouch, warningTimeline,
 } from "./warning-deals";
 import {
-  fiscalStatus, isCredentialsEmail, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
-  type OnboardingDeal, type OnboardingMode, type OnboardingSignal,
+  DEAL_PORTAL_PROPERTIES, dealPortalStatus, portalActivityNote, fiscalStatus, isCredentialsEmail, onboardingBillingStatus, onboardingFastTrack, onboardingNoteType, onboardKind, rolloutMilestones, shouldActOnGhosting, stageFor,
+  type DealPortalNotes, type OnboardingDeal, type OnboardingMode, type OnboardingSignal,
 } from "./onboarding-deals";
 
 type DealWithHistory = RawDeal & { propertiesWithHistory?: { dealstage?: LossHistoryVersion[] } };
@@ -87,8 +87,8 @@ export async function readProjectCompanyCsms(ids: string[]) {
   return byDeal;
 }
 
-const plainNote = (html: string) => load(html.replace(/<(?:br\b[^>]*|\/p|\/div|\/li|\/h[1-6])>/gi, " "), {}, false)
-  .text().replace(/\s+/g, " ").trim();
+const noteWithLines = (html: string) => load(html.replace(/<(?:br\b[^>]*|\/p|\/div|\/li|\/h[1-6])>/gi, "\n"), {}, false).text();
+const plainNote = (html: string) => noteWithLines(html).replace(/\s+/g, " ").trim();
 
 async function readDealContactChannels(deals: readonly { id: string }[]) {
   const names = new Map<string, string>();
@@ -120,6 +120,24 @@ function contactNotes(id: string, data: Awaited<ReturnType<typeof readActivities
   };
 }
 
+function portalNotesFor(id: string, data: Awaited<ReturnType<typeof readActivities>> | null, now: number): DealPortalNotes {
+  const links = data?.links.get(id);
+  if (!data || !links) return { latest: null, complete: false };
+  let latest: DealPortalNotes["latest"] = null;
+  let complete = true;
+  for (const noteId of links) {
+    const p = data.records.get(noteId)?.properties;
+    if (!p) { complete = false; continue; }
+    const label = portalActivityNote(noteWithLines(p["hs_note_body"] ?? ""));
+    if (!label) continue;
+    const timestamp = Date.parse(p["hs_timestamp"] ?? "");
+    if (!Number.isFinite(timestamp) || timestamp > now) { complete = false; continue; }
+    const at = new Date(timestamp).toISOString();
+    if (!latest || at > latest.at) latest = { label, at };
+  }
+  return { latest, complete };
+}
+
 export async function readDealContactSummaries(deals: readonly RawDeal[]) {
   if (!deals.length) return {};
   const [channels, notes] = await Promise.all([
@@ -128,7 +146,10 @@ export async function readDealContactSummaries(deals: readonly RawDeal[]) {
   ]);
   const now = Date.now();
   return Object.fromEntries(deals.map(({ id, properties }) =>
-    [id, dealContactSummary(warningActivity(id, properties, channels, now, contactNotes(id, notes)))] as const));
+    [id, {
+      contact: dealContactSummary(warningActivity(id, properties, channels, now, contactNotes(id, notes))),
+      portalNotes: portalNotesFor(id, notes, now),
+    }] as const));
 }
 
 function evidenceFor(
@@ -168,7 +189,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
   const warningMode = mode === "warning";
   const records = await batch<DealWithHistory>("deals", ids, [
     "pipeline", "dealstage", "hubspot_owner_id", "closedate", "deal_currency_code", "hs_mrr", "otf",
-    "datos_fiscales_recibidos", "crerdenciales_portal_clientes", "adobo_etapa_actual_portal_cliente",
+    ...DEAL_PORTAL_PROPERTIES, "crerdenciales_portal_clientes",
     "folio_factura_setup", "folio_primera_factura", "motivo_de_retraso", "alerta_sspp", "fecha_kickoff",
     entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
     ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),
@@ -217,7 +238,7 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
     const health = company ? company.properties["salud"]?.trim() : null;
     const text = (key: string) => p[key]?.trim() || null;
     rows[id] = {
-      ...(warningMode ? { warningUnblock: {
+      ...(warningMode ? { portal: dealPortalStatus(p), portalNotes: portalNotesFor(id, notes, now), warningUnblock: {
         blocker: text("sspp_motivo_del_riesgo_o_bloqueo"),
         aderesoPending: text("sspp_pendientes_de_adereso"),
         customerPending: text("sspp_pendientes_del_cliente"),

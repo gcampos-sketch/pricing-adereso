@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronDown, ListChecks, TriangleAlert } from "lucide-react";
 import { fastTrackLabels, warningUnblockDetails, type OnboardingDeal } from "@/lib/onboarding-deals";
-import { DealCardOperations } from "./DealCardOperations";
+import { DealCardOperations, dealCardFinanceAlerts } from "./DealCardOperations";
 import type { DealDTO } from "@/lib/pulse-types";
 
 const conversationDate = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
@@ -12,6 +12,9 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
   const evidence = info && warningUnblockDetails(info);
   const reasons = info?.warningReasons ?? [];
   const reasonNote = info?.warningDelay || info?.ssppAlert;
+  const financeBlock = reasons.includes("Pago setup pendiente")
+    || /\b(?:pago|facturaci[oó]n|factura|saldo|cobro|deuda|otf|mrr)\b/i.test(info?.warningUnblock?.blocker ?? "");
+  const financeAlerts = financeBlock ? dealCardFinanceAlerts(info, deal.financeAlert) : [];
   return <div className="warning-card-content">
     <div className="warning-card-status">
       <span className="development-status"><TriangleAlert size={15} aria-hidden="true" />{priority ? "Requiere acción" : "Warning"}</span>
@@ -40,8 +43,13 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
         <p className="warning-card-party">Paso sugerido según el motivo</p>
         <ul className="warning-card-suggestions">{evidence.suggested.map(text => <li key={text}>{text}</li>)}</ul>
       </> : <p>{loading ? "Consultando pendientes…" : info ? "Sin un paso de desbloqueo registrado." : "Pendientes sin verificar."}</p>}
+      {financeAlerts.length > 0 && <div className="deal-card-finance-alerts">
+        <span>Alerta de Finanzas</span>
+        <ul className="development-tags">{financeAlerts.map(alert => <li key={alert}>{alert}</li>)}</ul>
+      </div>}
     </section>
-    <DealCardOperations billing={info} contact={info?.warningContact} loadingContact={loading} fallbackFinanceAlert={deal.financeAlert} />
+    <DealCardOperations billing={info} contact={info?.warningContact} portal={info?.portal} portalNotes={info?.portalNotes}
+      loadingContact={loading} fallbackFinanceAlert={deal.financeAlert} financePromoted={financeAlerts.length > 0} />
     {info?.warningConversation && <section className="warning-card-reason warning-card-conversation">
       <h4>Última conversación en Warning · <time dateTime={info.warningConversation.date}>{conversationDate.format(new Date(info.warningConversation.date))}</time></h4>
       <p>{info.warningConversation.text}</p>
