@@ -271,3 +271,35 @@ test('the Studio chapter bar jumps directly to checkout and can replay the order
  chapter(1);expect(c.node.dataset.demoStep).toBe('1');
  expect(c.fields[0].textContent).toBe('—');
 });
+
+test('assisted ecommerce recommends first, qualifies the buyer and hands the selected delivery to Sales',()=>{
+ for(const choice of ['Retiro en tienda','Despacho']){
+  const c=setupAssignment(),query=c.node.querySelector,all=c.node.querySelectorAll;
+  const chat={innerHTML:''},controls={innerHTML:''},preview={textContent:''},delivery={textContent:''};
+  const ai=query('[data-studio-ai-card]');ai.dataset={};
+  const extra:any={'[data-case-heading]':{},'[data-case-caption]':{},'#br-industry-panel':{setAttribute(){}},'[data-industry-intro]':{},'.br-shopping-chatbody':chat,'[data-industry-controls]':controls};
+  c.node.querySelector=(q:string)=>extra[q]||query(q);
+  c.node.querySelectorAll=(q:string)=>q==='[data-delivery-value]'?[delivery]:q==='[data-human-preview]'?[preview]:all(q);
+  const click=(selector:string,dataset:any)=>c.handlers['node-click']({target:{closest:(s:string)=>s===selector?{dataset}:null}});
+  click('[data-industry]',{industry:'assisted'});
+  expect(extra['[data-case-heading]'].textContent).toBe('Ecommerce asistido');
+  expect(controls.innerHTML).toContain('Datos');
+  expect(chat.innerHTML).not.toContain('checkout');
+  let last=-1;
+  for(const text of ['br-shopping-carousel','Quiero comprar una','nombre completo y correo','juan@example.com','tu RUT','data-delivery="Retiro en tienda"','data-delivery="Despacho"','Te paso con Tomás','Tomás · Ventas']){
+   const index=chat.innerHTML.indexOf(text);expect(index).toBeGreaterThan(last);last=index;
+  }
+  c.until(7);expect(c.owner.textContent).toBe('Agente IA');
+  if(choice==='Despacho')click('[data-delivery]',{delivery:choice});
+  else c.tick();
+  expect(delivery.textContent).toBe(choice);
+  c.until(9);expect(c.chip.innerHTML).toContain('Tomás · Ventas');
+  c.until(10);expect(c.owner.textContent).toBe('Tomás · Ventas');
+  expect(preview.textContent).toContain(choice);
+  expect(c.humanCount.textContent).toBe('2');
+  click('[data-industry]',{industry:'ecommerce'});
+  expect(chat.innerHTML).toContain('Ir al checkout');
+  expect(chat.innerHTML).not.toContain('data-delivery');
+  c.until(10);expect(c.owner.textContent).toBe('Sofía · Logística');
+ }
+});
