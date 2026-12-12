@@ -2,7 +2,7 @@ import {expect,test} from 'bun:test';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 const source=await readFile(new URL('../../brochure.js',import.meta.url),'utf8');
-const controller=source.slice(source.indexOf('function createShoppingDemo(node)'),source.indexOf("section.querySelectorAll('[data-br-live-demo]').forEach"));
+const controller=source.slice(source.indexOf('const demoControls='),source.indexOf('function studioDetailsMarkup()'))+source.slice(source.indexOf('function createShoppingDemo(node)'),source.indexOf("section.querySelectorAll('[data-br-live-demo]').forEach"));
 function setup(reduced=false){
  const classes=()=>({toggle() {}}),handlers:any={},stageHandlers:any={},timers=new Map<number,()=>void>();let timerId=0;const observers:any[]=[];
  const fields=['Juan','Aura Pro','Estado del pedido #1061','Atención con un ejecutivo'].map(shoppingValue=>({dataset:{shoppingValue},textContent:'—',classList:classes()}));
@@ -33,30 +33,96 @@ test('a hidden page stops typing and reduced motion has a complete, static ticke
 
 test('manual classification and context steps open the team ticket rather than the client chat',()=>{const c=setup();c.visible();c.handlers['node-click']({target:{closest:(selector:string)=>selector==='[data-demo-phase]'?{dataset:{demoPhase:'7'}}:null}});expect(c.node.dataset.shoppingView).toBe('team');expect(c.node.dataset.demoStep).toBe('7');expect(c.fields.slice(0,3).every(f=>f.textContent===f.dataset.shoppingValue)).toBe(true);expect(c.timers.size).toBe(1);c.tick();expect(c.node.dataset.demoStep).toBe('7');expect(c.timers.size).toBe(1);});
 
+function setupAssignment(){
+ const c=setup(),original=c.node.querySelector,all=c.node.querySelectorAll,effects:any[]=[];
+ const animate=(frames:any,options:any)=>{
+  let finish!:()=>void;
+  const effect={frames,options,finished:new Promise<void>(r=>finish=r),finish:()=>finish(),cancel(){},play(){},pause(){}};
+  effects.push(effect);return effect;
+ };
+ const rect=(left:number,top:number,width:number,height:number)=>({left,top,width,height,right:left+width,bottom:top+height});
+ const chip:any={textContent:'',animate,children:[{animate},{animate,querySelector:()=>({animate})},{animate}],getBoundingClientRect:()=>rect(50,200,106,26)};
+ const ai={animate,querySelector:()=>chip,getBoundingClientRect:()=>rect(30,100,160,140)};
+ const human={animate,getBoundingClientRect:()=>rect(30,116,160,140)};
+ const aiCount={textContent:''},humanCount={textContent:''},owner={textContent:''};
+ const nodes:any={'.br-ticket-inside':{getBoundingClientRect:()=>rect(10,0,300,600)},'[data-studio-ai-card]':ai,'[data-studio-human-card]':human,'[data-studio-ticket-owner]':chip,'[data-studio-ai-count]':aiCount,'[data-studio-human-count]':humanCount};
+ c.node.querySelector=(q:string)=>nodes[q]||original(q);
+ c.node.querySelectorAll=(q:string)=>q==='[data-studio-owner]'?[owner]:all(q);
+ const select=(phase:string)=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-phase]'?{dataset:{demoPhase:phase}}:null}});
+ c.visible();c.stageHandlers.pointerenter();
+ return {...c,select,chip,effects,owner,aiCount,humanCount};
+}
+
 test('the requested handoff changes owner before moving the same ticket to the executive queue',async()=>{
- const c=setup(),original=c.node.querySelector;let finish!:()=>void;let removed=false;let frames:any,options:any;
- const ghost:any={style:{},removeAttribute(){},classList:{add(){}},remove(){removed=true;},animate(f:any,o:any){frames=f;options=o;return{finished:new Promise<void>(r=>finish=r),play(){},pause(){}};}};
- const ai={getBoundingClientRect:()=>({left:50,top:100,width:160,height:130}),cloneNode:()=>ghost},human={getBoundingClientRect:()=>({left:230,top:100,width:160,height:130})};
- c.node.getBoundingClientRect=()=>({left:0,top:0});c.node.append=()=>{};c.node.querySelector=(q:string)=>q==='[data-studio-ai-card]'?ai:q==='[data-studio-human-card]'?human:original(q);
- c.handlers['node-click']({target:{closest:(s:string)=>s==='[data-demo-phase]'?{dataset:{demoPhase:'9'}}:null}});
- expect(c.node.dataset.studioFocus).toBe('handoff');expect(c.node.dataset.studioTransferring).toBeUndefined();c.visible();c.tick();c.tick();expect(c.node.dataset.studioTransferring).toBe('true');expect(options.duration).toBe(1800);expect(frames.at(-1).transform).toBe('translate(180px,0px) scale(1)');finish();await Promise.resolve();expect(removed).toBe(true);expect(c.node.dataset.studioTransferring).toBeUndefined();
+ const c=setupAssignment();c.select('9');
+ expect(c.owner.textContent).toBe('Agente IA');
+ expect(c.aiCount.textContent).toBe('3');expect(c.humanCount.textContent).toBe('1');
+ c.tick();
+ c.effects[6].finish();await Promise.resolve();
+ expect(c.owner.textContent).toBe('Sofía · Logística');
+ expect(c.chip.textContent).toBe(c.owner.textContent);
+ expect(c.node.dataset.demoStep).toBe('9');
+ c.tick();
+ expect(c.node.dataset.demoStep).toBe('10');
+ expect(c.effects.at(-1).frames[0].transform).toBe('translate(0px,-16px)');
+ expect(c.effects.at(-1).frames[1].transform).toBe('translate(0,0)');
+ expect(c.aiCount.textContent).toBe('2');expect(c.humanCount.textContent).toBe('2');
 });
 
 test('Studio starts when its header reaches the reading area and preserves the story across views',()=>{const c=setup();c.visible();expect(c.timers.size).toBe(0);c.arrive();expect(c.timers.size).toBe(1);c.until(3);c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-shopping-view-button]'?{dataset:{shoppingViewButton:'client'}}:null}});expect(c.node.dataset.demoStep).toBe('3');expect(c.node.dataset.shoppingView).toBe('client');});
 
 test('clicking the Studio scene pauses explicitly until another click resumes',()=>{const c=setup();c.visible();c.stageHandlers.pointerenter();c.until(2);const click=()=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-shopping-hover]'?{}:null}});click();expect(c.node.dataset.playbackPaused).toBe('true');expect(c.timers.size).toBe(0);c.stageHandlers.pointerleave();c.stageHandlers.pointerenter();expect(c.timers.size).toBe(0);click();expect(c.node.dataset.playbackPaused).toBeUndefined();expect(c.timers.size).toBe(1);});
 
-test('Studio starts with immediate AI assignment, without repeating the channel route',async()=>{const c=setup(),effects:any[]=[];const animate=(frames:any,options:any)=>{let finish!:()=>void;const effect={frames,options,finished:new Promise<void>(resolve=>finish=resolve),finish:()=>finish(),cancel(){},play(){},pause(){}};effects.push(effect);return effect;};const chip={animate},ticket={animate,querySelector:()=>chip},original=c.node.querySelector;c.node.querySelector=(q:string)=>q==='[data-studio-ai-card]'?ticket:original(q);c.visible();c.stageHandlers.pointerenter();expect(c.node.dataset.studioArrived).toBe('true');expect(effects[0].options.duration).toBe(1000);expect(c.node.dataset.studioAssigning).toBe('true');expect(effects[1].options.delay).toBe(1100);expect(effects[1].options.duration).toBe(7600);expect(effects[1].frames[1].offset*effects[1].options.duration).toBeGreaterThan(2000);expect(effects.some(e=>e.options.duration===7200)).toBe(false);effects[0].finish();effects[1].finish();await Promise.resolve();expect(c.node.dataset.studioAssigning).toBeUndefined();expect(c.node.dataset.demoStep).toBe('0');c.tick();expect(c.node.dataset.demoStep).toBe('1');});
+test('Studio receives the ticket first, expands inside the demo and returns to the same chip',async()=>{
+ const c=setupAssignment(),assignment=c.effects[0];
+ expect(c.node.dataset.studioArrived).toBe('true');
+ expect(c.owner.textContent).toBe('Sin asignar');
+ expect(assignment.options.delay).toBeGreaterThan(c.effects[5].options.duration);
+ expect(assignment.frames[1].transform).toBe('translate(114px,-12px)');
+ expect(assignment.frames[0]).toMatchObject(assignment.frames.at(-1));
+ assignment.finish();await Promise.resolve();
+ expect(c.node.dataset.studioAssigning).toBeUndefined();
+ expect(c.owner.textContent).toBe('Agente IA');
+ c.tick();expect(c.node.dataset.demoStep).toBe('1');
+});
 
-test('jumping from the AI introduction to reassignment keeps the new owner and preserves counts until the move',async()=>{
- const c=setup(),original=c.node.querySelector,effects:any[]=[];
- const animate=()=>{let finish!:()=>void;const effect={finished:new Promise<void>(r=>finish=r),finish:()=>finish(),cancel(){},play(){},pause(){}};effects.push(effect);return effect;};
- const chip:any={innerHTML:'✦ Agente IA',textContent:'✦ Agente IA',classList:{add(){},remove(){}},animate},ticket={animate,querySelector:()=>chip};
- const aiCount={textContent:''},humanCount={textContent:''};
- c.node.querySelector=(q:string)=>q==='[data-studio-ai-card]'?ticket:q==='[data-studio-ticket-owner]'?chip:q==='[data-studio-ai-count]'?aiCount:q==='[data-studio-human-count]'?humanCount:original(q);
- c.visible();c.stageHandlers.pointerenter();
- const select=(phase:string)=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-phase]'?{dataset:{demoPhase:phase}}:null}});
- select('9');expect(chip.innerHTML).toContain('DERIVANDO A EJECUTIVO');expect(aiCount.textContent).toBe('3');expect(humanCount.textContent).toBe('1');
- effects[1].finish();await Promise.resolve();expect(chip.innerHTML).toContain('Sofía · Logística');expect(c.node.dataset.studioReassigning).toBe('true');
- select('10');expect(chip.textContent).toBe('Sofía · Logística');expect(aiCount.textContent).toBe('2');expect(humanCount.textContent).toBe('2');expect(c.node.dataset.studioReassigning).toBeUndefined();expect(c.node.dataset.studioTransferring).toBeUndefined();
+test('jumping between assignments discards stale completions',async()=>{
+ const c=setupAssignment();
+ c.select('9');expect(c.chip.innerHTML).toContain('DERIVANDO A EJECUTIVO');
+ c.effects[0].finish();await Promise.resolve();
+ expect(c.node.dataset.studioReassigning).toBe('true');
+ c.select('10');expect(c.chip.textContent).toBe('Sofía · Logística');
+ expect(c.node.dataset.studioReassigning).toBeUndefined();
+ c.select('2');c.effects[6].finish();await Promise.resolve();
+ expect(c.owner.textContent).toBe('Agente IA');
+});
+
+test('switching industries cancels the previous handoff and keeps bookings with the AI',async()=>{
+ const c=setupAssignment(),original=c.node.querySelector,all=c.node.querySelectorAll;
+ const chat={innerHTML:''},controls={innerHTML:''},ai=original('[data-studio-ai-card]');
+ ai.dataset={};
+ const panel={setAttribute(){}},intro={textContent:''};
+ const extra:any={'#br-industry-panel':panel,'[data-industry-intro]':intro,'.br-shopping-chatbody':chat,'[data-industry-controls]':controls};
+ c.node.querySelector=(q:string)=>extra[q]||original(q);
+ c.node.querySelectorAll=(q:string)=>q==='[data-shopping-reply]'?[]:all(q);
+ const change=(industry:string)=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-industry]'?{dataset:{industry}}:null}});
+ c.select('9');change('auto');
+ expect(c.node.dataset.studioReassigning).toBeUndefined();
+ expect(c.node.dataset.demoStep).toBe('0');
+ expect(c.timers.size).toBe(1);
+ expect(chat.innerHTML).toContain('Test drive · Sierra');
+ expect(chat.innerHTML).toContain('Automotora Providencia');
+ expect(chat.innerHTML).not.toContain('Aura Pro');
+ c.until(10);expect(c.owner.textContent).toBe('Agente IA');expect(c.aiCount.textContent).toBe('3');
+ change('salud');expect(chat.innerHTML).toContain('Evaluación facial');
+ expect(chat.innerHTML).toContain('Recordatorio programado');
+ expect(chat.innerHTML).not.toContain('Sierra');
+ expect(controls.innerHTML).toContain('Asistencia');
+ c.bodies[1].body.querySelector=(s:string)=>s==='.br-shopping-products'?null:{getBoundingClientRect:()=>({top:100})};
+ c.until(10);expect(c.owner.textContent).toBe('Agente IA');
+ expect(ai.dataset.demoShow.split(',')).toContain('10');
+ change('ecommerce');expect(chat.innerHTML).toContain('Carrito creado');
+ expect(chat.innerHTML.indexOf('Ir al checkout')).toBeGreaterThan(chat.innerHTML.indexOf('Carrito creado'));
+ expect(chat.innerHTML.indexOf('pedido #1061')).toBeGreaterThan(chat.innerHTML.indexOf('Ir al checkout'));
+ expect(ai.dataset.demoShow.split(',')).not.toContain('10');
 });
