@@ -53,11 +53,16 @@ function salesDelta(before,after,inverse){
  return {tone:up!==inverse?'good':'bad',label:(up?'↑ ':'↓ ')+amount};
 }
 function setupSales(body,options){
- const follow=['Reúne las consultas de cada canal y asigna un responsable.','Si el lead no responde, retoma el contacto y ofrece otro horario.','Si aún no agenda, ofrece dos horarios para una prueba de manejo.','Confirma la cita y ofrece reagendar si no puede asistir.','Después de la visita, envía la cotización y acuerda el siguiente contacto.'];
  const labels=['Leads captados','Ticket medio (USD)','Costo por lead (USD)','Contacto (%)','Agenda (%)','Asistencia (%)','Cierre (%)'];
  const metrics=['Ventas estimadas','Conversión total','Ingresos estimados','Ventas perdidas¹','Costo sin contacto'];
  const stages=['Captación','Contactados','Agendan','Asisten','Compran'];
- const help=['Desk centraliza las consultas.','Studio responde y califica al instante.','Studio agenda visitas desde el chat.','Engage recuerda la cita por WhatsApp.','Desk y Engage retoman la conversación.'];
+ const help=[
+  ['Desk','Unifica consultas','Reúne los mensajes de todos los canales y asigna cada lead a un ejecutivo.','M3 13l3-9h12l3 9v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M3 13h5l2 3h4l2-3h5'],
+  ['Studio','Califica al instante','Responde al lead, identifica qué busca y retoma el contacto si no contesta.','M4 4h16v13H9l-5 4z M8 9h8 M8 13h5'],
+  ['Studio','Agenda la visita','Ofrece dos horarios para la prueba de manejo y reserva la cita desde el chat.','M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M9 15l2 2 4-4'],
+  ['Engage','Confirma la cita','Envía un recordatorio por WhatsApp y permite reagendar si el cliente no puede asistir.','M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3z M10 20q2 3 4 0'],
+  ['Desk + Engage','Da seguimiento','Tras la visita, envía la cotización y acuerda con el cliente cuándo retomar la conversación.','M4 6h16v14H4z M8 6V4h8v2 M8 13l3 3 5-6']
+ ];
  const defaults=[15000,25000,5,80,50,50,30];
  const max=[1e7,1e8,1e8,100,100,100,100];
  const fmt=n=>n.toLocaleString('es-CL',{maximumFractionDigits:2});
@@ -72,13 +77,15 @@ function setupSales(body,options){
  <small>\${note}</small>
  <div class="bs-row"><strong tabindex="-1">Simulación</strong><button data-reset>Restablecer al escenario actual</button></div>
  <div class="bs-funnel" aria-label="Embudo de ventas">
- \${stages.map((s,i)=>\`<div class="bs-step">
+ \${stages.map((s,i)=>\`<div class="bs-phase"><div class="bs-step">
   <strong>\${s}</strong><i aria-hidden="true"></i><b></b>
   \${i?\`<output></output> <button aria-label="Restablecer \${s}" data-stage="\${i}">↺</button><input type="range" aria-label="\${labels[i+2]}" min="0" max="100" step="1">
    <div class="bs-loss"><em></em><small>\${lossLabels[i-1]} · <span></span></small></div>\`:'<small>Leads captados</small>'}
- </div>\`).join('')}</div>
- <div class="bs-row"><strong>Cómo ayuda Adereso en cada etapa</strong></div>
- <div class="bs-grid bs-help">\${help.map((text,i)=>\`<div><strong>\${stages[i]}</strong><p>\${text}</p><details><summary>Ver seguimiento</summary><p>\${follow[i]}</p></details></div>\`).join('')}</div>
+ </div>
+ <article class="bs-help" aria-label="Aporte de Adereso en \${s}">
+  <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="\${help[i][3]}"/></svg>\${help[i][0]}</span>
+  <strong>\${help[i][1]}</strong><p>\${help[i][2]}</p>
+ </article></div>\`).join('')}</div>
  \${options.actions||""}
  <span role="status"></span></div></div>\`;
  const one=s=>body.querySelector(s),all=s=>Array.from(body.querySelectorAll(s));
@@ -170,21 +177,35 @@ const simulatorStyle = `.br-sales{max-width:1280px;margin:auto;font:400 14px/1.4
 .bs-step{position:relative;text-align:center;min-width:0;height:246px;font-size:14px}
 .bs-step strong,.bs-help strong{color:#f8f8fa;font-weight:600}
 .bs-step i{display:block;margin:13px auto 10px;height:12px;width:12px;background:#ffda68;border-radius:50%;box-shadow:0 0 0 3px #ffda6826;position:relative;z-index:1}
-.bs-step:not(:first-child):before{content:'';position:absolute;top:38px;right:50%;width:100%;height:3px;background:#e7c467}
+.bs-phase:not(:first-child) .bs-step:before{content:'';position:absolute;top:38px;right:50%;width:100%;height:3px;background:#e7c467}
 .bs-step b{display:block;color:white;font:500 clamp(18px,2cqw,26px)/1.2 var(--font-head);margin-bottom:6px}
+.bs-grid:first-child>div:nth-child(3)>b,.bs-phase:last-child .bs-step>b{font-weight:700}
 .bs-loss{position:absolute;left:0;top:176px;transform:translateX(-50%);width:98%;color:#ffa997}
 .bs-loss:before{content:'';position:absolute;bottom:calc(100% + 7px);left:50%;height:127px;width:11px;border-right:1.5px solid #eb8b77;border-top:1.5px solid #eb8b77;border-top-right-radius:10px;margin-left:-11px;transform:translateY(-1px)}
 .bs-loss:after{content:'';position:absolute;left:50%;bottom:calc(100% + 6px);width:7px;height:7px;transform:translateX(-40%) rotate(45deg);border:solid #eb8b77;border-width:0 2px 2px 0}
 .bs-loss em{display:block;font:500 20px/1.3 var(--font-head)}
 .bs-loss small{color:#f6bdb3;display:block}
-.bs-help p{margin:6px 0}
-.bs-help summary{cursor:pointer;color:#ffda68}
+.bs-phase{min-width:0;display:flex;flex-direction:column}
+.bs-help{position:relative;flex:1;margin:22px clamp(5px,.65cqw,10px) 4px;padding:clamp(14px,1.55cqw,22px);background:#ffffff06;border:1px solid #ffffff13;border-radius:16px}
+.bs-help:before{content:'';position:absolute;bottom:100%;left:50%;height:38px;border-left:1px dashed #ffffff47}
+.bs-help span{display:flex;align-items:center;gap:7px;color:#e8ce80;font-weight:500;font-size:13px}
+.bs-help strong{display:block;margin:14px 0 7px;font:500 clamp(16px,1.45cqw,19px)/1.2 var(--font-head);text-wrap:balance}
+.br-sales .bs-help p{color:#bdc1ca;line-height:1.55;text-wrap:pretty}
+@container(min-width:761px) and (max-width:970px){.bs-help{padding:12px;margin-inline:4px}.bs-help span{font-size:12px;gap:4px}}
+@container(max-width:760px){
+ .bs-phase{position:relative;padding-bottom:26px}
+ .bs-phase:not(:last-child):before{content:'';position:absolute;left:5px;top:10px;bottom:-10px;width:2px;background:#e7c467}
+ .bs-phase:not(:first-child) .bs-step:before{display:none}
+ .bs-help{margin:0 0 0 24px;padding:16px}
+ .bs-help:before{height:18px;left:18px}
+ .bs-help strong{margin-top:8px}
+}
 .br-sales input[type=range]{display:block;accent-color:#ffda68;padding:0;cursor:pointer}
 .bs-funnel input[type=range]{width:70%;margin:10px auto}
 @container(max-width:760px){
  .bs-funnel{display:block;margin-left:6px}
  .bs-step{height:auto;min-height:95px;text-align:left;padding:0 0 20px 24px}
- .bs-step:not(:first-child):before{height:100%;left:5px;top:10px;width:2px;transform:translateY(-100%)}
+ .bs-phase:not(:first-child) .bs-step:before{height:100%;left:5px;top:10px;width:2px;transform:translateY(-100%)}
  .bs-step i{position:absolute;left:0;top:4px;margin:0}
  .bs-step b{font-size:19px}
  .bs-funnel input[type=range]{width:46%;margin:6px 0}
