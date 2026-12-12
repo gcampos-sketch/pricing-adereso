@@ -1,5 +1,6 @@
 /* One scroll-linked chapter index for pricing and each embedded/standalone guide. */
 (()=>{
+ const showResources=!document.currentScript?.hasAttribute('data-hide-chapter-resources');
  function init(){
   const source=document.querySelector('#secnav,#toc,#steps');
   if(!source)return;
@@ -15,7 +16,7 @@
   const panel=document.createElement('div');panel.className='chapter-resource-panel';resources.append(panel);
   const side=source.closest('.side');
   if(side){
-    side.querySelectorAll('.side-box').forEach(el=>panel.append(el));
+    if(showResources)side.querySelectorAll('.side-box').forEach(el=>panel.append(el));
     side.classList.add('chapter-old-side');
   }
   const reset=document.getElementById('resetBtn');
@@ -26,7 +27,7 @@
       nav.prepend(reset);
     }else{reset.classList.add('chapter-reset');reset.innerHTML='Reiniciar cotización';panel.append(reset);}
   }
-  if(panel.children.length){
+  if(showResources&&panel.children.length){
     if(source.id==='secnav'){
       summary.setAttribute('aria-label','Notas y opciones');summary.title='Notas y opciones';
       summary.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>';
