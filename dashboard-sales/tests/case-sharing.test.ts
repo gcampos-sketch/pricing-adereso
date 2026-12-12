@@ -48,3 +48,16 @@ test('automotive baseline and contact sensitivity',()=>{
  expect(project([15000,25000,5,80,50,50,30])).toEqual({steps:[15000,12000,6000,3000,900],values:[900,6,22500000,225,15000]});
  expect(project([15000,25000,5,0,50,50,30]).values).toEqual([0,0,0,1125,75000]);
 });
+
+test('each branch reconciles with its source across slider extremes',()=>{
+ const {salesLosses,salesProjection}=runInNewContext(simulatorScript+'\n({salesLosses,salesProjection})');
+ for(const rates of [[80,50,50,30],[0,50,100,90],[100,100,100,100],[17,33,53,79]]){
+  const {steps}=salesProjection([15000,25000,5,...rates]);
+  const losses=salesLosses(steps,rates);
+  expect(losses.map((l:{label:string})=>l.label)).toEqual(['Sin contacto','No agendan','No asisten','No compran']);
+  for(let i=0;i<4;i++){
+   expect(losses[i].count+steps[i+1]).toBe(steps[i]);
+   expect(losses[i].percent).toBe(100-rates[i]!);
+  }
+ }
+});

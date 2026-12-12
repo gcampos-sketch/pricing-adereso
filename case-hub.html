@@ -67,6 +67,10 @@
 </style>
 <link rel="stylesheet" href="/casos/automotriz/model.css">
 <style>
+ #catalog-cards[hidden],nav[hidden]{display:none}
+ #case-back{background:transparent;color:var(--brand);border:none;padding:.45rem 0;margin-bottom:.4rem}
+ .case-card:has([data-run]){cursor:pointer;transition:border-color .2s}
+ .case-card:has([data-run]):hover{border-color:var(--brand)}
  #case-preview{container-type:inline-size;margin-top:20px}
  .present main{width:100%;margin:0;padding:14px}
  .present :is(h1,nav,#catalog-cards){display:none}
@@ -75,7 +79,8 @@
 </head>
 <body>
 <main>
-  <h1>Casos de negocio</h1>
+  <button id="case-back" hidden>← Volver al catálogo</button>
+  <h1 tabindex="-1">Casos de negocio</h1>
   <nav aria-label="Casos y seguimiento">
     <button type="button" data-tab="catalog" aria-pressed="true">Catálogo</button>
     <button type="button" data-tab="activity" aria-pressed="false">Actividad</button>
@@ -151,9 +156,10 @@
  const dialog=$('share-dialog');
  let selection, chosen, requestId, timer, controller, revision=0;
 function mountSales(body){
+ if(present){setupSales(body,{});return}
  const {restore,current,valid,fmt,metrics,labels,note,one,status}=setupSales(body,{
   toolbar:'<select aria-label="Abrir escenario guardado"><option value="">Mis escenarios</option></select>',
-  actions:'<div class="bs-row bs-actions"><input type="text" maxlength="64" placeholder="Nombre del escenario" aria-label="Nombre del escenario"><button data-save>Guardar escenario</button><button data-export class="bs-primary">Copiar PNG</button><button data-share-sim>Compartir simulador</button></div>',
+  actions:'<div class="bs-row bs-actions"><input type="text" maxlength="64" placeholder="Nombre del escenario" aria-label="Nombre del escenario"><button data-save>Guardar escenario</button><button data-export>Copiar PNG</button><button data-share-sim>Compartir simulador</button></div>',
   dirty:()=>{list.value=''}
  });
  const list=one('select'),name=one('input[type=text]');
@@ -185,10 +191,10 @@ function mountSales(body){
  };
  one('[data-export]').onclick=async()=>{
   const {base,rates}=current();
-  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1240;
+  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1510;
   const c=canvas.getContext('2d');
   function line(t,x,y,size=29,color='#f7f8fa'){c.fillStyle=color;c.font='500 '+size+'px Arial';c.fillText(t,x,y,610)}
-  c.fillStyle='#111419';c.fillRect(0,0,1600,1240);
+  c.fillStyle='#111419';c.fillRect(0,0,1600,1510);
   const gold='#ffda68';
   line('adereso.ai    /    AUTOMOTRIZ',80,86,26,gold);line('Simulación de ventas',80,163,52);
   line('Escenario actual',730,245,30);line('Simulación',1160,245,30,gold);
@@ -199,7 +205,18 @@ function mountSales(body){
    const cell=(p,r)=>i<3?fmt(base[i]):i<7?fmt(r[i-3])+'%  ·  '+fmt(p.steps[i-2])+' personas':value(p.values[i-7],i-7);
    line(label,80,y);line(cell(a,base.slice(3)),730,y);line(cell(b,rates),1160,y,29,gold);
   });
-  line(note,80,1145,16);line('Proyección ilustrativa sujeta a los supuestos indicados.',80,1185,22);
+  const losses=salesLosses(b.steps,rates);
+  const x=i=>120+i*335;
+  c.strokeStyle=gold;c.lineWidth=4;c.beginPath();c.moveTo(x(0),1150);c.lineTo(x(4),1150);c.stroke();
+  ['Captación','Contactados','Agendan','Asisten','Compran'].forEach((label,i)=>{
+   c.textAlign='center';line(label,x(i),1130,24);line(fmt(b.steps[i]),x(i),1195,29,gold);
+   c.fillStyle=gold;c.beginPath();c.arc(x(i),1150,8,0,2*Math.PI);c.fill();
+   if(!i)return;
+   const mid=x(i)-167,loss=losses[i-1];
+   c.strokeStyle='#ef9988';c.lineWidth=2;c.beginPath();c.moveTo(mid,1152);c.lineTo(mid,1240);c.stroke();
+   line(fmt(loss.count),mid,1275,26,'#ffb39f');line(loss.label+' · '+loss.percent+'%',mid,1310,22);
+  });
+  c.textAlign='left';line(note,80,1410,20);line('Proyección ilustrativa sujeta a los supuestos indicados.',80,1450,22);
 
   try{
    const image=new Promise((ok,fail)=>canvas.toBlob(blob=>blob?ok(blob):fail(),'image/png'));
@@ -238,27 +255,51 @@ function mountSales(body){
    <h2>${escape(item.name)}</h2>
    <p>${escape(item.description)}</p>
    <div class="case-actions">
-    <button type="button" data-run="${item.key}">Abrir simulador</button>
-    <button type="button" class="primary" data-share="${item.key}">Compartir con cliente</button>
+    <button class="primary" type="button" data-run="${item.key}">Entrar a Automotriz</button>
+
    </div>
   </article>`).join('');
- function openCase(key){
+ const present=new URLSearchParams(location.search).get('present')==='1';
+ function showCase(key,focus=false){
   const item=cases.find(c=>c.key===key);
-  if(!item)return;
-  const frame=$('case-preview');
-  frame.hidden=false;
-  if(!frame.children.length)mountSales(frame);
-  if(!present)frame.scrollIntoView({block:'start'});
+  const frame=$('case-preview'),heading=document.querySelector('h1');
+  $('catalog-cards').hidden=!!item;
+  document.querySelector('nav').hidden=!!item;
+  $('case-back').hidden=!item||present;
+  heading.textContent=item?item.name:'Casos de negocio';
+  frame.hidden=!item;
+  if(item&&!frame.children.length)mountSales(frame);
+  if(present)return;
+  for(const host of new Set([window.parent,window.top])){
+   if(host===window)continue;
+   const url=new URL(host.location.href);
+   if(url.searchParams.get('hubTool')!=='casos')continue;
+   if(item)url.searchParams.set('case',item.key);else url.searchParams.delete('case');
+   host.history.replaceState(host.history.state,'',url);
+  }
+  window.scrollTo(0,0);
+  if(focus){
+   (item?heading:document.querySelector('[data-run]')).focus({preventScroll:true});
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    (item?frame:$('catalog-cards')).animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
+  }
  }
  $('catalog-cards').onclick=event=>{
-  const run=event.target.closest('[data-run]'), share=event.target.closest('[data-share]');
-  if(run)openCase(run.dataset.run);
-  if(share)openShare(cases.find(c=>c.key===share.dataset.share));
+  const run=event.target.closest('.case-card')?.querySelector('[data-run]');
+  if(!run)return;
+  history.pushState({fromCatalog:true},'','?case='+run.dataset.run);
+  showCase(run.dataset.run,true);
  };
- const linkedCase=new URLSearchParams(location.search).get('case');
- const present=new URLSearchParams(location.search).get('present')==='1';
- if(present){document.body.classList.add('present');openCase('automotriz')}
- else if(linkedCase)openCase(linkedCase);
+ $('case-back').onclick=()=>{
+  if(history.state?.fromCatalog){history.back();return}
+  history.replaceState(null,'',location.pathname);showCase(null,true);
+ };
+ const linkedCase=()=>new URLSearchParams(location.search).get('case');
+ if(present){document.body.classList.add('present');showCase('automotriz')}
+ else{
+  showCase(linkedCase());
+  window.addEventListener('popstate',()=>{document.querySelector('[data-tab="catalog"]').click();showCase(linkedCase(),true)});
+ }
  $('deal-query').oninput=()=>{
   clearTimeout(timer);controller?.abort();const turn=++revision;const query=$('deal-query').value.trim();
   selection=undefined;requestId=undefined;$('generate-link').disabled=true;$('deal-results').replaceChildren();
