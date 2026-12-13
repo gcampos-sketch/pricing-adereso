@@ -1,5 +1,5 @@
 .diio-detail-link { display:inline-flex; gap:4px; align-items:center; white-space:nowrap }
-.diio-detail[role=dialog] { max-height:min(75dvh,640px,var(--radix-popover-content-available-height)); overscroll-behavior:contain }
+.diio-detail[role=dialog] { max-height:min(78dvh,640px); overscroll-behavior:contain }
 .diio-detail header { padding-right:32px }
 .diio-detail header p, .diio-empty { color:var(--muted); font-size:12px }
 .diio-detail button { cursor:pointer; border-radius:7px; padding:7px; color:var(--brand) }
@@ -19,4 +19,4 @@
 .diio-checks label,.diio-empty { display:flex; align-items:center; gap:8px; min-height:32px; padding:4px; cursor:pointer }
 .diio-detail input[type=checkbox] { accent-color:var(--brand); flex-shrink:0 }
 .diio-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:10px 0 0; border-top:1px solid var(--border) }
-.diio-actions button[data-primary] { background:var(--brand); color:white; padding-inline:12px }
+.diio-detail .diio-actions button[data-primary] { background:var(--brand); color:var(--brand-foreground); font-weight:600; padding-inline:12px }
