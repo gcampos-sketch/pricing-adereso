@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter } from './UseCases';
 import { analysisLabels, axes, axisLabel, type Axis, NO_CASE, matchesCase, caseCombination } from '@/lib/diio-use-cases';
@@ -335,7 +336,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
     </div>
     {buckets.length ? <div className="pipeline-analysis-scroll" tabIndex={0} role="region" aria-label="Tabla de conversión desplazable horizontalmente">
       <table className="pipeline-analysis-table" data-inbound-ranking={isInbound || undefined}>
-        <thead><tr><th scope="col">{groupLabel}</th><th scope="col">Deals</th>{orderedMetrics.map(([name]) => <th scope="col" key={name}>{isInbound && name === 'Llegaron a E8' ? 'Llegaron a servicio (E8)' : name}</th>)}</tr></thead>
+        <thead><tr><th scope="col">{groupLabel}{axes.some(axis => axis === breakdown) && <DiioSource />}</th><th scope="col">Deals</th>{orderedMetrics.map(([name]) => <th scope="col" key={name}>{isInbound && name === 'Llegaron a E8' ? 'Llegaron a servicio (E8)' : name}</th>)}</tr></thead>
         <tbody>{buckets.slice(0, expanded ? undefined : rowLimit).map(({ key, name, detail, rows, counts }) => <tr key={key} data-active={focus === key}>
           <th scope="row"><button className="pipeline-analysis-row" type="button" aria-pressed={focus === key}
             aria-label={isInbound ? `Ver ruta de ${name}${rows[0]?.adId && breakdown === 'ad' ? ` · ID ${rows[0].adId}` : ''}` : undefined}
@@ -429,7 +430,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
         {' '}La línea usa períodos completos y el número muestra la cohorte seleccionada.
       </p>
       <div className="pipeline-analysis-controls">
-        <label className="diio-case-filter">Columna Diio
+        <label className="diio-case-filter"><span>Columna Diio<DiioSource /></span>
           <select value={diioAxis} onChange={event => { clearTrace(); setDiioAxis(event.target.value as Axis | ''); }}>
             <option value="">Sin columna adicional</option>
             {axes.map(key => <option key={key} value={key}>{analysisLabels[key]}</option>)}
@@ -470,7 +471,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
           <div className="pipeline-analysis-columns" style={{ gridTemplateColumns: columnWidths.map(value => `${100 * value / width}%`).join(' ') }}>
             {graph.columns.map(column => {
               const meeting = meetingLabels[column.title];
-              return <span key={column.title} title={meeting?.evidence}>{meeting?.short ?? column.title}</span>;
+              return <span key={column.title} title={meeting?.evidence}>{meeting?.short ?? column.title}{diioAxis && column.title === analysisLabels[diioAxis] && <DiioSource />}</span>;
             })}
           </div>
           <svg viewBox={`0 0 ${width} ${graph.height}`} width="100%" style={{ display: 'block' }} aria-label="Flujos por hitos" data-tracing={Boolean(trace)}>
@@ -573,7 +574,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
         <DialogDescription>{number.format(drill.deals.length)} deals de la cohorte · {selectedDates ? `${selectedDates.start} – ${selectedDates.end}` : rangeLabel}</DialogDescription>
         <div className="pipeline-analysis-scroll" tabIndex={0} role="region" aria-label="Negocios incluidos">
           <table className="pipeline-analysis-table">
-            <thead><tr>{['Deal', 'Casos de uso', 'Industria', 'Fuente', 'Etapa actual', 'Tipo', 'Anuncio / rol'].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
+            <thead><tr>{['Deal', 'Casos de uso', 'Industria', 'Fuente', 'Etapa actual', 'Tipo', 'Anuncio / rol'].map(name => <th scope="col" key={name}>{name}{name === 'Casos de uso' && <DiioSource />}</th>)}</tr></thead>
             <tbody>{drill.deals.map(deal => <tr key={deal.id}>
               <th scope="row"><a href={dealUrl(deal.id)} target="_blank" rel="noreferrer">{deal.name} ↗</a></th>
               <td>{caseCombination(deal)} <DiioDetail id={deal.id} name={deal.name} /></td><td>{deal.industry}</td><td>{deal.sourceLabel}</td><td>{STAGES[deal.stage as StageId] ?? 'Etapa sin clasificar'}</td>

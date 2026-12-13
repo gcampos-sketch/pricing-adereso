@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { analysisLabels, axes, type Axis } from '@/lib/diio-use-cases';
 import { useId, useMemo, useRef, useState } from 'react';
 import { ResponsiveContainer, Sankey } from 'recharts';
@@ -124,7 +125,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
         <button type="button" className="tab" aria-pressed={grouping === 'cases'} data-active={grouping === 'cases'} onClick={() => setGrouping('cases')}>Por Diio</button>
         <button type="button" className="tab" aria-pressed={activityMode} data-active={activityMode} onClick={() => setGrouping('activity')}>Por actividad</button>
       </div></div>
-      {grouping === 'cases' && <label className="loss-sankey-control"><span>Propiedad Diio</span>
+      {grouping === 'cases' && <label className="loss-sankey-control"><span>Propiedad Diio<DiioSource /></span>
         <select value={diioAxis} onChange={event => setDiioAxis(event.target.value as Axis)}>
           {axes.map(key => <option key={key} value={key}>{analysisLabels[key]}</option>)}
         </select>
@@ -194,7 +195,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
       <div className="loss-sankey-scroll" tabIndex={0} role="region" aria-label={`Diagrama ${columns.map(kind => columnLabels[kind]).join(', ')}; desplazable horizontalmente`}
         onKeyDown={event => { if (event.key === 'Escape' && anchor) { event.preventDefault(); setSelection(null); } }}>
         <div className="loss-sankey-canvas">
-          <div className="loss-sankey-columns">{columns.map(kind => <span key={kind}>{columnLabels[kind]}</span>)}</div>
+          <div className="loss-sankey-columns">{columns.map(kind => <span key={kind}>{columnLabels[kind]}{kind === 'cases' && <DiioSource />}</span>)}</div>
           <ResponsiveContainer width="100%" height={height}>
             <Sankey key={`${grouping}:${columns.join(',')}`} data={graph} role="group" aria-label="Recorrido de negocios perdidos"
               nodeWidth={12} nodePadding={42} iterations={48} sort={false} margin={{ top: 22, right: 190, bottom: 22, left: grouping === 'cases' ? 192 : activityMode ? 164 : 120 }}

@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter } from './UseCases';
 import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
@@ -484,7 +485,7 @@ function ActivityExplorer({ report, scope }: { report: ActivityReport; scope: Sc
             <thead>
               <tr>
                 <th scope="col">
-                  {dimension === "stage" ? lossStageLabel : dimensions[dimension]}
+                  {dimension === "stage" ? lossStageLabel : dimensions[dimension]}{dimension === "cases" && <DiioSource />}
                 </th>
                 <th scope="col">Deals</th>
                 <th scope="col">Con lectura</th>
@@ -661,7 +662,7 @@ function DealTimeline({ row, actorId }: { row: ActivityObservation; actorId: str
         <span>
           <strong>{deal.name}</strong>
           <small>
-            {deal.owner} · {deal.stage} · {deal.industry} · {caseCombination(deal)}
+            {deal.owner} · {deal.stage} · {deal.industry}{deal.useCases && <> · {caseCombination(deal)}<DiioSource /></>}
             {deal.lossType ? ` · ${deal.lossType}` : ""}
             {deal.lossReason ? ` · ${deal.lossReason}` : ""}
           </small>

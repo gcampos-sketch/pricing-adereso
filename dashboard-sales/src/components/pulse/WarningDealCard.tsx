@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { ArrowUpRight, ChevronDown, ListChecks, TriangleAlert } from "lucide-react";
 import { fastTrackLabels, warningUnblockDetails, type OnboardingDeal } from "@/lib/onboarding-deals";
 import { DealCardOperations, dealCardFinanceAlerts } from "./DealCardOperations";
@@ -11,6 +12,7 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
   const reasons = info?.warningReasons ?? [];
   const reasonNote = info?.warningDelay || info?.ssppAlert;
   const recorded = evidence?.recorded ?? [];
+  const fromMeeting = (label: string) => recorded.some(item => item.label === label && label !== 'Próximo paso · HubSpot');
   const suggested = evidence?.suggested ?? [];
   const first = recorded[0] ?? (suggested[0] ? { label: "Paso sugerido", value: suggested[0] } : null);
   const longPending = Boolean(first && first.value.length > 120);
@@ -45,17 +47,17 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
     <section className="warning-card-unblock">
       <div className="warning-card-unblock-head">
         <h4><ListChecks size={16} aria-hidden="true" />Qué falta para desbloquear</h4>
-        {evidence?.nextParty && <span className="warning-card-party" title="Responsable del próximo avance">{evidence.nextParty}</span>}
+        {evidence?.nextParty && <span className="warning-card-party" title="Responsable del próximo avance">{evidence.nextParty}<DiioSource /></span>}
       </div>
       {first ? <dl>
-        <div><dt>{first.label}</dt><dd className={longPending ? "development-reason-preview" : undefined}>{first.value}</dd></div>
+        <div><dt>{first.label}{fromMeeting(first.label) && <DiioSource />}</dt><dd className={longPending ? "development-reason-preview" : undefined}>{first.value}</dd></div>
       </dl> : <p>{loading ? "Consultando pendientes…" : info ? "Sin paso registrado" : "Pendientes sin verificar"}</p>}
       {financeAlerts.length > 0 && <div className="deal-card-finance-alerts">
         <ul className="development-tags" aria-label="Alertas de Finanzas">{financeAlerts.map(alert => <li key={alert}>{alert}</li>)}</ul>
       </div>}
       {extra.length > 0 && <details className="warning-card-pending">
         <summary>Ver {longPending || extraReason ? "pendientes y contexto" : "más pendientes"} <ChevronDown size={14} aria-hidden="true" /></summary>
-        <dl>{extra.map(({ label, value }) => <div key={label + value}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <dl>{extra.map(({ label, value }) => <div key={label + value}><dt>{label}{fromMeeting(label) && <DiioSource />}</dt><dd>{value}</dd></div>)}</dl>
       </details>}
     </section>
     <DealCardOperations billing={info} contact={info?.warningContact} portal={info?.portal} portalNotes={info?.portalNotes}

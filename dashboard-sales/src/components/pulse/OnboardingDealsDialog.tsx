@@ -1,6 +1,6 @@
 import { DiioDetail } from './DiioDetail';
-import { CaseFilter } from './UseCases';
-import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
+import { CaseFilter, DiioCase } from './UseCases';
+import { matchesCase } from '@/lib/diio-use-cases';
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -310,7 +310,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   priority={Boolean(info?.actionable)} loading={!result} expanded={open} onExpand={() => setExpanded(open ? null : deal.id)} />
                   : <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
                   <span className="onboarding-identity">
-                    <strong>{deal.name}</strong>{deal.useCases && <small>{caseCombination(deal)}</small>}
+                    <strong>{deal.name}</strong>
                     <small>{[info?.kind, ...(info?.products ?? [])].filter(Boolean).join(" · ") || "—"}</small>
                     {reasons.length > 0 && <small className="onboarding-reasons">Motivo · {reasons.join(" · ")}</small>}
                     {context?.sspp && <small className="onboarding-reasons onboarding-sspp-reason">Alerta SSPP · {context.sspp}</small>}
@@ -363,6 +363,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   </DealActionMenu>
                 </div>}
               </div>
+              <DiioCase deal={deal} />
               {open && <div className="onboarding-details">
                 <DiioDetail id={deal.id} name={deal.name} />
                 {rollout && <ol className="rollout-path" aria-label="Hitos hacia el inicio de servicio">

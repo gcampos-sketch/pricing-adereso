@@ -141,7 +141,10 @@ export type DevelopmentDealActivity = {
   portalNotes: DealPortalNotes;
 };
 
-export function developmentHealth(signals: DevelopmentDealSignals | null | undefined, today: string): ProjectHealth {
+type ProjectSignals = Pick<DevelopmentDealSignals, 'stage' | 'advanceStatus' | 'launchRisk' | 'viability' |
+  'blocker' | 'targetDelivery' | 'serviceStart'>;
+
+export function developmentHealth(signals: ProjectSignals | null | undefined, today: string): ProjectHealth {
   if (!signals) return 'unreviewed';
   const viability = projectViabilityTone(signals.viability);
   if (signals.advanceStatus === 'bloqueado' || viability === 'critical') return 'blocked';

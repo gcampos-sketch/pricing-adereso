@@ -1,8 +1,9 @@
+import { DiioSource } from './DiioSource';
 import { CaseFilter } from './UseCases';
 import { DiioDetail } from './DiioDetail';
 import { caseCombination, kpiFields, matchesCase } from '@/lib/diio-use-cases';
 import { PROJECT_ADVANCE_LABEL } from '@/lib/project-delivery';
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, ChevronDown, Pin, PinOff } from 'lucide-react';
 import { getClientProgressMeetings } from '@/lib/client-progress.functions';
@@ -10,13 +11,13 @@ import { useClientProgressPins } from './useClientProgressPins';
 import {
   CLIENT_PROGRESS_STAGES, type ClientProgressCompany, type ClientProgressProject, type ClientProgressReport,
 } from '@/lib/client-progress';
-import { roleOwnerIds, type RoleFilter } from '@/lib/owner-roles';
+import { roleOfOwner, roleOwnerIds, type RoleFilter } from '@/lib/owner-roles';
 import { ClientSupportActivity } from './ClientSupportActivity';
 import { ClientProgressMatrix } from './ClientProgressMatrix';
 import { matchesProjectStage, portfolioMrr, SERVICE_STARTED } from '@/lib/client-progress';
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
-import { deliveryOverdue, projectHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
-import { ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
+import { deliveryOverdue, developmentHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
+import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
 import './ClientProgress.css';
 
 const stageById = new Map(CLIENT_PROGRESS_STAGES.map(stage => [stage.id, stage]));
@@ -38,10 +39,14 @@ function dateLabel(day: string) {
   return dateFormatter.format(new Date(day + 'T00:00:00Z'));
 }
 
-function Signal({ label, value, missing = 'Sin dato en HubSpot' }: {
-  label: string; value: ReactNode; missing?: string;
+function Signal({ label, value, missing, diio }: {
+  label: string; value?: ReactNode; missing?: string; diio?: boolean;
 }) {
-  return <div><dt>{label}</dt><dd>{value ?? missing}</dd></div>;
+  if (value == null && !missing) return null;
+  return <div><dt>{label}{diio && value != null && <DiioSource />}</dt>
+    <dd>{typeof value === 'string' && (value.length > 140 || value.split('\n').length > 3)
+      ? <details className="cp-note"><summary>{value.replace(/\s+/g, ' ').slice(0, 105)}…</summary>{value}</details>
+      : value ?? missing}</dd></div>;
 }
 
 function HubSpotLink({ portalId, object, id }: { portalId: string; object: '0-2' | '0-3'; id: string }) {
@@ -69,8 +74,8 @@ function Project({ project, company, portalId, expanded, pin }: {
     {pin && <PinButton pin={pin} name={project.name} />}
     <details className="client-progress-item" open={expanded}>
     <summary>
-      <span>{project.name} {project.viability && <small data-signal={tone(project.viability)}>{project.viability}</small>}
-        {company?.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica</small>}</span>
+      <span>{project.name} {project.viability && <small data-signal={tone(project.viability)}>{project.viability}<DiioSource /></small>}
+        {company?.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}</span>
       <small>{company?.name ?? (project.companyAssociation === 'ambiguous' ? 'Empresa por confirmar' : 'Sin empresa vinculada')}</small>
       <span className="client-progress-stage">{stage?.code} {stage?.label}</span>
     </summary>
@@ -80,19 +85,7 @@ function Project({ project, company, portalId, expanded, pin }: {
 
 function ProjectBody({ project, company, portalId, compact }: ProjectRow & { portalId: string; compact?: boolean }) {
   return <div className="client-progress-body">
-      <dl className="client-progress-signals">
-        {!compact && <Signal label="PM del negocio" value={project.pm} missing="Sin PM asignado" />}
-        {!compact && <Signal label="CS de la empresa" value={company?.csm} missing={company ? 'Sin CS asignado' : 'Empresa sin confirmar'} />}
-        <Signal label="Salud de la empresa · HubSpot" value={company?.health} />
-        {!compact && <Signal label="Comercial" value={project.owner} />}
-        {!compact && <Signal label="Kickoff" value={project.kickoff && dateLabel(project.kickoff)} />}
-        {!compact && <Signal label="Entrega estimada" value={project.targetDelivery && dateLabel(project.targetDelivery)} />}
-        <Signal label="Plan Bot" value={project.botPlan} />
-        {!compact && <Signal label="Productos a contratar" value={project.products.join(', ') || null} />}
-        <Signal label="Casos de uso" value={caseCombination(project)} />
-        <Signal label="Conversaciones base" value={project.diio?.volume ?? null} />
-        <Signal label="Canales a conectar" value={project.channels.join(', ') || null} />
-      </dl>
+      {!compact && <ProjectPeople record={project} />}
       <ol className="client-progress-timeline" aria-label="Etapas del pipeline y últimas fechas de ingreso registradas">
         {CLIENT_PROGRESS_STAGES.map(step => {
           const day = project.entries[step.id];
@@ -106,14 +99,33 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
         })}
       </ol>
       <dl className="client-progress-signals">
-        <Signal label="Viabilidad de salida a producción" value={project.viability} />
-        <Signal label="Motivo de viabilidad" value={project.viabilityReason} />
-        <Signal label="Resultado de onboarding" value={project.onboarding} />
-        <Signal label="Resumen de onboarding" value={project.onboardingSummary} />
+        {!compact && <Signal label="Kickoff" value={project.kickoff && dateLabel(project.kickoff)} />}
+        {!compact && <Signal label="Entrega estimada" value={project.targetDelivery && dateLabel(project.targetDelivery)} />}
+        <Signal label="Estado del proyecto" value={project.projectStatus} />
+        <Signal label="Etapa de onboarding" value={project.delivery.onboardingStep} />
+        <Signal label="Salud de la empresa · HubSpot" value={company?.health} />
+        <Signal label="Plan Bot" value={project.botPlan} />
+        {!compact && <Signal label="Productos a contratar" value={project.products.join(', ') || null} />}
       </dl>
       <dl className="client-progress-signals">
-        <Signal label="Traspaso a CS" value={project.handoff ?? null} />
-        {Object.entries(kpiFields).map(([key, label]) => <Signal key={key} label={label} value={project.kpi?.[key] ?? null} />)}
+        <Signal diio label="Avance y próximo hito" value={project.delivery.advanceAndMilestone} />
+        <Signal diio label="Riesgo o bloqueo" value={project.delivery.blocker} />
+        <Signal diio label="Pendientes de Adereso" value={project.delivery.aderesoPending} />
+        <Signal diio label="Pendientes del cliente" value={project.delivery.customerPending} />
+        {!compact && <Signal diio label="Próxima acción" value={project.delivery.nextParty} />}
+        <Signal diio label="Salida en riesgo" value={project.delivery.launchRisk == null ? null : project.delivery.launchRisk ? 'Sí' : 'No'} />
+        <Signal diio label="Puesta en marcha" value={project.viability} />
+        <Signal diio label="Motivo de viabilidad" value={project.viabilityReason} />
+        <Signal diio label="Resumen de onboarding" value={project.onboardingSummary} />
+        <Signal diio label="Adopción de la empresa" value={company?.adoption} />
+        <Signal diio label="Retención de la empresa" value={company?.retention} />
+        <Signal diio label="Plan de acción de CS" value={company?.riskPlan} />
+      </dl>
+      <dl className="client-progress-signals">
+        <Signal diio label="Casos de uso" value={project.useCases && caseCombination(project)} />
+        <Signal diio label="Conversaciones base" value={project.diio?.volume} />
+        <Signal diio label="Canales a conectar" value={project.channels.join(', ') || null} />
+        {Object.entries(kpiFields).map(([key, label]) => <Signal diio key={key} label={label} value={project.kpi?.[key]} />)}
       </dl>
       <DiioDetail id={project.id} name={project.name} />
       <ClientSupportActivity kind="deal" id={project.id} />
@@ -134,10 +146,12 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
     <details className="client-progress-item" open={expanded}>
     <summary>
       <span>{company.name}</span>
-      {company.adoption && <small>Adopción · {company.adoption}</small>}
-      {company.retention && <small>Retención · {company.retention}</small>}
-      <small>{rows.length} {rows.length === 1 ? 'proyecto' : 'proyectos'}</small>
-      <span className="client-progress-stage">Incidencia crítica en Diio · {company.criticalIncident ?? 'Sin dato'}</span>
+      <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'proyecto' : 'proyectos'}</small>
+      <span className="cp-company-tags">
+        {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
+        {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
+        {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
+      </span>
     </summary>
     <div className="client-progress-body">
       <dl className="client-progress-signals">
@@ -145,12 +159,12 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
         <Signal label="Salud de la empresa · HubSpot" value={company.health} />
         <Signal label="Empleados" value={company.employees} />
         <Signal label="MRR neto mensual" value={company.mrrUsd === null ? null : usd.format(company.mrrUsd)} />
-        <Signal label="¿Se reportó una incidencia crítica?" value={company.criticalIncident} />
-        <Signal label="Adopción observada" value={company.adoption ?? null} />
-        <Signal label="Señal de retención" value={company.retention ?? null} />
-        <Signal label="Motivo de riesgo" value={company.riskReason ?? null} />
-        <Signal label="Plan de acción" value={company.riskPlan ?? null} />
-        <Signal label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
+        <Signal diio label="Incidencia crítica" value={company.criticalIncident} />
+        <Signal diio label="Adopción observada" value={company.adoption ?? null} />
+        <Signal diio label="Señal de retención" value={company.retention ?? null} />
+        <Signal diio label="Motivo de riesgo" value={company.riskReason ?? null} />
+        <Signal diio label="Plan de acción" value={company.riskPlan ?? null} />
+        <Signal diio label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
       <ClientSupportActivity kind="company" id={company.id} />
       <footer><HubSpotLink portalId={portalId} object="0-2" id={company.id} /></footer>
@@ -181,15 +195,18 @@ function ProjectTable({ rows, portalId, pinFor }: {
             </th>
             <td><span className="client-progress-stage">{stage?.code} {stage?.label}</span></td>
             <td className="client-progress-team">
-              <span><small>PM</small><Avatar name={project.pm} /> {project.pm ?? 'Sin asignar'}</span>
-              <span><small>CS</small><Avatar name={company?.csm ?? null} /> {company ? company.csm ?? 'Sin asignar' : '—'}</span>
+              {[[roleOfOwner(project.ownerId) || 'Comercial', project.owner], ['PM', project.pm],
+                ['Onboarder', project.delivery.onboarder], ['CS', project.delivery.csm]].map(([label, name]) =>
+                <span key={label}><small>{label}</small>{name ?? 'Sin asignar'}</span>)}
             </td>
             <td className="client-progress-team">
-              <span><small>Salida</small> <b data-signal={tone(project.viability)}>{project.viability ?? '—'}</b></span>
-              {company?.criticalIncident === 'Sí' && <b data-signal="critical">Incidencia crítica</b>}
-              {project.handoff && <span><small>Traspaso</small> {project.handoff}</span>}
-              {company?.retention && <span><small>Retención</small> {company.retention}</span>}
-              <span><small>Salud</small> {company?.health ?? '—'}</span>
+              {project.delivery.advanceStatus && <span>{PROJECT_ADVANCE_LABEL[project.delivery.advanceStatus]}<DiioSource /></span>}
+              {project.viability && <span><b data-signal={tone(project.viability)}>{project.viability}</b><DiioSource /></span>}
+              <span><small>Onboarding</small>{project.onboarding || project.delivery.onboardingStep || 'Sin dato'}{project.onboarding && <DiioSource />}</span>
+              <span><small>Traspaso</small>{project.handoff || 'Sin confirmar'}{project.handoff && <DiioSource />}</span>
+              {company?.criticalIncident === 'Sí' && <b data-signal="critical">Incidencia crítica<DiioSource /></b>}
+              {company?.retention && <span><small>Retención</small>{company.retention}<DiioSource /></span>}
+              {company?.health && <span><small>Salud</small>{company.health}</span>}
             </td>
             <td><PinButton pin={pinFor(project.id)} name={project.name} /></td>
           </tr>
@@ -220,11 +237,6 @@ function relative(at: number) {
   const days = age(at);
   return days === 0 ? 'Hoy' : days === 1 ? 'Ayer' : 'Hace ' + days + ' días';
 }
-function Avatar({ name }: { name?: string | null }) {
-  if (!name || name.includes('sin resolver')) return null;
-  return <i className="cp-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase()}</i>;
-}
-
 function MeetingChronology({ rows, portalId, pinFor }: {
   rows: ProjectRow[]; portalId: string; pinFor: (id: string) => PinControl;
 }) {
@@ -289,8 +301,7 @@ function StageOverview({ rows, stage, onStage }: { rows: ClientProgressProject[]
 }
 
 function health(project: ClientProgressProject, today: string) {
-  const status = projectHealth(project.delivery, today);
-  return status !== 'blocked' && ['warning', 'critical'].includes(tone(project.viability)) ? 'risk' : status;
+  return developmentHealth({ ...project.delivery, viability: project.viability }, today);
 }
 
 const deliveryFacets = (project: ClientProgressProject, company?: ClientProgressCompany) => ({
@@ -308,11 +319,13 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   role: RoleFilter; onRefresh: () => void; isRefreshing: boolean; refreshFailed: boolean;
 }) {
   const [search, setSearch] = useState('');
+  const id = useId();
   const [caseFilter, setCaseFilter] = useState('');
   const [signal, setSignal] = useState('');
   const [party, setParty] = useState('');
   const [status, setStatus] = useState('');
   const [stage, setStage] = useState('');
+  const [onboarder, setOnboarder] = useState('');
   const [pm, setPm] = useState('');
   const [cs, setCs] = useState('');
   const [product, setProduct] = useState('');
@@ -324,7 +337,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const meetings = meetingsQuery.data;
   const active = view === 'projects' ? metric : 0;
   const today = localDay.format(Date.now());
-  const { scope, signals, counts, mrr, companies, projects, stageRows, pmOptions, csOptions, productOptions } = useMemo(() => {
+  const { scope, signals, counts, mrr, companies, projects, stageRows, onboarders, pmOptions, csOptions, productOptions } = useMemo(() => {
     const allowed = roleOwnerIds(role);
     const companyById = new Map(report.companies.map(company => [company.id, company]));
     const query = findable(search.trim());
@@ -347,10 +360,11 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       if (party && (project.delivery.nextParty ?? UNASSIGNED) !== party) return false;
       if (project.stage !== SERVICE_STARTED && status && health(project, today) !== status) return false;
       if (product && (product === UNASSIGNED ? project.products.length > 0 : !project.products.includes(product))) return false;
+      if (onboarder && (project.delivery.onboarder ?? UNASSIGNED) !== onboarder) return false;
       if (pm && (pm === UNASSIGNED ? project.pm !== null : pm !== project.pm)) return false;
       const company = companyById.get(project.companyId ?? '');
       const csm = deliveryScope ? project.delivery.csm : company?.csm;
-      if (cs && (cs === UNASSIGNED ? csm !== null : cs !== csm)) return false;
+      if (cs && (cs === UNASSIGNED ? csm != null : cs !== csm)) return false;
       return !query || [project.name, project.owner, project.pm, company?.name, csm, project.delivery.onboarder, ...project.products]
         .some(value => value && findable(value).includes(query));
     });
@@ -384,11 +398,12 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       .sort((a, b) => collator.compare(a.name, b.name))
       .map(company => ({ company, rows: byCompany.get(company.id) ?? [] }));
     return {
-      scope, signals, counts, mrr, companies: groups, stageRows, pmOptions: [...pms].sort(collator.compare), csOptions: [...csms].sort(collator.compare),
+      scope, signals, counts, mrr, companies: groups,
+      onboarders: [...new Set(scope.flatMap(p => p.delivery.onboarder ? [p.delivery.onboarder] : []))].sort(collator.compare), stageRows, pmOptions: [...pms].sort(collator.compare), csOptions: [...csms].sort(collator.compare),
       productOptions: [...productOptions].sort(collator.compare),
       projects: rows.map(project => ({ project, company: companyById.get(project.companyId ?? '') })),
     };
-  }, [view, caseFilter, signal, deliveryScope, pending, party, status, report, role, search, stage, pm, cs, product, active, meetings, today]);
+  }, [view, caseFilter, signal, deliveryScope, pending, party, status, report, role, search, stage, pm, onboarder, cs, product, active, meetings, today]);
 
   const selected = companies.find(group => group.company.id === selectedCompany);
   const projectPin = (id: string): PinControl => ({
@@ -411,12 +426,16 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   };
   const card = ({ project, company }: ProjectRow) => {
     const step = stageById.get(project.stage);
+    const last = meetings?.[project.id];
     return <div key={project.id} className="client-progress-card cp-delivery">
       <PinButton pin={projectPin(project.id)} name={project.name} />
-      <ProjectDeliveryCard project={project.delivery} today={today} meta={<>
-        {step?.code} {step?.label}{company && ' · ' + company.name}
-        {project.viability && <small data-signal={tone(project.viability)}> · {project.viability}</small>}
-        {company?.criticalIncident === 'Sí' && <small data-signal="critical"> · Incidencia crítica</small>}
+      <ProjectDeliveryCard record={project} today={today} meta={<>
+        <span className="client-progress-stage">{step?.code} {step?.label}</span>
+        {company && company.name !== project.name && <span>{company.name}</span>}
+        {last?.state === 'dated' && <span title={meetingDate.format(last.at)}>Última reunión · {relative(last.at).toLowerCase()}</span>}
+        {last?.state === 'missing' && <span>Sin reunión registrada</span>}
+        {project.viability && <small data-signal={tone(project.viability)}>{project.viability}<DiioSource /></small>}
+        {company?.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
       </>}>
         <ProjectBody project={project} company={company} portalId={portalId} compact />
       </ProjectDeliveryCard>
@@ -428,8 +447,8 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       <div>
         {view === 'projects' ? <h2 id={ACTIVE_IMPLEMENTATIONS_ID} className="pulse-h2">Proyectos</h2> : <h1 className="pulse-h1">Clientes</h1>}
         <p>{view === 'projects'
-          ? <>Cartera actual · {deliveryScope?.ownerName} · Sin filtro de año o trimestre</>
-          : 'Salud de la empresa, incidencias reportadas en Diio y negocios asociados.'}</p>
+          ? <>Cartera actual · {deliveryScope?.ownerName} · Todos los períodos</>
+          : 'Salud, adopción y retención por empresa'} · Lectura del {new Date(report.generatedAt).toLocaleString('es-CL', { timeZone: 'America/Coyhaique', dateStyle: 'short', timeStyle: 'short' })}</p>
       </div>
       <button type="button" className="tab" onClick={() => { onRefresh(); void meetingsQuery.refetch(); }} disabled={isRefreshing}>Actualizar</button>
     </header>
@@ -443,12 +462,6 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       <button type="button" aria-pressed={active === 1} onClick={() => setMetric(active === 1 ? 0 : 1)}><strong>{counts[1]}</strong>En riesgo</button>
     </div>}
     <div className="client-progress-filters" aria-label="Filtros">
-      <CaseFilter deals={scope} value={caseFilter} onChange={setCaseFilter} />
-      <label>Implementación y CS<select value={signal} onChange={event => setSignal(event.target.value)}>
-        <option value="">Todas las señales</option>
-        {signal && !signals.includes(signal) && <option value={signal}>{signal} (0)</option>}
-        {signals.map(value => <option key={value}>{value}</option>)}
-      </select></label>
       <label>Buscar<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Negocio, empresa o comercial" /></label>
       <label>Etapa actual<select value={stage} onChange={event => changeStage(event.target.value)}>
         <option value="">{view === 'projects' ? 'En curso · 6 a 7' : 'Todas las etapas'}</option>
@@ -458,40 +471,55 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
         <option value="">Todos los PM</option><option value={UNASSIGNED}>Sin PM asignado</option>
         {pmOptions.map(name => <option key={name}>{name}</option>)}
       </select></label>
+      <label>Onboarder<select value={onboarder} onChange={event => setOnboarder(event.target.value)}>
+        <option value="">Todos</option><option value={UNASSIGNED}>Sin asignar</option>
+        {onboarders.map(name => <option key={name}>{name}</option>)}
+      </select></label>
       <label>{deliveryScope ? 'CS' : 'CS de la empresa'}<select value={cs} onChange={event => setCs(event.target.value)}>
         <option value="">Todos los CS</option><option value={UNASSIGNED}>Sin CS asignado</option>
         {csOptions.map(name => <option key={name}>{name}</option>)}
       </select></label>
-      <label className="client-progress-product-filter">Productos a contratar
-        <select value={product} onChange={event => setProduct(event.target.value)}>
-          <option value="">Todos los productos</option>
-          <option value={UNASSIGNED}>Sin productos registrados</option>
-          {productOptions.map(name => <option key={name} value={name}>{name}</option>)}
-        </select>
-      </label>
-      {view === 'projects' && <>
-        <label>Próxima acción<select value={party} onChange={event => setParty(event.target.value)}>
-          <option value="">Todos</option><option value={UNASSIGNED}>Sin responsable</option>
-          {[...PROJECT_NEXT_PARTIES.values()].map(name => <option key={name}>{name}</option>)}
-        </select></label>
-        {!started && <label>Estado<select value={status} onChange={event => setStatus(event.target.value)}>
-          <option value="">Todos</option>
-          {PROJECT_HEALTH_GROUPS.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
-        </select></label>}
-      </>}
     </div>
-    {(caseFilter || signal || search || status || party || stage || pm || cs || product || active !== 0) && <div className="cp-clear">
-      <button type="button" onClick={() => { setCaseFilter(''); setSignal(''); setSearch(''); setParty(''); setStatus(''); setStage(''); setPm(''); setCs(''); setProduct(''); setMetric(0); }}>
-        Limpiar filtros ({[caseFilter,signal,search,stage,pm,cs,product,party,status,active].filter(Boolean).length}) ×
+    <details className="cp-more">
+      <summary>Más filtros · {[caseFilter,signal,product,party,status].filter(Boolean).length || 'Diio, productos y estado'}</summary>
+      <div className="client-progress-filters">
+        <CaseFilter deals={scope} value={caseFilter} onChange={setCaseFilter} />
+        <label htmlFor={id + '-signal'}><span>Implementación y CS<DiioSource /></span><select id={id + '-signal'} value={signal} onChange={event => setSignal(event.target.value)}>
+          <option value="">Todas las señales</option>
+          {signal && !signals.includes(signal) && <option value={signal}>{signal} (0)</option>}
+          {signals.map(value => <option key={value}>{value}</option>)}
+        </select></label>
+        <label className="client-progress-product-filter">Productos
+          <select value={product} onChange={event => setProduct(event.target.value)}>
+            <option value="">Todos los productos</option>
+            <option value={UNASSIGNED}>Sin productos registrados</option>
+            {productOptions.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        {view === 'projects' && <>
+          <label htmlFor={id + '-party'}><span>Próxima acción<DiioSource /></span><select id={id + '-party'} value={party} onChange={event => setParty(event.target.value)}>
+            <option value="">Todos</option><option value={UNASSIGNED}>Sin responsable</option>
+            {[...PROJECT_NEXT_PARTIES.values()].map(name => <option key={name}>{name}</option>)}
+          </select></label>
+          {!started && <label>Estado<select value={status} onChange={event => setStatus(event.target.value)}>
+            <option value="">Todos</option>
+            {PROJECT_HEALTH_GROUPS.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
+          </select></label>}
+        </>}
+      </div>
+    </details>
+    {(caseFilter || signal || search || status || party || stage || pm || onboarder || cs || product || active !== 0) && <div className="cp-clear">
+      <button type="button" onClick={() => { setCaseFilter(''); setSignal(''); setSearch(''); setParty(''); setStatus(''); setStage(''); setPm(''); setOnboarder(''); setCs(''); setProduct(''); setMetric(0); }}>
+        Limpiar filtros ({[caseFilter,signal,search,stage,pm,onboarder,cs,product,party,status,active].filter(Boolean).length}) ×
       </button></div>}
     {view === 'projects' ? <>
       <div className="cp-signals" role="group" aria-label="Alertas">
         {['Última reunión hace más de 14 días','Empresa con incidencia crítica'].map((label,index) => {
           const key = index + 2;
-          return <button className="tab" key={label} type="button" aria-pressed={active === key} disabled={key === 2 && !meetings}
+          return <Fragment key={label}><button className="tab" type="button" aria-pressed={active === key} disabled={key === 2 && !meetings}
             onClick={() => setMetric(active === key ? 0 : key)}>
             {label} · {key === 2 && !meetings ? '—' : counts[key]}
-          </button>;
+          </button>{key === 3 && <DiioSource />}</Fragment>;
         })}
       </div>
       {active === 1 && <p className="client-progress-feedback">Incluye bloqueos, atrasos y riesgos de salida reportados por SSPP o Diio.</p>}

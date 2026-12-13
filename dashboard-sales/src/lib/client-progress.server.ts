@@ -25,7 +25,7 @@ const channelField = 'canales_a_conectar';
 const planField = 'plan_de_bot';
 
 const dealProperties = [...new Set([
-  ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs',
+  ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs', 'status_proyecto',
   'dealname', 'dealstage', 'pipeline', 'hubspot_owner_id', VIABILITY, VIABILITY_REASON, ONBOARDING,
   ONBOARDING_SUMMARY, 'pm', 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega',
   productField, channelField, planField, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
@@ -78,7 +78,7 @@ async function readCompanies(ids: string[]) {
   return companies;
 }
 
-const CACHE = 'client-progress/v5';
+const CACHE = 'client-progress/v6';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -137,6 +137,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
         id, stage, entries,
         useCases: field(properties, DIIO_USE_CASES), diio: diioSummary(properties),
         kpi: Object.fromEntries(Object.keys(kpiFields).map(key => [key, field(properties, key)])),
+        projectStatus: field(properties, 'status_proyecto')?.replace(/^4\. /, '') ?? null,
         handoff: field(properties, 'estado_del_traspaso_a_cs'),
         delivery: { ...projectFields(record, people, assignments, labels), stage, pm: pmName },
         name: field(properties, 'dealname') ?? `Negocio ${id}`,
@@ -156,10 +157,12 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       };
     });
     const companyIds = [...new Set(projects.flatMap(project => project.companyId ? [project.companyId] : []))];
+    const resolveCsm = (value: string | null) => value && /^\d+$/.test(value)
+      ? assignments.get(value) || 'Asignado · nombre sin resolver' : value;
     const companies = (await readCompanies(companyIds)).map(({ id, properties }) => ({
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
-      csm: field(properties, 'csm', csmLabels),
+      csm: resolveCsm(field(properties, 'csm', csmLabels)),
       health: field(properties, 'salud', healthLabels),
       employees: companyMetric(properties, 'numberofemployees'),
       mrrUsd: companyMetric(properties, 'mrr_neto'),
@@ -174,7 +177,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
     for (const project of projects) {
       const csm = csms.get(project.companyId ?? '');
       if (csm) {
-        project.delivery.csm = assignments.get(csm) ?? csm;
+        project.delivery.csm = csm;
         project.delivery.csmSource = 'company';
       }
     }

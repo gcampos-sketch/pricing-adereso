@@ -10,8 +10,8 @@
 .diio-case-filter select option { background: Canvas; color: CanvasText }
 .diio-cases { margin: 8px 0; padding: 8px 12px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 12px; font-size: 12px; min-width: 0 }
 .diio-cases summary { cursor: pointer; font-weight: 600 }
-.diio-cases summary span, .diio-cases p, .diio-cases tr[data-empty=true] { color: var(--muted); font-weight: 400 }
-.diio-cases summary span { margin-left: 10px }
+.diio-cases summary > span:not([popover]), .diio-cases p, .diio-cases tr[data-empty=true] { color: var(--muted); font-weight: 400 }
+.diio-cases summary > span:not([popover]) { margin-left: 10px }
 .diio-cases p { margin: 6px 0 }
 .diio-case-scroll { overflow: auto; max-height: min(32vh, 310px) }
 .diio-case-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px }
@@ -28,9 +28,25 @@
 .diio-detail b { display:block; font-weight:500; color:var(--muted) }
 .diio-inline { display:flex; align-items:center; gap:4px; min-width:0; font-weight:400; line-height:16px }
 .diio-inline small { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; color:var(--muted); font-size:11px }
-.diio-inline button { flex-shrink:0; padding:0 2px 0 0 }
+.diio-inline .diio-detail-link { flex-shrink:0; padding:0 2px 0 0 }
 .deal-list > .diio-cases { position:sticky; left:24px; max-width:100%; box-sizing:border-box }
 .service-directory-filters label.diio-case-filter { padding:0; gap:0; border:0; flex:1 1 180px }
-.service-directory-filters .diio-case-filter span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .service-planning-popup .service-directory-filters:has(.diio-case-filter) { flex-wrap:wrap }
 .service-directory-filters label.diio-case-filter > select { width:100% }
+.diio-case-filter > span { line-height:20px }
+.diio-case-filter select { min-width:0 }
+.diio-detail details { margin-top:8px; border-top:1px solid var(--border); padding-block:6px }
+.diio-detail summary { cursor:pointer; font-size:13px; font-weight:600 }
+.diio-detail details p { padding-block:4px }
+.diio-case-scroll th:first-child { overflow-wrap:anywhere; max-width:260px }
+small.diio-preview.diio-preview {
+  display:flex; gap:2px; align-items:center; font-weight:400; font-size:11px; color:var(--muted);
+  min-width:0; max-width:min(100%,32rem); white-space:normal; padding-block:3px;
+}
+small.diio-preview > span:first-child {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; overflow-wrap:anywhere; line-height:1.45; min-width:0;
+}
+.diio-flow-item .flow-deal:has(+ .diio-preview) { border:0; padding-bottom:0 }
+.diio-flow-item .diio-preview { padding-bottom:10px; border-bottom:1px solid var(--border-subtle) }
+.diio-flow-item .flow-deal > span:first-child { min-width:0; overflow-wrap:anywhere }

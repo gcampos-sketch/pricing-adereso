@@ -1,5 +1,5 @@
 import { DiioDetail } from './DiioDetail';
-import { CaseFilter } from './UseCases';
+import { CaseFilter, DiioCase } from './UseCases';
 import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -78,7 +78,7 @@ export function LossDealDrawer({ selection, narrativesAvailable, onClose, restor
       <a href={deal.url} target="_blank" rel="noopener noreferrer">{deal.name}<ExternalLink size={12} aria-hidden="true" /></a>
       <small>{[deal.owner || "Sin comercial", deal.lostReason || "Sin motivo listado"].join(" · ")}</small>
       <DiioDetail id={deal.id} name={deal.name} />
-      {deal.useCases && <small>{caseCombination(deal)}</small>}
+      <DiioCase deal={deal} />
       {showRecords && <details className="loss-deal-record" open={rows.length === 1 ? true : undefined}>
         <summary>{isGhostingLoss(deal.lostReason) ? "Comentario de cierre" : "Comentario y etapa"}</summary>
         {!isGhostingLoss(deal.lostReason) && <small>{stageOf(deal)}</small>}
