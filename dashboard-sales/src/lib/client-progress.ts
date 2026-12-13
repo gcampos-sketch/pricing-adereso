@@ -27,6 +27,7 @@ export type ClientProgressProject = {
   useCases?: string | null;
   diio?: import('./diio-use-cases').DiioSummary;
   kpi?: Record<string, string | null>;
+  projectStatus?: string | null;
   handoff?: string | null;
   delivery: import('./project-delivery').PortfolioRow;
   id: string;

@@ -27,7 +27,7 @@
   border-radius: 8px;
   margin: 8px 0;
 }
-.client-progress-item summary {
+.client-progress-item > summary {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
   align-items: center;
@@ -36,10 +36,10 @@
   cursor: pointer;
   padding: 12px 14px 12px 32px;
 }
-.client-progress-item summary::-webkit-details-marker { display: none; }
-.client-progress-item summary::before { content: '›'; position: absolute; left: 14px; }
+.client-progress-item > summary::-webkit-details-marker { display: none; }
+.client-progress-item > summary::before { content: '›'; position: absolute; left: 14px; }
 .client-progress-item[open] > summary::before { transform: rotate(90deg); }
-.client-progress-item summary > span:first-child { font-weight: 650; overflow-wrap: anywhere; }
+.client-progress-item > summary > span:first-child { font-weight: 650; overflow-wrap: anywhere; }
 .client-progress-item small,
 .client-progress-timeline time { color: var(--muted-foreground); }
 .client-progress-stage {
@@ -83,7 +83,7 @@
 
 @media (max-width: 820px) {
   .client-progress-timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .client-progress-item summary { grid-template-columns: 1fr; }
+  .client-progress-item > summary { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
   .client-progress-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -316,3 +316,66 @@
 @media (prefers-reduced-motion: reduce) {
   .project-delivery .cp-metrics > button { transition:none; }
 }
+
+.client-progress { container: portfolio / inline-size; min-width:0; overflow-wrap:anywhere }
+.client-progress .client-progress-filters {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:6px;
+}
+.client-progress-filters label { grid-template-columns:minmax(0,1fr); font-size:.78rem; color:var(--muted-foreground) }
+.client-progress-filters :is(input,select) { font:inherit; color:var(--foreground); text-overflow:ellipsis }
+.cp-more { margin-bottom:10px; font-size:.8rem }
+.cp-more summary, .cp-note summary { cursor:pointer; color:var(--muted-foreground); padding-block:5px }
+.cp-note[open] summary { font-size:0 }
+.cp-note[open] summary::after { content:'Contraer'; font-size:.78rem }
+.client-progress-signals:not(:has(> div)) { display:none }
+.client-progress-signals { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); font-size:.82rem }
+.client-progress-signals dd { line-height:1.45 }
+.client-progress-item > summary { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) }
+.cp-company-tags, .project-delivery-row .project-delivery-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px }
+.client-progress-table th button { max-width:100%; overflow-wrap:anywhere }
+.client-progress-table td[colspan] { width:auto }
+.cp-delivery .project-delivery-row { grid-template-columns:minmax(0,1fr) auto; padding-bottom:.6rem }
+.cp-target { display:grid; justify-items:end; align-content:start; gap:4px; font-size:.77rem; font-variant-numeric:tabular-nums }
+.cp-target[data-late] { color:var(--warning); font-weight:650 }
+.cp-journey {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px;
+  margin:0 1rem .75rem; padding:.7rem .8rem; border-radius:12px;
+  background:color-mix(in srgb,var(--foreground) 4%,transparent);
+}
+.client-progress-body > .cp-journey { margin-inline:0 }
+.cp-journey > div { min-width:0; padding-inline-start:10px; border-inline-start:2px solid var(--border-default) }
+.cp-journey dt { font-size:11px; color:var(--muted-foreground); font-weight:600 }
+.cp-journey dd { line-height:1.45; margin:2px 0 0; font-size:.82rem; font-weight:600 }
+.cp-journey dd + dd { color:var(--muted-foreground); font-weight:400; font-size:.76rem }
+.cp-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:.6rem 1rem; margin:0 1rem .75rem; font-size:.8rem }
+.cp-actions strong { font-weight:600 }
+.cp-actions p { margin-bottom:0; line-height:1.45; white-space:normal }
+.cp-delivery .client-progress-body { padding:.75rem 0 0; margin-top:.75rem }
+@container portfolio (max-width: 850px) {
+  .client-progress .client-progress-filters { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .client-progress-timeline,.client-progress-stage-overview { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .cp-metrics,.cp-journey { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .client-progress-item > summary { grid-template-columns:minmax(0,1fr) }
+  .client-progress-table, .client-progress-table tbody, .client-progress-table tr,
+  .client-progress-table tbody th, .client-progress-table td { display:block; width:100%; min-width:0; box-sizing:border-box }
+  .client-progress-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .client-progress-table tbody tr { position:relative; border-bottom:1px solid var(--border); padding:8px }
+  .client-progress-table tbody :is(th,td) { border:0; padding:4px; width:auto }
+  .client-progress-table tbody th { padding-right:44px }
+  .client-progress-table tr[data-project-row] > td:last-child { position:absolute; right:6px; top:5px }
+  .client-progress-team small { min-width:85px }
+}
+@container portfolio (max-width: 590px) {
+  .client-progress .client-progress-filters, .client-progress-timeline { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .client-progress-filters label:has(input) { grid-column:1 / -1 }
+  .cp-delivery .project-delivery-row { grid-template-columns:minmax(0,1fr); gap:6px }
+  .cp-target { justify-items:start }
+  .cp-journey { padding:8px; margin-inline:10px }
+  .client-progress-stage-overview button { padding:7px; gap:4px }
+  .client-progress-layout .tab { white-space:normal }
+}
+@container portfolio (max-width: 330px) {
+  .client-progress .client-progress-filters { grid-template-columns:minmax(0,1fr) }
+  .client-progress-stage-overview { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+.client-progress .cp-signals { align-items:center }

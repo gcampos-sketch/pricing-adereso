@@ -1,0 +1,20 @@
+button.diio-origin.diio-origin {
+  display:inline-grid; place-items:center; vertical-align:middle; flex:none; margin:0 0 0 3px;
+  width:20px; height:20px; min-width:20px; min-height:20px; padding:0; border:0;
+  border-radius:50%; color:var(--brand,#7763e6); background:color-mix(in srgb,currentColor 9%,transparent);
+  cursor:help; transition:background-color .16s ease;
+}
+button.diio-origin.diio-origin svg { width:13px; height:13px; margin:0; color:inherit; transform:none }
+button.diio-origin:is(:hover,:focus-visible) { outline:1px solid currentColor; background:color-mix(in srgb,currentColor 18%,transparent) }
+span.diio-origin-hint[popover] {
+  visibility:hidden; position:fixed; inset:auto; z-index:2147483647; margin:0; padding:10px 12px;
+  box-sizing:border-box; width:min(260px,calc(100vw - 16px)); height:auto; max-height:45vh;
+  border:0; border-radius:10px; background:#202336; color:#fff; box-shadow:0 6px 24px #12173133;
+  font:normal 500 12px/1.5 system-ui; text-align:left; white-space:normal; text-transform:none;
+  letter-spacing:normal; overflow-wrap:anywhere; pointer-events:none;
+}
+.diio-origin-hint[popover] b { display:block; margin-top:5px; color:inherit; font-weight:600 }
+@media (prefers-reduced-motion:no-preference) {
+  .diio-origin-hint:popover-open { animation:diio-reveal .16s ease-out }
+  @keyframes diio-reveal { from { opacity:0; transform:scale(.96) } }
+}

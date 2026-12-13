@@ -1,3 +1,6 @@
+import { DiioSource } from './DiioSource';
+import { roleOfOwner } from '@/lib/owner-roles';
+import { CLIENT_PROGRESS_STAGES, type ClientProgressProject } from '@/lib/client-progress';
 import { useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import type { RoleFilter } from '@/lib/owner-roles';
@@ -14,11 +17,25 @@ function ProjectName({ project }: { project: PortfolioRow }) {
   return <a className="project-delivery-name" href={project.url} target="_blank" rel="noreferrer">{project.name} <ArrowUpRight size={15} aria-hidden="true" /></a>;
 }
 
-function ProjectPeople({ project }: { project: PortfolioRow }) {
-  return <dl className="project-delivery-people">
-    <div><dt>PM</dt><dd>{project.pm || 'Sin registrar'}</dd></div>
-    <div><dt>CSM</dt><dd>{project.csm || 'Sin registrar'}</dd></div>
-    <div><dt>Onboarder</dt><dd>{project.onboarder || 'Sin registrar'}</dd></div>
+export function ProjectPeople({ record }: { record: ClientProgressProject }) {
+  const project = record.delivery;
+  const signed = record.entries[CLIENT_PROGRESS_STAGES[0].id];
+  const steps = [
+    { role: roleOfOwner(record.ownerId) ?? 'Comercial', name: record.owner,
+      status: signed ? 'Entrada a E6 · ' + dayLabel(signed) : 'Sin fecha de E6' },
+    { role: 'PM', name: record.pm, diio: !!project.advanceStatus,
+      status: project.advanceStatus ? PROJECT_ADVANCE_LABEL[project.advanceStatus] : record.projectStatus || 'Sin avance registrado' },
+    { role: 'Onboarder', name: project.onboarder, diio: !!record.onboarding,
+      status: record.onboarding || project.onboardingStep || 'Sin etapa registrada' },
+    { role: 'CS', name: project.csm, diio: !!record.handoff,
+      status: 'Traspaso · ' + (record.handoff || 'Sin confirmar') },
+  ];
+  return <dl className="cp-journey" aria-label="Responsables y avance">
+    {steps.map(step => <div key={step.role}>
+      <dt>{step.role}</dt>
+      <dd>{step.name || 'Sin asignar'}</dd>
+      <dd>{step.status}{step.diio && <DiioSource />}</dd>
+    </div>)}
   </dl>;
 }
 
@@ -38,33 +55,32 @@ function ProjectBilling({ project, full = false }: { project: PortfolioRow; full
   </dl>;
 }
 
-export function ProjectDeliveryCard({ project, today, meta, children }: {
-  project: PortfolioRow; today: string; meta: ReactNode; children: ReactNode;
+export function ProjectDeliveryCard({ record, today, meta, children }: {
+  record: ClientProgressProject; today: string; meta: ReactNode; children: ReactNode;
 }) {
+  const project = record.delivery;
   const late = deliveryOverdue(project, today);
+  const pending = project.nextParty === 'Cliente' ? project.customerPending :
+    project.nextParty === 'Adereso' ? project.aderesoPending : null;
+  const action = pending || project.advanceAndMilestone;
   return <article className="project-delivery-card">
     <div className="project-delivery-row">
-      <div>
-        <ProjectName project={project} />
-        <p className="project-delivery-meta">{meta}</p>
-        <p className="project-delivery-products">{project.products.length ? project.products.join(' · ') : 'Productos sin registrar'}</p>
-        <ProjectBilling project={project} />
-      </div>
-      <ProjectPeople project={project} />
-      <div className="project-delivery-next">
-        <strong>{project.advanceStatus ? PROJECT_ADVANCE_LABEL[project.advanceStatus] : 'Avance SSPP sin registrar'}</strong>
-        {project.advanceAndMilestone && <p className="project-delivery-excerpt">{project.advanceAndMilestone}</p>}
-        <p className="project-delivery-meta" data-late={late || undefined}>
-          {project.targetDelivery ? <>Entrega estimada · <time dateTime={project.targetDelivery}>{dayLabel(project.targetDelivery)}</time></> : 'Entrega estimada sin fecha'}
-          {late && ' · Vencida'}
-        </p>
-      </div>
-      <div className="project-delivery-blocker">
-        <strong>{project.nextParty ? `Próxima acción · ${project.nextParty}` : 'Siguiente responsable por confirmar'}</strong>
-        {project.blocker && <p className="project-delivery-excerpt">{project.blocker}</p>}
-        {project.launchRisk === true && <p className="project-delivery-meta" data-late="true">Salida a producción en riesgo</p>}
+      <div><ProjectName project={project} /><div className="project-delivery-meta">{meta}</div></div>
+      <div className="cp-target" data-late={late || undefined}>
+        {project.targetDelivery ? <>Entrega estimada · <time dateTime={project.targetDelivery}>{dayLabel(project.targetDelivery)}</time></> : 'Entrega sin fecha'}
+        {late && ' · Vencida'}
+        {project.launchRisk === true && <div data-signal="warning">Salida en riesgo<DiioSource /></div>}
       </div>
     </div>
+    <ProjectPeople record={record} />
+    {(project.nextParty || action || project.blocker) && <div className="cp-actions">
+      {(project.nextParty || action) && <div>
+        <strong>{pending ? 'Pendiente' : 'Próximo avance'}{project.nextParty && ' · ' + project.nextParty}<DiioSource /></strong>
+        {action && <p className="project-delivery-excerpt">{action}</p>}
+      </div>}
+      {project.blocker && <div><strong>Riesgo o bloqueo<DiioSource /></strong>
+        <p className="project-delivery-excerpt">{project.blocker}</p></div>}
+    </div>}
     <ProjectDetails project={project}>{children}</ProjectDetails>
   </article>;
 }
@@ -78,23 +94,16 @@ function ProjectDetails({ project, children }: { project: PortfolioRow; children
     { label: 'Inicio del servicio', day: project.serviceStart },
   ];
   return <details className="project-delivery-detail" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary>Hitos y pendientes <ChevronDown size={14} aria-hidden="true" /></summary>
+      <summary>Hitos, pendientes y pagos <ChevronDown size={14} aria-hidden="true" /></summary>
       <div className="project-delivery-detail-content">
         <dl className="project-delivery-milestones" aria-label="Hitos registrados en HubSpot">
           {entries.map(({ label, day }) => <div key={label}><dt>{label}</dt><dd>{day ? <time dateTime={day}>{dayLabel(day)}</time> : 'Sin fecha'}</dd></div>)}
         </dl>
         <ProjectBilling project={project} full />
-        {project.portalStep || project.onboardingStep || project.owner || project.csmSource ? <p className="project-delivery-meta project-delivery-evidence">
-          {[project.owner && `Comercial: ${project.owner}`, project.portalStep && `Portal cliente: ${project.portalStep}`,
-            project.onboardingStep && `Onboarding: ${project.onboardingStep}`,
-            project.csmSource === 'company' ? 'CSM de la empresa asociada' : project.csmSource === 'deal' ? 'CSM del negocio' : null].filter(Boolean).join(' · ')}
-        </p> : null}
-        <div className="project-delivery-notes">
-          <div><h4>Avance y próximo hito</h4><p>{project.advanceAndMilestone || 'Sin registro de reunión'}</p></div>
-          <div><h4>Riesgo o bloqueo</h4><p>{project.blocker || 'Sin motivo registrado'}</p></div>
-          <div><h4>Pendientes de Adereso</h4><p>{project.aderesoPending || 'Sin registro de reunión'}</p></div>
-          <div><h4>Pendientes del cliente</h4><p>{project.customerPending || 'Sin registro de reunión'}</p></div>
-        </div>
+        <p className="project-delivery-meta project-delivery-evidence">
+          {[project.products.join(' · '), project.portalStep && 'Portal cliente · ' + project.portalStep,
+            project.csmSource === 'company' ? 'CS de la empresa asociada' : project.csmSource === 'deal' ? 'CS del negocio' : null].filter(Boolean).join(' · ')}
+        </p>
         {open && children}
       </div>
   </details>;

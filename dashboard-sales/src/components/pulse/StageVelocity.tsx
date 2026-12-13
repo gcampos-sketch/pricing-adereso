@@ -1,5 +1,5 @@
-import { CaseFilter } from './UseCases';
-import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
+import { CaseFilter, DiioCase } from './UseCases';
+import { matchesCase } from '@/lib/diio-use-cases';
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, GitCompareArrows, X } from "lucide-react";
 
@@ -668,8 +668,8 @@ function KpiComparison({ current, previous, inverse = false }: { current: number
 }
 
 function DealLink({ deal, days, lost, filterDate, dateLabel }: { deal: DealDTO; days: number; lost: boolean; filterDate: string; dateLabel: string }) {
-  return <a className="flow-deal" href={deal.url} target="_blank" rel="noopener noreferrer">
-    <span><strong>{deal.name}</strong>{deal.useCases && <small>{caseCombination(deal)}</small>}<small>#{deal.id} · MRR {lost ? "perdido" : "potencial"}</small><small>{dateLabel}: {filterDate ? filterDate.slice(0,10).split('-').reverse().join('-') : 'sin fecha registrada'}</small><em>Abrir en HubSpot <ExternalLink /></em></span>
+  return <div className="diio-flow-item"><a className="flow-deal" href={deal.url} target="_blank" rel="noopener noreferrer">
+    <span><strong>{deal.name}</strong><small>#{deal.id} · MRR {lost ? "perdido" : "potencial"}</small><small>{dateLabel}: {filterDate ? filterDate.slice(0,10).split('-').reverse().join('-') : 'sin fecha registrada'}</small><em>Abrir en HubSpot <ExternalLink /></em></span>
     <span><strong>{lost ? "−" : ""}{deal.amount}</strong><small>{days ? `${lost ? "perdido tras" : ""} ${Math.round(days)} d` : "sin tiempo registrado"}</small></span>
-  </a>;
+  </a><DiioCase deal={deal} /></div>;
 }

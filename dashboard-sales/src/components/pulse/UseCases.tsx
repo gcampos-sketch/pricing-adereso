@@ -1,12 +1,20 @@
-import { useMemo, useState } from 'react';
-import { caseGroups, NO_CASE, axes, analysisLabels, axisValues, filterValue, type Axis, type CaseDeal } from '@/lib/diio-use-cases';
+import { DiioSource } from './DiioSource';
+import { useId, useMemo, useState } from 'react';
+import { caseCombination, caseGroups, NO_CASE, axes, analysisLabels, axisValues, filterValue, type Axis, type CaseDeal } from '@/lib/diio-use-cases';
 import type { DealDTO } from '@/lib/pulse-types';
 import './UseCases.css';
+
+export function DiioCase({ deal }: { deal: CaseDeal }) {
+  if (!deal.useCases) return null;
+  const text = caseCombination(deal);
+  return <small className="diio-preview"><span>{text}</span><DiioSource value={text} /></small>;
+}
 
 type Row = CaseDeal & { id: string };
 export function CaseFilter({ deals, value, onChange }: {
   deals: readonly Row[]; value: string; onChange: (next: string) => void;
 }) {
+  const inputId = useId();
   const groups = useMemo(() => {
     const labels = new Map(axes.map(axis => [axis, new Set<string>()]));
     for (const deal of deals) {
@@ -20,10 +28,10 @@ export function CaseFilter({ deals, value, onChange }: {
     }
     return [...labels].filter(([, values]) => values.size);
   }, [deals]);
-  return <label className="diio-case-filter" title="Datos actuales de HubSpot. Un negocio con varios casos o canales entra una sola vez en el filtro.">
-    <span>Diio · caso y diagnóstico</span>
-    <select value={value} onChange={event => onChange(event.target.value)} title={value || 'Todos los casos'}>
-      <option value="">Todos los casos</option>
+  return <label className="diio-case-filter" htmlFor={inputId}>
+    <span>Caso y diagnóstico<DiioSource /></span>
+    <select id={inputId} value={value} onChange={event => onChange(event.target.value)} title={value || 'Todos los casos'}>
+      <option value="">Todo Diio</option>
       {value && !groups.some(([, values]) => values.has(value)) && <option value={value}>{value} (0)</option>}
       {groups.map(([axis, options]) => <optgroup key={axis} label={analysisLabels[axis]}>
         {[...options].sort((a,b) => a.localeCompare(b, 'es', { numeric: true })).map(name =>
@@ -44,15 +52,15 @@ export function CaseAnalysis({ deals, wonIds, onOpen }: {
   const { rows, total, known, multiple } = caseGroups(deals, axis);
   if (!total || !deals.some(deal => deal.useCases !== undefined)) return null;
   return <details className="diio-cases">
-    <summary>Diio · {wonIds ? 'Win rate por ' : ''}{analysisLabels[axis]}
+    <summary>Diio · {wonIds ? 'Win rate por ' : ''}{analysisLabels[axis]}<DiioSource />
       <span>{axis === 'cases' || axis === 'channels' || axis === 'volume' ? known + ' de ' + total + ' con dato' : total + ' negocios'}</span></summary>
     <div className="diio-axes">{axes.map(key => <button key={key} type="button" className="tab" aria-pressed={axis === key}
       data-active={axis === key} onClick={() => setAxis(key)}>{analysisLabels[key]}</button>)}</div>
     {axis === 'cases' && known === 0 && <p>Sin casillas marcadas. Hay {deals.filter(deal => deal.diio?.hasCaseText).length} negocios con descripción libre. Abre Diio en la fila para leerla.</p>}
-    <p>Datos actuales de HubSpot. SPICED mide campos registrados, sin evaluar su calidad. {wonIds && 'Solo cierres con monto positivo. '}
+    <p>{axis === 'spiced' && 'SPICED mide campos registrados. '} {wonIds && 'Solo cierres con monto positivo. '}
       {multiple > 0 && <>{multiple} con varias opciones. Cada fila incluye el monto completo del negocio. Las filas se superponen.</>}</p>
     <div className="diio-case-scroll"><table>
-      <thead><tr><th>{analysisLabels[axis]}</th><th>Deals</th>{wonIds && <><th>Ganados</th><th>Perdidos</th><th>WR</th></>}<th>{wonIds ? 'MRR ganado' : 'MRR'}</th></tr></thead>
+      <thead><tr><th>{analysisLabels[axis]}<DiioSource /></th><th>Deals</th>{wonIds && <><th>Ganados</th><th>Perdidos</th><th>WR</th></>}<th>{wonIds ? 'MRR ganado' : 'MRR'}</th></tr></thead>
       <tbody>{rows.map(({ name, members }) => {
         const wins = wonIds ? members.filter(deal => wonIds.has(deal.id)) : members;
         const losses = wonIds ? members.filter(deal => !wonIds.has(deal.id)) : [];

@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter } from './UseCases';
 import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
@@ -311,7 +312,8 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
           onKeyDown={event => { if (event.key === 'Escape' && selection) { event.preventDefault(); setSelection(null); } }}>
           <div className="pipeline-profile-chart" style={{ minWidth: chartWidth }}>
             <div className="pipeline-profile-columns" style={{ gridTemplateColumns: columnWidths.map(width => `${100 * width / chartWidth}%`).join(' ') }}>
-              {graph.columns.map(column => <span key={column.title}>{column.title}</span>)}
+              {graph.columns.map((column, index) => <span key={column.title}>{column.title}
+                {['cases', 'channels', 'volume', 'spiced', 'kpi'].includes(columns[index]!.key) && <DiioSource />}</span>)}
             </div>
             <svg viewBox={`0 0 ${chartWidth} ${graph.height}`} width="100%" data-tracing={Boolean(trace)} aria-label={`Flujo de negocios · ${columns.map(column => column.title).join(' → ')}`}>
               {trace && graph.links.map(link => <path key={linkKey(link)} className="pipeline-profile-route-backdrop"
@@ -421,7 +423,7 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
         <DialogDescription>{number.format(drill.deals.length)} negocios del alcance seleccionado.</DialogDescription>
         <div className="pipeline-profile-scroll" tabIndex={0} role="region" aria-label="Negocios del detalle">
           <table className="pipeline-profile-table">
-            <thead><tr><th scope="col">Negocio</th><th scope="col">Tipo</th><th scope="col">Casos de uso</th><th scope="col">Industria y tamaño</th><th scope="col">Etapa actual</th><th scope="col">Productos y cantidades</th><th scope="col">MRR</th><th scope="col">Setup / OTF</th>
+            <thead><tr><th scope="col">Negocio</th><th scope="col">Tipo</th><th scope="col">Casos de uso<DiioSource /></th><th scope="col">Industria y tamaño</th><th scope="col">Etapa actual</th><th scope="col">Productos y cantidades</th><th scope="col">MRR</th><th scope="col">Setup / OTF</th>
               {basis === 'meetings' && <th scope="col">Reuniones</th>}</tr></thead>
             <tbody>{[...drill.deals].sort((a, b) => a.name.localeCompare(b.name, 'es')).map(deal => <tr key={deal.id}>
               <th scope="row"><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ExternalLink size={12} aria-hidden="true" /></a><small>{deal.owner}</small></th>

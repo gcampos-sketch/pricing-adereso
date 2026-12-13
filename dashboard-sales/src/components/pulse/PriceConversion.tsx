@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter } from './UseCases';
 import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
@@ -179,7 +180,7 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
           </button>)}
         </section>)}</div>
         {facet && <div className="price-detail-selection"><span>{facet.label} · {detailRows.length} negocios</span><Button variant="ghost" onClick={() => setFacet(null)}>Ver todos los negocios del rango</Button></div>}
-        <div className="price-deal-table"><table className="price-table"><thead><tr><th>Negocio</th><th>Tipo</th><th>Casos de uso</th><th>Industria Adereso</th><th>Tamaño empresa</th><th>País / fuente</th><th>Comercial</th><th>Cierre</th><th>Resultado</th><th>MRR</th><th>Setup/OTF</th><th>Paquete / plan / volumen</th></tr></thead><tbody>{detailRows.map(row => <tr key={row.deal.id}>
+        <div className="price-deal-table"><table className="price-table"><thead><tr><th>Negocio</th><th>Tipo</th><th>Casos de uso<DiioSource /></th><th>Industria Adereso</th><th>Tamaño empresa</th><th>País / fuente</th><th>Comercial</th><th>Cierre</th><th>Resultado</th><th>MRR</th><th>Setup/OTF</th><th>Paquete / plan / volumen</th></tr></thead><tbody>{detailRows.map(row => <tr key={row.deal.id}>
           <th><a href={row.deal.url} target="_blank" rel="noreferrer">{row.deal.name} ↗</a></th><td>{priceTypeLabel(row)}</td><td>{caseCombination(row.deal)} <DiioDetail id={row.deal.id} name={row.deal.name} /></td><td>{row.industry || 'Sin dato registrado'}</td><td>{row.companySize || 'Sin dato registrado'}</td><td>{row.deal.country || 'Sin país'}<small>{row.deal.source || 'Sin fuente'}</small></td><td>{row.deal.owner}</td><td>{new Date(row.deal.closeDateValue).toLocaleDateString('es-CL', { timeZone: 'UTC' })}</td>
           <td>{row.won ? 'Ganado' : 'Perdido'}<small>{row.deal.stageFull}</small></td><td>{money(row.monthly, row.currency || 'Moneda sin verificar')}</td><td>{money(row.setup, row.currency || 'Moneda sin verificar')}</td>
           <td>{valueLabel(row.product) || 'Sin paquete'}<small>{row.plan || 'Sin plan'} · {row.pricingModel || 'Sin modelo'} · {row.volume === null ? 'Sin volumen' : `${number(row.volume)} conv.`}</small></td>

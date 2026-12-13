@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter, CaseAnalysis } from './UseCases';
 import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
@@ -2435,6 +2436,7 @@ export function DealModal({
                         <strong>{column.render(deal)}
                           {column.key === "name" && deal.diio && <span className="diio-inline">
                             <DiioDetail id={deal.id} name={deal.name} />
+                            {(deal.useCases || deal.diio.hasCaseText) && <DiioSource />}
                             <small title={caseCombination(deal)}>{deal.useCases ? caseCombination(deal) : deal.diio.hasCaseText ? "Caso descrito" : ""}</small>
                           </span>}
                         </strong>

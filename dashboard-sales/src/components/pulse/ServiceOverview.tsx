@@ -1,5 +1,5 @@
-import { CaseFilter } from './UseCases';
-import { caseCombination, matchesCase } from '@/lib/diio-use-cases';
+import { CaseFilter, DiioCase } from './UseCases';
+import { matchesCase } from '@/lib/diio-use-cases';
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink, Info, Search, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -655,19 +655,18 @@ export function ServiceOverview({
                               : "negocios asociados"}
                           </summary>
                           {customer.deals.map((deal) => (
-                            <a
+                            <div key={deal.id}><a
                               className="service-linked-deal"
-                              key={deal.id}
                               href={`https://app.hubspot.com/contacts/23480943/deal/${deal.id}`}
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {deal.name} · {deal.industry}{deal.useCases ? ' · ' + caseCombination(deal) : ''}
+                              {deal.name} · {deal.industry}
                               {deal.instanceId
                                 ? ` · Instancia ${deal.instanceId}`
                                 : " · Sin ID instancia"}
                               <ExternalLink size={10} />
-                            </a>
+                            </a><DiioCase deal={deal} /></div>
                           ))}
                         </details>
                       ) : null}

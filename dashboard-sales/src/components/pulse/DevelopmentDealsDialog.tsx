@@ -1,6 +1,7 @@
+import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
-import { CaseFilter } from './UseCases';
-import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
+import { CaseFilter, DiioCase } from './UseCases';
+import { matchesCase } from '@/lib/diio-use-cases';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -51,14 +52,14 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
   const advance = signals?.advanceStatus ? PROJECT_ADVANCE_LABEL[signals.advanceStatus] : null;
   const showAdvance = advance !== null && advance !== status.label;
   const more = [
-    { label: focusLabel, value: longFocus ? focus : null },
-    { label: 'Avance y próximo hito', value: headline ? milestone : null },
-    { label: 'Próxima acción', value: signals?.nextParty },
-    { label: 'Estado del avance SSPP', value: advance && !showAdvance ? advance : null },
-    { label: 'Viabilidad de salida a producción', value: signals?.viability },
+    { diio: true, label: focusLabel, value: longFocus ? focus : null },
+    { diio: true, label: 'Avance y próximo hito', value: headline ? milestone : null },
+    { diio: true, label: 'Próxima acción', value: signals?.nextParty },
+    { diio: true, label: 'Estado del avance SSPP', value: advance && !showAdvance ? advance : null },
+    { diio: true, label: 'Viabilidad de salida a producción', value: signals?.viability },
     { label: 'Status Proyecto · HubSpot', value: signals?.projectStatus },
-    { label: 'Evaluación SSPP de la fecha de salida', value: signals?.launchRisk ? 'Salida en riesgo' : null },
-    { label: 'Motivo de viabilidad', value: signals?.blocker ? signals.viabilityReason : null },
+    { diio: true, label: 'Evaluación SSPP de la fecha de salida', value: signals?.launchRisk ? 'Salida en riesgo' : null },
+    { diio: true, label: 'Motivo de viabilidad', value: signals?.blocker ? signals.viabilityReason : null },
     { label: 'Motivo de retraso', value: signals?.delayReason },
     { label: 'Motivos de Warning registrados', value: warningReasons.join(' · ') },
   ].filter(item => item.value);
@@ -72,8 +73,8 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
         <h3><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> · Abrir en HubSpot</span></a></h3>
         <DiioDetail id={deal.id} name={deal.name} />
       </div>
-      {(deal.owner || showAdvance) && <p>{[deal.owner, showAdvance ? advance : null].filter(Boolean).join(' · ')}</p>}
-      {deal.useCases && <small className="development-stage">{caseCombination(deal)}</small>}
+      {(deal.owner || showAdvance) && <p>{[deal.owner, showAdvance ? advance : null].filter(Boolean).join(' · ')}{showAdvance && <DiioSource />}</p>}
+      <DiioCase deal={deal} />
     </div>
     <div className="development-date" data-overdue={overdue || undefined}>
       <CalendarDays size={18} aria-hidden="true" />
@@ -84,13 +85,13 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
       {overdue && <span>Vencida</span>}
     </div>
     {focus && <div className="development-signals">
-      <div><h4>{focusLabel}</h4><p className={longFocus ? 'development-reason-preview' : undefined}>{focus}</p></div>
+      <div><h4>{focusLabel}<DiioSource /></h4><p className={longFocus ? 'development-reason-preview' : undefined}>{focus}</p></div>
     </div>}
     <DealCardOperations billing={signals?.billing} contact={activity?.contact} portal={signals?.portal} portalNotes={activity?.portalNotes}
       loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
     {more.length > 0 && <details className="development-more">
       <summary>Hitos y detalles <ChevronDown size={15} aria-hidden="true" /></summary>
-      <dl>{more.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>
+      <dl>{more.map(item => <div key={item.label}><dt>{item.label}{item.diio && <DiioSource />}</dt><dd>{item.value}</dd></div>)}</dl>
     </details>}
   </article>;
 }

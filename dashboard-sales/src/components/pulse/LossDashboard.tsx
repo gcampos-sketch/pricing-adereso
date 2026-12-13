@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { CaseFilter } from './UseCases';
 import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { ReportTitleScope } from "./ReportTitleScope";
@@ -214,7 +215,7 @@ export function LossDashboard({ report, onRefresh, isRefreshing, tabs, role = "a
           </button></span>)}
       </nav>
       <div className="loss-analysis-heading">
-        <div><h2 className="pulse-h2">{question}</h2><p>{path.length ? `${scoped.length} de ${lost.length} deals · ${money(scopedAmount)} MRR` : dimension === "reason" ? "Pulsa una barra para ver sus deals, el motivo para leer el resumen o la flecha para cruzar categorías." : "Pulsa una barra para ver sus deals o la flecha para cruzar categorías."}</p></div>
+        <div><h2 className="pulse-h2">{question}{dimension === 'cases' && <DiioSource />}</h2><p>{path.length ? `${scoped.length} de ${lost.length} deals · ${money(scopedAmount)} MRR` : dimension === "reason" ? "Pulsa una barra para ver sus deals, el motivo para leer el resumen o la flecha para cruzar categorías." : "Pulsa una barra para ver sus deals o la flecha para cruzar categorías."}</p></div>
         <div className="tabs" aria-label="Medida del análisis">{(["amount", "count"] as const).map(value => <button type="button" key={value} data-active={measure === value} aria-pressed={measure === value} onClick={() => setMeasure(value)}>{value === "amount" ? "MRR" : "Deals"}</button>)}</div>
       </div>
       <div className="loss-dimensions" aria-label="Analizar pérdidas por">

@@ -1,3 +1,4 @@
+import { DiioSource } from './DiioSource';
 import { useQuery } from '@tanstack/react-query';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { getDiioDetail } from '@/lib/diio-detail.functions';
@@ -21,11 +22,13 @@ function Detail({ id }: { id: string }) {
   const query = useQuery({ queryKey: ['diio-detail', id], queryFn: () => getDiioDetail({ data: id }), retry: false, staleTime: 60_000 });
   if (query.isPending) return <p role="status">Consultando HubSpot…</p>;
   if (query.isError) return <p role="alert">Lectura no disponible. <button onClick={() => void query.refetch()}>Reintentar</button></p>;
+  if (!Object.values(query.data).some(Boolean)) return <p>Sin datos de reuniones registrados.</p>;
   return <>{sections.map(([title, fields]) => {
     const entries = Object.entries(fields).filter(([key]) => query.data[key]);
-    return <section key={title}><h4>{title} · {entries.length}/{Object.keys(fields).length}</h4>
-      {entries.map(([key, label]) => <p key={key}><b>{label}</b>{display(key, query.data[key]!)}</p>)}
-    </section>;
+    if (!entries.length) return null;
+    return <details key={title} open={fields === discoveryFields}><summary>{title} · {entries.length}</summary>
+      {entries.map(([key, label]) => <p key={key}><b>{label}<DiioSource /></b>{display(key, query.data[key]!)}</p>)}
+    </details>;
   })}</>;
 }
 
@@ -33,7 +36,7 @@ export function DiioDetail({ id, name }: { id: string; name: string }) {
   return <Popover>
     <PopoverTrigger asChild><button type="button" className="diio-detail-link" aria-label={'Ver datos Diio de ' + name}>Diio ↗</button></PopoverTrigger>
     <PopoverContent className="diio-detail" aria-label={'Diio · ' + name} align="start" onEscapeKeyDown={e => e.stopPropagation()}>
-      <strong>{name}</strong><p>Valores actuales de HubSpot · Solo campos con dato</p>
+      <strong>{name}</strong><p>Datos de reuniones en HubSpot</p>
       <Detail id={id} />
     </PopoverContent>
   </Popover>;

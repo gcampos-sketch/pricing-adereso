@@ -1,5 +1,5 @@
-import { CaseFilter } from './UseCases';
-import { caseCombination, matchesCase } from '@/lib/diio-use-cases';
+import { CaseFilter, DiioCase } from './UseCases';
+import { matchesCase } from '@/lib/diio-use-cases';
 import { useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -206,9 +206,10 @@ export function PipelineHistory({
             <div className="service-directory-row" key={`${row.kind}:${row.deal.id}`}>
               <div>
                 <a href={row.deal.url} target="_blank" rel="noopener noreferrer">
-                  {row.deal.name}{row.deal.useCases && <small>{caseCombination(row.deal)}</small>}
+                  {row.deal.name}
                   <ExternalLink size={12} />
                 </a>
+                <DiioCase deal={row.deal} />
                 <small>
                   {row.deal.owner} · {PIPELINE_SOURCES[row.source]}
                 </small>
