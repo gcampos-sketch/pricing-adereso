@@ -212,12 +212,12 @@
 .deal-activity-dialog .modal-head p { margin: 8px 0 0; }
 
 .development-dialog.warning-cards-dialog[data-state] {
-  width: min(66rem, calc(100% - 2 * var(--deal-dialog-gutter)));
+  width: min(53rem, calc(100% - 2 * var(--deal-dialog-gutter)));
 }
 
 .warning-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   align-items: start;
   gap: .85rem;
   list-style: none;
@@ -225,9 +225,10 @@
   margin: .75rem 0 0;
 }
 
+.warning-cards-grid > .warning-card { width: min(100%, 25rem); justify-self: center; }
 .warning-card > .onboarding-row-wrap { min-width: 0; }
 .warning-card .onboarding-row-tools { inset: -.22rem -.18rem auto auto; }
-.warning-card-content { display: grid; gap: .75rem; }
+.warning-card-content { display: grid; gap: .6rem; }
 .warning-card-status { display: flex; flex-wrap: wrap; align-items: center; gap: .36rem .6rem; padding-right: 1.8rem; }
 .warning-card-reason, .warning-card-unblock { display: grid; gap: .42rem; }
 .warning-card-reason h4, .warning-card-unblock h4 { font-size: .81rem; font-weight: 700; }
@@ -269,7 +270,7 @@
 .warning-card .onboarding-contact { display: block; margin-top: .75rem; }
 .warning-cards-dialog .onboarding-sort { margin-left: 0; }
 .warning-cards-dialog .onboarding-sort select { max-width: 100%; }
-.warning-card-unblock-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .22rem .55rem; }
+.warning-card-unblock-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .22rem .55rem; }
 .warning-card-party {
   border-radius: 999px;
   padding: .15rem .43rem;
