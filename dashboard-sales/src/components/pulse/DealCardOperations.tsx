@@ -52,7 +52,7 @@ export function DealCardOperations({
   const next = contact?.nextActivity;
   const recentOutreach = outreach && outreach.at > (native ?? '') && outreach.at > (exchange?.at ?? '');
   const fiscal = portal?.fiscalReceived;
-  const fiscalLabel = fiscal === true ? 'Fiscales recibidos' : fiscal === false ? 'Fiscales pendientes'
+  const fiscalLabel = fiscal === true ? 'Datos fiscales recibidos' : fiscal === false ? 'Fiscales pendientes'
     : portal?.fiscalDetailsPresent ? 'Ficha fiscal cargada' : loadingBilling ? 'Cargando…'
       : portal ? 'Fiscales sin registro' : 'Fiscales sin verificar';
   const fiscalTone = fiscal === true ? 'received' : fiscal === false ? 'pending' : 'unknown';
