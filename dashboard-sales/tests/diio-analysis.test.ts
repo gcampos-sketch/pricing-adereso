@@ -56,3 +56,9 @@ test('Diio Sankey conserves count and revenue in every order and dimension inclu
   const profile = profileFlowColumns(['cases','channels','volume','spiced','kpi'], new Map());
   expect(profile[1]!.value(first as unknown as PipelineProfileDeal)).toBe(caseCombination(first));
 });
+
+test('Distingue estado operativo, viabilidad y fecha en riesgo conservando los identificadores de HubSpot', () => {
+  expect(deliveryFields.sspp_estado_del_avance).toBe('Estado operativo del proyecto');
+  expect(deliveryFields.diio_status_puesta_en_marcha_proyecto).toBe('Viabilidad de salida a producción');
+  expect(deliveryFields.sspp_fecha_de_salida_a_produccion_en_riesgo).toBe('Fecha de salida a producción en riesgo');
+});

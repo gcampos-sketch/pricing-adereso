@@ -1,7 +1,7 @@
 import { DiioSource } from './DiioSource';
 import { CaseFilter } from './UseCases';
 import { DiioDetail } from './DiioDetail';
-import { caseCombination, kpiFields, matchesCase } from '@/lib/diio-use-cases';
+import { caseCombination, deliveryFields, kpiFields, matchesCase } from '@/lib/diio-use-cases';
 import { PROJECT_ADVANCE_LABEL } from '@/lib/project-delivery';
 import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -43,7 +43,7 @@ function Signal({ label, value, missing, diio }: {
   label: string; value?: ReactNode; missing?: string; diio?: boolean;
 }) {
   if (value == null && !missing) return null;
-  return <div><dt>{label}{diio && value != null && <DiioSource />}</dt>
+  return <div><dt>{label}{diio && value != null && <DiioSource field={label} />}</dt>
     <dd>{typeof value === 'string' && (value.length > 140 || value.split('\n').length > 3)
       ? <details className="cp-note"><summary>{value.replace(/\s+/g, ' ').slice(0, 105)}…</summary>{value}</details>
       : value ?? missing}</dd></div>;
@@ -74,7 +74,7 @@ function Project({ project, company, portalId, expanded, pin }: {
     {pin && <PinButton pin={pin} name={project.name} />}
     <details className="client-progress-item" open={expanded}>
     <summary>
-      <span>{project.name} {project.viability && <small data-signal={tone(project.viability)}>{project.viability}<DiioSource /></small>}
+      <span>{project.name} {project.viability && <small data-signal={tone(project.viability)}>Salida · {project.viability}<DiioSource field={deliveryFields.diio_status_puesta_en_marcha_proyecto} /></small>}
         {company?.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}</span>
       <small>{company?.name ?? (project.companyAssociation === 'ambiguous' ? 'Empresa por confirmar' : 'Sin empresa vinculada')}</small>
       <span className="client-progress-stage">{stage?.code} {stage?.label}</span>
@@ -101,20 +101,22 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
       <dl className="client-progress-signals">
         {!compact && <Signal label="Kickoff" value={project.kickoff && dateLabel(project.kickoff)} />}
         {!compact && <Signal label="Entrega estimada" value={project.targetDelivery && dateLabel(project.targetDelivery)} />}
-        <Signal label="Estado del proyecto" value={project.projectStatus} />
+        <Signal label="Estado del proyecto · HubSpot" value={project.projectStatus} />
         <Signal label="Etapa de onboarding" value={project.delivery.onboardingStep} />
         <Signal label="Salud de la empresa · HubSpot" value={company?.health} />
         <Signal label="Plan Bot" value={project.botPlan} />
         {!compact && <Signal label="Productos a contratar" value={project.products.join(', ') || null} />}
       </dl>
       <dl className="client-progress-signals">
-        <Signal diio label="Avance y próximo hito" value={project.delivery.advanceAndMilestone} />
-        <Signal diio label="Riesgo o bloqueo" value={project.delivery.blocker} />
+        {project.delivery.advanceStatus && <Signal diio label={deliveryFields.sspp_estado_del_avance}
+          value={PROJECT_ADVANCE_LABEL[project.delivery.advanceStatus]} />}
+        <Signal diio label={deliveryFields.sspp_avance_verificado_y_proximo_hito} value={project.delivery.advanceAndMilestone} />
+        <Signal diio label={deliveryFields.sspp_motivo_del_riesgo_o_bloqueo} value={project.delivery.blocker} />
         <Signal diio label="Pendientes de Adereso" value={project.delivery.aderesoPending} />
         <Signal diio label="Pendientes del cliente" value={project.delivery.customerPending} />
-        {!compact && <Signal diio label="Próxima acción" value={project.delivery.nextParty} />}
-        <Signal diio label="Salida en riesgo" value={project.delivery.launchRisk == null ? null : project.delivery.launchRisk ? 'Sí' : 'No'} />
-        <Signal diio label="Puesta en marcha" value={project.viability} />
+        {!compact && <Signal diio label={deliveryFields.sspp_de_quien_depende_el_proximo_avance} value={project.delivery.nextParty} />}
+        <Signal diio label={deliveryFields.sspp_fecha_de_salida_a_produccion_en_riesgo} value={project.delivery.launchRisk == null ? null : project.delivery.launchRisk ? 'Sí' : 'No'} />
+        <Signal diio label={deliveryFields.diio_status_puesta_en_marcha_proyecto} value={project.viability} />
         <Signal diio label="Motivo de viabilidad" value={project.viabilityReason} />
         <Signal diio label="Resumen de onboarding" value={project.onboardingSummary} />
         <Signal diio label="Adopción de la empresa" value={company?.adoption} />
@@ -200,8 +202,8 @@ function ProjectTable({ rows, portalId, pinFor }: {
                 <span key={label}><small>{label}</small>{name ?? 'Sin asignar'}</span>)}
             </td>
             <td className="client-progress-team">
-              {project.delivery.advanceStatus && <span>{PROJECT_ADVANCE_LABEL[project.delivery.advanceStatus]}<DiioSource /></span>}
-              {project.viability && <span><b data-signal={tone(project.viability)}>{project.viability}</b><DiioSource /></span>}
+              {project.delivery.advanceStatus && <span><small>Estado operativo</small>{PROJECT_ADVANCE_LABEL[project.delivery.advanceStatus]}<DiioSource field={deliveryFields.sspp_estado_del_avance} /></span>}
+              {project.viability && <span><small>Viabilidad de salida</small><b data-signal={tone(project.viability)}>{project.viability}</b><DiioSource field={deliveryFields.diio_status_puesta_en_marcha_proyecto} /></span>}
               <span><small>Onboarding</small>{project.onboarding || project.delivery.onboardingStep || 'Sin dato'}{project.onboarding && <DiioSource />}</span>
               <span><small>Traspaso</small>{project.handoff || 'Sin confirmar'}{project.handoff && <DiioSource />}</span>
               {company?.criticalIncident === 'Sí' && <b data-signal="critical">Incidencia crítica<DiioSource /></b>}
@@ -305,9 +307,9 @@ function health(project: ClientProgressProject, today: string) {
 }
 
 const deliveryFacets = (project: ClientProgressProject, company?: ClientProgressCompany) => ({
-  'Avance SSPP': project.delivery.advanceStatus ? PROJECT_ADVANCE_LABEL[project.delivery.advanceStatus] : null,
-  'Riesgo de salida': project.delivery.launchRisk == null ? null : project.delivery.launchRisk ? 'Sí' : 'No',
-  'Puesta en marcha': project.viability, 'Onboarding': project.onboarding, 'Traspaso a CS': project.handoff,
+  [deliveryFields.sspp_estado_del_avance]: project.delivery.advanceStatus ? PROJECT_ADVANCE_LABEL[project.delivery.advanceStatus] : null,
+  'Fecha de salida en riesgo': project.delivery.launchRisk == null ? null : project.delivery.launchRisk ? 'Sí' : 'No',
+  [deliveryFields.diio_status_puesta_en_marcha_proyecto]: project.viability, 'Onboarding': project.onboarding, 'Traspaso a CS': project.handoff,
   'Adopción': company?.adoption, 'Incidencia crítica': company?.criticalIncident, 'Retención': company?.retention,
 });
 const facetValues = (project: ClientProgressProject, company?: ClientProgressCompany) =>
@@ -434,7 +436,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
         {company && company.name !== project.name && <span>{company.name}</span>}
         {last?.state === 'dated' && <span title={meetingDate.format(last.at)}>Última reunión · {relative(last.at).toLowerCase()}</span>}
         {last?.state === 'missing' && <span>Sin reunión registrada</span>}
-        {project.viability && <small data-signal={tone(project.viability)}>{project.viability}<DiioSource /></small>}
+        {project.viability && <small data-signal={tone(project.viability)}>Salida · {project.viability}<DiioSource field={deliveryFields.diio_status_puesta_en_marcha_proyecto} /></small>}
         {company?.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
       </>}>
         <ProjectBody project={project} company={company} portalId={portalId} compact />
@@ -484,7 +486,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       <summary>Más filtros · {[caseFilter,signal,product,party,status].filter(Boolean).length || 'Diio, productos y estado'}</summary>
       <div className="client-progress-filters">
         <CaseFilter deals={scope} value={caseFilter} onChange={setCaseFilter} />
-        <label htmlFor={id + '-signal'}><span>Implementación y CS<DiioSource /></span><select id={id + '-signal'} value={signal} onChange={event => setSignal(event.target.value)}>
+        <label htmlFor={id + '-signal'}><span>Implementación y CS<DiioSource /></span><select id={id + '-signal'} title={signal || undefined} value={signal} onChange={event => setSignal(event.target.value)}>
           <option value="">Todas las señales</option>
           {signal && !signals.includes(signal) && <option value={signal}>{signal} (0)</option>}
           {signals.map(value => <option key={value}>{value}</option>)}
@@ -497,7 +499,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
           </select>
         </label>
         {view === 'projects' && <>
-          <label htmlFor={id + '-party'}><span>Próxima acción<DiioSource /></span><select id={id + '-party'} value={party} onChange={event => setParty(event.target.value)}>
+          <label htmlFor={id + '-party'}><span>Depende de<DiioSource field={deliveryFields.sspp_de_quien_depende_el_proximo_avance} /></span><select id={id + '-party'} value={party} onChange={event => setParty(event.target.value)}>
             <option value="">Todos</option><option value={UNASSIGNED}>Sin responsable</option>
             {[...PROJECT_NEXT_PARTIES.values()].map(name => <option key={name}>{name}</option>)}
           </select></label>

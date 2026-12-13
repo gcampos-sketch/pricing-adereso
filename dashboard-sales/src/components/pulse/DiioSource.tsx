@@ -3,7 +3,7 @@ import { useId, useRef, useState, useEffect } from 'react';
 import './DiioSource.css';
 
 // The mapping identifies the field, not the last writer of the CRM value.
-export function DiioSource({ value }: { value?: string }) {
+export function DiioSource({ value, field }: { value?: string; field?: string }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const hint = useRef<HTMLSpanElement>(null);
@@ -48,7 +48,8 @@ export function DiioSource({ value }: { value?: string }) {
       <AudioLines size={13} aria-hidden="true" />
     </button>
     {open && <span popover="manual" role="tooltip" id={id} ref={hint} className="diio-origin-hint">
-      Diio puede completar este campo desde la transcripción de una reunión. Ves el valor actual de HubSpot.
+      {field && <strong>{field}</strong>}
+      Diio puede completar este campo desde transcripciones de reuniones. Ves el valor actual de HubSpot.
       {value && <b>{value}</b>}
     </span>}
   </>;
