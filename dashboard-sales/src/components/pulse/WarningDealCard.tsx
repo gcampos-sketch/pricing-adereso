@@ -1,4 +1,5 @@
 import { DiioSource } from './DiioSource';
+import { DiioCase } from './UseCases';
 import { ArrowUpRight, ChevronDown, ListChecks, TriangleAlert } from "lucide-react";
 import { fastTrackLabels, warningUnblockDetails, type OnboardingDeal } from "@/lib/onboarding-deals";
 import { DealCardOperations, dealCardFinanceAlerts } from "./DealCardOperations";
@@ -36,8 +37,9 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
       <h3><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={15} aria-hidden="true" />
         <span className="sr-only"> · Abrir en HubSpot</span></a></h3>
       <p>{[owner === "—" ? null : owner, info?.kind].filter(Boolean).join(" · ")}</p>
+      {info?.fastTrack && <p className="development-stage">Candidato E8 · {fastTrackLabels[info.fastTrack.kind]}</p>}
+      <DiioCase deal={deal} />
     </div>
-    {info?.fastTrack && <p className="development-stage">Candidato E8 · {fastTrackLabels[info.fastTrack.kind]}</p>}
     <section className="warning-card-reason">
       {reasons.length > 0 ? <ul className="development-tags" aria-label="Motivos de Warning">
         {reasons.map(reason => <li key={reason}>{reason}</li>)}
