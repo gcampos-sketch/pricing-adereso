@@ -1,0 +1,22 @@
+.diio-detail-link { display:inline-flex; gap:4px; align-items:center; white-space:nowrap }
+.diio-detail[role=dialog] { max-height:min(75dvh,640px,var(--radix-popover-content-available-height)); overscroll-behavior:contain }
+.diio-detail header { padding-right:32px }
+.diio-detail header p, .diio-empty { color:var(--muted); font-size:12px }
+.diio-detail button { cursor:pointer; border-radius:7px; padding:7px; color:var(--brand) }
+.diio-detail button:hover { background:color-mix(in srgb,var(--brand) 9%,transparent) }
+.diio-detail button:disabled { cursor:default; opacity:.5 }
+.diio-close { position:absolute; top:9px; right:9px }
+.diio-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:6px; padding:4px 0 }
+.diio-row + .diio-row { border-top:1px solid var(--border) }
+.diio-row button { margin-top:5px }
+.diio-detail .diio-origin { padding:1px }
+.diio-detail p[role=status] { padding:7px; background:color-mix(in srgb,var(--brand) 9%,transparent); border-radius:7px }
+.diio-edit fieldset { min-width:0; margin:12px 0 }
+.diio-edit legend { font-weight:550; margin-bottom:5px }
+.diio-edit :is(input:not([type=checkbox]),select,textarea) { display:block; width:100%; min-width:0; padding:8px; font:inherit; border:1px solid var(--border); border-radius:7px; background:var(--card); color:inherit }
+.diio-edit textarea { resize:vertical; max-height:33dvh }
+.diio-checks { max-height:29dvh; overflow:auto; overscroll-behavior:contain }
+.diio-checks label,.diio-empty { display:flex; align-items:center; gap:8px; min-height:32px; padding:4px; cursor:pointer }
+.diio-detail input[type=checkbox] { accent-color:var(--brand); flex-shrink:0 }
+.diio-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:10px 0 0; border-top:1px solid var(--border) }
+.diio-actions button[data-primary] { background:var(--brand); color:white; padding-inline:12px }

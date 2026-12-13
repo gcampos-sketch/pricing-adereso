@@ -203,6 +203,12 @@ function Index({ embedded = false }: { embedded?: boolean }) {
   const queryClient = useQueryClient();
   const pulseDefs = useMemo(() => pulseQFor(roleFilter), [roleFilter]);
   const pulse = useReport(pulseDefs, isPulseReportView(view));
+  useEffect(() => {
+    if (!isPulseReportView(view)) return;
+    const refresh = () => pulse.refetch();
+    window.addEventListener('diio-refresh', refresh);
+    return () => window.removeEventListener('diio-refresh', refresh);
+  }, [view, pulse.refetch]);
   const partner = useReport(partnerQ, view === "partners");
   const team = useReport(teamQ, view === "equipo");
   const insights = useReport(insightsQ, insightsEnabled);

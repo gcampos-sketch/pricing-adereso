@@ -1,4 +1,5 @@
 import { deliveryFields } from '@/lib/diio-use-cases';
+import { DiioDetail } from './DiioDetail';
 import { DiioSource } from './DiioSource';
 import { roleOfOwner } from '@/lib/owner-roles';
 import { CLIENT_PROGRESS_STAGES, type ClientProgressProject } from '@/lib/client-progress';
@@ -66,7 +67,7 @@ export function ProjectDeliveryCard({ record, today, meta, children }: {
   const action = pending || project.advanceAndMilestone;
   return <article className="project-delivery-card">
     <div className="project-delivery-row">
-      <div><ProjectName project={project} /><div className="project-delivery-meta">{meta}</div></div>
+      <div><ProjectName project={project} /><DiioDetail id={project.id} name={project.name} /><div className="project-delivery-meta">{meta}</div></div>
       <div className="cp-target" data-late={late || undefined}>
         <span>{project.targetDelivery ? <>Entrega estimada · <time dateTime={project.targetDelivery}>{dayLabel(project.targetDelivery)}</time></> : 'Entrega sin fecha'}
           {late && ' · Vencida'}</span>

@@ -1,3 +1,4 @@
+import { DiioDetail } from './DiioDetail';
 import { DiioSource } from './DiioSource';
 import { DiioCase } from './UseCases';
 import { ArrowUpRight, ChevronDown, ListChecks, TriangleAlert } from "lucide-react";
@@ -38,7 +39,7 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
         <span className="sr-only"> · Abrir en HubSpot</span></a></h3>
       <p>{[owner === "—" ? null : owner, info?.kind].filter(Boolean).join(" · ")}</p>
       {info?.fastTrack && <p className="development-stage">Candidato E8 · {fastTrackLabels[info.fastTrack.kind]}</p>}
-      <DiioCase deal={deal} />
+      <DiioCase deal={deal} /><DiioDetail id={deal.id} name={deal.name} />
     </div>
     <section className="warning-card-reason">
       {reasons.length > 0 ? <ul className="development-tags" aria-label="Motivos de Warning">

@@ -130,6 +130,7 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
         {Object.entries(kpiFields).map(([key, label]) => <Signal diio key={key} label={label} value={project.kpi?.[key]} />)}
       </dl>
       <DiioDetail id={project.id} name={project.name} />
+      {company && <DiioDetail id={project.id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="deal" id={project.id} />
       <footer>
         <HubSpotLink portalId={portalId} object="0-3" id={project.id} />
@@ -168,6 +169,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
         <Signal diio label="Plan de acción" value={company.riskPlan ?? null} />
         <Signal diio label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
+      {rows[0] && <DiioDetail id={rows[0].id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="company" id={company.id} />
       <footer><HubSpotLink portalId={portalId} object="0-2" id={company.id} /></footer>
       {rows.map(project => <Project key={project.id} project={project} company={company} portalId={portalId} />)}
