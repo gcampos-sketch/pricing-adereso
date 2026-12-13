@@ -67,8 +67,8 @@ export function ProjectDeliveryCard({ record, today, meta, children }: {
     <div className="project-delivery-row">
       <div><ProjectName project={project} /><div className="project-delivery-meta">{meta}</div></div>
       <div className="cp-target" data-late={late || undefined}>
-        {project.targetDelivery ? <>Entrega estimada · <time dateTime={project.targetDelivery}>{dayLabel(project.targetDelivery)}</time></> : 'Entrega sin fecha'}
-        {late && ' · Vencida'}
+        <span>{project.targetDelivery ? <>Entrega estimada · <time dateTime={project.targetDelivery}>{dayLabel(project.targetDelivery)}</time></> : 'Entrega sin fecha'}
+          {late && ' · Vencida'}</span>
         {project.launchRisk === true && <div data-signal="warning">Salida en riesgo<DiioSource /></div>}
       </div>
     </div>
