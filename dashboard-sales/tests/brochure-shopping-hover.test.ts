@@ -51,7 +51,7 @@ function setupAssignment(){
  c.node.querySelectorAll=(q:string)=>q==='[data-studio-owner]'?[owner]:all(q);
  const select=(phase:string)=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-phase]'?{dataset:{demoPhase:phase}}:null}});
  c.visible();c.stageHandlers.pointerenter();
- return {...c,select,chip,effects,owner,aiCount,humanCount};
+ return Object.assign(c,{select,chip,effects,owner,aiCount,humanCount});
 }
 
 test('the requested handoff changes owner before moving the same ticket to the executive queue',async()=>{
@@ -98,6 +98,27 @@ test('jumping between assignments discards stale completions',async()=>{
  expect(c.node.dataset.studioReassigning).toBeUndefined();
  c.select('2');c.effects.find((e:any)=>e.options.duration===3900).finish();await Promise.resolve();
  expect(c.owner.textContent).toBe('Agente IA');
+});
+
+test('each Studio industry rolls from the previous selection and holds for four seconds',()=>{
+ const c=setupAssignment(),query=c.node.querySelector;
+ const rolls:any[]=[];
+ const animate=(_:unknown,timing:any)=>{rolls.push(timing);return {cancel(){}}};
+ const previous={textContent:'',animate},heading={textContent:'',animate};
+ const extra:any={'[data-case-previous]':previous,'[data-case-heading]':heading,'[data-case-caption]':{},'#br-industry-panel':{setAttribute(){}},'[data-industry-intro]':{},'.br-shopping-chatbody':{},'[data-industry-controls]':{}};
+ query('[data-studio-ai-card]').dataset={};
+ c.node.querySelector=(q:string)=>extra[q]||query(q);
+ let from='Ecommerce · Venta';
+ for(const [industry,name] of [['assisted','Venta asistida'],['auto','Automotriz'],['salud','Salud'],['hr','Reclutamiento (HR)']]){
+  rolls.length=0;
+  c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-industry]'?{dataset:{industry}}:null}});
+  c.tick();
+  expect([previous.textContent,heading.textContent]).toEqual([from,name]);
+  expect(rolls).toHaveLength(2);
+  expect(rolls[0]).toMatchObject({duration:870,delay:250});
+  expect(c.wait-rolls[0].duration-rolls[0].delay).toBe(4000);
+  from=name;
+ }
 });
 
 test('switching industries cancels the previous handoff and keeps bookings with the AI',async()=>{

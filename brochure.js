@@ -1062,7 +1062,8 @@ function createShoppingDemo(node){
  const marker=node.querySelector('[data-studio-start]');
  const counter=node.querySelector('[data-studio-count]');
  const roll={duration:870,delay:250,easing:'cubic-bezier(.22,.7,.23,1)',fill:'both'};
- let ready=!marker,lastReason='';
+ const rollingIntroMs=roll.delay+roll.duration+4000;
+ let ready=!marker,previousReason='';
  let cues=[],duration=0,buttons=[],frame=null,dragging=false,resume=false;
  // The player and scrubber share the delays, including typing and case introductions.
  function buildTimeline(){
@@ -1074,7 +1075,7 @@ function createShoppingDemo(node){
   }
   if(counter)for(let n=3;n>0;n--)add(0,0,1000,-n);
   add(0,0,intakeDelay+intakeDuration+(sale?350:500));
-  add(0,0,industry==='ecommerce'?5000:2900,0);
+  add(0,0,industry==='ecommerce'?5000:rollingIntroMs,0);
   for(let n=0;n<reply.length;n+=2)add(1,n,sale?(n?40:3600):38);
   add(1,reply.length,sale?2600:38);
   if(recruiting()){
@@ -1090,7 +1091,7 @@ function createShoppingDemo(node){
     add(i+2,0,first);add(i+2,1,last);
    });
    for(let n=0;n<=fieldLength;n++)add(6,n,46);
-   add(6,fieldLength,roll.delay+roll.duration+4000,7);
+   add(6,fieldLength,rollingIntroMs,7);
   }else [1500,4000,3400,3200,3950].forEach((ms,i)=>add(i+2,0,ms));
   if(!assisted()&&!recruiting())add(7,0,5800);
   if(assisted()){add(8,0,4300);add(8,1,4400);}
@@ -1281,9 +1282,10 @@ function createShoppingDemo(node){
  function active(){return visible&&focused&&(hovering||pinned)&&!manual&&!document.hidden&&!reduce.matches;}
  function switchView(next){view=next;node.dataset.shoppingView=next;node.querySelectorAll('[data-shopping-panel]').forEach(panel=>panel.hidden=panel.dataset.shoppingPanel!==next);node.querySelectorAll('[data-shopping-view-button]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.shoppingViewButton===next)));}
  function scrollConversation(index,animate){node.querySelectorAll('[data-shopping-panel]').forEach(panel=>{if(panel.hidden)return;const body=panel.querySelector('.br-shopping-chatbody'),turn=body.querySelector('[data-shopping-turn="'+(index===4&&scenario.cards&&!(hasHandoff()&&progress)?3:index)+'"]');if(body&&turn)body.scrollTo({top:index<3&&!(hasHandoff()&&index===2)?0:turn.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop-12,behavior:animate&&!reduce.matches?'smooth':'instant'});const carousel=body.querySelector('.br-shopping-products');carousel?.scrollTo({left:index>=4?carousel.children[1].offsetLeft-carousel.children[0].offsetLeft:0,behavior:animate&&index===4&&!reduce.matches?'smooth':'instant'});});}
+ function caseLabel(post){return industry!=='ecommerce'?scenario.name:post?'Ecommerce · Postventa':'Ecommerce · Venta';}
  function showCase(post){
   const person=post?'Martín':scenario.person||'Juan';
-  const label=industry!=='ecommerce'?scenario.name:post?'Ecommerce · Postventa':'Ecommerce · Venta';
+  const label=caseLabel(post);
   const other=node.querySelector('[data-other-ticket]');
   const title=node.querySelector('[data-case-label]');
   node.querySelectorAll('[data-industry-service]').forEach(el=>el.textContent=industry==='ecommerce'?(post?'Postventa':'Venta'):scenario.service);
@@ -1355,12 +1357,11 @@ function createShoppingDemo(node){
   const firstSale=industry==='ecommerce'&&next===0;
   if(previous&&firstSale)previous.textContent='';
   if(previous&&!firstSale){
-   previous.textContent=next===7?'Ecommerce · Venta':lastReason===heading?'':lastReason;
+   previous.textContent=next===7?'Ecommerce · Venta':previousReason;
    if(previous.textContent)visuals.add(previous.animate([{transform:'none'},{transform:'translateY(115%) rotateX(-55deg)',opacity:0}],roll));
    visuals.add(title.animate([{transform:'translateY(-115%) rotateX(55deg)',opacity:0},{transform:'none',opacity:1}],roll));
   }
   node.dataset.introMode=firstSale?'sale':'reason';
-  lastReason=heading;
   title.textContent=heading;
   node.querySelector('[data-case-caption]').textContent=caption;
   caseIntro=next;
@@ -1424,6 +1425,7 @@ function createShoppingDemo(node){
  function selectIndustry(tab){
   if(tab.dataset.industry===industry)return;
   dragging=false;clearTimeout(manualTimer);clear();assignmentCleanup?.();
+  previousReason=caseLabel(phase>=7||caseIntro===7);
   delivery='Retiro en tienda';industry=tab.dataset.industry;
   scenario=studioIndustries[industry];reply=scenario.reply;
   tabs.forEach(item=>{
