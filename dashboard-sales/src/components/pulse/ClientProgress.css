@@ -203,7 +203,7 @@
 .client-progress-table th button svg { width: 14px; height: 14px; flex: none; align-self: center; }
 .client-progress-table th button[aria-expanded="true"] svg { transform: rotate(180deg); }
 .client-progress-table th > small { display: block; margin: 3px 0 0 20px; color: var(--muted-foreground); font-weight: 400; }
-.client-progress-table td:last-child { width: 1%; }
+.client-progress-table tr[data-project-row] > td:last-child { width: 1%; }
 .client-progress-team > span { display: block; }
 .client-progress-team > span + span { margin-top: 3px; }
 .client-progress-team small { display: inline-block; min-width: 4ch; margin-right: 3px; color: var(--muted-foreground); }
@@ -361,8 +361,10 @@
   .client-progress-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
   .client-progress-table tbody tr { position:relative; border-bottom:1px solid var(--border); padding:8px }
   .client-progress-table tbody :is(th,td) { border:0; padding:4px; width:auto }
-  .client-progress-table tbody th { padding-right:44px }
-  .client-progress-table tr[data-project-row] > td:last-child { position:absolute; right:6px; top:5px }
+  .client-progress-table tbody th { padding-right:50px }
+  .client-progress-table tr[data-project-row] > td:last-child {
+    position:absolute; right:6px; top:5px; width:max-content; padding:2px;
+  }
   .client-progress-team small { min-width:85px }
 }
 @container portfolio (max-width: 590px) {
@@ -379,3 +381,9 @@
   .client-progress-stage-overview { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 .client-progress .cp-signals { align-items:center }
+
+
+/* Keep the project in view when the global filters wrap to several rows. */
+@media (max-width: 850px), (max-height: 550px) {
+  .pulse-main:has(> .client-progress.project-delivery) > .filter-panel-compact { position:static }
+}
