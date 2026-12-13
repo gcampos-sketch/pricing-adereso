@@ -1,3 +1,4 @@
+import { analysisFields, diioSummary, DIIO_USE_CASES } from './diio-use-cases';
 import { ICP_FIT_LABELS } from './loss-prior-score';
 import { buildPipelineTrends } from './pipeline-stage-trends';
 import { readPipelineCreativeCatalog } from './pipeline-creative-catalog.server';
@@ -12,7 +13,7 @@ import {
 const lossReasonProperty = 'razones_de_cierre_perdidos_especifico';
 const stageIds = Object.keys(STAGES) as StageId[];
 const dealProperties = ['dealname', 'pipeline', 'dealstage', 'createdate', 'hubspot_owner_id', 'dealtype',
-  'fuente_de_creacion', 'negocio_inbound', 'industria_deal', 'hs_analytics_source', 'hs_analytics_source_data_1',
+  'fuente_de_creacion', 'negocio_inbound', ...analysisFields, 'industria_deal', 'hs_analytics_source', 'hs_analytics_source_data_1',
   'hs_analytics_source_data_2', 'amount', 'adobo_icp_fit', lossReasonProperty, ...stageIds.map(id => `hs_v2_date_entered_${id}`)];
 const contactProperties = ['key_contact', 'hs_analytics_first_url', 'hs_analytics_first_visit_timestamp', 'hs_analytics_first_timestamp'];
 
@@ -125,6 +126,7 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
     const industry = p['industria_deal']?.trim() ?? '';
     return {
       id, createdAt: p['createdate'] ?? '', entries, motion, segment: segmentOf(p), source,
+      diio: diioSummary(p), useCases: p[DIIO_USE_CASES]?.trim() || null,
       industry: industryLabels.get(industry) || industry || 'Sin industria',
     };
   };
@@ -168,5 +170,5 @@ async function loadPipelineAnalysis({ periods, role, owner }: Scope): Promise<Pi
 }
 
 export function readPipelineAnalysis(scope: Scope) {
-  return getCached(`pipeline-analysis/v5:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
+  return getCached(`pipeline-analysis/v6:${scope.role}:${scope.owner}:${scope.periods.join(',')}`, 90_000, () => loadPipelineAnalysis(scope));
 }

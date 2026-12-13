@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ExternalLink, Search, X } from "lucide-react";
@@ -36,6 +39,7 @@ export function LossDealDrawer({ selection, narrativesAvailable, onClose, restor
   onClose: () => void;
   restoreFocus: () => void;
 }) {
+  const [caseFilter, setCaseFilter] = useState("");
   const [query, setQuery] = useState("");
   const [reason, setReason] = useState("");
   const deals = useMemo(() => [...new Map(selection.deals.map(deal => [deal.id, deal])).values()]
@@ -43,9 +47,9 @@ export function LossDealDrawer({ selection, narrativesAvailable, onClose, restor
   const ghosting = useLossGhosting(deals);
   const reasons = [...new Set(deals.map(deal => deal.lostReason || "Sin motivo listado"))].sort((a, b) => a.localeCompare(b, "es"));
   const search = query.trim().toLocaleLowerCase("es");
-  const rows = deals.filter(deal =>
+  const rows = deals.filter(deal => matchesCase(deal, caseFilter) &&
     (!reason || (deal.lostReason || "Sin motivo listado") === reason) &&
-    (!search || [deal.name, deal.owner, deal.lostReason].some(value => value?.toLocaleLowerCase("es").includes(search))));
+    (!search || [deal.name, deal.owner, deal.lostReason, caseCombination(deal)].some(value => value?.toLocaleLowerCase("es").includes(search))));
   const ghostRows = rows.filter(deal => isGhostingLoss(deal.lostReason));
   const evidence = ghosting.data?.evidence;
   const loadingGhosting = ghosting.isPending && ghosting.isFetching;
@@ -73,6 +77,8 @@ export function LossDealDrawer({ selection, narrativesAvailable, onClose, restor
     <div>
       <a href={deal.url} target="_blank" rel="noopener noreferrer">{deal.name}<ExternalLink size={12} aria-hidden="true" /></a>
       <small>{[deal.owner || "Sin comercial", deal.lostReason || "Sin motivo listado"].join(" · ")}</small>
+      <DiioDetail id={deal.id} name={deal.name} />
+      {deal.useCases && <small>{caseCombination(deal)}</small>}
       {showRecords && <details className="loss-deal-record" open={rows.length === 1 ? true : undefined}>
         <summary>{isGhostingLoss(deal.lostReason) ? "Comentario de cierre" : "Comentario y etapa"}</summary>
         {!isGhostingLoss(deal.lostReason) && <small>{stageOf(deal)}</small>}
@@ -108,6 +114,7 @@ export function LossDealDrawer({ selection, narrativesAvailable, onClose, restor
         <div className="scenario-drawer-body">
           {selection.reasonWords && !ghostRows.length && <LossReasonSummary deals={rows} available={narrativesAvailable} />}
           <div className="loss-deal-tools">
+            <CaseFilter deals={deals} value={caseFilter} onChange={setCaseFilter} />
             {deals.length > 1 && <label className="loss-deal-search">
               <Search size={15} aria-hidden="true" /><input type="search" placeholder="Buscar deal o comercial" aria-label="Buscar deal o comercial" value={query} onChange={event => setQuery(event.target.value)} />
             </label>}

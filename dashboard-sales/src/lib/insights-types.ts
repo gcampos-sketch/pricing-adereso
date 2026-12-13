@@ -39,6 +39,7 @@ export type InsightDeal = DealDTO & {
 };
 
 export type InsightsReport = {
+  diioCasesVersion?: 1;
   lossClusterVersion?: typeof LOSS_CLUSTER_VERSION;
   lossCompanySizeAvailable?: boolean;
   lossMeetingCountsAvailable?: boolean;

@@ -258,6 +258,7 @@ export async function buildInsightsReport(force = false): Promise<InsightsReport
     lossMeetingCountsAvailable: meetingCounts !== null,
     lossEntryDatesVersion: LOSS_ENTRY_DATES_VERSION,
     lossNarrativesVersion: "closed-lost-reason/v1",
+    diioCasesVersion: 1,
     generatedAt: new Date(now).toISOString(),
     currentPeriod,
     periods,

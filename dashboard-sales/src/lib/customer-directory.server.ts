@@ -1,3 +1,4 @@
+import { analysisFields } from './diio-use-cases';
 import { gateway, type RawDeal } from "./hubspot.server";
 import { CUSTOMER_WON_STAGES, CUSTOMER_CHURN_STAGE } from "./customer-accounts";
 
@@ -118,6 +119,7 @@ export async function searchAll(kind: string, filterGroups: unknown[], propertie
 }
 export async function readCustomerEvidence() {
   const companyProps = [
+    "adopcion_observada", "senal_de_retencion", "diio_incidencia_critica",
     "name",
     "hubspot_owner_id",
     "lifecyclestage",
@@ -142,7 +144,7 @@ export async function readCustomerEvidence() {
       "dealname",
       "dealstage",
       "pipeline",
-      "industria_deal",
+      "industria_deal", ...analysisFields,
       "id_de_backoffice__negocio_",
       "nombre_instancia",
       "dealtype",

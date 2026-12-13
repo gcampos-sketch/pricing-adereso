@@ -18,6 +18,8 @@ export type ActivityDeal = {
   owner: string;
   segment: string;
   stage: string;
+  diio?: import('./diio-use-cases').DiioSummary;
+  useCases?: string | null;
   industry: string;
   lossReason: string;
   lossType: string;
@@ -39,7 +41,7 @@ export type DealActivity = {
 export type ActivityReport = {
   readAt: number;
   deals: ActivityDeal[];
-  undated: Array<Pick<ActivityDeal, "ownerId" | "segment" | "outcome">>;
+  undated: Array<Pick<ActivityDeal, "ownerId" | "segment" | "outcome" | "useCases" | "diio">>;
   channels: Record<
     ActivityChannel,
     {

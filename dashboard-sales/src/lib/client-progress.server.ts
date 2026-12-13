@@ -1,3 +1,4 @@
+import { analysisFields, companyFields, diioSummary, kpiFields, DIIO_USE_CASES } from './diio-use-cases';
 import { deliveryOptions, deliveryProperties, projectFields } from './project-delivery.server';
 import { PROJECT_VIABILITY_FIELD as VIABILITY, PROJECT_VIABILITY_REASON_FIELD as VIABILITY_REASON } from './project-delivery';
 import { PORTAL_ID } from './pulse.server';
@@ -24,7 +25,7 @@ const channelField = 'canales_a_conectar';
 const planField = 'plan_de_bot';
 
 const dealProperties = [...new Set([
-  ...deliveryProperties,
+  ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs',
   'dealname', 'dealstage', 'pipeline', 'hubspot_owner_id', VIABILITY, VIABILITY_REASON, ONBOARDING,
   ONBOARDING_SUMMARY, 'pm', 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega',
   productField, channelField, planField, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
@@ -63,7 +64,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: ['name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', INCIDENT, INCIDENT_REASON],
+          properties: ['name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -77,7 +78,7 @@ async function readCompanies(ids: string[]) {
   return companies;
 }
 
-const CACHE = 'client-progress/v4';
+const CACHE = 'client-progress/v5';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -134,6 +135,9 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       if (!links) throw Error('Faltan asociaciones para el negocio.');
       return {
         id, stage, entries,
+        useCases: field(properties, DIIO_USE_CASES), diio: diioSummary(properties),
+        kpi: Object.fromEntries(Object.keys(kpiFields).map(key => [key, field(properties, key)])),
+        handoff: field(properties, 'estado_del_traspaso_a_cs'),
         delivery: { ...projectFields(record, people, assignments, labels), stage, pm: pmName },
         name: field(properties, 'dealname') ?? `Negocio ${id}`,
         ...selectProjectCompany(links),
@@ -159,6 +163,10 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       health: field(properties, 'salud', healthLabels),
       employees: companyMetric(properties, 'numberofemployees'),
       mrrUsd: companyMetric(properties, 'mrr_neto'),
+      adoption: field(properties, 'adopcion_observada'),
+      retention: field(properties, 'senal_de_retencion'),
+      riskReason: field(properties, 'motivo_riesgo'),
+      riskPlan: field(properties, 'plan_accion_riesgo'),
       criticalIncident: field(properties, INCIDENT, incidentLabels),
       lastCriticalIncidentReason: field(properties, INCIDENT_REASON),
     }));

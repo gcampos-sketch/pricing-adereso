@@ -1,3 +1,4 @@
+import { axisLabel, caseCombination, NO_CASE } from './diio-use-cases';
 import { LOST_STAGES, WON_STAGES } from './commercial-outcomes';
 import { uniqueMeetingEvents, type MeetingEvent } from './meeting-metrics';
 import { creationPeriod, nativeTime, type FlowColumn } from './pipeline-analysis';
@@ -13,6 +14,8 @@ export type PipelineProfileDeal = {
   segment: string;
   type: string;
   typeLabel: string;
+  diio?: import('./diio-use-cases').DiioSummary;
+  useCases?: string | null;
   industry: string;
   size: string;
   products: PipelineProduct[];
@@ -91,6 +94,11 @@ export function profileBusinessType(deal: Pick<PipelineProfileDeal, 'type'>) {
 
 export const profileIntermediateChoices = [
   ['industry', 'Industria'],
+  ['cases', 'Casos de uso'],
+  ['channels', 'Canales'],
+  ['volume', 'Conversaciones base'],
+  ['spiced', 'Campos SPICED'],
+  ['kpi', 'Medición del KPI'],
   ['size', 'Tamaño de empresa'],
   ['status', 'Estado actual'],
   ['mrr', 'Rango de MRR'],
@@ -106,6 +114,11 @@ export function profileFlowColumns(
   mrrByDeal: ReadonlyMap<string, { key: string; label: string }>,
 ): ProfileFlowColumn[] {
   const intermediate: Record<ProfileIntermediate, Omit<FlowColumn<PipelineProfileDeal>, 'title'>> = {
+    channels: { value: deal => axisLabel(deal, 'channels'), limit: 7, keep: ['Sin dato'], otherLabel: 'Otros canales' },
+    volume: { value: deal => axisLabel(deal, 'volume') },
+    spiced: { value: deal => axisLabel(deal, 'spiced') },
+    kpi: { value: deal => axisLabel(deal, 'kpi') },
+    cases: { value: caseCombination, limit: 8, keep: [NO_CASE], otherLabel: 'Otras combinaciones' },
     industry: { value: deal => deal.industry, limit: 7, keep: [missingIndustry], otherLabel: 'Otras industrias' },
     size: { value: deal => deal.size, limit: 7, keep: [missingSize], otherLabel: 'Otros tamaños' },
     status: { value: deal => profileStatus(deal.stage) },

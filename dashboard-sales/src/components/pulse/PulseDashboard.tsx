@@ -1,3 +1,4 @@
+import { CaseAnalysis } from './UseCases';
 import { useQuery } from '@tanstack/react-query';
 import { DashboardAssistant } from './DashboardAssistant';
 import { assistantScopeSchema } from '@/lib/dashboard-assistant';
@@ -915,6 +916,9 @@ export function PulseDashboard({
     ?.filter((d) => (d.amountValue || 0) > 0).length ?? 0;
   const periodLostPositive = (isTeam ? closePeriodData?.team.lostDeals : closePeriodData?.owners[ownerFilter]?.lostDeals ?? [])
     ?.filter((d) => (d.amountValue || 0) > 0).length ?? 0;
+  const closedForCases = isTeam ? closePeriodData?.team : closePeriodData?.owners[ownerFilter];
+  const caseWins = closedForCases?.wonDeals.filter(deal => deal.amountValue > 0) ?? [];
+  const caseLosses = closedForCases?.lostDeals.filter(deal => deal.amountValue > 0) ?? [];
   const periodWr = { won: periodWonPositive, lost: periodLostPositive };
   const executiveDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Coyhaique", year: "numeric", month: "2-digit", day: "2-digit" }).format(performanceNow);
   // Commercial Adereso pipeline is enforced upstream; only commercial filters scope the strip.
@@ -1687,6 +1691,8 @@ export function PulseDashboard({
           {...(lostTrend?.length ? { trend: lostTrend, trendLabels: monthly.months } : {})}
         />
       </section>
+      <CaseAnalysis deals={[...caseWins, ...caseLosses]} wonIds={new Set(caseWins.map(deal => deal.id))}
+        onOpen={(title, members) => openList(title, `${rangeLabel} · por cierre · monto positivo`, members)} />
       </Fold>
       <Fold defaultOpen title="Precio y conversión" subtitle="Sensibilidad al precio, setup y demanda observada">
         <PriceConversion role={role} owner={ownerFilter} ownerName={ownerName} periods={selectedPeriods} rangeLabel={rangeLabel} refreshKey={report.generatedAt} matchesType={matchesType} />

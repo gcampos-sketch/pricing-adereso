@@ -1,3 +1,5 @@
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, GitCompareArrows, X } from "lucide-react";
 
@@ -151,6 +153,7 @@ export function StageVelocity({
     setDetail(key);
     setDetailOpen(true);
   };
+  const [caseFilter, setCaseFilter] = useState("");
   const [activeFlow, setActiveFlow] = useState<Flow | null>(null);
   const [selectedStage, setSelectedStage] = useState<StageKey | null>(null);
   const levelOrder = useSankeyColumnOrder('stage-levels', LEVELS);
@@ -166,8 +169,8 @@ export function StageVelocity({
   const isQuarterFiltered = Boolean(quarter && quarter !== "all");
   const effectiveCompareMode = isQuarterFiltered ? compareMode : "prev";
   const periodKey = selectedPeriods.join(",");
-  useEffect(() => { setActiveFlow(null); setDetailOpen(false); }, [journeys, ownerId, dealType, periodKey, dateBasis, effectiveCompareMode]);
-  useEffect(() => { setSelectedStage(null); }, [journeys, ownerId, dealType, periodKey, dateBasis]);
+  useEffect(() => { setActiveFlow(null); setDetailOpen(false); }, [journeys, ownerId, dealType, caseFilter, periodKey, dateBasis, effectiveCompareMode]);
+  useEffect(() => { setSelectedStage(null); }, [journeys, ownerId, dealType, caseFilter, periodKey, dateBasis]);
 
   const TYPE_SEGMENT: Record<string, string> = {
     inbound: "Inbound",
@@ -175,11 +178,12 @@ export function StageVelocity({
     upsell: "Upsell",
     crossSell: "Cross sell",
   };
-  const ownerAndTypeScoped = useMemo(() => journeys.filter((journey) => {
+  const byOwnerAndType = useMemo(() => journeys.filter((journey) => {
     if (ownerId !== "team" && journey.deal.ownerId !== ownerId) return false;
     const target = TYPE_SEGMENT[dealType];
     return dealType === "all" || !target || journey.deal.segment === target;
   }), [journeys, ownerId, dealType]);
+  const ownerAndTypeScoped = useMemo(() => byOwnerAndType.filter(row => matchesCase(row.deal, caseFilter)), [byOwnerAndType, caseFilter]);
   const stageTrends = useMemo(() => {
     const { bins, cadence } = sankeyTrendBins({ periods: selectedPeriods, readDay: utcSankeyDay(readAt) });
     const rows = ownerAndTypeScoped.flatMap(journey => STAGES.flatMap(stage => {
@@ -417,6 +421,7 @@ export function StageVelocity({
           <section className="stage-flow-modal stage-flow-panel" aria-label="Pipeline animado por niveles">
             <header><div><h2 className="pulse-h2">Pipeline animado por niveles</h2><p>{customOrder ? 'Las flechas indican la dirección' : 'Izquierda → derecha'} · grosor = cantidad · % = {dateBasis === 'entry' ? 'distribución de salidas' : 'avance de la cohorte'} · anomalías saltan E4</p></div></header>
               <div className="stage-flow-filters">
+                <CaseFilter deals={byOwnerAndType.map(row => row.deal)} value={caseFilter} onChange={setCaseFilter} />
                 <div className="stage-date-toggle" role="group" aria-label="Filtrar pipeline por fecha">
                   <button type="button" aria-pressed={dateBasis === 'entry'} onClick={() => { setDateBasis('entry'); setActiveFlow(null); }}>Entrada a etapa</button>
                   <button type="button" aria-pressed={dateBasis === 'close'} onClick={() => { setDateBasis('close'); setActiveFlow(null); }}>Cierre del deal</button>
@@ -664,7 +669,7 @@ function KpiComparison({ current, previous, inverse = false }: { current: number
 
 function DealLink({ deal, days, lost, filterDate, dateLabel }: { deal: DealDTO; days: number; lost: boolean; filterDate: string; dateLabel: string }) {
   return <a className="flow-deal" href={deal.url} target="_blank" rel="noopener noreferrer">
-    <span><strong>{deal.name}</strong><small>#{deal.id} · MRR {lost ? "perdido" : "potencial"}</small><small>{dateLabel}: {filterDate ? filterDate.slice(0,10).split('-').reverse().join('-') : 'sin fecha registrada'}</small><em>Abrir en HubSpot <ExternalLink /></em></span>
+    <span><strong>{deal.name}</strong>{deal.useCases && <small>{caseCombination(deal)}</small>}<small>#{deal.id} · MRR {lost ? "perdido" : "potencial"}</small><small>{dateLabel}: {filterDate ? filterDate.slice(0,10).split('-').reverse().join('-') : 'sin fecha registrada'}</small><em>Abrir en HubSpot <ExternalLink /></em></span>
     <span><strong>{lost ? "−" : ""}{deal.amount}</strong><small>{days ? `${lost ? "perdido tras" : ""} ${Math.round(days)} d` : "sin tiempo registrado"}</small></span>
   </a>;
 }

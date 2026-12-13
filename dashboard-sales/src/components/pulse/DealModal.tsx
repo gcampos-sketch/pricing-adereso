@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter, CaseAnalysis } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { ExpandableCellText } from "./ExpandableCellText";
 import { dealOwnerOptions, filterDealsByOwner } from "@/lib/deal-owner-filter";
 import type {ScenarioScope,ScenarioNameChange} from '@/lib/quota-scenarios';
@@ -1291,6 +1294,8 @@ export function DealModal({
   const [seqFilter, setSeqFilter] = useState<"all" | "active" | "past">("all");
   const [kindFilter, setKindFilter] = useState<"all" | DealKind>("all");
   const [hideWallet, setHideWallet] = useState(false);
+  const [intersections, setIntersections] = useState<string[]>([]);
+  const [caseFilter, setCaseFilter] = useState("");
   const [productFilter, setProductFilter] = useState<string[]>([]);
   /** filtro de activación (solo cuando el payload trae los ids sin activar) */
   const [actFilter, setActFilter] = useState<"all" | "off" | "on">("all");
@@ -1409,6 +1414,8 @@ export function DealModal({
     setQuery("");
     setSummaryOwner(null);
     setReviewOwner(null);
+    setIntersections([]);
+    setCaseFilter("");
     setProductFilter([]);
     if (showOwnerFilter) {
       setMonthFilter("all"); setKindFilter("all"); setSeqFilter("all"); setHideWallet(false);
@@ -1496,12 +1503,16 @@ export function DealModal({
     let filtered = needle
       ? baseDeals.filter(
           (deal) =>
+            deal.useCases?.toLowerCase().includes(needle) ||
             deal.name.toLowerCase().includes(needle) ||
             deal.owner.toLowerCase().includes(needle) ||
             deal.stage.toLowerCase().includes(needle) ||
             (deal.lostReason ?? "").toLowerCase().includes(needle),
         )
       : baseDeals;
+    if (caseFilter || intersections.length) {
+      filtered = filtered.filter(deal => matchesCase(deal, caseFilter) && intersections.every(value => matchesCase(deal, value)));
+    }
     if (stageFilter.length) {
       filtered = filtered.filter((deal) => stageFilter.includes(deal.stage));
     }
@@ -1533,7 +1544,7 @@ export function DealModal({
     }
     const now = Date.now();
     return [...filtered].sort((a, b) => compareDealSort(a, b, sort, contacts, now));
-  }, [visiblePayload, baseDeals, query, sort, monthFilter, stageFilter, seqFilter, contacts, actFilter, actIds, kindFilter, hideWallet, quarterPipeline, productFilter, isWonView, summaryOwner, scenarioScope, scenarioOwner, showOwnerFilter, reviewOwner]);
+  }, [visiblePayload, baseDeals, caseFilter, intersections, query, sort, monthFilter, stageFilter, seqFilter, contacts, actFilter, actIds, kindFilter, hideWallet, quarterPipeline, productFilter, isWonView, summaryOwner, scenarioScope, scenarioOwner, showOwnerFilter, reviewOwner]);
 
   // This temporary drilldown never mutates the existing filters or their ordering.
   const summaryNow = Date.now();
@@ -1641,7 +1652,7 @@ export function DealModal({
         key: "name",
         label: "Deal",
         width: 164, grow: 1.6,
-        render: (deal) => <a className="deal-name-link" href={deal.url} target="_blank" rel="noopener noreferrer" title={`${deal.name} · Abrir negocio en HubSpot`}>{deal.name}</a>,
+        render: (deal) => <a className="deal-name-link" href={deal.url} target="_blank" rel="noopener noreferrer" title={`${deal.name} · ${deal.useCases ? caseCombination(deal) + " · " : ""}Abrir negocio en HubSpot`}>{deal.name}</a>,
         caption: () => "",
       },
       {
@@ -2089,6 +2100,8 @@ export function DealModal({
                 /> : <label className="filter-chip deal-wallet-toggle" title="Oculta deals cuyo Producto a contratar es Billetera Engage">
                   <input type="checkbox" checked={hideWallet} onChange={(e) => setHideWallet(e.target.checked)} aria-label="Ocultar Billetera Engage" /> Sin billeteras
                 </label>}
+                {baseDeals.some(deal => deal.useCases !== undefined) && <CaseFilter deals={baseDeals} value={caseFilter}
+                  onChange={value => { setCaseFilter(value); setIntersections([]); setSelected([]); setOpenMenu(null); }} />}
               </div>
               {!compactWonList ? (
                 <div className="deal-toolbar-search" data-expanded={searchOpen}>
@@ -2329,6 +2342,14 @@ export function DealModal({
           </div>
         ) : null}
         <div className="deal-list" role="region" aria-label="Listado de negocios" tabIndex={0} onScroll={handleListScroll}>
+        {intersections.length > 0 && <div className="diio-axes" aria-label="Cruces Diio activos">
+          {intersections.map(value => <button key={value} className="tab" type="button"
+            onClick={() => { setIntersections(current => current.filter(key => key !== value)); setSelected([]); }}>{value} ×</button>)}
+        </div>}
+        <CaseAnalysis deals={deals} onOpen={(_, __, name) => {
+          if (caseFilter !== name && !intersections.includes(name)) setIntersections(current => [...current, name]);
+          setSelected([]);
+        }} />
           {deals.length || compactWonList ? (
             <div className="deal-table" style={{minWidth: tableMinimum}}>
               <div className="deal-row deal-header" style={{ gridTemplateColumns: gridTemplate }}>
@@ -2411,7 +2432,12 @@ export function DealModal({
                         key={column.key}
                         className={`deal-cell deal-cell-${column.key}`}
                       >
-                        <strong>{column.render(deal)}</strong>
+                        <strong>{column.render(deal)}
+                          {column.key === "name" && deal.diio && <span className="diio-inline">
+                            <DiioDetail id={deal.id} name={deal.name} />
+                            <small title={caseCombination(deal)}>{deal.useCases ? caseCombination(deal) : deal.diio.hasCaseText ? "Caso descrito" : ""}</small>
+                          </span>}
+                        </strong>
                         {column.caption(deal) ? <span className="deal-cell-context">{column.caption(deal)}</span> : null}
                         {compactWonList && column.key === "name" ? <WonDealAlerts deal={deal} /> : null}
                         {column.key === "name" ? (

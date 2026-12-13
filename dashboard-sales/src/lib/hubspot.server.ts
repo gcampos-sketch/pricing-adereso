@@ -1,3 +1,4 @@
+import { analysisFields } from './diio-use-cases';
 /**
  * Capa compartida de acceso a HubSpot: gateway con throttling, caché en memoria
  * con stale-while-revalidate y fetchers reutilizados por todos los reportes.
@@ -147,7 +148,7 @@ export const COMMERCIAL_PIPELINE = "93085851";
 /** Unión de propiedades que necesitan Pipeline Comercial, Equipo e Insights. */
 function commercialProps(managedStageIds: string[]): string[] {
   const base = [
-    "dealname",
+    "pipeline", "dealname",
     "amount",
     "dealstage",
     "closedate",
@@ -211,9 +212,8 @@ function commercialProps(managedStageIds: string[]): string[] {
     "motivo_de_no_comisionabilidad",
     "tamano_de_empresa_deal",
     "tamano_empresa_empleados",
-    "cantidad_de_tickets",
     "deal_currency_code",
-    "industria_deal",
+    ...analysisFields, "industria_deal",
     "hs_v2_time_in_current_stage",
     "hs_v2_date_entered_174677684",
     "hs_v2_date_entered_173990327",

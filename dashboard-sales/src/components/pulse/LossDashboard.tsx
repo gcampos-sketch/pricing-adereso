@@ -1,3 +1,5 @@
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { ReportTitleScope } from "./ReportTitleScope";
 import { useMemo, useRef, useState } from "react";
 import { ChevronRight, ArrowLeft } from "lucide-react";
@@ -21,9 +23,10 @@ import { isGhostingLoss } from "@/lib/loss-ghosting";
 import { roleOfOwner } from "@/lib/owner-roles";
 import "./LossDashboard.css";
 
-type Dimension = "reason" | "stage" | "owner" | "source" | "size" | "objection";
+type Dimension = "cases" | "reason" | "stage" | "owner" | "source" | "size" | "objection";
 const DIMENSIONS: { key: Dimension; label: string; question: string }[] = [
   { key: "reason", label: "Motivo", question: "¿Por qué se pierden?" },
+  { key: "cases", label: "Casos de uso", question: "¿Qué combinaciones de casos se pierden?" },
   { key: "stage", label: "Etapa", question: "¿En qué etapa se pierden?" },
   { key: "owner", label: "Comercial", question: "¿Cómo se distribuyen por comercial?" },
   { key: "source", label: "Fuente", question: "¿De dónde vienen?" },
@@ -33,6 +36,7 @@ const DIMENSIONS: { key: Dimension; label: string; question: string }[] = [
 const keyOf = (deal: InsightDeal, dimension: Dimension): string => {
   switch (dimension) {
     case "reason": return deal.lostReason || "Sin motivo listado";
+    case "cases": return caseCombination(deal);
     case "stage": return deal.lostStage || "Sin recorrido";
     case "owner": return deal.owner || "Sin comercial";
     case "source": return deal.sourceLabel || "Sin fuente registrada";
@@ -73,16 +77,18 @@ export function LossDashboard({ report, onRefresh, isRefreshing, tabs, role = "a
     summaryTrigger.current = document.activeElement;
     setSummary(measure);
   };
+  const [caseFilter, setCaseFilter] = useState("");
   const [creationSource, setCreationSource] = useState("");
   const sourceOptions = useMemo(() => lossCreationSources(report.deals), [report.deals]);
-  const sourceDeals = useMemo(() => scopeLossCreationSource(report.deals, creationSource), [report.deals, creationSource]);
-  const sourceScope = sourceOptions.find(option => option.value === creationSource)?.label || creationSource || "Todas las fuentes";
+  const sources = useMemo(() => scopeLossCreationSource(report.deals, creationSource), [report.deals, creationSource]);
+  const sourceDeals = useMemo(() => sources.filter(deal => matchesCase(deal, caseFilter)), [sources, caseFilter]);
+  const sourceScope = [sourceOptions.find(option => option.value === creationSource)?.label || creationSource || "Todas las fuentes", caseFilter].filter(Boolean).join(" · ");
   const [stageFilter, setStageFilter] = useState<string[]>([]);
   const [dimension, setDimension] = useState<Dimension>("reason");
   const [expandedRows, setExpandedRows] = useState("");
   const [measure, setMeasure] = useState<"amount" | "count">("amount");
   // Bind a path to its master scope: a new period/owner never inherits an old drilldown.
-  const scopeKey = JSON.stringify([filters.year, filters.quarter, filters.ownerId, role, stageFilter, creationSource]);
+  const scopeKey = JSON.stringify([filters.year, filters.quarter, filters.ownerId, role, stageFilter, creationSource, caseFilter]);
   const [exploration, setExploration] = useState<{ scope: string; path: Slice[] }>({ scope: "", path: [] });
   const path = exploration.scope === scopeKey ? exploration.path : [];
   const wordScope = [filters.rangeLabel, filters.ownerName, sourceScope, ...path.filter(slice => slice.dimension !== "reason").map(slice => slice.key)].join(" · ");
@@ -157,6 +163,10 @@ export function LossDashboard({ report, onRefresh, isRefreshing, tabs, role = "a
       creationSource={creationSource} creationSourceOptions={sourceOptions} onCreationSource={setCreationSource}
       ago={ago} isRefreshing={isRefreshing} onRefresh={onRefresh} label="Filtros de deals perdidos" />
 
+    <CaseFilter deals={sources.filter(deal => deal.status === "lost" &&
+      (filters.ownerId === "team" || deal.ownerId === filters.ownerId) &&
+      (role === "all" || roleOfOwner(deal.ownerId) === role) &&
+      (!stageFilter.length || stageFilter.includes(deal.lostStage)))} value={caseFilter} onChange={setCaseFilter} />
     <SectionTitle>Resumen de pérdidas</SectionTitle>
     <section className="loss-summary">
       <Metric label="MRR perdido" value={money(lostAmount)} note="Monto mensual de los deals perdidos" tone="neutral"

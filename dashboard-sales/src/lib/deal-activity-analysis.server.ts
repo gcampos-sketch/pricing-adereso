@@ -1,3 +1,4 @@
+import { analysisFields } from './diio-use-cases';
 import { load } from "cheerio";
 import {
   gateway,
@@ -21,7 +22,7 @@ import {
 } from "./deal-activity-analysis";
 import { flowQuarter } from "./stage-date-scope";
 
-const CACHE = "deal-activity-analysis/v1/";
+const CACHE = "deal-activity-analysis/v2/";
 const SIGNED = "174677684";
 const OPEN_STAGES = ["1144383754", ...MANAGED_STAGES.map((stage) => stage.id)];
 const entry = (stage: string) => `hs_v2_date_entered_${stage}`;
@@ -31,7 +32,7 @@ const DEAL_PROPERTIES = [
   "dealstage",
   "createdate",
   "hubspot_owner_id",
-  "industria_deal",
+  ...analysisFields, "industria_deal",
   "razones_de_cierre_perdidos_especifico",
   "dealtype",
   "negocio_inbound",
@@ -222,7 +223,7 @@ export async function readDealActivityAnalysis(
           ? readAt
           : Date.parse(p[entry(outcome === "won" ? SIGNED : stageId)] ?? "");
       if (!Number.isFinite(cutoff) || cutoff > readAt || (created !== null && cutoff < created)) {
-        undated.push({ ownerId: dto.ownerId, segment: dto.segment, outcome });
+        undated.push({ ...(dto.diio ? { diio: dto.diio } : {}), useCases: dto.useCases ?? null, ownerId: dto.ownerId, segment: dto.segment, outcome });
         continue;
       }
       if (outcome !== "active") {
@@ -259,6 +260,7 @@ export async function readDealActivityAnalysis(
         url: dto.url,
         ownerId: dto.ownerId,
         owner: dto.owner,
+        ...(dto.diio ? { diio: dto.diio } : {}), useCases: dto.useCases ?? null,
         segment: dto.segment,
         stage:
           outcome === "active" ? dto.stageFull : (previousLabel ?? "Sin etapa previa registrada"),

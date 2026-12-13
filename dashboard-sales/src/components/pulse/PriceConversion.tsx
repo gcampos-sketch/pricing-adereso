@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts';
@@ -25,7 +28,7 @@ type Props = {
 
 export function PriceConversion(props: Props) {
   const queryClient = useQueryClient();
-  const queryKey = ['price-conversion/detail-v2', props.role, props.refreshKey];
+  const queryKey = ['price-conversion/detail-v3', props.role, props.refreshKey];
   const load = async (fresh = false) => JSON.parse(await getPriceConversion({ data: { role: props.role, fresh } })) as PriceReport;
   const query = useQuery({
     queryKey,
@@ -40,6 +43,7 @@ export function PriceConversion(props: Props) {
 
 /** Exported separately so the actual product can be visually checked with synthetic records. */
 export function PriceConversionView({ report, onRefresh, refreshing, ...props }: Props & { report: PriceReport; onRefresh: () => void; refreshing: boolean }) {
+  const [caseFilter, setCaseFilter] = useState("");
   const [view, setView] = useState<'conversion' | 'demand'>('conversion');
   const [metric, setMetric] = useState<PriceMetric>('mrr');
   const [dealTypes, setDealTypes] = useState<string[] | null>(null);
@@ -53,7 +57,8 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
   const [cohort, setCohort] = useState<PriceFilters['cohort']>('all');
   const [selected, setSelected] = useState<{ title: string; rows: PriceObservation[] } | null>(null);
   const [narrowChart, setNarrowChart] = useState(false);
-  const rows = useMemo(() => report.rows.filter(row => (props.owner === 'team' || row.deal.ownerId === props.owner) && props.matchesType(row.deal)), [report.rows, props.owner, props.matchesType]);
+  const byOwner = useMemo(() => report.rows.filter(row => (props.owner === 'team' || row.deal.ownerId === props.owner) && props.matchesType(row.deal)), [report.rows, props.owner, props.matchesType]);
+  const rows = useMemo(() => byOwner.filter(row => matchesCase(row.deal, caseFilter)), [byOwner, caseFilter]);
   const filters: PriceFilters = { metric, ...(dealTypes === null ? {} : { dealTypes }), currency, period, products, plan, pricingModel, volume, cohort, periods: props.periods };
   const result = analyzePrices(rows, report.readAt, filters);
   const available = rows.filter(row => priceInWindow(row.deal.closeDateValue, report.readAt, filters));
@@ -63,7 +68,7 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
   const cohortMissing = result.eligible.filter(row => row.cohort === 'unknown').length;
   const chartData = result.bands.map(band => ({ ...band, label: bandLabel(band), count: band.rows.length, won: band.wonRows.length }));
   const demandData = chartData.filter(band => band.count > 0).map(band => ({ ...band, price: metric === 'setup' ? band.setupMedian : band.monthlyMedian, quantity: band.won }));
-  useEffect(() => { setSelected(null); }, [props.owner, props.role, props.periods, props.matchesType, report.readAt, currency, period, products, plan, pricingModel, volume, cohort, metric, dealTypes]);
+  useEffect(() => { setSelected(null); }, [props.owner, props.role, props.periods, props.matchesType, report.readAt, caseFilter, currency, period, products, plan, pricingModel, volume, cohort, metric, dealTypes]);
   const show = (title: string, selectedRows: PriceObservation[]) => { setFacet(null); setSelected({ title, rows: selectedRows }); };
   const unit = metric === 'mrr' ? '/mes' : ' · setup';
   const metricLabel = metric === 'mrr' ? 'MRR' : 'Setup/OTF';
@@ -104,6 +109,7 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
       <Button variant="ghost" aria-pressed={metric === 'setup'} onClick={() => setMetric('setup')}>Setup · pago único</Button>
     </div>
     <div className="price-filters">
+      <CaseFilter deals={byOwner.map(row => row.deal)} value={caseFilter} onChange={setCaseFilter} />
       <div className="price-filter"><span id="price-types-label">Tipo de deal · selección múltiple</span>
         <Popover><PopoverTrigger asChild><Button variant="outline" className="price-type-trigger" aria-labelledby="price-types-label">{dealTypes === null ? 'Todos los tipos' : dealTypes.length === 0 ? 'Ningún tipo seleccionado' : typeOptions.filter(([key]) => dealTypes.includes(key)).map(([, label]) => label).join(' + ') || 'Sin casos en este alcance'}</Button></PopoverTrigger>
           <PopoverContent focusBackdrop={false} className="price-type-menu" align="start"><button onClick={() => setDealTypes(null)}>Seleccionar todos</button><button onClick={() => setDealTypes([])}>Limpiar selección</button>
@@ -173,8 +179,8 @@ export function PriceConversionView({ report, onRefresh, refreshing, ...props }:
           </button>)}
         </section>)}</div>
         {facet && <div className="price-detail-selection"><span>{facet.label} · {detailRows.length} negocios</span><Button variant="ghost" onClick={() => setFacet(null)}>Ver todos los negocios del rango</Button></div>}
-        <div className="price-deal-table"><table className="price-table"><thead><tr><th>Negocio</th><th>Tipo</th><th>Industria Adereso</th><th>Tamaño empresa</th><th>País / fuente</th><th>Comercial</th><th>Cierre</th><th>Resultado</th><th>MRR</th><th>Setup/OTF</th><th>Paquete / plan / volumen</th></tr></thead><tbody>{detailRows.map(row => <tr key={row.deal.id}>
-          <th><a href={row.deal.url} target="_blank" rel="noreferrer">{row.deal.name} ↗</a></th><td>{priceTypeLabel(row)}</td><td>{row.industry || 'Sin dato registrado'}</td><td>{row.companySize || 'Sin dato registrado'}</td><td>{row.deal.country || 'Sin país'}<small>{row.deal.source || 'Sin fuente'}</small></td><td>{row.deal.owner}</td><td>{new Date(row.deal.closeDateValue).toLocaleDateString('es-CL', { timeZone: 'UTC' })}</td>
+        <div className="price-deal-table"><table className="price-table"><thead><tr><th>Negocio</th><th>Tipo</th><th>Casos de uso</th><th>Industria Adereso</th><th>Tamaño empresa</th><th>País / fuente</th><th>Comercial</th><th>Cierre</th><th>Resultado</th><th>MRR</th><th>Setup/OTF</th><th>Paquete / plan / volumen</th></tr></thead><tbody>{detailRows.map(row => <tr key={row.deal.id}>
+          <th><a href={row.deal.url} target="_blank" rel="noreferrer">{row.deal.name} ↗</a></th><td>{priceTypeLabel(row)}</td><td>{caseCombination(row.deal)} <DiioDetail id={row.deal.id} name={row.deal.name} /></td><td>{row.industry || 'Sin dato registrado'}</td><td>{row.companySize || 'Sin dato registrado'}</td><td>{row.deal.country || 'Sin país'}<small>{row.deal.source || 'Sin fuente'}</small></td><td>{row.deal.owner}</td><td>{new Date(row.deal.closeDateValue).toLocaleDateString('es-CL', { timeZone: 'UTC' })}</td>
           <td>{row.won ? 'Ganado' : 'Perdido'}<small>{row.deal.stageFull}</small></td><td>{money(row.monthly, row.currency || 'Moneda sin verificar')}</td><td>{money(row.setup, row.currency || 'Moneda sin verificar')}</td>
           <td>{valueLabel(row.product) || 'Sin paquete'}<small>{row.plan || 'Sin plan'} · {row.pricingModel || 'Sin modelo'} · {row.volume === null ? 'Sin volumen' : `${number(row.volume)} conv.`}</small></td>
         </tr>)}</tbody></table></div></div>
