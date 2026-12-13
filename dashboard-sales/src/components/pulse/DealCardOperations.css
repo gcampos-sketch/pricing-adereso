@@ -1,26 +1,46 @@
 .deal-card-operations {
   --deal-operations-border: var(--border-default, var(--border));
-  display: grid;
   border: 1px solid var(--deal-operations-border);
-  border-radius: .72rem;
+  border-radius: .75rem;
   background: color-mix(in srgb, var(--foreground) 3%, transparent);
   overflow-wrap: anywhere;
 }
-.deal-card-operations section {
+.deal-card-section + .deal-card-section { border-top: 1px solid var(--deal-operations-border); }
+.deal-card-section > summary {
   display: grid;
-  gap: .5rem;
-  min-width: 0;
-  padding: .68rem .75rem;
-}
-.deal-card-operations section + section { border-top: 1px solid var(--deal-operations-border); }
-.deal-card-operations h4 {
-  display: flex;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
   align-items: center;
-  gap: .36rem;
-  font-size: .79rem;
-  font-weight: 700;
+  gap: .17rem .43rem;
+  min-height: 2.55rem;
+  padding: .53rem .62rem;
+  cursor: pointer;
+  list-style: none;
 }
-.deal-card-operations h4 svg { flex: none; color: var(--muted-foreground); }
+.deal-card-section > summary::-webkit-details-marker { display: none; }
+.deal-card-section:first-child > summary { border-radius: .7rem .7rem 0 0; }
+.deal-card-section:last-child:not([open]) > summary { border-radius: 0 0 .7rem .7rem; }
+.deal-card-section > summary:hover, .deal-card-section[open] > summary { background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.deal-card-section > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.deal-card-section-icon, .deal-card-section-chevron { color: var(--muted-foreground); }
+.deal-card-section[open] .deal-card-section-chevron { rotate: 180deg; }
+.deal-card-section-title { font-size: .77rem; font-weight: 700; line-height: 1.2; }
+.deal-card-section-value { justify-self: end; text-align: right; min-width: 0; color: var(--foreground); font-size: .72rem; line-height: 1.2; }
+.deal-card-section-value [data-fiscal="received"], .deal-card-section-value [data-complete] { color: var(--success); }
+.deal-card-section-value [data-fiscal="pending"], .deal-card-section-hint [data-alert] { color: var(--warning); }
+.deal-card-section-value [data-complete] svg { display: inline-block; margin-right: .24em; vertical-align: -.13em; }
+.deal-card-section-hint {
+  grid-column: 2 / 4;
+  justify-self: end;
+  color: var(--muted-foreground);
+  font-size: .68rem;
+  line-height: 1.25;
+}
+.deal-card-section-body {
+  display: grid;
+  gap: .46rem;
+  padding: .58rem .75rem .68rem;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
+}
 .deal-card-operations dl, .deal-card-operations p { margin: 0; }
 .deal-card-operations dl { display: grid; gap: .42rem .55rem; }
 .deal-card-billing { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.3rem), 1fr)); }
@@ -29,42 +49,18 @@
   font-size: .69rem;
   line-height: 1.3;
 }
-.deal-card-operations dd {
-  margin: .16rem 0 0;
-  font-size: .76rem;
-  line-height: 1.35;
-}
-.deal-card-billing dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: .13rem .4rem; }
+.deal-card-operations dd { margin: .16rem 0 0; font-size: .76rem; line-height: 1.35; }
 .deal-card-billing dd > span { color: var(--muted-foreground); }
 .deal-card-billing dd > span[data-payment-tone="paid"] { color: var(--success); }
 .deal-card-billing dd > span[data-payment-tone="pending"] { color: var(--warning); }
 .deal-card-billing dd > span[data-payment-tone="sent"] { color: var(--foreground); }
-.deal-card-billing strong, .deal-card-activity time { font-weight: 650; font-variant-numeric: tabular-nums; }
-.deal-card-finance-alerts { display: grid; gap: .3rem; }
+.deal-card-billing .deal-card-value { display: block; font-size: .69rem; }
+.deal-card-value strong { color: var(--foreground); }
+.deal-card-billing strong, .deal-card-operations time { font-weight: 650; font-variant-numeric: tabular-nums; }
+.deal-card-finance-alerts { display: grid; gap: .28rem; }
 .deal-card-finance-alerts .development-tags li {
-  border-color: color-mix(in srgb, var(--warning) 33%, var(--deal-operations-border));
+  border-color: color-mix(in srgb, var(--warning) 33%, var(--deal-operations-border, var(--border)));
   background: color-mix(in srgb, var(--warning) 8%, transparent);
 }
 .deal-card-activity > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .12rem .45rem; }
-.deal-card-operations section > p:not([class]) { font-size: .75rem; color: var(--muted-foreground); }
-.warning-card-conversation p {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.deal-card-fiscal {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: .15rem .4rem;
-  font-size: .74rem;
-}
-.deal-card-fiscal > span { color: var(--muted-foreground); }
-.deal-card-fiscal [data-fiscal="received"], .deal-card-portal [data-complete] { color: var(--success); }
-.deal-card-fiscal [data-fiscal="pending"] { color: var(--warning); }
-.deal-card-portal dd svg { display: inline-block; margin-right: .25em; vertical-align: -.12em; }
-.deal-card-billing .deal-card-value { display: block; width: 100%; font-size: .69rem; }
-.deal-card-value strong { color: var(--foreground); }
-.deal-card-activity > div[data-priority] dt { color: var(--foreground); }
+.deal-card-section-body > p:not([class]) { font-size: .75rem; color: var(--muted-foreground); }

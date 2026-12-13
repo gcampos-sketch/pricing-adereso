@@ -28,7 +28,7 @@ const healthLabels = {
 } as const;
 const priority: ProjectHealth[] = ['blocked', 'risk', 'clear', 'unreviewed'];
 const dateLabel = new Intl.DateTimeFormat('es-CL', {
-  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
 const findable = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -42,16 +42,25 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
   const warningReasons = signals?.warningReasons ?? [];
   const date = signals?.targetDelivery;
   const overdue = signals && deliveryOverdue(signals, today);
-  const reasonLabel = signals?.blocker ? 'Motivo del riesgo o bloqueo' : 'Motivo de viabilidad';
-  const longReason = Boolean(headline && headline.length > 170);
+  const riskLabel = health === 'blocked' ? 'Bloqueo' : 'Riesgo o bloqueo';
+  const reasonLabel = signals?.blocker ? riskLabel : 'Viabilidad';
   const milestone = signals?.advanceAndMilestone;
-  const longMilestone = Boolean(milestone && milestone.length > 170);
+  const focus = headline ?? milestone;
+  const focusLabel = headline ? reasonLabel : 'Próximo hito';
+  const longFocus = Boolean(focus && focus.length > 120);
+  const advance = signals?.advanceStatus ? PROJECT_ADVANCE_LABEL[signals.advanceStatus] : null;
+  const showAdvance = advance !== null && advance !== status.label;
   const more = [
-    { label: reasonLabel, value: longReason ? headline : null },
-    { label: 'Avance y próximo hito', value: longMilestone ? milestone : null },
+    { label: focusLabel, value: longFocus ? focus : null },
+    { label: 'Avance y próximo hito', value: headline ? milestone : null },
     { label: 'Próxima acción', value: signals?.nextParty },
+    { label: 'Estado del avance SSPP', value: advance && !showAdvance ? advance : null },
+    { label: 'Viabilidad de salida a producción', value: signals?.viability },
+    { label: 'Status Proyecto · HubSpot', value: signals?.projectStatus },
+    { label: 'Evaluación SSPP de la fecha de salida', value: signals?.launchRisk ? 'Salida en riesgo' : null },
     { label: 'Motivo de viabilidad', value: signals?.blocker ? signals.viabilityReason : null },
     { label: 'Motivo de retraso', value: signals?.delayReason },
+    { label: 'Motivos de Warning registrados', value: warningReasons.join(' · ') },
   ].filter(item => item.value);
   return <article className="development-card" data-health={health}>
     <div className="development-card-top">
@@ -59,18 +68,13 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
       <span className="development-stage">{stage}</span>
     </div>
     <div className="development-identity">
-      <h3><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> · Abrir en HubSpot</span></a></h3>
-      <DiioDetail id={deal.id} name={deal.name} />
-      {deal.useCases && <small>{caseCombination(deal)}</small>}
-      {deal.owner && <p>{deal.owner}</p>}
+      <div className="development-card-title">
+        <h3><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> · Abrir en HubSpot</span></a></h3>
+        <DiioDetail id={deal.id} name={deal.name} />
+      </div>
+      {(deal.owner || showAdvance) && <p>{[deal.owner, showAdvance ? advance : null].filter(Boolean).join(' · ')}</p>}
+      {deal.useCases && <small className="development-stage">{caseCombination(deal)}</small>}
     </div>
-    {signals && (signals.advanceStatus || signals.viability || signals.projectStatus || signals.launchRisk) &&
-      <ul className="development-tags" aria-label="Etiquetas del proyecto">
-        {signals.advanceStatus && <li title="Estado del avance SSPP">{PROJECT_ADVANCE_LABEL[signals.advanceStatus]}</li>}
-        {signals.viability && <li title="Viabilidad de salida a producción · Diio">{signals.viability}</li>}
-        {signals.projectStatus && <li title="Status Proyecto · HubSpot">{signals.projectStatus}</li>}
-        {signals.launchRisk && <li title="Evaluación SSPP de la fecha de salida">Salida en riesgo</li>}
-      </ul>}
     <div className="development-date" data-overdue={overdue || undefined}>
       <CalendarDays size={18} aria-hidden="true" />
       <dl>
@@ -79,13 +83,8 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
       </dl>
       {overdue && <span>Vencida</span>}
     </div>
-    {(headline || milestone || warningReasons.length > 0) && <div className="development-signals">
-      {headline && <div><h4>{reasonLabel}</h4><p className={longReason ? 'development-reason-preview' : undefined}>{headline}</p></div>}
-      {milestone && <div><h4>Avance y próximo hito</h4><p className={longMilestone ? "development-reason-preview" : undefined}>{milestone}</p></div>}
-      {warningReasons.length > 0 && <div><h4>Motivos de Warning registrados</h4><ul className="development-tags">
-        {warningReasons.map(reason => <li key={reason}>{reason}</li>)}
-      </ul></div>}
-
+    {focus && <div className="development-signals">
+      <div><h4>{focusLabel}</h4><p className={longFocus ? 'development-reason-preview' : undefined}>{focus}</p></div>
     </div>}
     <DealCardOperations billing={signals?.billing} contact={activity?.contact} portal={signals?.portal} portalNotes={activity?.portalNotes}
       loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />

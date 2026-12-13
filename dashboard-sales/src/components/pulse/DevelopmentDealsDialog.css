@@ -129,6 +129,9 @@
 }
 
 .development-stage { color: var(--muted-foreground); font-size: .72rem; }
+.development-card-title { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
+.development-card-title h3 { min-width: 0; }
+.development-card-title > button { flex: none; }
 .development-identity h3 { font-size: 1.03rem; line-height: 1.28; font-weight: 700; letter-spacing: -.02em; }
 .development-identity a { text-underline-offset: .2em; }
 .development-identity a:hover { text-decoration: underline; }
@@ -165,7 +168,7 @@
 .development-signals { display: grid; gap: .6rem; }
 .development-signals h4, .development-more dt { color: var(--muted-foreground); font-size: .72rem; font-weight: 650; margin: 0 0 .2rem; }
 .development-signals p, .development-more dd { margin: 0; font-size: .79rem; line-height: 1.45; white-space: pre-line; }
-.development-reason-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.development-reason-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .development-more { padding-top: .55rem; border-top: 1px solid var(--border-default, var(--border)); }
 .development-more summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-size: .73rem; color: var(--muted-foreground); }
 .development-more[open] summary svg { transform: rotate(180deg); }

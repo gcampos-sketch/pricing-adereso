@@ -1,5 +1,6 @@
 import { CheckCircle, PanelsTopLeft } from 'lucide-react';
 import type { DealPortalNotes, DealPortalStatus } from '@/lib/onboarding-deals';
+import { DealCardSection } from './DealCardSection';
 
 const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Coyhaique' });
 
@@ -7,16 +8,16 @@ export function DealCardPortal({ status, notes, loading }: {
   status: DealPortalStatus | undefined; notes: DealPortalNotes | undefined; loading: boolean;
 }) {
   const completed = status?.step?.toLocaleLowerCase('es') === 'completado';
+  const step = status?.step || (status ? 'Sin etapa registrada' : 'Sin verificar');
   const days = status?.daysInStep;
   const latest = notes?.latest;
-  return <section className="deal-card-portal">
-    <h4><PanelsTopLeft size={16} aria-hidden="true" /> Portal Clientes</h4>
+  return <DealCardSection title="Portal Clientes" icon={<PanelsTopLeft size={16} />}
+    shortcut={<span data-complete={completed || undefined}>{completed && <CheckCircle size={13} aria-hidden="true" />}{step}</span>}>
     <dl className="deal-card-activity">
       <div>
         <dt>Onboarding</dt>
-        <dd data-complete={completed || undefined}>
-          {completed && <CheckCircle size={13} aria-hidden="true" />}
-          {status?.step || (status ? 'Sin etapa registrada' : 'Etapa sin verificar')}
+        <dd>
+          {step}
           {!completed && status?.step && days != null && <> · {days} {days === 1 ? 'día' : 'días'} en etapa</>}
         </dd>
       </div>
@@ -27,5 +28,5 @@ export function DealCardPortal({ status, notes, loading }: {
     </dl>
     {!latest && <p>{loading ? 'Consultando notas…' : notes?.complete ? 'Sin notas de actividad del portal.' : 'Notas del portal sin verificar.'}</p>}
     {latest && !notes?.complete && <p className="deal-card-activity-coverage">Historial de notas parcial</p>}
-  </section>;
+  </DealCardSection>;
 }
