@@ -1,11 +1,14 @@
 import { MessageCircle, ReceiptText } from 'lucide-react';
 import { DealCardPortal } from './DealCardPortal';
+import { DealCardSection } from './DealCardSection';
 import type { DealCardBilling, DealPortalNotes, DealPortalStatus } from '@/lib/onboarding-deals';
 import { projectBillingChip } from '@/lib/project-delivery';
 import { dealContactEntries, type DealContactSummary } from '@/lib/warning-deals';
 import './DealCardOperations.css';
 
-const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Coyhaique' });
+const timezone = 'America/Coyhaique';
+const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: timezone });
+const shortDate = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: timezone });
 const number = new Intl.NumberFormat('es-CL');
 
 function amount(value: number, currency: string | null) {
@@ -29,19 +32,27 @@ export function DealCardOperations({ billing, contact, portal, portalNotes, load
 }) {
   const alerts = financePromoted ? [] : dealCardFinanceAlerts(billing, fallbackFinanceAlert);
   const finance = [
-    { label: 'Facturación Setup / OTF', value: billing?.setup, status: billing?.setupBillingStatus },
-    { label: 'Facturación MRR', value: billing?.mrr, status: billing?.mrrBillingStatus },
+    { label: 'Setup / OTF', value: billing?.setup, status: billing?.setupBillingStatus },
+    { label: 'MRR', value: billing?.mrr, status: billing?.mrrBillingStatus },
   ];
   const activity = contact ? dealContactEntries(contact) : [];
-  const primary = activity.filter(entry => ['Último contacto confirmado', 'Contacto registrado en HubSpot', 'Próxima actividad'].includes(entry.label));
-  const secondary = activity.filter(entry => !primary.includes(entry));
-  const lastContact = [contact?.lastExchange?.at ?? '', contact?.lastContact ?? ''].sort().at(-1) ?? '';
+  const exchange = contact?.lastExchange;
+  const native = contact?.lastContact;
+  const outreach = contact?.lastOutreach;
+  const lastContact = exchange ?? (native ? { at: native, source: 'HubSpot' } : null);
+  const contactLabel = lastContact ? <>
+    <time dateTime={lastContact.at} title={date.format(new Date(lastContact.at))}>{shortDate.format(new Date(lastContact.at))}</time>
+    {' · '}{lastContact.source}
+  </> : loadingContact ? 'Cargando…' : contact?.complete ? 'Sin contacto registrado' : 'Sin verificar';
+  const next = contact?.nextActivity;
+  const recentOutreach = outreach && outreach.at > (native ?? '') && outreach.at > (exchange?.at ?? '');
   const fiscal = portal?.fiscalReceived;
   const fiscalLabel = fiscal === true ? 'Recibidos' : fiscal === false ? 'Pendientes' : portal ? 'Sin registro' : 'Sin verificar';
+  const fiscalTone = fiscal === true ? 'received' : fiscal === false ? 'pending' : 'unknown';
   return <div className="deal-card-operations">
-    <section>
-      <h4><ReceiptText size={16} aria-hidden="true" /> Facturación</h4>
-      <p className="deal-card-fiscal"><span>Datos fiscales</span> <strong data-fiscal={fiscal === true ? 'received' : fiscal === false ? 'pending' : 'unknown'}>{fiscalLabel}</strong></p>
+    <DealCardSection title="Facturación" icon={<ReceiptText size={16} />}
+      shortcut={<span data-fiscal={fiscalTone}>Fiscales {fiscalLabel.toLowerCase()}</span>}
+      hint={alerts.length > 0 ? <span data-alert>{alerts.length} {alerts.length === 1 ? 'alerta de Finanzas' : 'alertas de Finanzas'}</span> : undefined}>
       <dl className="deal-card-billing">
         {finance.map(({ label, value, status }) => {
           const chip = projectBillingChip(status ?? null);
@@ -56,21 +67,21 @@ export function DealCardOperations({ billing, contact, portal, portalNotes, load
       </dl>
       {billing?.finance && <p className="deal-card-finance-control">Control de setup · <strong>{billing.finance}</strong></p>}
       {alerts.length > 0 && <div className="deal-card-finance-alerts">
-        <span>Alerta de Finanzas</span>
+        <span>Alertas de Finanzas</span>
         <ul className="development-tags" aria-label="Alertas de Finanzas">{alerts.map(alert => <li key={alert}>{alert}</li>)}</ul>
       </div>}
-    </section>
+    </DealCardSection>
     <DealCardPortal status={portal} notes={portalNotes} loading={loadingContact} />
-    <section>
-      <h4><MessageCircle size={16} aria-hidden="true" /> Contacto y actividad</h4>
+    <DealCardSection title="Contacto y actividad" icon={<MessageCircle size={16} />} shortcut={contactLabel}
+      hint={next ? <>Próxima <time dateTime={next} title={date.format(new Date(next))}>{shortDate.format(new Date(next))}</time></>
+        : recentOutreach ? <>Gestión saliente <time dateTime={outreach.at} title={date.format(new Date(outreach.at))}>{shortDate.format(new Date(outreach.at))}</time></> : undefined}>
       {activity.length > 0 ? <dl className="deal-card-activity">
-        {[...primary, ...secondary].map(({ label, at, source }) => <div key={label}
-          data-priority={label === 'Última gestión saliente' && at > lastContact || primary.some(entry => entry.label === label) || undefined}>
+        {activity.map(({ label, at, source }) => <div key={label}>
           <dt>{label}</dt><dd><time dateTime={at}>{date.format(new Date(at))}</time>{source && <> · {source}</>}</dd>
         </div>)}
       </dl> : <p>{loadingContact ? 'Consultando actividad de HubSpot…'
         : contact?.complete ? 'Sin contacto ni actividad registrados.' : 'Contacto sin verificar.'}</p>}
       {contact && !contact.complete && <p className="deal-card-activity-coverage">Historial de HubSpot parcial</p>}
-    </section>
+    </DealCardSection>
   </div>;
 }

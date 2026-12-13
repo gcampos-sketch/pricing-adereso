@@ -231,13 +231,13 @@
 .warning-card-status { display: flex; flex-wrap: wrap; align-items: center; gap: .36rem .6rem; padding-right: 1.8rem; }
 .warning-card-reason, .warning-card-unblock { display: grid; gap: .42rem; }
 .warning-card-reason h4, .warning-card-unblock h4 { font-size: .81rem; font-weight: 700; }
-.warning-card-reason p, .warning-card-unblock p, .warning-card-unblock dd, .warning-card-suggestions {
+.warning-card-reason p, .warning-card-unblock p, .warning-card-unblock dd {
   margin: 0;
   font-size: .81rem;
   line-height: 1.45;
   white-space: pre-line;
 }
-.warning-card-reason h4, .warning-card-unblock dt, .warning-card-unblock p.warning-card-party {
+.warning-card-reason h4, .warning-card-unblock dt {
   color: var(--muted-foreground);
   font-size: .74rem;
 }
@@ -251,7 +251,6 @@
 .warning-card-unblock h4 svg { color: var(--development-tone); flex: none; }
 .warning-card-unblock dl { display: grid; gap: .48rem; margin: 0; }
 .warning-card-unblock dd { margin-top: .1rem; }
-.warning-card-suggestions { padding-left: 1rem; list-style: disc; }
 .warning-card-details {
   display: flex;
   align-items: center;
@@ -270,3 +269,15 @@
 .warning-card .onboarding-contact { display: block; margin-top: .75rem; }
 .warning-cards-dialog .onboarding-sort { margin-left: 0; }
 .warning-cards-dialog .onboarding-sort select { max-width: 100%; }
+.warning-card-unblock-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .22rem .55rem; }
+.warning-card-party {
+  border-radius: 999px;
+  padding: .15rem .43rem;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--development-tone) 13%, transparent);
+  font-size: .71rem;
+}
+.warning-card-pending > summary { display: flex; align-items: center; justify-content: space-between; gap: .4rem; color: var(--muted-foreground); font-size: .72rem; cursor: pointer; list-style: none; }
+.warning-card-pending > summary::-webkit-details-marker { display: none; }
+.warning-card-pending[open] > summary svg { rotate: 180deg; }
+.warning-card-unblock .warning-card-pending dl { margin-top: .46rem; }

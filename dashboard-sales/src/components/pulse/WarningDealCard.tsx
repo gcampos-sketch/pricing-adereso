@@ -3,8 +3,6 @@ import { fastTrackLabels, warningUnblockDetails, type OnboardingDeal } from "@/l
 import { DealCardOperations, dealCardFinanceAlerts } from "./DealCardOperations";
 import type { DealDTO } from "@/lib/pulse-types";
 
-const conversationDate = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
-
 export function WarningDealCard({ deal, info, owner, age, priority, loading, expanded, onExpand }: {
   deal: DealDTO; info: OnboardingDeal | undefined; owner: string; age: string;
   priority: boolean; loading: boolean; expanded: boolean; onExpand: () => void;
@@ -12,6 +10,18 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
   const evidence = info && warningUnblockDetails(info);
   const reasons = info?.warningReasons ?? [];
   const reasonNote = info?.warningDelay || info?.ssppAlert;
+  const recorded = evidence?.recorded ?? [];
+  const suggested = evidence?.suggested ?? [];
+  const first = recorded[0] ?? (suggested[0] ? { label: "Paso sugerido", value: suggested[0] } : null);
+  const longPending = Boolean(first && first.value.length > 120);
+  const extraReason = reasonNote && (reasons.length > 0 || reasonNote.length > 120) && !reasons.includes(reasonNote)
+    ? reasonNote : null;
+  const extra = [
+    ...(longPending && first ? [first] : []),
+    ...recorded.slice(1),
+    ...suggested.slice(1).map(value => ({ label: "Paso sugerido", value })),
+    ...(extraReason ? [{ label: "Contexto del Warning", value: extraReason }] : []),
+  ];
   const financeBlock = reasons.includes("Pago setup pendiente")
     || /\b(?:pago|facturaci[oó]n|factura|saldo|cobro|deuda|otf|mrr)\b/i.test(info?.warningUnblock?.blocker ?? "");
   const financeAlerts = financeBlock ? dealCardFinanceAlerts(info, deal.financeAlert) : [];
@@ -27,33 +37,29 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
     </div>
     {info?.fastTrack && <p className="development-stage">Candidato E8 · {fastTrackLabels[info.fastTrack.kind]}</p>}
     <section className="warning-card-reason">
-      <h4>Motivo del Warning</h4>
-      {reasons.length > 0 && <ul className="development-tags" aria-label="Motivos registrados">
+      {reasons.length > 0 ? <ul className="development-tags" aria-label="Motivos de Warning">
         {reasons.map(reason => <li key={reason}>{reason}</li>)}
-      </ul>}
-      {reasonNote && !reasons.includes(reasonNote) && <p>{reasonNote}</p>}
-      {!reasons.length && !reasonNote && <p>{loading ? "Consultando HubSpot…" : info ? "Sin motivo registrado" : "Motivo sin verificar"}</p>}
+      </ul> : reasonNote ? <p className={extraReason ? "development-reason-preview" : undefined}>{reasonNote}</p>
+        : <p>{loading ? "Consultando HubSpot…" : info ? "Sin motivo registrado" : "Motivo sin verificar"}</p>}
     </section>
     <section className="warning-card-unblock">
-      <h4><ListChecks size={17} aria-hidden="true" />Qué falta para desbloquear</h4>
-      {evidence?.nextParty && <p className="warning-card-party">Depende de <strong>{evidence.nextParty}</strong></p>}
-      {evidence?.recorded.length ? <dl>
-        {evidence.recorded.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      </dl> : evidence?.suggested.length ? <>
-        <p className="warning-card-party">Paso sugerido según el motivo</p>
-        <ul className="warning-card-suggestions">{evidence.suggested.map(text => <li key={text}>{text}</li>)}</ul>
-      </> : <p>{loading ? "Consultando pendientes…" : info ? "Sin un paso de desbloqueo registrado." : "Pendientes sin verificar."}</p>}
+      <div className="warning-card-unblock-head">
+        <h4><ListChecks size={16} aria-hidden="true" />Qué falta para desbloquear</h4>
+        {evidence?.nextParty && <span className="warning-card-party" title="Responsable del próximo avance">{evidence.nextParty}</span>}
+      </div>
+      {first ? <dl>
+        <div><dt>{first.label}</dt><dd className={longPending ? "development-reason-preview" : undefined}>{first.value}</dd></div>
+      </dl> : <p>{loading ? "Consultando pendientes…" : info ? "Sin paso registrado" : "Pendientes sin verificar"}</p>}
       {financeAlerts.length > 0 && <div className="deal-card-finance-alerts">
-        <span>Alerta de Finanzas</span>
-        <ul className="development-tags">{financeAlerts.map(alert => <li key={alert}>{alert}</li>)}</ul>
+        <ul className="development-tags" aria-label="Alertas de Finanzas">{financeAlerts.map(alert => <li key={alert}>{alert}</li>)}</ul>
       </div>}
+      {extra.length > 0 && <details className="warning-card-pending">
+        <summary>Ver {longPending || extraReason ? "pendientes y contexto" : "más pendientes"} <ChevronDown size={14} aria-hidden="true" /></summary>
+        <dl>{extra.map(({ label, value }) => <div key={label + value}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </details>}
     </section>
     <DealCardOperations billing={info} contact={info?.warningContact} portal={info?.portal} portalNotes={info?.portalNotes}
       loadingContact={loading} fallbackFinanceAlert={deal.financeAlert} financePromoted={financeAlerts.length > 0} />
-    {info?.warningConversation && <section className="warning-card-reason warning-card-conversation">
-      <h4>Última conversación en Warning · <time dateTime={info.warningConversation.date}>{conversationDate.format(new Date(info.warningConversation.date))}</time></h4>
-      <p>{info.warningConversation.text}</p>
-    </section>}
     <button type="button" className="warning-card-details" aria-expanded={expanded} onClick={onExpand}>
       Historial y detalles <ChevronDown size={16} aria-hidden="true" />
     </button>
