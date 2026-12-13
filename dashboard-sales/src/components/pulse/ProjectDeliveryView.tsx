@@ -1,3 +1,4 @@
+import { deliveryFields } from '@/lib/diio-use-cases';
 import { DiioSource } from './DiioSource';
 import { roleOfOwner } from '@/lib/owner-roles';
 import { CLIENT_PROGRESS_STAGES, type ClientProgressProject } from '@/lib/client-progress';
@@ -23,18 +24,18 @@ export function ProjectPeople({ record }: { record: ClientProgressProject }) {
   const steps = [
     { role: roleOfOwner(record.ownerId) ?? 'Comercial', name: record.owner,
       status: signed ? 'Entrada a E6 · ' + dayLabel(signed) : 'Sin fecha de E6' },
-    { role: 'PM', name: record.pm, diio: !!project.advanceStatus,
+    { role: 'PM', name: record.pm, field: project.advanceStatus && deliveryFields.sspp_estado_del_avance,
       status: project.advanceStatus ? PROJECT_ADVANCE_LABEL[project.advanceStatus] : record.projectStatus || 'Sin avance registrado' },
-    { role: 'Onboarder', name: project.onboarder, diio: !!record.onboarding,
+    { role: 'Onboarder', name: project.onboarder, field: record.onboarding && deliveryFields.diio_resultado_onboarding,
       status: record.onboarding || project.onboardingStep || 'Sin etapa registrada' },
-    { role: 'CS', name: project.csm, diio: !!record.handoff,
+    { role: 'CS', name: project.csm, field: record.handoff && deliveryFields.estado_del_traspaso_a_cs,
       status: 'Traspaso · ' + (record.handoff || 'Sin confirmar') },
   ];
   return <dl className="cp-journey" aria-label="Responsables y avance">
     {steps.map(step => <div key={step.role}>
       <dt>{step.role}</dt>
       <dd>{step.name || 'Sin asignar'}</dd>
-      <dd>{step.status}{step.diio && <DiioSource />}</dd>
+      <dd>{step.status}{step.field && <DiioSource field={step.field} />}</dd>
     </div>)}
   </dl>;
 }
@@ -69,16 +70,16 @@ export function ProjectDeliveryCard({ record, today, meta, children }: {
       <div className="cp-target" data-late={late || undefined}>
         <span>{project.targetDelivery ? <>Entrega estimada · <time dateTime={project.targetDelivery}>{dayLabel(project.targetDelivery)}</time></> : 'Entrega sin fecha'}
           {late && ' · Vencida'}</span>
-        {project.launchRisk === true && <div data-signal="warning">Salida en riesgo<DiioSource /></div>}
+        {project.launchRisk === true && <div data-signal="warning">Salida en riesgo<DiioSource field={deliveryFields.sspp_fecha_de_salida_a_produccion_en_riesgo} /></div>}
       </div>
     </div>
     <ProjectPeople record={record} />
     {(project.nextParty || action || project.blocker) && <div className="cp-actions">
       {(project.nextParty || action) && <div>
-        <strong>{pending ? 'Pendiente' : 'Próximo avance'}{project.nextParty && ' · ' + project.nextParty}<DiioSource /></strong>
+        <strong>{pending ? 'Pendiente' : 'Próximo avance'}{project.nextParty && ' · ' + project.nextParty}<DiioSource field={project.nextParty ? deliveryFields.sspp_de_quien_depende_el_proximo_avance : deliveryFields.sspp_avance_verificado_y_proximo_hito} /></strong>
         {action && <p className="project-delivery-excerpt">{action}</p>}
       </div>}
-      {project.blocker && <div><strong>Riesgo o bloqueo<DiioSource /></strong>
+      {project.blocker && <div><strong>Riesgo o bloqueo<DiioSource field={deliveryFields.sspp_motivo_del_riesgo_o_bloqueo} /></strong>
         <p className="project-delivery-excerpt">{project.blocker}</p></div>}
     </div>}
     <ProjectDetails project={project}>{children}</ProjectDetails>

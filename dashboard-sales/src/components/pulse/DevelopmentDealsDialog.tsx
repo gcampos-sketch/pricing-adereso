@@ -1,7 +1,7 @@
 import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter, DiioCase } from './UseCases';
-import { matchesCase } from '@/lib/diio-use-cases';
+import { deliveryFields, matchesCase } from '@/lib/diio-use-cases';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -53,12 +53,12 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
   const showAdvance = advance !== null && advance !== status.label;
   const more = [
     { diio: true, label: focusLabel, value: longFocus ? focus : null },
-    { diio: true, label: 'Avance y próximo hito', value: headline ? milestone : null },
-    { diio: true, label: 'Próxima acción', value: signals?.nextParty },
-    { diio: true, label: 'Estado del avance SSPP', value: advance && !showAdvance ? advance : null },
-    { diio: true, label: 'Viabilidad de salida a producción', value: signals?.viability },
+    { diio: true, label: deliveryFields.sspp_avance_verificado_y_proximo_hito, value: headline ? milestone : null },
+    { diio: true, label: deliveryFields.sspp_de_quien_depende_el_proximo_avance, value: signals?.nextParty },
+    { diio: true, label: deliveryFields.sspp_estado_del_avance, value: advance && !showAdvance ? advance : null },
+    { diio: true, label: deliveryFields.diio_status_puesta_en_marcha_proyecto, value: signals?.viability },
     { label: 'Status Proyecto · HubSpot', value: signals?.projectStatus },
-    { diio: true, label: 'Evaluación SSPP de la fecha de salida', value: signals?.launchRisk ? 'Salida en riesgo' : null },
+    { diio: true, label: deliveryFields.sspp_fecha_de_salida_a_produccion_en_riesgo, value: signals?.launchRisk ? 'Salida en riesgo' : null },
     { diio: true, label: 'Motivo de viabilidad', value: signals?.blocker ? signals.viabilityReason : null },
     { label: 'Motivo de retraso', value: signals?.delayReason },
     { label: 'Motivos de Warning registrados', value: warningReasons.join(' · ') },
@@ -73,7 +73,7 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
         <h3><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> · Abrir en HubSpot</span></a></h3>
         <DiioDetail id={deal.id} name={deal.name} />
       </div>
-      {(deal.owner || showAdvance) && <p>{[deal.owner, showAdvance ? advance : null].filter(Boolean).join(' · ')}{showAdvance && <DiioSource />}</p>}
+      {(deal.owner || showAdvance) && <p>{[deal.owner, showAdvance ? advance : null].filter(Boolean).join(' · ')}{showAdvance && <DiioSource field={deliveryFields.sspp_estado_del_avance} />}</p>}
       <DiioCase deal={deal} />
     </div>
     <div className="development-date" data-overdue={overdue || undefined}>
@@ -91,7 +91,7 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
       dealUrl={deal.url} loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
     {more.length > 0 && <details className="development-more">
       <summary>Hitos y detalles <ChevronDown size={15} aria-hidden="true" /></summary>
-      <dl>{more.map(item => <div key={item.label}><dt>{item.label}{item.diio && <DiioSource />}</dt><dd>{item.value}</dd></div>)}</dl>
+      <dl>{more.map(item => <div key={item.label}><dt>{item.label}{item.diio && <DiioSource field={item.label} />}</dt><dd>{item.value}</dd></div>)}</dl>
     </details>}
   </article>;
 }

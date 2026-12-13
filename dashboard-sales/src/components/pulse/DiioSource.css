@@ -18,3 +18,4 @@ span.diio-origin-hint[popover] {
   .diio-origin-hint:popover-open { animation:diio-reveal .16s ease-out }
   @keyframes diio-reveal { from { opacity:0; transform:scale(.96) } }
 }
+.diio-origin-hint[popover] strong { display:block; margin-bottom:4px; color:inherit; font:inherit; font-weight:700 }

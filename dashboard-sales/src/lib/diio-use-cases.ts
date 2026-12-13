@@ -57,13 +57,15 @@ export const discoveryFields = {
   canales_a_conectar: 'Canales a conectar', cantidad_de_tickets: 'Conversaciones base',
 };
 export const deliveryFields = {
-  sspp_estado_del_avance: 'Avance', sspp_avance_verificado_y_proximo_hito: 'Avance y próximo hito',
-  sspp_de_quien_depende_el_proximo_avance: 'Próximo responsable',
-  sspp_fecha_de_salida_a_produccion_en_riesgo: '¿Salida en riesgo?',
+  sspp_estado_del_avance: 'Estado operativo del proyecto',
+  sspp_avance_verificado_y_proximo_hito: 'Avance verificado y próximo hito',
+  sspp_de_quien_depende_el_proximo_avance: 'De quién depende el próximo avance',
+  sspp_fecha_de_salida_a_produccion_en_riesgo: 'Fecha de salida a producción en riesgo',
   sspp_motivo_del_riesgo_o_bloqueo: 'Motivo del riesgo o bloqueo',
   sspp_pendientes_de_adereso: 'Pendientes de Adereso', sspp_pendientes_del_cliente: 'Pendientes del cliente',
-  diio_status_puesta_en_marcha_proyecto: 'Puesta en marcha', diio_motivo_status_puesta_en_marcha: 'Motivo',
-  diio_resultado_onboarding: 'Onboarding', estado_del_traspaso_a_cs: 'Traspaso a CS',
+  diio_status_puesta_en_marcha_proyecto: 'Viabilidad de salida a producción',
+  diio_motivo_status_puesta_en_marcha: 'Motivo de viabilidad',
+  diio_resultado_onboarding: 'Resultado de onboarding', estado_del_traspaso_a_cs: 'Estado del traspaso a CS',
 };
 export const companyFields = {
   adopcion_observada: 'Adopción observada', diio_incidencia_critica: 'Incidencia crítica',
