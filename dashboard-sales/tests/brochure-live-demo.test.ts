@@ -15,7 +15,12 @@ test('the product mockups keep one continuous Studio handoff instead of a duplic
   expect(panel.attr('aria-labelledby')).toBe($(el).attr('id'));
   expect(panel.is('[hidden]')).toBe(i!==0);
  });
- expect(studio.find('[data-sd-agent]').length).toBe(7);
+ expect(studio.find('[data-sd-agent]').length).toBe(8);
+ expect(studio.find('[data-sd-agent][aria-pressed=true]').text()).toBe('Personalizado');
+ const prompt=studio.find('[data-sd-example=custom]:not([hidden])').text();
+ expect(prompt).toContain('NO-CODE');
+ expect(prompt).toContain('¿A qué hora');
+ expect(studio.find('#br-sd-panel-agents').text()).toContain('prompts en lenguaje natural');
  expect(studio.find('[data-sd-example]:not([hidden])').length).toBe(1);
  const capabilities=studio.find('#br-sd-panel-tools');
  expect(capabilities.find('[data-sd-task]').length).toBe(6);
