@@ -218,8 +218,7 @@
 .warning-cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  align-items: start;
-  gap: .85rem;
+  gap: 1.35rem 1.25rem;
   list-style: none;
   padding: 0;
   margin: .75rem 0 0;
@@ -228,7 +227,31 @@
 .warning-cards-grid > .warning-card { width: min(100%, 25rem); justify-self: center; }
 .warning-card > .onboarding-row-wrap { min-width: 0; }
 .warning-card .onboarding-row-tools { inset: -.22rem -.18rem auto auto; }
-.warning-card-content { display: grid; gap: .6rem; }
+.warning-card-content { display: grid; gap: .9rem; }
+
+@container deal-cards (min-width: 39.25rem) {
+  @supports (grid-template-rows: subgrid) {
+    .warning-cards-grid > .warning-card,
+    .warning-card > .onboarding-row-wrap,
+    .warning-card-content {
+      display: grid;
+      grid-template-rows: subgrid;
+      gap: .9rem;
+      align-items: start;
+    }
+    .warning-cards-grid > .warning-card { grid-row: span 7; }
+    .warning-card > .onboarding-row-wrap { grid-row: 1 / 7; align-self: stretch; }
+    .warning-card-content { grid-row: 1 / -1; align-self: stretch; }
+    .warning-card-status { grid-row: 1; }
+    .warning-card-content > .development-identity { grid-row: 2; }
+    .warning-card-reason { grid-row: 3; }
+    .warning-card-unblock { grid-row: 4; align-self: stretch; align-content: start; }
+    .warning-card-content > .deal-card-operations { grid-row: 5; }
+    .warning-card-details { grid-row: 6; }
+    .warning-card > .onboarding-details { grid-row: 7; }
+  }
+}
+
 .warning-card-status { display: flex; flex-wrap: wrap; align-items: center; gap: .36rem .6rem; padding-right: 1.8rem; }
 .warning-card-reason, .warning-card-unblock { display: grid; gap: .42rem; }
 .warning-card-reason h4, .warning-card-unblock h4 { font-size: .81rem; font-weight: 700; }
@@ -246,7 +269,7 @@
   border: 1px solid color-mix(in srgb, var(--development-tone) 25%, transparent);
   background: color-mix(in srgb, var(--development-tone) 8%, var(--surface));
   border-radius: .75rem;
-  padding: .72rem .8rem;
+  padding: .8rem .85rem;
 }
 .warning-card-unblock h4 { display: flex; align-items: center; gap: .4rem; }
 .warning-card-unblock h4 svg { color: var(--development-tone); flex: none; }

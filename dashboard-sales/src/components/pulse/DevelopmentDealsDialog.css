@@ -51,7 +51,13 @@
 }
 
 .development-heading p { margin-top: .36rem; color: var(--muted-foreground); }
-.development-body { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: .95rem 1.3rem 1.3rem; }
+.development-body {
+  container: deal-cards / inline-size;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: .95rem 1.3rem 1.3rem;
+}
 
 .development-toolbar {
   display: flex;
@@ -91,8 +97,7 @@
 .development-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
-  gap: .85rem;
+  gap: 1.35rem 1.25rem;
 }
 
 .development-card, .development-filters button { --development-tone: var(--muted-foreground); }
@@ -103,14 +108,32 @@
 .development-card {
   display: flex;
   flex-direction: column;
-  gap: .8rem;
+  gap: .9rem;
   min-width: 0;
-  padding: .95rem;
+  padding: 1.1rem;
   overflow-wrap: anywhere;
   border: 1px solid color-mix(in srgb, var(--development-tone) 22%, var(--border-default, var(--border)));
   border-radius: 1.16rem;
   background: linear-gradient(150deg, color-mix(in srgb, var(--development-tone) 7%, transparent), transparent 68%),
     var(--card-fill, var(--surface, var(--card)));
+}
+
+/* Share section heights only when cards can sit side by side. */
+@container deal-cards (min-width: 35.25rem) {
+  @supports (grid-template-rows: subgrid) {
+    .development-grid > .development-card {
+      display: grid;
+      grid-row: span 6;
+      grid-template-rows: subgrid;
+      align-items: start;
+    }
+    .development-grid > .development-card > .development-card-top { grid-row: 1; }
+    .development-grid > .development-card > .development-identity { grid-row: 2; }
+    .development-grid > .development-card > .development-date { grid-row: 3; align-self: stretch; }
+    .development-grid > .development-card > .development-signals { grid-row: 4; }
+    .development-grid > .development-card > .deal-card-operations { grid-row: 5; }
+    .development-grid > .development-card > .development-more { grid-row: 6; }
+  }
 }
 
 .development-card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .38rem; }

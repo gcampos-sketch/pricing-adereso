@@ -363,7 +363,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   </DealActionMenu>
                 </div>}
               </div>
-              <DiioCase deal={deal} />
+              {!warning && <DiioCase deal={deal} />}
               {open && <div className="onboarding-details">
                 <DiioDetail id={deal.id} name={deal.name} />
                 {rollout && <ol className="rollout-path" aria-label="Hitos hacia el inicio de servicio">
