@@ -9,7 +9,7 @@ test('each example advances only when visible, stops at the result, and pauses i
 test('manual steps stay selected and reduced motion starts at the complete result',()=>{const c=setup();c.intersect(true);c.click('1');expect(c.node.dataset.demoStep).toBe('1');expect(c.timers.size).toBe(0);expect(c.phases[1].value).toBe('true');const reduced=setup(true);reduced.intersect(true);expect(reduced.node.dataset.demoStep).toBe('2');expect(reduced.timers.size).toBe(0);});
 test('the product mockups keep one continuous Studio handoff instead of a duplicate chapter',()=>{let html='';const element:any={setAttribute(){},innerHTML:''};const document:any={currentScript:{src:'https://hub.test/brochure.js'},documentElement:{dataset:{}},createElement:()=>element,body:{append:(el:any)=>{html=el.innerHTML;}}};runInNewContext(source.slice(0,source.indexOf('if(publicView)'))+'})();',{document,URL});const $=load(html);expect($('[data-br-live-demo]').length).toBe(3);expect($('#br-journey-2').length).toBe(0);const studio=$('#br-studio-details');
  const tabs=studio.find('[role=tab]');
- expect(tabs.map((_,el)=>$(el).text()).get()).toEqual(['Agentes','Voice','Conocimiento','Herramientas','Integraciones','Derivación','Pruebas y mejora']);
+ expect(tabs.map((_,el)=>$(el).text()).get()).toEqual(['Agentes','Voice','Conocimiento','Capacidades','Integraciones','Derivación','Pruebas y mejora']);
  tabs.each((i,el)=>{
   const panel=studio.find('#'+$(el).attr('aria-controls'));
   expect(panel.attr('aria-labelledby')).toBe($(el).attr('id'));
@@ -17,7 +17,14 @@ test('the product mockups keep one continuous Studio handoff instead of a duplic
  });
  expect(studio.find('[data-sd-agent]').length).toBe(7);
  expect(studio.find('[data-sd-example]:not([hidden])').length).toBe(1);
+ const capabilities=studio.find('#br-sd-panel-tools');
+ expect(capabilities.find('[data-sd-task]').length).toBe(6);
+ expect(capabilities.find('[aria-pressed=true]').text()).toBe('Buscar información');
+ expect(capabilities.find('[data-sd-actions]:not([hidden])').length).toBe(1);
+ expect(capabilities.find('[data-sd-actions]').map((_,el)=>$(el).find('article').length).get()).toEqual([4,4,4,4,4,4]);
+ for(const term of ['Excel','cotización','otro agente','prioridad','temporizador global','MCP'])expect(capabilities.text()).toContain(term);
  const catalog=studio.find('#br-sd-panel-connections');
+ catalog.find('.br-sd-connector b').each((_,el)=>{expect(capabilities.text()).not.toContain($(el).text())});
  expect(catalog.find('[data-sd-group]').map((_,el)=>$(el).find('.br-sd-connector').length).get()).toEqual([5,2,6,4,1,1]);
  expect(new Set(catalog.find('.br-sd-connector b').map((_,el)=>$(el).text()).get()).size).toBe(19);
  expect(catalog.find('.br-sd-connector svg path[d=undefined]').length).toBe(0);

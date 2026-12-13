@@ -451,7 +451,45 @@ function studioDetailsMarkup(){
    ['Tienda por API','api','#93b4ff','Conecta tu catálogo mediante API, webhooks o una importación programada.']
   ]]
  ];
- const tabs=[['agents','Agentes'],['voice','Voice'],['knowledge','Conocimiento'],['tools','Herramientas'],['connections','Integraciones'],['rules','Derivación'],['testing','Pruebas y mejora']];
+ const capabilities=[
+  ['Buscar información',[
+   ['PRODUCTOS','Recomendar según el presupuesto','Filtra el catálogo por precio, marca y stock. Si el cliente busca una cafetera por menos de $90.000, le muestra solo opciones disponibles dentro de ese monto.'],
+   ['SUCURSALES','Encontrar el local más cercano','Usa la ubicación que comparte el cliente para buscar las sucursales más cercanas en tu listado.'],
+   ['PLANILLAS','Consultar datos en Excel','Busca en hojas, rangos y filas autorizadas. Por ejemplo, encuentra la tarifa de despacho para una comuna.'],
+   ['PEDIDOS','Informar el estado de una compra','Consulta el pedido en la tienda y explica en qué etapa está. Si la tienda lo exige, verifica primero el correo del comprador.']
+  ]],
+  ['Responder',[
+   ['CARRUSELES','Mostrar opciones para comparar','Presenta productos en tarjetas con imágenes y precios para que el cliente elija sin salir del chat.'],
+   ['BOTONES','Guiar una decisión','Ofrece respuestas rápidas como «Retiro» o «Despacho», o deja opciones permanentes en los canales compatibles.'],
+   ['ARCHIVOS','Generar una cotización','Crea un archivo con los productos, cantidades y precios que el cliente confirmó en la conversación.'],
+   ['BIBLIOTECA','Compartir un documento original','Busca por nombre, tipo o etiqueta. Puedes permitir que consulte un PDF y autorizar por separado su envío en canales compatibles.']
+  ]],
+  ['Coordinar la atención',[
+   ['AGENTES IA','Consultar a otro agente','Pide a un agente especializado que confirme una condición de garantía y sigue atendiendo al cliente con esa respuesta.'],
+   ['DEPARTAMENTO','Cambiar el área responsable','Mueve el ticket de Ventas a Logística y sigue conversando con el cliente mientras reúne los datos del pedido.'],
+   ['EQUIPO','Pasar el caso a una persona','Deriva el ticket a un departamento o a un ejecutivo de Desk. Puedes definir qué hacer fuera del horario de atención.'],
+   ['CONTEXTO','Dejar una nota interna','Resume lo que pidió el cliente y deja un comentario en el ticket con lo que falta por resolver.']
+  ]],
+  ['Gestionar tickets',[
+   ['ETIQUETAS','Clasificar el motivo de contacto','Agrega etiquetas como «Retiro en tienda» y «Cambio de fecha» para identificar el caso.'],
+   ['METADATOS','Completar la ficha del cliente','Pide los datos que faltan y actualiza los campos del contacto o del ticket, como el correo o el número de pedido.'],
+   ['PRIORIDAD','Atender primero lo urgente','Sube o baja la prioridad según tus reglas. Por ejemplo, da preferencia a un cambio de retiro para hoy.'],
+   ['CIERRE','Cerrar o ignorar una conversación','Cuando resuelve el caso, se despide y cierra el ticket con o sin encuesta. Si detecta spam, puede ignorarlo sin responder.']
+  ]],
+  ['Hacer seguimiento',[
+   ['MEMORIA','Recordar preferencias','Guarda datos para usarlos más adelante. Si el cliente ya eligió una sucursal, puede retomarla al coordinar el retiro.'],
+   ['DATOS PENDIENTES','Retomar una solicitud','Si falta la cantidad de unidades para cotizar, retoma la conversación y pregunta solo por ese dato.'],
+   ['INACTIVIDAD','Esperar una respuesta','El temporizador global activa una instrucción tras un periodo sin mensajes. Cada vez que el cliente escribe, el plazo vuelve a empezar.'],
+   ['RECORDATORIOS','Volver a contactar en el plazo acordado','El agente puede programar un recordatorio para revisar una cotización. El plazo se cuenta desde que lo programa.']
+  ]],
+  ['Automatizar',[
+   ['FLUJOS','Aplicar reglas de negocio','Ejecuta un flujo para comprobar la cobertura de despacho antes de ofrecer una fecha de entrega.'],
+   ['CÓDIGO','Calcular y transformar datos','Usa una función que defines para calcular descuentos por volumen o convertir medidas antes de cotizar.'],
+   ['CONSULTAS HTTP','Verificar un dato en tu sistema','Consulta una API con la autenticación configurada para confirmar, por ejemplo, si una garantía sigue vigente.'],
+   ['SERVIDOR MCP','Ejecutar acciones autorizadas','Usa las funciones que tu equipo habilita en un servidor MCP remoto, como consultar la disponibilidad de un técnico.']
+  ]]
+ ];
+ const tabs=[['agents','Agentes'],['voice','Voice'],['knowledge','Conocimiento'],['tools','Capacidades'],['connections','Integraciones'],['rules','Derivación'],['testing','Pruebas y mejora']];
  const agents=[
   ['Ecommerce','Recomienda productos y acompaña la compra','¿Qué cafetera me sirve para ocho personas?','Consulta el catálogo, compara opciones y prepara el carrito cuando el cliente elige.','El cliente recibe el enlace de pago de la tienda.'],
   ['Preguntas frecuentes','Responde con información verificada','¿Cuántos días tengo para cambiar mi compra?','Busca la política vigente en las fuentes que elegiste. Si falta información, pide apoyo al equipo.','El cliente conoce el plazo y los requisitos para el cambio.'],
@@ -487,12 +525,11 @@ function studioDetailsMarkup(){
     <p>Para consultar datos que cambian, como el stock o el estado de un pedido, conecta tu tienda en Integraciones.</p>
    </article>
   </div>`)}
- ${panel('tools','Herramientas para resolver cada caso','Tú decides qué puede hacer el agente durante la conversación y qué deja registrado en Desk.',cards([
-  ['DATOS DEL TICKET','Identificar y clasificar','Pide los datos que faltan, completa campos y clasifica el motivo de contacto. Puede dejar un comentario interno para que el equipo retome el caso.'],
-  ['ARCHIVOS','Compartir documentos','Busca en la biblioteca por nombre, tipo o etiqueta. Puedes autorizar el envío de un PDF original en canales compatibles por separado del permiso para consultarlo.'],
-  ['SEGUIMIENTO','Retomar una gestión pendiente','Programa mensajes de seguimiento según la conversación. Por ejemplo, recuerda una cotización pendiente o solicita un dato que falta para completar el pedido.'],
-  ['ACCIONES PERSONALIZADAS','Aplicar reglas de negocio','Ejecuta un flujo, consulta una API o pide ayuda a otro agente. Por ejemplo, verifica la cobertura de despacho antes de ofrecer una fecha.']
- ]))}
+ ${panel('tools','¿Qué puede hacer tu agente IA?','Elige una tarea para ver ejemplos. Las acciones disponibles dependen del canal, los permisos y la configuración del agente.',`
+  <div class="br-sd-options" role="group" aria-label="Capacidades por tarea">
+   ${capabilities.map(([name],i)=>`<button type="button" data-sd-task="${i}" aria-pressed="${i===0}">${name}</button>`).join('')}
+  </div>
+  <div aria-live="polite">${capabilities.map(([,items],i)=>`<div data-sd-actions="${i}" ${i?'hidden':''}>${cards(items)}</div>`).join('')}</div>`)}
  ${panel('connections','Explora las integraciones de Studio','Elige qué sistemas puede consultar tu agente y qué acciones le autorizas según tu cuenta.',`
   <div class="br-sd-options br-sd-filters" role="group" aria-label="Filtrar integraciones">
    ${['Todas',...catalog.map(([group])=>group)].map((label,i)=>`<button type="button" data-sd-filter="${i}" aria-pressed="${!i}">${label}</button>`).join('')}
@@ -677,6 +714,12 @@ function setupProductDetails(product){
  if(agent){
   dialog.querySelectorAll('[data-sd-agent]').forEach(button=>button.setAttribute('aria-pressed',String(button===agent)));
   dialog.querySelectorAll('[data-sd-example]').forEach(example=>example.hidden=example.dataset.sdExample!==agent.dataset.sdAgent);
+  return;
+ }
+ const task=event.target.closest('[data-sd-task]');
+ if(task){
+  dialog.querySelectorAll('[data-sd-task]').forEach(button=>button.setAttribute('aria-pressed',String(button===task)));
+  dialog.querySelectorAll('[data-sd-actions]').forEach(group=>group.hidden=group.dataset.sdActions!==task.dataset.sdTask);
   return;
  }
  const source=event.target.closest('[data-studio-source]');
