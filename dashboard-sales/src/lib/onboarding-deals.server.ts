@@ -189,7 +189,8 @@ export async function readOnboardingDeals(ids: string[], mode: OnboardingMode): 
   const warningMode = mode === "warning";
   const records = await batch<DealWithHistory>("deals", ids, [
     "pipeline", "dealstage", "hubspot_owner_id", "closedate", "deal_currency_code", "hs_mrr", "otf",
-    ...DEAL_PORTAL_PROPERTIES, "crerdenciales_portal_clientes",
+    ...(warningMode ? DEAL_PORTAL_PROPERTIES : ["datos_fiscales_recibidos", "adobo_etapa_actual_portal_cliente"]),
+    "crerdenciales_portal_clientes",
     "folio_factura_setup", "folio_primera_factura", "motivo_de_retraso", "alerta_sspp", "fecha_kickoff",
     entry(PRE_KICKOFF_STAGE), entry(WARNING_STAGE), ...optionFields,
     ...(rollout ? ["inicio_del_servicio", entry(MARCHA_BLANCA_STAGE), entry(developmentStage), entry(pilotStage)] : []),

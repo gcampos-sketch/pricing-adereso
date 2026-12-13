@@ -59,7 +59,8 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
       </details>}
     </section>
     <DealCardOperations billing={info} contact={info?.warningContact} portal={info?.portal} portalNotes={info?.portalNotes}
-      loadingContact={loading} fallbackFinanceAlert={deal.financeAlert} financePromoted={financeAlerts.length > 0} />
+      dealUrl={deal.url} loadingBilling={loading} loadingContact={loading}
+      fallbackFinanceAlert={deal.financeAlert} financePromoted={financeAlerts.length > 0} />
     <button type="button" className="warning-card-details" aria-expanded={expanded} onClick={onExpand}>
       Historial y detalles <ChevronDown size={16} aria-hidden="true" />
     </button>

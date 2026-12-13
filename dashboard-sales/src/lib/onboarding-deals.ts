@@ -20,18 +20,27 @@ export type DealCardBilling = {
   finance?: string | null;
 };
 
-export const DEAL_PORTAL_PROPERTIES = ["datos_fiscales_recibidos", "adobo_etapa_actual_portal_cliente", "adobo_dias_en_etapa_actual"] as const;
+export const DEAL_PORTAL_PROPERTIES = [
+  "datos_fiscales_recibidos", "datos_fiscales", "adobo_etapa_actual_portal_cliente", "adobo_dias_en_etapa_actual",
+] as const;
 
-export type DealPortalStatus = { fiscalReceived: boolean | null; step: string | null; daysInStep: number | null };
+export type DealPortalStatus = {
+  fiscalReceived: boolean | null;
+  fiscalDetailsPresent: boolean | null;
+  step: string | null;
+  daysInStep: number | null;
+};
 export type DealPortalActivity = { label: string; at: string };
 export type DealPortalNotes = { latest: DealPortalActivity | null; complete: boolean };
 
 export function dealPortalStatus(properties: Record<string, string | null | undefined>): DealPortalStatus {
   const fiscal = properties["datos_fiscales_recibidos"];
+  const fiscalDetails = properties["datos_fiscales"];
   const dayValue = properties["adobo_dias_en_etapa_actual"]?.trim();
   const days = dayValue ? Number(dayValue) : NaN;
   return {
     fiscalReceived: fiscal === "true" ? true : fiscal === "false" ? false : null,
+    fiscalDetailsPresent: fiscalDetails === undefined ? null : Boolean(fiscalDetails?.trim()),
     step: properties["adobo_etapa_actual_portal_cliente"]?.trim() || null,
     daysInStep: Number.isSafeInteger(days) && days >= 0 ? days : null,
   };

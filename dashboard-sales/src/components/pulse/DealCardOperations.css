@@ -8,11 +8,11 @@
 .deal-card-section + .deal-card-section { border-top: 1px solid var(--deal-operations-border); }
 .deal-card-section > summary {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: .17rem .43rem;
+  gap: .13rem .45rem;
   min-height: 2.55rem;
-  padding: .53rem .62rem;
+  padding: .47rem .58rem;
   cursor: pointer;
   list-style: none;
 }
@@ -23,14 +23,14 @@
 .deal-card-section > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .deal-card-section-icon, .deal-card-section-chevron { color: var(--muted-foreground); }
 .deal-card-section[open] .deal-card-section-chevron { rotate: 180deg; }
-.deal-card-section-title { font-size: .77rem; font-weight: 700; line-height: 1.2; }
-.deal-card-section-value { justify-self: end; text-align: right; min-width: 0; color: var(--foreground); font-size: .72rem; line-height: 1.2; }
+.deal-card-section-title { max-width: 19ch; font-size: .77rem; font-weight: 700; line-height: 1.25; }
+.deal-card-section-value { justify-self: start; text-align: left; min-width: 0; color: var(--foreground); font-size: .72rem; line-height: 1.2; }
 .deal-card-section-value [data-fiscal="received"], .deal-card-section-value [data-complete] { color: var(--success); }
 .deal-card-section-value [data-fiscal="pending"], .deal-card-section-hint [data-alert] { color: var(--warning); }
 .deal-card-section-value [data-complete] svg { display: inline-block; margin-right: .24em; vertical-align: -.13em; }
 .deal-card-section-hint {
-  grid-column: 2 / 4;
-  justify-self: end;
+  grid-column: 3;
+  justify-self: start;
   color: var(--muted-foreground);
   font-size: .68rem;
   line-height: 1.25;
@@ -62,5 +62,9 @@
   border-color: color-mix(in srgb, var(--warning) 33%, var(--deal-operations-border, var(--border)));
   background: color-mix(in srgb, var(--warning) 8%, transparent);
 }
-.deal-card-activity > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .12rem .45rem; }
+.deal-card-activity > div, .deal-card-fiscal-detail > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .13rem .48rem; }
+.deal-card-activity > div > dd, .deal-card-fiscal-detail > div > dd { margin-top: 0; }
+.deal-card-fiscal-detail { padding-bottom: .45rem; border-bottom: 1px solid var(--deal-operations-border); }
+.deal-card-fiscal-detail a { display: inline-flex; align-items: center; gap: .24rem; text-decoration: underline; text-underline-offset: .16em; }
+.deal-card-fiscal-detail a svg { flex: none; color: var(--muted-foreground); }
 .deal-card-section-body > p:not([class]) { font-size: .75rem; color: var(--muted-foreground); }
