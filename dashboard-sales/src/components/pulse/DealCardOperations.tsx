@@ -1,4 +1,4 @@
-import { MessageCircle, ReceiptText } from 'lucide-react';
+import { ArrowUpRight, MessageCircle, ReceiptText } from 'lucide-react';
 import { DealCardPortal } from './DealCardPortal';
 import { DealCardSection } from './DealCardSection';
 import type { DealCardBilling, DealPortalNotes, DealPortalStatus } from '@/lib/onboarding-deals';
@@ -21,11 +21,16 @@ export function dealCardFinanceAlerts(billing: DealCardBilling | null | undefine
   return (billing?.financeAlerts ?? fallback?.split(' · ') ?? []).filter(alert => alert !== 'Deal en warning');
 }
 
-export function DealCardOperations({ billing, contact, portal, portalNotes, loadingContact = false, fallbackFinanceAlert, financePromoted = false }: {
+export function DealCardOperations({
+  billing, contact, portal, portalNotes, dealUrl, loadingBilling = false, loadingContact = false,
+  fallbackFinanceAlert, financePromoted = false,
+}: {
   billing: DealCardBilling | null | undefined;
   contact: DealContactSummary | undefined;
   portal: DealPortalStatus | undefined;
   portalNotes: DealPortalNotes | undefined;
+  dealUrl: string;
+  loadingBilling?: boolean;
   loadingContact?: boolean;
   financePromoted?: boolean;
   fallbackFinanceAlert?: string | null | undefined;
@@ -47,12 +52,22 @@ export function DealCardOperations({ billing, contact, portal, portalNotes, load
   const next = contact?.nextActivity;
   const recentOutreach = outreach && outreach.at > (native ?? '') && outreach.at > (exchange?.at ?? '');
   const fiscal = portal?.fiscalReceived;
-  const fiscalLabel = fiscal === true ? 'Recibidos' : fiscal === false ? 'Pendientes' : portal ? 'Sin registro' : 'Sin verificar';
+  const fiscalLabel = fiscal === true ? 'Fiscales recibidos' : fiscal === false ? 'Fiscales pendientes'
+    : portal?.fiscalDetailsPresent ? 'Ficha fiscal cargada' : loadingBilling ? 'Cargando…'
+      : portal ? 'Fiscales sin registro' : 'Fiscales sin verificar';
   const fiscalTone = fiscal === true ? 'received' : fiscal === false ? 'pending' : 'unknown';
   return <div className="deal-card-operations">
     <DealCardSection title="Facturación" icon={<ReceiptText size={16} />}
-      shortcut={<span data-fiscal={fiscalTone}>Fiscales {fiscalLabel.toLowerCase()}</span>}
+      shortcut={<span data-fiscal={fiscalTone}>{fiscalLabel}</span>}
       hint={alerts.length > 0 ? <span data-alert>{alerts.length} {alerts.length === 1 ? 'alerta de Finanzas' : 'alertas de Finanzas'}</span> : undefined}>
+      <dl className="deal-card-fiscal-detail">
+        <div><dt>Datos fiscales recibidos</dt><dd>{fiscal === true ? 'Sí' : fiscal === false ? 'No' : loadingBilling ? 'Cargando…' : portal ? 'Sin registro' : 'Sin verificar'}</dd></div>
+        <div><dt>Ficha fiscal</dt><dd>{portal?.fiscalDetailsPresent
+          ? <a href={dealUrl} target="_blank" rel="noreferrer" aria-label="Ver ficha fiscal del deal en HubSpot">
+            Cargada en HubSpot <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
+          : portal?.fiscalDetailsPresent === false ? 'Sin ficha cargada' : loadingBilling ? 'Cargando…' : 'Sin verificar'}</dd></div>
+      </dl>
       <dl className="deal-card-billing">
         {finance.map(({ label, value, status }) => {
           const chip = projectBillingChip(status ?? null);

@@ -12,7 +12,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  width: min(70rem, calc(100% - 2 * var(--deal-dialog-gutter)));
+  width: min(64rem, calc(100% - 2 * var(--deal-dialog-gutter)));
   max-width: none;
   height: fit-content;
   max-height: min(53rem, calc(100dvh - 2 * var(--deal-dialog-gutter)));
@@ -90,7 +90,7 @@
 
 .development-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   align-items: start;
   gap: .85rem;
 }

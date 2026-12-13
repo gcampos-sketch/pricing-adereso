@@ -160,11 +160,11 @@ test("Warning shows native unblock evidence before suggestions without inventing
 
 test("preserves the fiscal boolean and the native portal stage without inferring completeness", () => {
   expect(dealPortalStatus({ datos_fiscales_recibidos: "false", adobo_etapa_actual_portal_cliente: "Kickoff", adobo_dias_en_etapa_actual: "0" }))
-    .toEqual({ fiscalReceived: false, step: "Kickoff", daysInStep: 0 });
+    .toEqual({ fiscalReceived: false, fiscalDetailsPresent: null, step: "Kickoff", daysInStep: 0 });
   expect(dealPortalStatus({ datos_fiscales_recibidos: "true", adobo_etapa_actual_portal_cliente: "Completado" }))
-    .toEqual({ fiscalReceived: true, step: "Completado", daysInStep: null });
+    .toEqual({ fiscalReceived: true, fiscalDetailsPresent: null, step: "Completado", daysInStep: null });
   expect(dealPortalStatus({ adobo_dias_en_etapa_actual: "-4" }))
-    .toEqual({ fiscalReceived: null, step: null, daysInStep: null });
+    .toEqual({ fiscalReceived: null, fiscalDetailsPresent: null, step: null, daysInStep: null });
 });
 
 test("uses the CRM SSPP activity heading and the exact action line, discarding note details", () => {
@@ -173,4 +173,13 @@ test("uses the CRM SSPP activity heading and the exact action line, discarding n
   expect(portalActivityNote(heading + "Acción: Cliente subió un adjunto de QA")).toBe("Carga de un adjunto de QA");
   expect(portalActivityNote(heading + "Acción: Cliente completó algo\nComentario: Cliente subió un adjunto de QA")).toBeNull();
   expect(portalActivityNote("Nota manual\n" + heading + "Acción: Cliente subió un adjunto de QA")).toBeNull();
+});
+
+test("distinguishes the fiscal confirmation from the uploaded record and omits its text", () => {
+  const details = "Datos fiscales recibidos desde Portal Cliente\nProyecto: Ejemplo";
+  expect(dealPortalStatus({ datos_fiscales_recibidos: "false", datos_fiscales: details })).toEqual({
+    fiscalReceived: false, fiscalDetailsPresent: true, step: null, daysInStep: null,
+  });
+  expect(dealPortalStatus({ datos_fiscales: " " }).fiscalDetailsPresent).toBe(false);
+  expect(dealPortalStatus({ datos_fiscales: null }).fiscalDetailsPresent).toBe(false);
 });

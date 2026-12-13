@@ -87,7 +87,7 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
       <div><h4>{focusLabel}</h4><p className={longFocus ? 'development-reason-preview' : undefined}>{focus}</p></div>
     </div>}
     <DealCardOperations billing={signals?.billing} contact={activity?.contact} portal={signals?.portal} portalNotes={activity?.portalNotes}
-      loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
+      dealUrl={deal.url} loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
     {more.length > 0 && <details className="development-more">
       <summary>Hitos y detalles <ChevronDown size={15} aria-hidden="true" /></summary>
       <dl>{more.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>
