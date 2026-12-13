@@ -1,3 +1,5 @@
+import { CaseFilter } from './UseCases';
+import { caseCombination, matchesCase } from '@/lib/diio-use-cases';
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink, Info, Search, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -218,6 +220,9 @@ export function ServiceOverview({
   const [query, setQuery] = useState("");
   const [owner, setOwner] = useState("");
   const [customerStatus, setCustomerStatus] = useState<"service" | "won" | "churn" | "review">("service");
+  const [caseFilter, setCaseFilter] = useState("");
+  const [companySignal, setCompanySignal] = useState("");
+  const [devCase, setDevCase] = useState("");
   const [industry, setIndustry] = useState("");
   const [devQuery, setDevQuery] = useState("");
   const [devOwner, setDevOwner] = useState("");
@@ -257,8 +262,11 @@ export function ServiceOverview({
     : customerStatus === "churn" ? (data?.churnCustomers ?? [])
     : customerStatus === "review" ? (data?.pendingCustomers ?? [])
     : (data?.customers ?? []);
+  const signals = [...new Set(customerPopulation.flatMap(row => row.companies?.flatMap(company => company.signals ?? []) ?? []))].sort();
   const customers = customerPopulation.filter(
     (row) =>
+      (!caseFilter || row.deals.some(deal => matchesCase(deal, caseFilter) && (!industry || deal.industry === industry))) &&
+      (!companySignal || row.companies?.some(company => company.signals?.includes(companySignal) && (!owner || company.owner === owner))) &&
       (!owner || (row.owners ?? [row.owner]).includes(owner)) &&
       (!industry ||
         row.industries.includes(industry) ||
@@ -281,7 +289,7 @@ export function ServiceOverview({
   const developmentPopup = (upcoming: boolean) => {
     const rows = (upcoming ? next : (data?.development ?? [])).filter(
       (row) =>
-        (!devOwner || row.owner === devOwner) &&
+        matchesCase(row, devCase) && (!devOwner || row.owner === devOwner) &&
         normalized(`${row.name} ${row.owner} ${row.industry}`).includes(normalized(devQuery)),
     );
     return (
@@ -384,6 +392,7 @@ export function ServiceOverview({
               onChange={(event) => setDevQuery(event.target.value)}
             />
           </label>
+          <CaseFilter deals={upcoming ? next : data?.development ?? []} value={devCase} onChange={setDevCase} />
           <select
             aria-label="Filtrar por propietario del negocio"
             value={devOwner}
@@ -527,7 +536,7 @@ export function ServiceOverview({
             ["review", "Por revisar", data?.pendingCustomers?.length ?? 0],
           ] as const).map(([status, label, count]) => (
             <button key={status} type="button" aria-pressed={customerStatus === status}
-              onClick={() => { setCustomerStatus(status); setOwner(""); setIndustry(""); setQuery(""); }}>
+              onClick={() => { setCustomerStatus(status); setCaseFilter(""); setCompanySignal(""); setOwner(""); setIndustry(""); setQuery(""); }}>
               <span>{label}</span><strong>{count}</strong>
             </button>
           ))}
@@ -542,6 +551,11 @@ export function ServiceOverview({
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
+          <CaseFilter deals={customerPopulation.flatMap(row => row.deals)} value={caseFilter} onChange={setCaseFilter} />
+          <select aria-label="Señal de una empresa del holding" value={companySignal} onChange={event => setCompanySignal(event.target.value)}>
+            <option value="">Todas las señales de CS</option>
+            {signals.map(signal => <option key={signal}>{signal}</option>)}
+          </select>
           <select
             aria-label="Filtrar clientes por industria Adereso"
             value={industry}
@@ -564,7 +578,7 @@ export function ServiceOverview({
           </select>
         </div>
         <div className="service-directory-results">
-          {query || owner || industry ? (
+          {query || owner || industry || caseFilter || companySignal ? (
             <p className="service-result-count">
               {customers.length} de {customerPopulation.length} cuentas
             </p>
@@ -608,6 +622,8 @@ export function ServiceOverview({
                           {reason}
                         </small>
                       ))}
+                      {customer.companies?.filter(company => company.signals?.length).map(company =>
+                        <small key={company.id}>{company.name} · {company.signals?.join(' / ')}</small>)}
                       {customer.companies && customer.companies.length > 1 ? (
                         <details className="service-customer-deals">
                           <summary>{customer.companies.length} empresas del holding</summary>
@@ -646,7 +662,7 @@ export function ServiceOverview({
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {deal.name} · {deal.industry}
+                              {deal.name} · {deal.industry}{deal.useCases ? ' · ' + caseCombination(deal) : ''}
                               {deal.instanceId
                                 ? ` · Instancia ${deal.instanceId}`
                                 : " · Sin ID instancia"}

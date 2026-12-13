@@ -1,0 +1,36 @@
+.diio-case-filter {
+  display: inline-flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%;
+  font-size: 11px; font-weight: 550; color: var(--muted); vertical-align: bottom;
+}
+.diio-case-filter select {
+  font: inherit; font-size: 12px; width: min(210px, 100%); max-width: 100%; min-height: 32px;
+  text-overflow: ellipsis; color: var(--text, inherit); background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent); border-radius: 9px; padding: 5px 9px;
+}
+.diio-case-filter select option { background: Canvas; color: CanvasText }
+.diio-cases { margin: 8px 0; padding: 8px 12px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 12px; font-size: 12px; min-width: 0 }
+.diio-cases summary { cursor: pointer; font-weight: 600 }
+.diio-cases summary span, .diio-cases p, .diio-cases tr[data-empty=true] { color: var(--muted); font-weight: 400 }
+.diio-cases summary span { margin-left: 10px }
+.diio-cases p { margin: 6px 0 }
+.diio-case-scroll { overflow: auto; max-height: min(32vh, 310px) }
+.diio-case-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px }
+.diio-case-scroll :is(th,td) { text-align: right; padding: 5px 8px; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent) }
+.diio-case-scroll th:first-child { text-align: left; font-weight: 500; min-width: 145px; white-space: normal }
+.diio-case-scroll button { cursor: pointer; min-width: 32px; padding: 3px 6px; color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; transition: background .18s ease }
+.diio-case-scroll button:hover { background: color-mix(in srgb, currentColor 18%, transparent) }
+.diio-axes { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0 }
+.diio-detail-link { background:transparent; border:0; border-radius:6px; padding:2px 5px; font-size:11px; font-weight:550; color:var(--brand); cursor:pointer }
+.diio-detail-link:hover { text-decoration:underline }
+.diio-detail[role=dialog] { width:min(400px,92vw); max-height:min(70vh,640px); overflow:auto; overflow-wrap:anywhere; font-size:13px }
+.diio-detail h4 { font-weight:650; margin:14px 0 6px }
+.diio-detail p { white-space:pre-line; font-size:12px; line-height:1.5; margin:4px 0 }
+.diio-detail b { display:block; font-weight:500; color:var(--muted) }
+.diio-inline { display:flex; align-items:center; gap:4px; min-width:0; font-weight:400; line-height:16px }
+.diio-inline small { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; color:var(--muted); font-size:11px }
+.diio-inline button { flex-shrink:0; padding:0 2px 0 0 }
+.deal-list > .diio-cases { position:sticky; left:24px; max-width:100%; box-sizing:border-box }
+.service-directory-filters label.diio-case-filter { padding:0; gap:0; border:0; flex:1 1 180px }
+.service-directory-filters .diio-case-filter span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.service-planning-popup .service-directory-filters:has(.diio-case-filter) { flex-wrap:wrap }
+.service-directory-filters label.diio-case-filter > select { width:100% }

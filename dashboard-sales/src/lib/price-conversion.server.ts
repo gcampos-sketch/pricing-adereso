@@ -1,3 +1,4 @@
+import { analysisFields } from './diio-use-cases';
 import { gateway, getCached, getOwners, invalidateCache, readCompleteCommercialRecords, getPropertyOptionLabels, type RawDeal } from './hubspot.server';
 import { readCustomerCompanyLinks } from './customer-directory.server';
 import { toDTO } from './pulse.server';
@@ -10,8 +11,8 @@ import { roleOwnerIds, type RoleFilter } from './owner-roles';
 const PROPERTIES = [
   'pipeline', 'dealname', 'dealstage', 'createdate', 'closedate', 'hubspot_owner_id', 'dealtype',
   'amount', 'hs_mrr', 'otf', 'deal_currency_code', 'moneda_cotizacion', 'productos_a_contratar',
-  'modelo_pricing_deal', 'plan_de_bot', 'cantidad_de_tickets', 'fuente_de_creacion', 'negocio_inbound',
-  'industria_deal', 'tamano_de_empresa_deal', 'tamano_empresa_empleados', 'pais',
+  'modelo_pricing_deal', 'plan_de_bot', 'fuente_de_creacion', 'negocio_inbound',
+  ...analysisFields, 'industria_deal', 'tamano_de_empresa_deal', 'tamano_empresa_empleados', 'pais',
   'closed_lost_reason', 'hs_v2_date_entered_171385867', 'hs_v2_date_entered_1245768029', ...PRICE_WIN_DATES,
 ];
 
@@ -59,8 +60,8 @@ async function priceCompanyLinks(records: RawDeal[]) {
 
 /** Lazy, read-only, same corporate MFA gateway as Pulse. No CRM changes or persisted customer snapshots. */
 export async function readPriceReport(role: RoleFilter, fresh = false): Promise<PriceReport> {
-  if (fresh) invalidateCache('price-conversion/detail-v2');
-  const base = await getCached('price-conversion/detail-v2', 90_000, async (): Promise<PriceReport> => {
+  if (fresh) invalidateCache('price-conversion/detail-v3');
+  const base = await getCached('price-conversion/detail-v3', 90_000, async (): Promise<PriceReport> => {
     const [records, owners, industries, employeeSizes, types] = await Promise.all([readPriceRecords(), getOwners(),
       getPropertyOptionLabels('industria_deal'),
       getPropertyOptionLabels('tamano_empresa_empleados'), getPropertyOptionLabels('dealtype')]);

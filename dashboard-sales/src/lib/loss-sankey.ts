@@ -1,24 +1,27 @@
+import { axisLabel, type Axis } from './diio-use-cases';
 import type { InsightDeal } from './insights-types';
 import { roleOfOwner } from './owner-roles';
 import { lossActivityBucket, lossActivityFor, type LossActivityChannel, type LossActivityEvidence } from './loss-sankey-activity';
 import { arrangeSankeyColumns } from './sankey-column-order';
 
-export type LossSankeyGrouping = 'owner' | 'team' | 'activity';
+export type LossSankeyGrouping = 'owner' | 'cases' | 'team' | 'activity';
 
-export type LossSankeyColumn = 'owner' | 'stage' | 'reason' | 'activity';
+export type LossSankeyColumn = 'owner' | 'cases' | 'stage' | 'reason' | 'activity';
 export type LossSankeyNode = { key: string; name: string; kind: LossSankeyColumn; deals: InsightDeal[]; amount: number };
 export type LossSankeyLink = { key: string; source: number; target: number; value: number; deals: InsightDeal[]; amount: number };
 
+const caseColumns = ['cases', 'stage', 'reason'] as const;
 const commercialColumns = ['owner', 'stage', 'reason'] as const;
 const activityColumns = ['reason', 'stage', 'activity'] as const;
 export function lossSankeyColumns(grouping: LossSankeyGrouping): readonly LossSankeyColumn[] {
+  if (grouping === 'cases') return caseColumns;
   return grouping === 'activity' ? activityColumns : commercialColumns;
 }
 
 /** Each lost deal occurs once per column and once per adjacent connection. Width is deal count, including $0 deals. */
 export function buildLossSankey(input: InsightDeal[], grouping: LossSankeyGrouping = 'owner',
   activity?: { evidence: Readonly<Record<string, LossActivityEvidence>> | undefined; channel: LossActivityChannel },
-  order?: readonly LossSankeyColumn[],
+  order?: readonly LossSankeyColumn[], diioAxis: Axis = 'cases',
 ) {
   const columns = arrangeSankeyColumns(lossSankeyColumns(grouping), order);
   const deals = [...new Map(input.filter(deal => deal.status === 'lost').map(deal => [deal.id, deal])).values()];
@@ -39,8 +42,9 @@ export function buildLossSankey(input: InsightDeal[], grouping: LossSankeyGroupi
         { kind: 'activity' as const, id: volume, name: volume },
       ] };
     }
+    const group = grouping === 'cases' ? axisLabel(deal, diioAxis) : '';
     const parts = [
-      { kind: 'owner' as const, ...first },
+      grouping === 'cases' ? { kind: 'cases' as const, id: group, name: group } : { kind: 'owner' as const, ...first },
       { kind: 'stage' as const, id: deal.lostStage || 'unknown', name: deal.lostStage || 'Sin recorrido' },
       reason,
     ];

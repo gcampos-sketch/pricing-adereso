@@ -1,3 +1,4 @@
+import { analysisFields, DIIO_USE_CASES, diioSummary, companyFields } from './diio-use-cases';
 import {
   gateway,
   getCached,
@@ -18,12 +19,12 @@ const batches = <T>(rows: T[], size = 100) =>
   );
 /** Complete, global company/customer directory. No browser IDs or inferred lifecycle values. */
 export async function readServiceOverview(): Promise<ServiceOverview> {
-  return getCached("service-overview-accounts-v5", 90_000, async () => {
+  return getCached("service-overview-accounts-v6", 90_000, async () => {
     const [owners, industries, development] = await Promise.all([
       getOwners(),
       getPropertyOptionLabels("industria_deal"),
       searchDealsCached(
-        "service-development-v1",
+        "service-development-v2",
         [
           { propertyName: "pipeline", operator: "EQ", value: "93085851" },
           { propertyName: "dealstage", operator: "IN", values: ["174677684", "1086544542"] },
@@ -34,7 +35,7 @@ export async function readServiceOverview(): Promise<ServiceOverview> {
           "amount",
           "hubspot_owner_id",
           "inicio_del_servicio",
-          "industria_deal",
+          "industria_deal", ...analysisFields,
         ],
         40,
       ),
@@ -75,6 +76,7 @@ export async function readServiceOverview(): Promise<ServiceOverview> {
         .map((deal) => ({
           id: deal.id,
           name: deal.properties["dealname"] || "Sin nombre",
+          useCases: deal.properties[DIIO_USE_CASES] ?? null, diio: diioSummary(deal.properties),
           industry: industryName(deal.properties["industria_deal"]),
           instanceId: deal.properties["id_de_backoffice__negocio_"] || "",
           stage: deal.properties["dealstage"] || "",
@@ -108,6 +110,8 @@ export async function readServiceOverview(): Promise<ServiceOverview> {
           id: row.id,
           name: row.properties["name"] || "Sin nombre",
           owner: ownerName(row.properties["hubspot_owner_id"]),
+          signals: Object.entries(companyFields).flatMap(([key, label]) =>
+            row.properties[key]?.trim() ? [label + ' · ' + row.properties[key]!.trim()] : []),
           lifecycle: row.properties["lifecyclestage"] || "",
         })),
         industries: [...new Set(deals.map((deal) => deal.industry))].sort(),
@@ -169,6 +173,7 @@ export async function readServiceOverview(): Promise<ServiceOverview> {
           id: deal.id,
           name: deal.properties["dealname"] || "Sin nombre",
           owner: ownerName(deal.properties["hubspot_owner_id"]),
+          useCases: deal.properties[DIIO_USE_CASES] ?? null, diio: diioSummary(deal.properties),
           industry: industryName(deal.properties["industria_deal"]),
           date: calendarDate(deal.properties["inicio_del_servicio"]),
           mrr: Math.max(0, Number(deal.properties["amount"]) || 0),

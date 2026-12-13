@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, RefreshCw } from "lucide-react";
@@ -23,6 +26,7 @@ const outcomes = { active: "Activos", won: "Ganados", lost: "Perdidos" } as cons
 const dimensions = {
   stage: "Etapa",
   owner: "Comercial del deal",
+  cases: "Casos de uso · combinación",
   industry: "Industria",
   segment: "Segmento",
   lossReason: "Motivo de pérdida",
@@ -54,7 +58,7 @@ const date = new Intl.DateTimeFormat("es-CL", {
 function groupRows(rows: ActivityObservation[], dimension: Dimension) {
   const groups = new Map<string, { label: string; rows: ActivityObservation[] }>();
   for (const row of rows) {
-    const label = row.deal[dimension];
+    const label = dimension === "cases" ? caseCombination(row.deal) : row.deal[dimension];
     const key = dimension === "owner" ? row.deal.ownerId : label;
     const group = groups.get(key) ?? { label, rows: [] };
     group.rows.push(row);
@@ -127,6 +131,7 @@ export function DealActivityAnalysis(scope: Scope) {
 }
 
 function ActivityExplorer({ report, scope }: { report: ActivityReport; scope: Scope }) {
+  const [caseFilter, setCaseFilter] = useState("");
   const [outcome, setOutcome] = useState<ActivityOutcome>("active");
   const [window, setWindow] = useState<ActivityWindow>("recent");
   const [channel, setChannel] = useState<ActivityChannel | "all">("all");
@@ -141,8 +146,9 @@ function ActivityExplorer({ report, scope }: { report: ActivityReport; scope: Sc
     (scope.owner === "team" || scope.owner === deal.ownerId) &&
     (scope.role === "all" || scope.role === roleOfOwner(deal.ownerId)) &&
     (!segments[scope.segment] || segments[scope.segment] === deal.segment);
-  const deals = report.deals.filter(matchesScope);
-  const undated = report.undated.filter(matchesScope);
+  const available = report.deals.filter(matchesScope);
+  const deals = available.filter(deal => matchesCase(deal, caseFilter));
+  const undated = report.undated.filter(matchesScope).filter(deal => matchesCase(deal, caseFilter));
   const resetList = () => {
     setLimit(20);
     setSearch("");
@@ -160,7 +166,7 @@ function ActivityExplorer({ report, scope }: { report: ActivityReport; scope: Sc
   };
   const matchesPath = (deal: ActivityDeal) =>
     path.every(
-      (item) => (item.dimension === "owner" ? deal.ownerId : deal[item.dimension]) === item.key,
+      (item) => (item.dimension === "owner" ? deal.ownerId : item.dimension === "cases" ? caseCombination(deal) : deal[item.dimension]) === item.key,
     );
   const cohort = deals.filter((deal) => deal.outcome === outcome && matchesPath(deal));
   const rows = cohort.map((deal) => observeActivity(deal, report, channels, window));
@@ -217,6 +223,7 @@ function ActivityExplorer({ report, scope }: { report: ActivityReport; scope: Sc
     outcome === "active" ? "Etapa actual" : "Última etapa registrada antes del cierre";
   return (
     <>
+      <CaseFilter deals={available} value={caseFilter} onChange={value => { setCaseFilter(value); setPath([]); resetList(); }} />
       <section className="activity-panel" aria-labelledby="activity-compare">
         <div className="activity-heading">
           <div>
@@ -654,7 +661,7 @@ function DealTimeline({ row, actorId }: { row: ActivityObservation; actorId: str
         <span>
           <strong>{deal.name}</strong>
           <small>
-            {deal.owner} · {deal.stage} · {deal.industry}
+            {deal.owner} · {deal.stage} · {deal.industry} · {caseCombination(deal)}
             {deal.lossType ? ` · ${deal.lossType}` : ""}
             {deal.lossReason ? ` · ${deal.lossReason}` : ""}
           </small>
@@ -670,6 +677,7 @@ function DealTimeline({ row, actorId }: { row: ActivityObservation; actorId: str
           </small>
         </span>
       </summary>
+      <DiioDetail id={deal.id} name={deal.name} />
       <div className="activity-timeline">
         <a href={deal.url} target="_blank" rel="noreferrer">
           Abrir en HubSpot <ArrowUpRight size={14} aria-hidden="true" />

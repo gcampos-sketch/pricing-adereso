@@ -57,6 +57,8 @@ export type PipelineDeal = {
   segment: string;
   source: string;
   sourceLabel: string;
+  diio?: import('./diio-use-cases').DiioSummary;
+  useCases?: string | null;
   industry: string;
   dealType: string;
   role: string;

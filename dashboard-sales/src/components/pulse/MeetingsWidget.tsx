@@ -1,3 +1,5 @@
+import { CaseFilter } from './UseCases';
+import { matchesCase } from '@/lib/diio-use-cases';
 import "./MeetingsWidget.css";
 import { useEffect, useRef, useState } from "react";
 import { X, Info, ExternalLink } from "lucide-react";
@@ -160,6 +162,7 @@ export function MeetingsWidget({
   const [requestedAccountMode, setAccountMode] = useState(false);
   const [detailType, setDetailType] = useState<MeetingType | "all">("all");
   const [query, setQuery] = useState("");
+  const [caseFilter, setCaseFilter] = useState("");
   const [source, setSource] = useState("all"),
     [owner, setOwner] = useState("all"),
     [open, setOpen] = useState(false),
@@ -206,15 +209,16 @@ export function MeetingsWidget({
   ]);
   useEffect(() => setMonth(""), [periods.join(",")]);
   const participantMode = report?.participationAuthority === "diio-recording";
-  const scopeDeals = participantMode
+  const byOwner = participantMode
     ? deals
     : deals.filter((deal) => ownerFilter === "team" || deal.ownerId === ownerFilter);
+  const scopeDeals = byOwner.filter(deal => matchesCase(deal, caseFilter));
   const rawBase = scopeMeetings(
     report?.events ?? [],
     scopeDeals,
     periods,
     participantMode
-      ? { ownerId: ownerFilter, ownerIds: owners.map(([id]) => id), includeUnlinked }
+      ? { ownerId: ownerFilter, ownerIds: owners.map(([id]) => id), includeUnlinked: includeUnlinked && !caseFilter }
       : undefined,
   );
   const base = accountMode ? meetingAccountRows(rawBase) : rawBase;
@@ -717,6 +721,7 @@ export function MeetingsWidget({
               </button>
             </div>
           ) : null}
+          <CaseFilter deals={byOwner} value={caseFilter} onChange={value => { setCaseFilter(value); setMonth(""); setOpen(false); }} />
           <select
             aria-label="Fuente de creación de las reuniones"
             value={source}

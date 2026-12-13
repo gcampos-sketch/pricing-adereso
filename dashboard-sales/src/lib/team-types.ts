@@ -84,6 +84,7 @@ export type RepScorecard = {
 };
 
 export type TeamScorecardReport = {
+  diioCasesVersion?: 1;
   generatedAt: string;
   currentPeriod: string;
   currentLabel: string;

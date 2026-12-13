@@ -1,4 +1,5 @@
-export type ServiceDeal = {
+type ServiceSignals = import('./diio-use-cases').CaseDeal;
+export type ServiceDeal = ServiceSignals & {
   id: string;
   name: string;
   owner: string;
@@ -15,9 +16,9 @@ export type ServiceCustomer = {
   holdingId?: string;
   instanceIds?: string[];
   owners?: string[];
-  companies?: { id: string; name: string; owner: string; lifecycle: string }[];
+  companies?: { signals?: string[]; id: string; name: string; owner: string; lifecycle: string }[];
   reviewReasons?: string[];
-  deals: { id: string; name: string; industry: string; instanceId?: string; stage?: string }[];
+  deals: (ServiceSignals & { id: string; name: string; industry: string; instanceId?: string; stage?: string })[];
 };
 export type ServiceOverview = {
   fetchedAt: string;

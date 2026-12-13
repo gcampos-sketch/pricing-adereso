@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter } from './UseCases';
+import { analysisLabels, axes, axisLabel, type Axis, NO_CASE, matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -47,6 +50,11 @@ function options(deals: PipelineDeal[], value: (deal: PipelineDeal) => string) {
 }
 
 const breakdowns = {
+  channels: ['Canales', (deal: PipelineDeal) => axisLabel(deal, 'channels')],
+  volume: ['Conversaciones base', (deal: PipelineDeal) => axisLabel(deal, 'volume')],
+  event: ['Evento crítico', (deal: PipelineDeal) => axisLabel(deal, 'event')],
+  spiced: ['Campos SPICED', (deal: PipelineDeal) => axisLabel(deal, 'spiced')],
+  cases: ['Casos de uso · combinación', (deal: PipelineDeal) => caseCombination(deal)],
   industry: ['Industria', (deal: PipelineDeal) => deal.industry],
   ad: ['Anuncio rastreado', adKey],
   format: ['Tipo de creativo', creativeFormat],
@@ -138,6 +146,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   const [route, setRoute] = useState<RouteDetail>('overview');
   const [sourceGroup, setSourceGroup] = useState('');
   const [source, setSource] = useState<string | null>(null);
+  const [caseFilter, setCaseFilter] = useState("");
   const [industry, setIndustry] = useState<string | null>(null);
   const [breakdown, setBreakdown] = useState<Breakdown>('industry');
   const [focus, setFocus] = useState<string | null>(null);
@@ -164,7 +173,9 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
     .sort((a, b) => a[1].localeCompare(b[1], 'es')), [bySourceGroup]);
   const bySource = useMemo(() => bySourceGroup.filter(deal => source === null || deal.source === source), [bySourceGroup, source]);
   const industries = useMemo(() => options(bySource, deal => deal.industry), [bySource]);
-  const scoped = useMemo(() => bySource.filter(deal => industry === null || deal.industry === industry), [bySource, industry]);
+  const byIndustry = useMemo(() => bySource.filter(deal => industry === null || deal.industry === industry), [bySource, industry]);
+  const [diioAxis, setDiioAxis] = useState<Axis | ''>('');
+  const scoped = useMemo(() => byIndustry.filter(deal => matchesCase(deal, caseFilter)), [byIndustry, caseFilter]);
   const windows = useMemo(() => dateMode === 'period' ? [] : pipelineCohortDates(periods, report.readAt, dateMode), [periods, report.readAt, dateMode]);
   const dateIndex = choosePipelineCohort(windows, dateAnchor ?? pipelineLocalDay(report.readAt));
   const selectedDates = overview ? windows[dateIndex] ?? null : null;
@@ -185,7 +196,12 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   const rankingDeals = adRanking ? coverage.tracked : scoped;
   const [groupLabel, groupBy] = breakdowns[breakdown];
   const deals = useMemo(() => filteredCohort.filter(deal => focus === null || groupBy(deal) === focus), [filteredCohort, focus, groupBy]);
-  const definitions = useMemo(() => new Map(pipelineColumns(view, route).map(column => [column.title, column])), [view, route]);
+  const definitions = useMemo(() => {
+    const columns = [...pipelineColumns(view, route)];
+    if (diioAxis) columns.splice(1, 0, { title: analysisLabels[diioAxis], value: deal => axisLabel(deal, diioAxis), limit: 8,
+      keep: [NO_CASE, 'Sin dato'], otherLabel: 'Otros valores' });
+    return new Map(columns.map(column => [column.title, column]));
+  }, [view, route, diioAxis]);
   const defaultColumns = useMemo(() => [...definitions.keys()], [definitions]);
   const columnOrder = useSankeyColumnOrder('analysis', defaultColumns, `${view}:${route}`);
   const customOrder = columnOrder.order.some((title, index) => title !== defaultColumns[index]);
@@ -198,9 +214,9 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   const { bins, cadence } = useMemo(() => sankeyTrendBins({ periods, readDay: pipelineLocalDay(report.readAt),
     ...(selectedDates ? { through: selectedDates.end } : {}) }), [periods, report.readAt, selectedDates]);
   const historical = useMemo(() => [...scoped, ...(report.historicalDeals ?? []).filter(deal =>
-    matchesAcquisition(deal, view, segment) && (industry === null || deal.industry === industry) &&
+    matchesCase(deal, caseFilter) && matchesAcquisition(deal, view, segment) && (industry === null || deal.industry === industry) &&
     (source === null || deal.source === source) && (!sourceGroup || commercialCreationSourceGroup(deal.source) === sourceGroup)
-  )], [scoped, report.historicalDeals, view, segment, industry, source, sourceGroup]);
+  )], [scoped, caseFilter, report.historicalDeals, view, segment, industry, source, sourceGroup]);
   const trendSeries = useMemo(() => new Map(columnOrder.order.map((title, depth) => {
     const definition = definitions.get(title)!;
     const contactBased = title === 'Anuncio rastreado' || title === 'Rol del contacto';
@@ -360,18 +376,19 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
     <div className="pipeline-analysis-controls">
       <div className="tabs" role="group" aria-label="Origen de adquisición">
         {views.map(([key, label]) => <button type="button" className="tab" key={key} aria-pressed={view === key} data-active={view === key}
-          onClick={() => { if (key === view) return; setView(key); if (!overview) setRoute(key === 'Inbound' ? 'compact' : 'summary'); setSourceGroup(''); setSource(null); setIndustry(null); setBreakdown(key === 'Inbound' ? 'ad' : 'industry'); setRankMetric(key === 'Inbound' ? 'Deals' : 'Ganados'); setRankByRate(false); resetGroup(); }}>{label}</button>)}
+          onClick={() => { if (key === view) return; setView(key); if (!overview) setRoute(key === 'Inbound' ? 'compact' : 'summary'); setSourceGroup(''); setSource(null); setIndustry(null); setCaseFilter(""); setBreakdown(key === 'Inbound' ? 'ad' : 'industry'); setRankMetric(key === 'Inbound' ? 'Deals' : 'Ganados'); setRankByRate(false); resetGroup(); }}>{label}</button>)}
       </div>
       <div className="pipeline-analysis-filters">
         <label>Grupo de fuente<select value={sourceGroup} onChange={event => {
-          setSourceGroup(event.target.value); setSource(null); setIndustry(null); resetGroup();
+          setSourceGroup(event.target.value); setSource(null); setIndustry(null); setCaseFilter(""); resetGroup();
         }}><option value="">Todos los grupos</option>{['KAM', 'AE', 'CS'].map(group => <option key={group}>{group}</option>)}</select></label>
         <label>Fuente de creación<select value={source === null ? '' : `source:${source}`} onChange={event => {
           const value = event.target.value;
-          setSource(value ? value.slice(7) : null); setIndustry(null); resetGroup();
+          setSource(value ? value.slice(7) : null); setIndustry(null); setCaseFilter(""); resetGroup();
         }}><option value="">Todas las fuentes</option>{sources.map(([value, label]) => <option key={value} value={`source:${value}`}>{label}</option>)}</select></label>
-        <label>Industria<select value={industry ?? ''} onChange={event => { setIndustry(event.target.value || null); resetGroup(); }}>
+        <label>Industria<select value={industry ?? ''} onChange={event => { setIndustry(event.target.value || null); setCaseFilter(""); resetGroup(); }}>
           <option value="">Todas las industrias</option>{industries.map(value => <option key={value}>{value}</option>)}</select></label>
+        <CaseFilter deals={byIndustry} value={caseFilter} onChange={value => { setCaseFilter(value); resetGroup(); }} />
         {!inboundDetail && routeControl}
       </div>
     </div>
@@ -412,6 +429,13 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
         {' '}La línea usa períodos completos y el número muestra la cohorte seleccionada.
       </p>
       <div className="pipeline-analysis-controls">
+        <label className="diio-case-filter">Columna Diio
+          <select value={diioAxis} onChange={event => { clearTrace(); setDiioAxis(event.target.value as Axis | ''); }}>
+            <option value="">Sin columna adicional</option>
+            {axes.map(key => <option key={key} value={key}>{analysisLabels[key]}</option>)}
+          </select>
+        </label>
+        {diioAxis && <small>Datos actuales · una combinación por negocio</small>}
         <SankeyOrderControl columns={columnOrder.order.map(key => ({ key, label: meetingLabels[key]?.short ?? key }))}
           onOrder={columnOrder.setOrder} onReset={columnOrder.resetOrder} />
         {customOrder && <p className="pipeline-analysis-note">Orden visual personalizado. Los flujos agrupan negocios según las columnas elegidas.</p>}
@@ -549,10 +573,10 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
         <DialogDescription>{number.format(drill.deals.length)} deals de la cohorte · {selectedDates ? `${selectedDates.start} – ${selectedDates.end}` : rangeLabel}</DialogDescription>
         <div className="pipeline-analysis-scroll" tabIndex={0} role="region" aria-label="Negocios incluidos">
           <table className="pipeline-analysis-table">
-            <thead><tr>{['Deal', 'Industria', 'Fuente', 'Etapa actual', 'Tipo', 'Anuncio / rol'].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
+            <thead><tr>{['Deal', 'Casos de uso', 'Industria', 'Fuente', 'Etapa actual', 'Tipo', 'Anuncio / rol'].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
             <tbody>{drill.deals.map(deal => <tr key={deal.id}>
               <th scope="row"><a href={dealUrl(deal.id)} target="_blank" rel="noreferrer">{deal.name} ↗</a></th>
-              <td>{deal.industry}</td><td>{deal.sourceLabel}</td><td>{STAGES[deal.stage as StageId] ?? 'Etapa sin clasificar'}</td>
+              <td>{caseCombination(deal)} <DiioDetail id={deal.id} name={deal.name} /></td><td>{deal.industry}</td><td>{deal.sourceLabel}</td><td>{STAGES[deal.stage as StageId] ?? 'Etapa sin clasificar'}</td>
               <td>{deal.dealType}</td><td>{deal.motion === 'Inbound' ? adLabel(deal) : deal.role}{deal.creative && <small>{creativeFormat(deal)} · {deal.adId}</small>}</td>
             </tr>)}</tbody>
           </table>

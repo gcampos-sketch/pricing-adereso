@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -76,6 +79,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
   const deals = [...new Map(payload.deals.map(deal => [deal.id, deal])).values()];
   const idsKey = JSON.stringify(deals.map(deal => deal.id).sort());
   const [retry, setRetry] = useState(0);
+  const [caseFilter, setCaseFilter] = useState("");
   const [filters, setFilters] = useState<Partial<Record<SingleFilterField, string>>>({});
   const [products, setProducts] = useState<string[]>([]);
   const [order, setOrder] = useState<Order>(warning ? "priority" : "old");
@@ -147,6 +151,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     return [...values(row, order)].sort(compare)[0] ?? "";
   }
   const filtered = rows.filter(row => {
+    if (!matchesCase(row.deal, caseFilter)) return false;
     if (onlyAction && !row.info?.actionable) return false;
     if (products.length && !row.info?.products.some(product => products.includes(product))) return false;
     const day = dateOf(row.info, dateField);
@@ -173,7 +178,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
     return (order === "new" ? compare(second, first) : compare(first, second)) || compare(a.deal.name, b.deal.name);
   });
   const missing = result ? rows.filter(row => !row.info).length : 0;
-  const selected = Object.values(filters).filter(Boolean).length + Number(products.length > 0) + Number(!!(from || until))
+  const selected = Number(!!caseFilter) + Object.values(filters).filter(Boolean).length + Number(products.length > 0) + Number(!!(from || until))
     + Number(!!reasonCluster) + Number(onlyFastTrack);
   const actionable = rows.filter(row => row.info?.actionable).length;
   const rolloutRows = rollout ? visible.flatMap(({ info }) => info?.rollout ? [info] : []) : [];
@@ -254,6 +259,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
         <details className="onboarding-filters">
           <summary><SlidersHorizontal size={14} aria-hidden="true" /> Filtros{selected ? ` (${selected})` : ""}</summary>
           <div className="onboarding-filter-grid">
+            <CaseFilter deals={rows.map(row => row.deal)} value={caseFilter} onChange={setCaseFilter} />
             {filterFields.map(key => key === "product"
               ? <ProductFilter key={key} options={productOptions} selected={products} onChange={setProducts} />
               : <label key={key}>{filterNames[key]}
@@ -273,7 +279,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
             </label>
             <label>Desde <input type="date" value={from} max={until || undefined} onChange={event => setFrom(event.target.value)} /></label>
             <label>Hasta <input type="date" value={until} min={from || undefined} onChange={event => setUntil(event.target.value)} /></label>
-            <button type="button" className="cell-button filter-clear" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setProducts([]); setFrom(""); setUntil(""); setOnlyAction(false); setReasonCluster(null); setOnlyFastTrack(false); }}>Limpiar filtros</button>
+            <button type="button" className="cell-button filter-clear" disabled={!selected && !onlyAction} onClick={() => { setFilters({}); setCaseFilter(""); setProducts([]); setFrom(""); setUntil(""); setOnlyAction(false); setReasonCluster(null); setOnlyFastTrack(false); }}>Limpiar filtros</button>
           </div>
         </details>
         {(missing > 0 || moved > 0) && <p className="onboarding-message" role="status">
@@ -304,7 +310,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                   priority={Boolean(info?.actionable)} loading={!result} expanded={open} onExpand={() => setExpanded(open ? null : deal.id)} />
                   : <button type="button" className="onboarding-row" aria-expanded={open} onClick={() => setExpanded(open ? null : deal.id)}>
                   <span className="onboarding-identity">
-                    <strong>{deal.name}</strong>
+                    <strong>{deal.name}</strong>{deal.useCases && <small>{caseCombination(deal)}</small>}
                     <small>{[info?.kind, ...(info?.products ?? [])].filter(Boolean).join(" · ") || "—"}</small>
                     {reasons.length > 0 && <small className="onboarding-reasons">Motivo · {reasons.join(" · ")}</small>}
                     {context?.sspp && <small className="onboarding-reasons onboarding-sspp-reason">Alerta SSPP · {context.sspp}</small>}
@@ -358,6 +364,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                 </div>}
               </div>
               {open && <div className="onboarding-details">
+                <DiioDetail id={deal.id} name={deal.name} />
                 {rollout && <ol className="rollout-path" aria-label="Hitos hacia el inicio de servicio">
                   {progress?.milestones.map(event => <li key={event.label}><small>{event.label}</small><strong>{dateLabel(event.at)}</strong></li>)}
                   <li aria-current="step"><small>Marcha blanca · E7</small><strong>{dateLabel(progress?.enteredAt ?? null)}</strong></li>

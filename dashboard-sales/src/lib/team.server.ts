@@ -1,3 +1,4 @@
+import { caseCombination } from './diio-use-cases';
 import { acquisitionOf } from "./deal-segment";
 import type { DealDTO, Drilldown, Tone } from "./pulse-types";
 import type { Props, RawDeal } from "./pulse.server";
@@ -290,6 +291,12 @@ function buildWrScope(
       of: (row: ClosedDeal) => dim.of(row.deal.properties),
     })),
     {
+      id: "useCases",
+      label: "Caso de uso",
+      help: "Combinaciones actuales de Diio. Cada negocio cuenta una vez, incluso si tiene varios casos.",
+      of: (row: ClosedDeal) => caseCombination(row.dto),
+    },
+    {
       id: "industry",
       label: "Industria de la empresa",
       help: "Industria de la empresa asociada al deal en HubSpot (propiedad industry de la compañía).",
@@ -303,7 +310,7 @@ function buildWrScope(
       const key = dim.of(row);
       let bucket = map.get(key);
       if (!bucket) {
-        const slug = `${id}-${dim.id}-${key.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}`;
+        const slug = dim.id === "useCases" ? `${id}-useCases-${map.size}` : `${id}-${dim.id}-${key.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}`;
         bucket = {
           key,
           label: key,
@@ -331,7 +338,7 @@ function buildWrScope(
       }
       bucket.total += 1;
     }
-    const buckets = [...map.values()].sort((a, b) => b.total - a.total).slice(0, 12);
+    const buckets = [...map.values()].sort((a, b) => b.total - a.total).slice(0, dim.id === "useCases" ? map.size : 12);
     for (const bucket of buckets) {
       push(bucket.wonModal, `${name} · ganados en ${bucket.label}`, `${bucket.wonDeals.length} deals ganados (histórico)`, bucket.wonDeals);
       push(bucket.lostModal, `${name} · perdidos en ${bucket.label}`, `${bucket.lostDeals.length} deals perdidos (histórico)`, bucket.lostDeals);
@@ -942,6 +949,7 @@ export async function buildTeamReport(): Promise<TeamScorecardReport> {
   const currentLabel = `${currentPeriod.replace("-", " ")} · hoja de vida comercial`;
 
   return {
+    diioCasesVersion: 1,
     generatedAt: new Date(now).toISOString(),
     currentPeriod,
     currentLabel,

@@ -1,3 +1,5 @@
+import { CaseFilter } from './UseCases';
+import { caseCombination, matchesCase } from '@/lib/diio-use-cases';
 import { useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -27,6 +29,7 @@ export function PipelineHistory({
   scopeLabel: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [caseFilter, setCaseFilter] = useState("");
   const [year, setYear] = useState("all");
   const [kind, setKind] = useState<PipelineEventKind>("generated");
   const [source, setSource] = useState("all");
@@ -35,6 +38,7 @@ export function PipelineHistory({
   const events = pipelineHistory(journeys);
   const scoped = events.filter(
     (row) =>
+      matchesCase(row.deal, caseFilter) &&
       (year === "all" || row.date.startsWith(year)) &&
       (source === "all" || row.source === source) &&
       normalize(`${row.deal.name} ${row.deal.owner} ${row.deal.source ?? ""}`).includes(
@@ -105,6 +109,7 @@ export function PipelineHistory({
               </option>
             ))}
           </select>
+          <CaseFilter deals={events.map(row => row.deal)} value={caseFilter} onChange={value => { setCaseFilter(value); setMonth(""); }} />
           <label>
             <input
               aria-label="Buscar en histórico de pipeline"
@@ -201,7 +206,7 @@ export function PipelineHistory({
             <div className="service-directory-row" key={`${row.kind}:${row.deal.id}`}>
               <div>
                 <a href={row.deal.url} target="_blank" rel="noopener noreferrer">
-                  {row.deal.name}
+                  {row.deal.name}{row.deal.useCases && <small>{caseCombination(row.deal)}</small>}
                   <ExternalLink size={12} />
                 </a>
                 <small>

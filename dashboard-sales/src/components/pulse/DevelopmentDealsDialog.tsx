@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -57,6 +60,8 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
     </div>
     <div className="development-identity">
       <h3><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> · Abrir en HubSpot</span></a></h3>
+      <DiioDetail id={deal.id} name={deal.name} />
+      {deal.useCases && <small>{caseCombination(deal)}</small>}
       {deal.owner && <p>{deal.owner}</p>}
     </div>
     {signals && (signals.advanceStatus || signals.viability || signals.projectStatus || signals.launchRisk) &&
@@ -95,6 +100,7 @@ export function DevelopmentDealCards({ deals, details, contacts, loadingContact,
   deals: DealDTO[]; details: SignalsById | undefined; contacts: Record<string, DevelopmentDealActivity> | undefined;
   loadingContact: boolean; today: string;
 }) {
+  const [caseFilter, setCaseFilter] = useState("");
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const cards = useMemo(() => deals.map(deal => {
@@ -105,11 +111,12 @@ export function DevelopmentDealCards({ deals, details, contacts, loadingContact,
     a.deal.name.localeCompare(b.deal.name, 'es')), [deals, details, today]);
 
   const query = findable(search.trim());
-  const searched = cards.filter(({ deal }) => !query || findable(deal.name + ' ' + deal.owner).includes(query));
+  const searched = cards.filter(({ deal }) => matchesCase(deal, caseFilter) && (!query || findable(deal.name + ' ' + deal.owner).includes(query)));
   const visible = searched.filter(({ health }) => filter === 'all' || health === filter);
   if (!deals.length) return <p className="development-message">No hay deals en desarrollo para los filtros actuales.</p>;
   return <>
     <div className="development-toolbar">
+      <CaseFilter deals={deals} value={caseFilter} onChange={setCaseFilter} />
       <div className="development-filters" role="group" aria-label="Filtrar por estado">
         {(['all', ...priority] as const).map(key => {
           const count = key === 'all' ? searched.length : searched.filter(({ health }) => health === key).length;

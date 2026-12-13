@@ -96,7 +96,7 @@ export const getTeamReport = createServerFn({ method: "GET" })
       import("./team.server"),
       import("./report-cache.server"),
     ]);
-    return withSnapshot("team", data.fresh, buildTeamReport, undefined, data.force);
+    return withSnapshot("team", data.fresh, buildTeamReport, report => report.diioCasesVersion === 1, data.force);
   });
 
 export const getInsightsReport = createServerFn({ method: "GET" })
@@ -107,7 +107,7 @@ export const getInsightsReport = createServerFn({ method: "GET" })
       import("./insights.server"),
       import("./report-cache.server"),
     ]);
-    return withSnapshot("insights", data.fresh, () => buildInsightsReport(data.force), report => report.lossEntryDatesVersion === "native-loss-entry/v1" && report.lossClusterVersion === LOSS_CLUSTER_VERSION, data.force);
+    return withSnapshot("insights", data.fresh, () => buildInsightsReport(data.force), report => report.diioCasesVersion === 1 && report.lossEntryDatesVersion === "native-loss-entry/v1" && report.lossClusterVersion === LOSS_CLUSTER_VERSION, data.force);
   });
 
 export const getCoachingReport = createServerFn({ method: "GET" })

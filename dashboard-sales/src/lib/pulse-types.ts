@@ -51,6 +51,8 @@ export type DealDTO = {
   /** Fecha de inicio de servicio registrada en HubSpot, en formato YYYY-MM-DD. */
   serviceStartDate?: string | null;
   /** valor crudo de productos_a_contratar */
+  diio?: import('./diio-use-cases').DiioSummary;
+  useCases?: string | null;
   productToHire?: string | null;
   /** valor crudo de dealtype (undefined en snapshots antiguos) */
   dealType?: string | null;
@@ -583,6 +585,7 @@ export type ContactTempScope = {
 };
 
 export type PulseReport = {
+  diioCasesVersion?: 1;
   wonCommissionVersion?: 1 | 2 | 3;
   adoboQualityVersion?: "adobo-quality/v1";
   /** Global executive cards, independent of the report's selected role. */

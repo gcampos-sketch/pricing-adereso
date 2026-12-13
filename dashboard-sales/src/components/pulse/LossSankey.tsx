@@ -1,3 +1,4 @@
+import { analysisLabels, axes, type Axis } from '@/lib/diio-use-cases';
 import { useId, useMemo, useRef, useState } from 'react';
 import { ResponsiveContainer, Sankey } from 'recharts';
 import { buildLossSankey, lossSankeyColumns, type LossSankeyNode, type LossSankeyLink, type LossSankeyGrouping } from '@/lib/loss-sankey';
@@ -13,7 +14,7 @@ import { SankeyTrendLine } from './SankeyTrendLine';
 
 type NodeShape = { x: number; y: number; width: number; height: number; payload: LossSankeyNode };
 type LinkShape = { sourceX: number; sourceY: number; targetX: number; targetY: number; sourceControlX: number; targetControlX: number; linkWidth: number; payload: Omit<LossSankeyLink, 'source' | 'target'> & { source: LossSankeyNode; target: LossSankeyNode } };
-const COLORS = { owner: '#d8bd6f', stage: '#a79bd6', reason: '#79b4b5', activity: '#d99377' };
+const COLORS = { cases: '#65c7af', owner: '#d8bd6f', stage: '#a79bd6', reason: '#79b4b5', activity: '#d99377' };
 const monthFormat = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const formatMonth = (month: string) => monthFormat.format(new Date(`${month}-01T00:00:00Z`));
 const quantity = (count: number) => `${count} ${count === 1 ? 'deal' : 'deals'}`;
@@ -25,15 +26,17 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
 }) {
   const origin = 'all' as const;
   const coverageHelpId = useId();
+  const [diioAxis, setDiioAxis] = useState<Axis>('cases');
   const [grouping, setGrouping] = useState<LossSankeyGrouping>('owner');
   const activityMode = grouping === 'activity';
-  const order = useSankeyColumnOrder('lost', lossSankeyColumns(grouping), activityMode ? 'activity' : 'commercial');
+  const order = useSankeyColumnOrder('lost', lossSankeyColumns(grouping), grouping === 'cases' ? 'cases' : activityMode ? 'activity' : 'commercial');
   const columns = order.order;
   const [channel, setChannel] = useState<LossActivityChannel>('all');
   const [reasonFilter, setReasonFilter] = useState<{ reason: string; scope: string } | null>(null);
   const [selection, setSelection] = useState<{ key: string; scope: string } | null>(null);
   const reasonSelect = useRef<HTMLSelectElement>(null);
   const columnLabels = {
+    cases: analysisLabels[diioAxis],
     owner: grouping === 'team' ? 'Equipo' : 'Comercial',
     reason: 'Motivo de pérdida',
     stage: activityMode ? 'Etapa anterior verificada' : 'Etapa al perderse',
@@ -71,15 +74,15 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   const historicalActivity = useLossSankeyActivity(history.extra, readAt, activityMode);
   const evidence = activity.data?.evidence;
   const loadingActivity = activityMode && activity.isPending && activityDeals.length > 0;
-  const graph = useMemo(() => buildLossSankey(activityDeals, grouping, { evidence, channel }, columns),
-    [activityDeals, grouping, evidence, channel, columns]);
-  const selectionScope = JSON.stringify([scope, periods, readAt, basis, selectedMonth, grouping, channel, selectedReason]);
+  const graph = useMemo(() => buildLossSankey(activityDeals, grouping, { evidence, channel }, columns, diioAxis),
+    [activityDeals, grouping, evidence, channel, columns, diioAxis]);
+  const selectionScope = JSON.stringify([scope, periods, readAt, basis, selectedMonth, diioAxis, grouping, channel, selectedReason]);
   const anchor = selection?.scope === selectionScope ? graph.nodes.find(node => node.key === selection.key) : undefined;
   const routeIds = useMemo(() => anchor && new Set(anchor.deals.map(deal => deal.id)), [anchor]);
   const fromDepth = anchor ? columns.indexOf(anchor.kind) : 0;
   const trendSeries = useMemo(() => {
     const historyEvidence = { ...evidence, ...historicalActivity.data?.evidence };
-    const historicalGraph = buildLossSankey(history.historyDeals, grouping, { evidence: historyEvidence, channel }, columns);
+    const historicalGraph = buildLossSankey(history.historyDeals, grouping, { evidence: historyEvidence, channel }, columns, diioAxis);
     const dayOf = (deal: InsightDeal) => utcSankeyDay(lossSankeyDate(deal, basis, readAt));
     const observations = historicalGraph.nodes.flatMap(node => node.deals.map(deal => ({
       row: node.key, id: deal.id, days: [dayOf(deal)],
@@ -96,7 +99,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
       const requiresActivity = activityMode && (node.kind !== 'reason' || (traced && anchor?.kind !== 'reason'));
       return (traced ? requiresActivity ? selectedActivity : selected : requiresActivity ? activity : simple)([node.key]);
     };
-  }, [activityMode, anchor, basis, channel, columns, entryDatesAvailable, evidence, grouping, historicalActivity.data, history, readAt]);
+  }, [activityMode, anchor, basis, channel, columns, diioAxis, entryDatesAvailable, evidence, grouping, historicalActivity.data, history, readAt]);
   const context = JSON.stringify([selectionScope, columns, anchor?.key, graph.deals.map(deal => deal.id)]);
   type Inspection = { key: string; title: string; count: number; amount: number; deals: InsightDeal[] };
   const [inspection, setInspection] = useState<(Inspection & { context: string }) | null>(null);
@@ -112,14 +115,20 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
   };
   return <section className="rep-chart loss-sankey" aria-label="Sankey de deals perdidos">
     <div className="loss-sankey-heading"><div><h2 className="pulse-h2">¿Dónde se pierden los deals?</h2><p>{scope}{monthLabel && ` · ${monthLabel}`} · {basis === "entry" ? "Por entrada a perdido" : "Por cierre"} · {quantity(graph.deals.length)} · {money(graph.deals.reduce((total, deal) => total + deal.amountValue, 0))} MRR</p></div>
-      <span className="loss-sankey-unit">Ancho = cantidad de deals</span></div>
+      <span className="loss-sankey-unit">Ancho = cantidad de deals{grouping === 'cases' && ' · Una combinación actual por deal'}</span></div>
     <div className="loss-sankey-controls">
       <SankeyOrderControl columns={columns.map(key => ({ key, label: columnLabels[key] }))} onOrder={order.setOrder} onReset={order.resetOrder} />
       <div className="loss-sankey-control"><span>Agrupar</span><div className="tabs" role="group" aria-label="Agrupación del Sankey">
         <button type="button" className="tab" aria-pressed={grouping === 'owner'} data-active={grouping === 'owner'} onClick={() => setGrouping('owner')}>Por comercial</button>
         <button type="button" className="tab" aria-pressed={grouping === 'team'} data-active={grouping === 'team'} onClick={() => setGrouping('team')}>Por equipo</button>
+        <button type="button" className="tab" aria-pressed={grouping === 'cases'} data-active={grouping === 'cases'} onClick={() => setGrouping('cases')}>Por Diio</button>
         <button type="button" className="tab" aria-pressed={activityMode} data-active={activityMode} onClick={() => setGrouping('activity')}>Por actividad</button>
       </div></div>
+      {grouping === 'cases' && <label className="loss-sankey-control"><span>Propiedad Diio</span>
+        <select value={diioAxis} onChange={event => setDiioAxis(event.target.value as Axis)}>
+          {axes.map(key => <option key={key} value={key}>{analysisLabels[key]}</option>)}
+        </select>
+      </label>}
       <div className="loss-sankey-control"><span>Fecha del período</span><div className="tabs" role="group" aria-label="Fecha del Sankey">
         <button type="button" className="tab" aria-pressed={basis === 'entry'} data-active={basis === 'entry'} onClick={() => setBasis('entry')} title="Última entrada registrada a la etapa perdida actual. Sin sustituir fechas ausentes por cierre o creación.">Entrada a deal perdido</button>
         <button type="button" className="tab" aria-pressed={basis === 'close'} data-active={basis === 'close'} onClick={() => setBasis('close')}>Fecha de cierre</button>
@@ -188,13 +197,13 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
           <div className="loss-sankey-columns">{columns.map(kind => <span key={kind}>{columnLabels[kind]}</span>)}</div>
           <ResponsiveContainer width="100%" height={height}>
             <Sankey key={`${grouping}:${columns.join(',')}`} data={graph} role="group" aria-label="Recorrido de negocios perdidos"
-              nodeWidth={12} nodePadding={42} iterations={48} sort={false} margin={{ top: 22, right: 190, bottom: 22, left: activityMode ? 164 : 120 }}
+              nodeWidth={12} nodePadding={42} iterations={48} sort={false} margin={{ top: 22, right: 190, bottom: 22, left: grouping === 'cases' ? 192 : activityMode ? 164 : 120 }}
               node={(props: NodeShape) => {
                 const { x, y, width, height: nodeHeight, payload: node } = props;
                 const title = `${columnLabels[node.kind]} · ${node.name}`;
                 const first = node.kind === columns[0];
                 const center = y + nodeHeight / 2;
-                const leftLabelWidth = activityMode ? 156 : 112;
+                const leftLabelWidth = grouping === 'cases' ? 184 : activityMode ? 156 : 112;
                 const labelX = first ? x - 10 : x + width + 10;
                 const matched = routeIds && columns.indexOf(node.kind) >= fromDepth ? node.deals.filter(deal => routeIds.has(deal.id)) : [];
                 const shown = matched.length ? matched : node.deals;
@@ -204,7 +213,7 @@ export function LossSankey({ deals, periods, scope, readAt, entryDatesAvailable,
                 const amount = shown.reduce((total, deal) => total + deal.amountValue, 0);
                 const series = trendSeries(node, matched.length > 0);
                 const trend = sankeyTrendSummary(series);
-                const maxLabel = first && !activityMode ? 17 : 26;
+                const maxLabel = first && !activityMode && grouping !== 'cases' ? 17 : 26;
                 const focus = () => setHover({ key: node.key, title, count: shown.length, amount, deals: shown });
                 const activate = () => setSelection(active ? null : { key: node.key, scope: selectionScope });
                 const partial = matched.length > 0 && matched.length < node.deals.length;

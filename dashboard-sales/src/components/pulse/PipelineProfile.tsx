@@ -1,3 +1,6 @@
+import { DiioDetail } from './DiioDetail';
+import { CaseFilter } from './UseCases';
+import { matchesCase, caseCombination } from '@/lib/diio-use-cases';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink } from 'lucide-react';
@@ -30,6 +33,11 @@ const emptyMeetings: MeetingEvent[] = [];
 const dimensionStorage = 'adereso_pipeline_profile_intermediates_v1';
 const axis: Record<ProfileFlowColumn['key'], { width: number; color: string }> = {
   type: { width: 166, color: '#9e94f8' },
+  channels: { width: 198, color: '#a99ce5' },
+  volume: { width: 184, color: '#71c9cc' },
+  spiced: { width: 178, color: '#91b5de' },
+  kpi: { width: 186, color: '#d8bd6f' },
+  cases: { width: 218, color: '#65c7af' },
   industry: { width: 174, color: '#8daeff' },
   size: { width: 172, color: '#71c9cc' },
   status: { width: 152, color: '#8bcaa9' },
@@ -119,15 +127,17 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
   intermediates: readonly ProfileIntermediate[];
   onIntermediates: (selection: readonly ProfileIntermediate[]) => void;
 }) {
+  const [caseFilter, setCaseFilter] = useState("");
   const [clusterKey, setClusterKey] = useState('all');
   const [drill, setDrill] = useState<Drill | null>(null);
   const [selection, setSelection] = useState<TraceSelection | null>(null);
   const origin = useRef<Element | null>(null);
   const chartViewport = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
-  const population = useMemo(() => report.deals.filter(deal =>
+  const bySegment = useMemo(() => report.deals.filter(deal =>
     !segmentLabels[segment] || deal.segment === segmentLabels[segment],
   ), [report, segment]);
+  const population = useMemo(() => bySegment.filter(deal => matchesCase(deal, caseFilter)), [bySegment, caseFilter]);
   const scope = useMemo(() => scopePipelineProfile(population, meetingReport?.events ?? emptyMeetings, periods,
     Math.max(Date.parse(report.readAt), Date.parse(meetingReport?.fetchedAt ?? report.readAt)), basis,
   ), [population, meetingReport, periods, report.readAt, basis]);
@@ -222,6 +232,9 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
   };
 
   return <>
+    <CaseFilter deals={bySegment} value={caseFilter} onChange={value => {
+      setCaseFilter(value); setSelection(null); setClusterKey('all'); setDrill(null);
+    }} />
     {clusters.length > 0 && <section className="pipeline-profile-clusters" aria-labelledby="pipeline-profile-mrr">
       <h3 id="pipeline-profile-mrr">Rangos de MRR por negocio</h3>
       <div role="group" aria-labelledby="pipeline-profile-mrr">
@@ -256,7 +269,7 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
         : 'Cobertura parcial de reuniones según el historial disponible en HubSpot. ')}
       {meetingReport?.source === 'diio-hubspot' && (!meetingReport.complete || meetingReport.unresolved > 0) && 'La cobertura de reuniones es parcial. '}
       {basis === 'meetings' && 'Se incluyen reuniones con un negocio vinculado en este alcance. '}
-      Industria, tamaño, etapa y productos reflejan los datos actuales del negocio.
+      Casos de uso, industria, tamaño, etapa y productos reflejan los datos actuales del negocio.
     </p>
     {deals.length ? <>
       <section className="pipeline-profile-panel" aria-labelledby="pipeline-profile-chart">
@@ -408,11 +421,11 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
         <DialogDescription>{number.format(drill.deals.length)} negocios del alcance seleccionado.</DialogDescription>
         <div className="pipeline-profile-scroll" tabIndex={0} role="region" aria-label="Negocios del detalle">
           <table className="pipeline-profile-table">
-            <thead><tr><th scope="col">Negocio</th><th scope="col">Tipo</th><th scope="col">Industria y tamaño</th><th scope="col">Etapa actual</th><th scope="col">Productos y cantidades</th><th scope="col">MRR</th><th scope="col">Setup / OTF</th>
+            <thead><tr><th scope="col">Negocio</th><th scope="col">Tipo</th><th scope="col">Casos de uso</th><th scope="col">Industria y tamaño</th><th scope="col">Etapa actual</th><th scope="col">Productos y cantidades</th><th scope="col">MRR</th><th scope="col">Setup / OTF</th>
               {basis === 'meetings' && <th scope="col">Reuniones</th>}</tr></thead>
             <tbody>{[...drill.deals].sort((a, b) => a.name.localeCompare(b.name, 'es')).map(deal => <tr key={deal.id}>
               <th scope="row"><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ExternalLink size={12} aria-hidden="true" /></a><small>{deal.owner}</small></th>
-              <td>{deal.typeLabel}</td><td>{deal.industry}<small>{deal.size}</small></td>
+              <td>{deal.typeLabel}</td><td>{caseCombination(deal)} <DiioDetail id={deal.id} name={deal.name} /></td><td>{deal.industry}<small>{deal.size}</small></td>
               <td>{deal.stageLabel}<small>{profileStatus(deal.stage)}</small></td>
               <td>{productCombination(deal)}
                 {profileQuantityKeys.map(field => {
