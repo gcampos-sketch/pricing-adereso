@@ -102,21 +102,38 @@ export function atServiceStart(h: History) {
 
 async function readStartHistory(projects: ClientProgressProject[]) {
   const delivered = projects.filter(p => p.stage === SERVICE_STARTED);
-  for (let i=0; i<delivered.length; i+=100) {
-    const batch = delivered.slice(i,i+100);
-    const response = await gateway<{results:{id:string;propertiesWithHistory?:History}[]}>(
+  // Use the native stage entry even when a history batch is unavailable.
+  for (const p of delivered) p.startDay = p.entries[SERVICE_STARTED] || null;
+  async function read(batch: ClientProgressProject[], retry = true): Promise<void> {
+    const response = await gateway<{results?:{id:string;propertiesWithHistory?:History}[]}>(
       '/crm/v3/objects/deals/batch/read', { method:'POST', body:JSON.stringify({
-        inputs:batch.map(({id})=>({id})), properties:['dealstage'], propertiesWithHistory:startFields
+        inputs:batch.map(({id})=>({id})), properties:[], propertiesWithHistory:startFields
       }) }).catch(() => null);
-    if (!response) continue;
-    for (const item of response.results) {
-      const project = batch.find(p => p.id === item.id);
-      if (project && item.propertiesWithHistory) Object.assign(project, atServiceStart(item.propertiesWithHistory));
+    const histories = new Map((response?.results ?? []).map(item => [item.id,item.propertiesWithHistory]));
+    const missing: ClientProgressProject[] = [];
+    for (const p of batch) {
+      const history = histories.get(p.id);
+      if (!history?.['dealstage']?.some(v => v.value === SERVICE_STARTED)) {
+        missing.push(p);
+        continue;
+      }
+      Object.assign(p, atServiceStart(history));
     }
+    if (!missing.length) return;
+    if (!retry) {
+      console.warn('[client-progress] stage 8 history unavailable', missing.length);
+      return;
+    }
+    for (let i=0;i<missing.length;i+=10) await read(missing.slice(i,i+10), false);
+  }
+  // Limit requests with history to 50, and cap concurrent batches.
+  for (let i=0;i<delivered.length;i+=150) {
+    const group = delivered.slice(i,i+150);
+    await Promise.all([0,50,100].filter(n=>n<group.length).map(n=>read(group.slice(n,n+50))));
   }
 }
 
-const CACHE = 'client-progress/v7';
+const CACHE = 'client-progress/v8';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
