@@ -101,6 +101,15 @@ body.side-off .document-brand {display:block;}
 /* Quiet rail: a persistent active marker, a soft hover, and lightweight labels. */
 .apprail {gap:18px;padding-bottom:82px;background:rgba(15,17,22,.94);backdrop-filter:blur(20px);border-right-color:rgba(255,255,255,.055);}
 .apprail .ar-brand {flex-shrink:0;}
+/* Inicio compartido: el primer cuadrado del logotipo contiene el isotipo. */
+#apprail .ar-brand[data-tool="home"] > :is(img,svg) {display:none;}
+#apprail .ar-brand[data-tool="home"]::before {
+  content:"";
+  display:block;
+  width:28px;
+  height:28px;
+  background:url("./logoadereso.webp") left center / auto 100% no-repeat;
+}
 .ar-sections {flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent;}
 .ar-group {display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 0 18px;margin:0 0 18px;position:relative;}
 .ar-group:not(:last-child)::after {content:'';position:absolute;bottom:0;width:24px;height:1px;background:rgba(255,255,255,.08);}
