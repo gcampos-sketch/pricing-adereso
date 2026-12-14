@@ -1,3 +1,4 @@
+import { levelField } from './discovery-flow';
 import { analysisFields } from './diio-use-cases';
 /**
  * Capa compartida de acceso a HubSpot: gateway con throttling, caché en memoria
@@ -213,7 +214,7 @@ function commercialProps(managedStageIds: string[]): string[] {
     "tamano_de_empresa_deal",
     "tamano_empresa_empleados",
     "deal_currency_code",
-    ...analysisFields, "industria_deal",
+    ...analysisFields, "industria_deal", levelField,
     "hs_v2_time_in_current_stage",
     "hs_v2_date_entered_174677684",
     "hs_v2_date_entered_173990327",

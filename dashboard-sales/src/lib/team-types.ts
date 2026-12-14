@@ -85,6 +85,7 @@ export type RepScorecard = {
 
 export type TeamScorecardReport = {
   diioCasesVersion?: 1;
+  discovery?: import('./discovery-flow').DiscoveryRow[];
   generatedAt: string;
   currentPeriod: string;
   currentLabel: string;

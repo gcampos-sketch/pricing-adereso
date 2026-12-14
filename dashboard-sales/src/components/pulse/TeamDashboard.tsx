@@ -6,6 +6,7 @@ import { DealModal } from "./DealModal";
 import { CompactFilterBar } from "./FilterBar";
 import { MiniBars, MiniLine } from "./MiniCharts";
 import { Metric } from "./PulseDashboard";
+import { DiscoveryFlow } from "./DiscoveryFlow";
 import { WinRateCross } from "./WinRateCross";
 import { TimeToService } from "./TimeToService";
 import type { Drilldown, Tone } from "@/lib/pulse-types";
@@ -504,6 +505,14 @@ export function TeamDashboard({
           onBack={() => setRepId("team")}
         />
       ) : null}
+
+      {report.discovery && <DiscoveryFlow
+        key={[year, quarter, role, repId].join('-')}
+        data={report.discovery}
+        reps={roleReps.filter(rep => repId === "team" || rep.id === repId)}
+        periods={selectedPeriods}
+        range={rangeLabel}
+      />}
 
       {wrScope ? (
         <WinRateCross
