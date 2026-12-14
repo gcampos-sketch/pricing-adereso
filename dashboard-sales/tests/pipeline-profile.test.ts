@@ -127,3 +127,14 @@ test('quantities and setup use only native fields and shared quantities are neve
   expect(profileMoneyStats([single, verifiedMoney], 'setup')).toEqual([{ currency: 'USD', known: 1, total: 0, typical: 0 }]);
   expect(profileMoneyStats([verifiedMoney])).toEqual([]);
 });
+
+test('optional Adobo ICP axes preserve unknowns, unvalidated fit and score boundaries', () => {
+  const columns = profileFlowColumns(['size', 'icpFit', 'icpScore', 'status'], new Map());
+  expect(columns.map(c => c.key)).toEqual(['type', 'size', 'icpFit', 'icpScore', 'status', 'products']);
+  const values = ['0', '19.9', '20', '40', '60', '80', '100', '101', '-1', '', null];
+  expect(values.map(icpScore => columns[3]!.value(deal('1', { icpScore })))).toEqual([
+    '0–<20', '0–<20', '20–<40', '40–<60', '60–<80', '80–100', '80–100', 'Sin dato', 'Sin dato', 'Sin dato', 'Sin dato',
+  ]);
+  expect(['alto', 'medio', 'bajo', 'no_validado', null, 'other'].map(icpFit =>
+    columns[2]!.value(deal('1', { icpFit })))).toEqual(['Alto', 'Medio', 'Bajo', 'No validado', 'Sin dato', 'Sin dato']);
+});

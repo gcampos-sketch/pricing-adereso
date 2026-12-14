@@ -1,3 +1,4 @@
+import { icpScoreValue } from '@/lib/loss-prior-score';
 import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter } from './UseCases';
@@ -13,7 +14,7 @@ import { getPipelineProfile } from '@/lib/pipeline-profile.functions';
 import { getMeetingMetrics } from '@/lib/pulse.functions';
 import {
   defaultProfileIntermediates, missingProduct, pipelineProductRanking, productCombination, profileBusinessType,
-  profileFlowColumns, profileIntermediateChoices, profileIntermediateKeys, profileIntermediateTitles, profileStatus, scopePipelineProfile,
+  profileFlowColumns, profileIcpFit, profileIntermediateChoices, profileIntermediateKeys, profileIntermediateTitles, profileStatus, scopePipelineProfile,
   type PipelineProfileDeal, type PipelineProfileReport, type ProfileCohort, type ProfileFlowColumn, type ProfileIntermediate,
 } from '@/lib/pipeline-profile';
 import type { MeetingEvent, MeetingReport } from '@/lib/meeting-metrics';
@@ -40,6 +41,8 @@ const axis: Record<ProfileFlowColumn['key'], { width: number; color: string }> =
   kpi: { width: 186, color: '#d8bd6f' },
   cases: { width: 218, color: '#65c7af' },
   industry: { width: 174, color: '#8daeff' },
+  icpFit: { width: 158, color: '#9fc99c' },
+  icpScore: { width: 172, color: '#b6a3ed' },
   size: { width: 172, color: '#71c9cc' },
   status: { width: 152, color: '#8bcaa9' },
   mrr: { width: 180, color: '#e89aa3' },
@@ -270,7 +273,7 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
         : 'Cobertura parcial de reuniones según el historial disponible en HubSpot. ')}
       {meetingReport?.source === 'diio-hubspot' && (!meetingReport.complete || meetingReport.unresolved > 0) && 'La cobertura de reuniones es parcial. '}
       {basis === 'meetings' && 'Se incluyen reuniones con un negocio vinculado en este alcance. '}
-      Casos de uso, industria, tamaño, etapa y productos reflejan los datos actuales del negocio.
+      Casos de uso, industria, tamaño, ICP, etapa y productos reflejan los datos actuales del negocio.
     </p>
     {deals.length ? <>
       <section className="pipeline-profile-panel" aria-labelledby="pipeline-profile-chart">
@@ -423,11 +426,15 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
         <DialogDescription>{number.format(drill.deals.length)} negocios del alcance seleccionado.</DialogDescription>
         <div className="pipeline-profile-scroll" tabIndex={0} role="region" aria-label="Negocios del detalle">
           <table className="pipeline-profile-table">
-            <thead><tr><th scope="col">Negocio</th><th scope="col">Tipo</th><th scope="col">Casos de uso<DiioSource /></th><th scope="col">Industria y tamaño</th><th scope="col">Etapa actual</th><th scope="col">Productos y cantidades</th><th scope="col">MRR</th><th scope="col">Setup / OTF</th>
+            <thead><tr><th scope="col">Negocio</th><th scope="col">Tipo</th><th scope="col">Casos de uso<DiioSource /></th><th scope="col">Industria y tamaño</th>{intermediates.includes('icpFit') && <th scope="col">ICP Fit Adobo</th>}
+              {intermediates.includes('icpScore') && <th scope="col">ICP Score Adobo</th>}
+              <th scope="col">Etapa actual</th><th scope="col">Productos y cantidades</th><th scope="col">MRR</th><th scope="col">Setup / OTF</th>
               {basis === 'meetings' && <th scope="col">Reuniones</th>}</tr></thead>
             <tbody>{[...drill.deals].sort((a, b) => a.name.localeCompare(b.name, 'es')).map(deal => <tr key={deal.id}>
               <th scope="row"><a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ExternalLink size={12} aria-hidden="true" /></a><small>{deal.owner}</small></th>
               <td>{deal.typeLabel}</td><td>{caseCombination(deal)} <DiioDetail id={deal.id} name={deal.name} /></td><td>{deal.industry}<small>{deal.size}</small></td>
+              {intermediates.includes('icpFit') && <td>{profileIcpFit(deal)}</td>}
+              {intermediates.includes('icpScore') && <td>{icpScoreValue(deal.icpScore) ?? 'Sin dato'}</td>}
               <td>{deal.stageLabel}<small>{profileStatus(deal.stage)}</small></td>
               <td>{productCombination(deal)}
                 {profileQuantityKeys.map(field => {
