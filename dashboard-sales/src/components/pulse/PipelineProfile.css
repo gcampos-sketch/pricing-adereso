@@ -360,3 +360,34 @@
   padding-inline-end: 24px;
   overflow-wrap: anywhere;
 }
+
+.pipeline-profile-route-controls .profile-route-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  min-height: 30px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--foreground);
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.pipeline-profile-route-controls .profile-route-chip:hover,
+.pipeline-profile-route-controls .profile-route-chip:focus-visible {
+  border-color: var(--brand);
+}
+
+.pipeline-profile-node[aria-pressed=true] .pipeline-profile-label {
+  stroke: var(--brand);
+  stroke-width: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline-profile-node, .pipeline-profile-label, .pipeline-profile-link {
+    transition: opacity 180ms ease, fill-opacity 180ms ease, fill 180ms ease;
+  }
+}
