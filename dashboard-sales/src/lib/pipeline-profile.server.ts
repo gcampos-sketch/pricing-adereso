@@ -8,7 +8,7 @@ import { profileQuantityKeys, readProfilePricing } from './pipeline-profile-pric
 
 const properties = [
   'pipeline', 'dealname', 'dealstage', 'hubspot_owner_id', 'dealtype', 'fuente_de_creacion',
-  'negocio_inbound', ...analysisFields, 'industria_deal', 'tamano_de_empresa_deal', 'tamano_empresa_empleados',
+  'negocio_inbound', 'adobo_icp_fit', 'adobo_icp_score', ...analysisFields, 'industria_deal', 'tamano_de_empresa_deal', 'tamano_empresa_empleados',
   'productos_a_contratar', 'hs_v2_date_entered_1144383754', 'hs_v2_date_entered_171385863',
   'hs_mrr', 'otf', 'deal_currency_code', ...profileQuantityKeys,
 ];
@@ -18,7 +18,7 @@ const label = (labels: ReadonlyMap<string, string>, raw: string | null | undefin
 };
 
 export async function readPipelineProfile(role: RoleFilter, owner: string): Promise<PipelineProfileReport> {
-  const report = await getCached('pipeline-profile/v3', 90_000, async (): Promise<Omit<PipelineProfileReport, 'deals'> & { deals: (PipelineProfileReport['deals'][number] & { ownerId: string })[] }> => {
+  const report = await getCached('pipeline-profile/v4', 90_000, async (): Promise<Omit<PipelineProfileReport, 'deals'> & { deals: (PipelineProfileReport['deals'][number] & { ownerId: string })[] }> => {
     const [records, owners, types, industries, sizes, products] = await Promise.all([
       readCompleteCommercialRecords(properties), getOwners(), getPropertyOptionLabels('dealtype'),
       getPropertyOptionLabels('industria_deal'), getPropertyOptionLabels('tamano_empresa_empleados'),
@@ -40,6 +40,8 @@ export async function readPipelineProfile(role: RoleFilter, owner: string): Prom
           segment: segmentOf(p),
           diio: diioSummary(p), useCases: p[DIIO_USE_CASES]?.trim() || null,
           industry: label(industries, p['industria_deal']) || missingIndustry,
+          icpFit: p['adobo_icp_fit'] ?? null,
+          icpScore: p['adobo_icp_score'] ?? null,
           size: p['tamano_de_empresa_deal']?.trim() || label(sizes, p['tamano_empresa_empleados']) || missingSize,
           products: pipelineProducts(p['productos_a_contratar'], products),
           pricing: readProfilePricing(p),

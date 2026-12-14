@@ -1,3 +1,4 @@
+import { ICP_FIT_LABELS, icpScoreValue } from './loss-prior-score';
 import { axisLabel, caseCombination, NO_CASE } from './diio-use-cases';
 import { LOST_STAGES, WON_STAGES } from './commercial-outcomes';
 import { uniqueMeetingEvents, type MeetingEvent } from './meeting-metrics';
@@ -18,6 +19,8 @@ export type PipelineProfileDeal = {
   useCases?: string | null;
   industry: string;
   size: string;
+  icpFit?: string | null;
+  icpScore?: string | null;
   products: PipelineProduct[];
   pricing: ProfilePricing;
   stage: string;
@@ -92,6 +95,18 @@ export function profileBusinessType(deal: Pick<PipelineProfileDeal, 'type'>) {
   return 'other';
 }
 
+export function profileIcpFit(deal: PipelineProfileDeal) {
+  const fit = deal.icpFit?.trim();
+  return fit && Object.hasOwn(ICP_FIT_LABELS, fit) ? ICP_FIT_LABELS[fit]! : 'Sin dato';
+}
+
+function profileIcpRange(deal: PipelineProfileDeal) {
+  const score = icpScoreValue(deal.icpScore);
+  if (score === null) return 'Sin dato';
+  const start = Math.floor(score / 20) * 20;
+  return start >= 80 ? '80–100' : `${start}–<${start + 20}`;
+}
+
 export const profileIntermediateChoices = [
   ['industry', 'Industria'],
   ['cases', 'Casos de uso'],
@@ -100,6 +115,8 @@ export const profileIntermediateChoices = [
   ['spiced', 'Campos SPICED'],
   ['kpi', 'Medición del KPI'],
   ['size', 'Tamaño de empresa'],
+  ['icpFit', 'ICP Fit Adobo'],
+  ['icpScore', 'ICP Score Adobo'],
   ['status', 'Estado actual'],
   ['mrr', 'Rango de MRR'],
 ] as const;
@@ -120,6 +137,8 @@ export function profileFlowColumns(
     kpi: { value: deal => axisLabel(deal, 'kpi') },
     cases: { value: caseCombination, limit: 8, keep: [NO_CASE], otherLabel: 'Otras combinaciones' },
     industry: { value: deal => deal.industry, limit: 7, keep: [missingIndustry], otherLabel: 'Otras industrias' },
+    icpFit: { value: profileIcpFit, limit: 5 },
+    icpScore: { value: profileIcpRange, limit: 6 },
     size: { value: deal => deal.size, limit: 7, keep: [missingSize], otherLabel: 'Otros tamaños' },
     status: { value: deal => profileStatus(deal.stage) },
     mrr: {
