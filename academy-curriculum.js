@@ -966,7 +966,7 @@ export const AE_ONBOARDING_WEEKS = [
       ]),
       aeDay('Explora el resto de la suite', 15, [
         ['Explica cómo Cassper recupera ventas', [23]],
-        ['Distingue los usos de VoC y sus señales de calidad', [12]],
+        ['Reconoce el retiro de VoC y distingue Experience de las métricas de Desk', [12]],
         ['Elige una métrica de satisfacción y justifica su uso', [11, 'advice-surveys']],
         ['Diseña un ejemplo de campaña en Engage', [10, 'advice-campaigns']],
         ['Arma y prueba un agente en Studio', [9, 'demo-orders']],
