@@ -613,10 +613,10 @@
    const close=el('button','guide-seller-close','×');close.type='button';close.setAttribute('aria-label','Cerrar guía');close.autofocus=true;
    const body=el('section','guide-seller-content guide-doc');header.append(heading,close);dialog.append(header,body);document.body.append(trigger,dialog);
    function venn(){
-    const graphic=svg('svg',{class:'guide-seller-venn',viewBox:'0 0 380 160',role:'img','aria-label':'Diagrama de Venn: habilidades comerciales y dominio del producto. En el cruce, AE: conecta la necesidad con una solución.'});
-    const defs=svg('defs',{}),clip=svg('clipPath',{id:'seller-venn-left'});clip.append(svg('circle',{cx:137,cy:80,r:70}));defs.append(clip);graphic.append(defs);
-    graphic.append(svg('circle',{cx:137,cy:80,r:70,fill:'#202e50',stroke:'#748cc6','stroke-width':1.4}),svg('circle',{cx:243,cy:80,r:70,fill:'#153a35','fill-opacity':.87,stroke:'#68b3a0','stroke-width':1.4}),svg('circle',{cx:243,cy:80,r:70,fill:'#ffdc68','clip-path':'url(#seller-venn-left)'}));
-    for(const [x,y,size,label,color] of [[116,75,13,'Habilidades','#e4ebff'],[116,93,13,'comerciales','#e4ebff'],[264,75,13,'Dominio del','#d5fff0'],[264,93,13,'producto','#d5fff0'],[190,86,16,'AE','#262013']]){
+    const graphic=svg('svg',{class:'guide-seller-venn',viewBox:'0 0 380 192',role:'img','aria-label':'Diagrama de Venn: habilidades comerciales y dominio del producto. En el cruce, AE/KAM: conecta la necesidad con una solución.'});
+    const defs=svg('defs',{}),clip=svg('clipPath',{id:'seller-venn-left'});clip.append(svg('circle',{cx:136,cy:96,r:86}));defs.append(clip);graphic.append(defs);
+    graphic.append(svg('circle',{cx:136,cy:96,r:86,fill:'#202e50',stroke:'#748cc6','stroke-width':1.4}),svg('circle',{cx:244,cy:96,r:86,fill:'#153a35','fill-opacity':.87,stroke:'#68b3a0','stroke-width':1.4}),svg('circle',{cx:244,cy:96,r:86,fill:'#ffdc68','clip-path':'url(#seller-venn-left)'}));
+    for(const [x,y,size,label,color] of [[103,91,13,'Habilidades','#e4ebff'],[103,109,13,'comerciales','#e4ebff'],[277,91,13,'Dominio del','#d5fff0'],[277,109,13,'producto','#d5fff0'],[190,101,13,'AE/KAM','#262013']]){
      const labelNode=svg('text',{x,y,fill:color,'text-anchor':'middle','font-size':size,'font-family':'system-ui,sans-serif','font-weight':700});labelNode.textContent=label;graphic.append(labelNode);
     }
     return graphic;
