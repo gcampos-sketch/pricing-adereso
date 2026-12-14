@@ -1,6 +1,79 @@
 {
-  "updatedAt": "2026-11-22",
+  "updatedAt": "2026-12-11",
   "releases": [
+    {
+      "id": "experience-epa-flows-2026-12-03",
+      "date": "2026-12-03",
+      "product": "Experience + Desk",
+      "title": "Tu encuesta, en un formulario de WhatsApp",
+      "before": "La encuesta tradicional enviaba un mensaje por cada pregunta.",
+      "summary": "El cliente abre un formulario desde WhatsApp y envía todas sus respuestas juntas.",
+      "benefit": "Reúnes la evaluación en una sola interacción y conservas sus respuestas en el ticket y la analítica.",
+      "details": [
+        "Desk prepara automáticamente la plantilla y el formulario según las preguntas de tu EPA; puedes probarlos en la vista previa antes de guardar.",
+        "La plantilla requiere aprobación. Revisa su estado por cuenta; cambiar las preguntas puede requerir otra plantilla.",
+        "Si el formulario no está disponible o falla su envío, Desk intenta el formato tradicional solo si el cliente escribió en las últimas 24 horas. Fuera de esa ventana, la encuesta puede quedar sin enviarse.",
+        "La presentación cambia; se mantienen los resultados y la analítica de satisfacción existentes."
+      ],
+      "availability": "Módulos → Experience (Satisfacción) → Crear o editar EPA → Formato de envío en WhatsApp → Formulario (Flow). Requiere al menos una cuenta de WhatsApp conectada; todas las cuentas seleccionadas deben usar Adereso BSP.",
+      "guide": "https://help.adereso.ai/administrador/8eb5QjUUPugzFCKxNAwGQB/satisfacci%C3%B3n-epa-/ePUu955xxJDrEgr6avLK2m",
+      "visual": "epa-flow",
+      "shareText": "📋 Tu encuesta, en un formulario de WhatsApp\n\nEl cliente abre un formulario desde WhatsApp y envía todas sus respuestas juntas.\n\n✅ Reúnes la evaluación en una sola interacción y conservas sus respuestas en el ticket y la analítica.\n\n📍 Módulos → Experience (Satisfacción) → Crear o editar EPA → Formato de envío en WhatsApp → Formulario (Flow). Requiere al menos una cuenta de WhatsApp conectada; todas las cuentas seleccionadas deben usar Adereso BSP.\n\nℹ️ Desk prepara automáticamente la plantilla y el formulario según las preguntas de tu EPA; puedes probarlos en la vista previa antes de guardar. La plantilla requiere aprobación. Revisa su estado por cuenta; cambiar las preguntas puede requerir otra plantilla. Si el formulario no está disponible o falla su envío, Desk intenta el formato tradicional solo si el cliente escribió en las últimas 24 horas. Fuera de esa ventana, la encuesta puede quedar sin enviarse. La presentación cambia; se mantienen los resultados y la analítica de satisfacción existentes."
+    },
+    {
+      "id": "studio-codigo-segundo-plano-2026-12-02",
+      "date": "2026-12-02",
+      "product": "Studio",
+      "title": "La conversación sigue mientras una tarea termina",
+      "before": "En modo síncrono, el agente esperaba el resultado de la herramienta para continuar.",
+      "summary": "Las herramientas de código pueden trabajar en segundo plano mientras el agente sigue atendiendo.",
+      "benefit": "Puedes responder otras preguntas durante una tarea larga y recuperar su resultado en la misma conversación.",
+      "details": [
+        "En la herramienta de código, elige Modo de ejecución → En segundo plano. Prueba la herramienta y usa Consultar ejecución para revisar su estado y resultado.",
+        "El agente que inició la tarea u otro habilitado que reciba la conversación puede consultar su estado y recuperar el resultado.",
+        "Para volver a consultar más tarde y avisar al cliente, configura una herramienta de Recordatorio programado. El aviso no se genera automáticamente solo por elegir segundo plano.",
+        "Guarda en borrador, prueba la conversación y publica una versión para aplicar el cambio al agente en uso. No reemplaza el modo asíncrono del bot ni migra automáticamente integraciones existentes."
+      ],
+      "availability": "Studio → Herramienta de código → Modo de ejecución → En segundo plano. Requiere configurar cuándo usar la herramienta y cómo consultar su resultado.",
+      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/configurar-y-probar-una-herramienta-de-c%C3%B3digo-en-studio/95uFuwXMLbn4AhEQWqEMis",
+      "visual": "background-code",
+      "shareText": "⏱️ La conversación sigue mientras una tarea termina\n\nLas herramientas de código pueden trabajar en segundo plano mientras el agente sigue atendiendo.\n\n✅ Puedes responder otras preguntas durante una tarea larga y recuperar su resultado en la misma conversación.\n\n📍 Studio → Herramienta de código → Modo de ejecución → En segundo plano. Requiere configurar cuándo usar la herramienta y cómo consultar su resultado.\n\nℹ️ En la herramienta de código, elige Modo de ejecución → En segundo plano. Prueba la herramienta y usa Consultar ejecución para revisar su estado y resultado. El agente que inició la tarea u otro habilitado que reciba la conversación puede consultar su estado y recuperar el resultado. Para volver a consultar más tarde y avisar al cliente, configura una herramienta de Recordatorio programado. El aviso no se genera automáticamente solo por elegir segundo plano. Guarda en borrador, prueba la conversación y publica una versión para aplicar el cambio al agente en uso. No reemplaza el modo asíncrono del bot ni migra automáticamente integraciones existentes."
+    },
+    {
+      "id": "studio-tester-carrusel-2026-11-24",
+      "date": "2026-11-24",
+      "product": "Studio",
+      "title": "El carrusel invita a seguir explorando",
+      "before": "En el tester, la primera tarjeta ocultaba la siguiente y hacía menos evidente que había más opciones.",
+      "summary": "El chat de pruebas muestra parte de la siguiente tarjeta del carrusel y permite avanzar con puntos o deslizando.",
+      "benefit": "Reconoces que hay más opciones y las recorres al probar tu agente.",
+      "details": [
+        "La mejora está disponible en producción en el tester de Studio.",
+        "Es un ajuste de presentación en el chat de pruebas: no añade nuevos formatos a los canales ni cambia cómo WhatsApp presenta sus carruseles."
+      ],
+      "availability": "Studio → Abre tu agente → Probar. Usa una respuesta del agente configurada como carrusel para revisar el recorrido.",
+      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj",
+      "visual": "tester-carousel",
+      "shareText": "🧪 El carrusel invita a seguir explorando\n\nEl chat de pruebas muestra parte de la siguiente tarjeta del carrusel y permite avanzar con puntos o deslizando.\n\n✅ Reconoces que hay más opciones y las recorres al probar tu agente.\n\n📍 Studio → Abre tu agente → Probar. Usa una respuesta del agente configurada como carrusel para revisar el recorrido.\n\nℹ️ La mejora está disponible en producción en el tester de Studio. Es un ajuste de presentación en el chat de pruebas: no añade nuevos formatos a los canales ni cambia cómo WhatsApp presenta sus carruseles."
+    },
+    {
+      "id": "adereso-mcp-clientes-2026-11-19",
+      "date": "2026-11-23",
+      "product": "Desk + Studio",
+      "title": "Consulta Adereso desde Claude o Codex",
+      "before": "La conexión de asistentes a Desk y Studio seguía en pruebas, con habilitaciones pendientes.",
+      "summary": "Conecta tu asistente para consultar tickets y revisar agentes de Adereso desde una conversación.",
+      "benefit": "Pides un resumen del caso o revisas un agente sin llevar manualmente el contexto al asistente.",
+      "details": [
+        "Disponible para todos los clientes. Requiere una credencial con MCP activado y los permisos correspondientes. Tu administrador define qué recursos y agentes puede consultar o modificar.",
+        "Las operaciones disponibles son parciales: no equivalen a todas las funciones de la interfaz. La conexión no concede permisos adicionales por sí sola.",
+        "Empieza con una consulta, como resumir un ticket o listar los agentes autorizados. La credencial se ingresa únicamente en la página de autorización de Adereso."
+      ],
+      "availability": "Administrador → Usuarios de API → Credenciales API → Habilitar MCP. Sigue la guía de conexión de Claude o Codex y confirma los permisos con tu administrador.",
+      "guide": "https://help.adereso.ai/desarrolladores/cYoxdnyRQf4rreHwjirZgZ/conectar-adereso-mcp-con-claude-o-codex/nTKF8wA8axe6emYrEiPqsv",
+      "visual": "assistant-connection",
+      "shareText": "🔗 Consulta Adereso desde Claude o Codex\n\nConecta tu asistente para consultar tickets y revisar agentes de Adereso desde una conversación.\n\n✅ Pides un resumen del caso o revisas un agente sin llevar manualmente el contexto al asistente.\n\n📍 Administrador → Usuarios de API → Credenciales API → Habilitar MCP. Sigue la guía de conexión de Claude o Codex y confirma los permisos con tu administrador.\n\nℹ️ Disponible para todos los clientes. Requiere una credencial con MCP activado y los permisos correspondientes. Tu administrador define qué recursos y agentes puede consultar o modificar. Las operaciones disponibles son parciales: no equivalen a todas las funciones de la interfaz. La conexión no concede permisos adicionales por sí sola."
+    },
     {
       "id": "engage-email-resultados-2026-11-19",
       "date": "2026-11-19",
@@ -20,24 +93,6 @@
       "shareText": "✉️ Campañas de email con resultados a mano\n\nCrea campañas de email desde la interfaz y revisa sus entregas, respuestas y tickets asociados.\n\n✅ Preparas el envío y analizas una o varias campañas sin desarrollar tu propio flujo por API.\n\n📍 En cuentas habilitadas: Engage → Campañas de email para preparar el envío; Analítica → Engage para consultar resultados. El acceso se activa gradualmente.\n\nℹ️ Disponible en producción con habilitación gradual por cuenta. Solicita confirmar el acceso al módulo antes de planificar una campaña. Los resultados permiten filtrar campañas y consultar sus tickets asociados, además de descargar un CSV de una o varias campañas."
     },
     {
-      "id": "adereso-mcp-clientes-2026-11-19",
-      "date": "2026-11-19",
-      "product": "Desk + Studio",
-      "title": "Consulta Adereso desde Claude o Codex",
-      "before": "La conexión de asistentes a Desk y Studio seguía en pruebas, con habilitaciones pendientes.",
-      "summary": "Conecta tu asistente para consultar tickets y revisar agentes de Adereso desde una conversación.",
-      "benefit": "Pides un resumen del caso o revisas un agente sin llevar manualmente el contexto al asistente.",
-      "details": [
-        "Requiere habilitación de MCP para tu cuenta, una credencial con MCP activado y los permisos correspondientes. Tu administrador define qué recursos y agentes puede consultar o modificar.",
-        "Las operaciones disponibles son parciales: no equivalen a todas las funciones de la interfaz. La conexión no concede permisos adicionales por sí sola.",
-        "Empieza con una consulta, como resumir un ticket o listar los agentes autorizados. La credencial se ingresa únicamente en la página de autorización de Adereso."
-      ],
-      "availability": "Administrador → Usuarios de API → Credenciales API → Habilitar MCP. Sigue la guía de conexión de Claude o Codex y confirma los permisos con tu administrador.",
-      "guide": "https://help.adereso.ai/desarrolladores/cYoxdnyRQf4rreHwjirZgZ/conectar-adereso-mcp-con-claude-o-codex/nTKF8wA8axe6emYrEiPqsv",
-      "visual": "assistant-connection",
-      "shareText": "🔗 Consulta Adereso desde Claude o Codex\n\nConecta tu asistente para consultar tickets y revisar agentes de Adereso desde una conversación.\n\n✅ Pides un resumen del caso o revisas un agente sin llevar manualmente el contexto al asistente.\n\n📍 Administrador → Usuarios de API → Credenciales API → Habilitar MCP. Sigue la guía de conexión de Claude o Codex y confirma los permisos con tu administrador.\n\nℹ️ Requiere habilitación de MCP para tu cuenta, una credencial con MCP activado y los permisos correspondientes. Tu administrador define qué recursos y agentes puede consultar o modificar. Las operaciones disponibles son parciales: no equivalen a todas las funciones de la interfaz. La conexión no concede permisos adicionales por sí sola."
-    },
-    {
       "id": "engage-botones-enlaces-2026-11-18",
       "date": "2026-11-18",
       "product": "Engage",
@@ -54,24 +109,6 @@
       "guide": "https://help.adereso.ai/adereso-engage-mis-campa%C3%B1as/6jf5LkrjFuc3QJXWBTqY5e/medir-y-analizar-botones-de-campa%C3%B1as-de-whatsapp/97JuCUbFZ3uJ5iFiL1NmPG",
       "visual": "button-results",
       "shareText": "📊 Mide respuestas y accesos a tus enlaces\n\nConsulta las interacciones con respuestas rápidas y enlaces medidos de tus campañas de WhatsApp.\n\n✅ Comparas qué opciones eligen tus contactos para ajustar tus próximas campañas.\n\n📍 Analítica → Engage (Mis campañas) → Campañas WhatsApp → Resultados de botones → Ver detalle por botón. Requiere acceso a las campañas y cuentas correspondientes.\n\nℹ️ Disponible para campañas de Adereso BSP. Distingue interacciones y destinatarios únicos; el porcentaje compara interacciones entre botones, no destinatarios que respondieron. Para medir enlaces, activa Medir clics al crear el botón URL de una plantilla nueva. Las plantillas existentes conservan su configuración; no se reconstruyen accesos históricos."
-    },
-    {
-      "id": "studio-sugerencias-chat-2026-11-16",
-      "date": "2026-11-16",
-      "product": "Studio + Chat Web",
-      "title": "Tu cliente elige cómo seguir la conversación",
-      "before": "Cuando había varios caminos, el cliente debía escribir cómo quería continuar.",
-      "summary": "El agente puede proponer hasta tres respuestas para que el cliente elija su próximo paso.",
-      "benefit": "Tu cliente continúa con un clic y conserva la libertad de escribir su propia respuesta.",
-      "details": [
-        "Exclusivo del canal Chat y del Chat Web actual. El agente genera sugerencias según el contexto; no tienen que aparecer en todos los turnos.",
-        "La capacidad viene desactivada y se configura por agente. Guarda el borrador y publica la versión para aplicarla.",
-        "Al pulsar una opción, su texto se envía como el siguiente mensaje del cliente. El Chat clásico requiere migración y revisión de compatibilidad."
-      ],
-      "availability": "Agente → Configurar → Mensajes y archivos → Capacidades → Sugerencias proactivas. Requiere Chat Web actual habilitado y publicar la versión del agente.",
-      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/configura-sugerencias-proactivas-para-chat-web/97hwNPWvxgDFrefjpm1UpK",
-      "visual": "suggestions",
-      "shareText": "💬 Tu cliente elige cómo seguir la conversación\n\nEl agente puede proponer hasta tres respuestas para que el cliente elija su próximo paso.\n\n✅ Tu cliente continúa con un clic y conserva la libertad de escribir su propia respuesta.\n\n📍 Agente → Configurar → Mensajes y archivos → Capacidades → Sugerencias proactivas. Requiere Chat Web actual habilitado y publicar la versión del agente.\n\nℹ️ Exclusivo del canal Chat y del Chat Web actual. El agente genera sugerencias según el contexto; no tienen que aparecer en todos los turnos. La capacidad viene desactivada y se configura por agente. Guarda el borrador y publica la versión para aplicarla."
     },
     {
       "id": "studio-biblioteca-archivos-2026-11-16",
@@ -108,41 +145,6 @@
       "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/alertas/949N1jefqUEwZmg8G8Vo3v",
       "visual": "monitoring",
       "shareText": "🔔 Alertas y actividad, en un mismo lugar\n\nAlertas y Eventos se reúnen en Monitoreo, junto al historial de incidentes y avisos.\n\n✅ Revisas qué ocurrió y qué avisos se registraron desde el mismo espacio de trabajo.\n\n📍 Studio → Operación → Monitoreo → Alertas o Eventos. Las alertas requieren configurar condiciones y destinatarios.\n\nℹ️ Configura qué condición vigilar y qué destinatarios recibirán avisos por correo cuando se active o se recupere. En Incidentes recientes puedes revisar los últimos siete días, un mes o un período personalizado, con el registro de avisos por destinatario."
-    },
-    {
-      "id": "studio-tester-formatos-2026-11-13",
-      "date": "2026-11-13",
-      "product": "Studio",
-      "title": "Revisa respuestas completas en el chat de pruebas",
-      "before": "Algunas respuestas del agente aparecían vacías o incompletas en el tester.",
-      "summary": "El chat de pruebas corrige esos mensajes y muestra más formatos de respuesta.",
-      "benefit": "Revisas texto, opciones y archivos al probar tu agente antes de publicarlo.",
-      "details": [
-        "El tester muestra botones con enlace, listas, mensajes de formularios de WhatsApp y contenido multimedia. Las listas se abren dentro del chat.",
-        "Los formularios muestran su mensaje y acción en el tester; se completan en WhatsApp. Esta mejora de pruebas no añade nuevos formatos a los canales de atención.",
-        "El modo de pruebas depende de la configuración del agente. Si cambias entre síncrono y asíncrono, recarga Studio."
-      ],
-      "availability": "Recarga Studio → Abre tu agente → Probar. Disponible en producción.",
-      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj",
-      "visual": "tester-formats",
-      "shareText": "🧪 Revisa respuestas completas en el chat de pruebas\n\nEl chat de pruebas corrige esos mensajes y muestra más formatos de respuesta.\n\n✅ Revisas texto, opciones y archivos al probar tu agente antes de publicarlo.\n\n📍 Recarga Studio → Abre tu agente → Probar. Disponible en producción.\n\nℹ️ El tester muestra botones con enlace, listas, mensajes de formularios de WhatsApp y contenido multimedia. Las listas se abren dentro del chat. Los formularios muestran su mensaje y acción en el tester; se completan en WhatsApp. Esta mejora de pruebas no añade nuevos formatos a los canales de atención."
-    },
-    {
-      "id": "desk-comentarios-internos-2026-11-12",
-      "date": "2026-11-12",
-      "product": "Desk",
-      "title": "Coordina a tu equipo dentro del ticket",
-      "summary": "Puedes responder en hilos, adjuntar archivos y mencionar a tu equipo en comentarios internos.",
-      "benefit": "Reúnes la coordinación y los documentos junto al caso, sin enviarlos al cliente.",
-      "details": [
-        "Los comentarios y sus archivos son internos: no se envían al cliente.",
-        "Los avisos de menciones se pueden revisar en Desk; mencionar a alguien no le concede acceso al ticket."
-      ],
-      "availability": "En Desk → Ticket → Comentarios internos. Las menciones respetan los permisos de acceso al ticket.",
-      "guide": "https://help.adereso.ai/gesti%C3%B3n-del-agente-ejecutivo/wyPWvKJunzeTwyUof2BLCc/comentarios-internos-del-ticket/95uFuwXMLdGUUQi7SoqxFJ",
-      "visual": "comments",
-      "before": "Los comentarios del ticket no permitían adjuntar archivos ni organizar respuestas en hilos.",
-      "shareText": "💬 ¡Coordina a tu equipo dentro del ticket!\n\nPuedes responder en hilos, adjuntar archivos y mencionar a tu equipo en comentarios internos.\n\n✅ Reúnes la coordinación y los documentos junto al caso, sin enviarlos al cliente.\n\n📍 En Desk → Ticket → Comentarios internos. Las menciones respetan los permisos de acceso al ticket.\n\nℹ️ Los comentarios y sus archivos son internos: no se envían al cliente. Los avisos de menciones se pueden revisar en Desk; mencionar a alguien no le concede acceso al ticket."
     }
   ]
 }
