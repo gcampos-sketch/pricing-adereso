@@ -790,8 +790,8 @@ const LESSONS = [
 <li><strong>Inbound:</strong> IA responde ilimitado dentro de una conversación. Ventana 24h desde último mensaje del cliente</li>
 <li><strong>Outbound:</strong> Cobro por mensaje enviado. Si el cliente responde → se descuenta de la bolsa inbound</li>
 <li><strong>¿Qué incluye?</strong> Centralización, métricas, licencias ilimitadas, encuestas GRATIS, plantillas WhatsApp GRATIS</li>
-<li><strong>Precio:</strong> $558/mes — bolsa de 2.000 conversaciones. Contrato anual con 40% ya aplicado</li>
-<li><strong>Setup:</strong> $990 pago único. Plan 1 (Shopify nativo + MCP, sin APIs a medida) o Plan 2 (4 endpoints API REST, recomendado)</li>
+<li><strong>Ejemplo mensual:</strong> Desk $199 + un Studio Agent $199 + mantención de ese agente $160 = $558/mes, con bolsa de 2.000 conversaciones y sin extras. No es un precio universal de Studio ni de Flows.</li>
+<li><strong>Setup del ejemplo:</strong> un agente en modalidad Acompañada, Plan 2, sin extras: $990 único. Rápida tiene setup $0 solo si cumple su alcance; cada agente conserva su modalidad y la mantención mensual se calcula aparte.</li>
 </ol>
 <div class="tip">💡 Setup: ofrécelo siempre como <strong>pago 100% adelantado</strong>. Menciona 50/50 solo si el cliente lo negocia.</div>
 
@@ -803,20 +803,20 @@ const LESSONS = [
 <li>Facturación del setup (100% o 50/50)</li>
 <li>Desarrollo: <strong>3–4 semanas</strong> como regla general; <strong>1–2 semanas</strong> si es paquetizado</li>
 <li>Firma del contrato de 12 meses (el borrador se envía durante el desarrollo)</li>
-<li>Inicio de servicio (aprobación cliente + PM) → primer cobro de $558</li>
+<li>Inicio de servicio (aprobación cliente + PM) → primer cobro según la cotización aprobada; $558/mes corresponde únicamente al ejemplo anterior</li>
 </ol>
 
 <h3>Precios por módulo (line items del cotizador)</h3>
-<p>Los precios varían según el volumen de conversaciones contratadas. Los valores de abajo corresponden a la <strong>bolsa mínima de 2.000 conversaciones</strong>. A mayor volumen, el precio sube proporcionalmente.</p>
+<p>Referencia para el <strong>ejemplo de Desk + un Studio Agent, bolsa de 2.000 conversaciones, Acompañada Plan 2 y sin extras</strong>. Antes de cotizar, consulta Pricing vigente y valida volumen, modalidad de cada agente, alcance y recargos; estos importes no son universales.</p>
 <table><tr><th>Módulo</th><th>Setup (USD)</th><th>Mensual (USD)</th><th>Nota</th></tr>
 <tr><td>💬 Desk</td><td>—</td><td>desde $199</td><td>Mín. 2.000 conv. Precio sube con volumen + recargo por excedentes</td></tr>
-<tr><td>🤖 Studio (módulo)</td><td>$990</td><td>desde $199</td><td>Mín. 2.000 conv. Se muestra sumado con mantención</td></tr>
-<tr><td>🤖 Studio (mantención bot)</td><td>—</td><td>$160</td><td>Incluida siempre con Studio</td></tr>
+<tr><td>🤖 Studio Agent del ejemplo</td><td>$990</td><td>$199</td><td>Un agente, Acompañada Plan 2, bolsa 2.000, sin extras. Mantención separada</td></tr>
+<tr><td>🤖 Mantención de un Agent con Desk</td><td>—</td><td>$160</td><td>Mensual por agente; independiente de su setup</td></tr>
 <tr><td>📢 Engage</td><td>—</td><td>Variable</td><td>Fee Meta + 12% markup BSP</td></tr>
 <tr><td>🔍 Cassper</td><td>—</td><td>desde $250</td><td>3 planes: Starter $250 / Growth $500 / Scale $1.000</td></tr>
 <tr><td>🖥️ GPT</td><td>—</td><td>Por mensaje</td><td>3 niveles. Futuro: por créditos</td></tr></table>
 
-<div class="highlight">💰 <strong>Desglose del plan base mínimo $558/mes:</strong> Desk $199 + Studio $199 + Mantención $160 = $558 (para 2.000 conv). A mayor volumen, Desk y Studio suben. En el cotizador, Studio y mantención se muestran sumados como $359.</div>
+<div class="highlight">💰 <strong>Ejemplo concreto: $558/mes</strong> = Desk $199 + un Agent $199 + su mantención $160, bolsa 2.000 y sin extras. En Acompañada Plan 2, el setup de ese agente es $990; en Rápida puede ser $0 si cumple el alcance. Más agentes, Flows, volumen o recargos cambian la cotización: consúltala vigente.</div>
 
 <h3>Servicios custom (no comisionables)</h3>
 <ul>
@@ -838,6 +838,8 @@ const LESSONS = [
 </ul>
 
 <div class="tip">💡 La moneda de cotización puede ser USD o UF (para Chile). El cotizador interno convierte automáticamente.</div>
+
+<div class="tip">💡 Revisión de los ejemplos de precio: 14 de diciembre de 2026. Tu avance anterior se conserva como práctica histórica; no acredita la revisión de esta actualización.</div>
 `},
 
   {id:5, type:'proceso', icon:'🛡️', title:'Manejo de objeciones: precio y competencia', desc:'Qué SÍ hacer y qué NO hacer ante las objeciones más comunes', content:`
@@ -870,7 +872,7 @@ const LESSONS = [
 <p><strong>❌ NO:</strong> Una respuesta vaga o implícita.</p>
 
 <h3>📞 "¿Tienen llamadas de voz?"</h3>
-<p><strong>✅ SÍ:</strong> Hoy Desk tiene <strong>WhatsApp Calling saliente</strong> (agente → usuario) para clientes que cumplan los requisitos de Meta. El bot puede derivar al call center cuando el cliente lo pide.</p>
+<p><strong>✅ SÍ:</strong> Hoy Desk tiene <strong>WhatsApp Calling saliente</strong> (agente → usuario) para clientes que cumplan los requisitos de Meta. Los recorridos de voz con IA se validan por separado; no implican transferencia en vivo a una persona.</p>
 <p><strong>❌ NO:</strong> Prometer llamadas entrantes, IVR o callback automático: no existen.</p>
 
 <h3>👥 "Usamos grupos de WhatsApp para soporte"</h3>
@@ -1073,11 +1075,11 @@ const LESSONS = [
 <ul>
 <li>WhatsApp conectado vía <strong>Adereso BSP (Cloud API)</strong>. Clientes con GusChat o 360dialog no califican</li>
 <li>Negocio verificado en Meta Business Manager</li>
-<li>Messaging limit <strong>TIER_10K o superior</strong> (TIER_1K no alcanza)</li>
+<li>Capacidad y elegibilidad efectivas en Meta: consulta el límite vigente del portafolio y los requisitos actuales de Calling; un nombre de tier no basta</li>
 <li>Método de pago activo en Meta</li>
-<li>Países habilitados: Chile, México, Argentina, Colombia, Perú y Brasil (excluidos USA y Canadá, entre otros)</li>
+<li>Confirma país y número admitidos, permisos, consentimiento del destinatario y habilitación de llamadas para la cuenta</li>
 </ul>
-<div class="warning">⚠️ Solo llamadas <strong>salientes</strong>. No prometer llamadas entrantes, callback automático ni IVR. Meta cobra por minuto en pulsos de 6 segundos (validar pricing vigente antes de cotizar).</div>
+<div class="warning">⚠️ En <strong>Desk, llamadas humanas salientes</strong> (agente → usuario). No prometer llamadas entrantes, callback automático ni IVR por el alcance de Desk. Revisa <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/calling#step-1--prerequisites" target="_blank" rel="noopener noreferrer">los requisitos vigentes de Meta</a> y valida pricing antes de cotizar.</div>
 
 <h3>⚠️ Canal Email — riesgo SMTP de Microsoft</h3>
 <p>Microsoft está eliminando gradualmente la autenticación SMTP desde inicios de 2026. Clientes con correo Outlook/Exchange pueden ver caído su canal email (caso real: Domino's).</p>
@@ -1093,6 +1095,8 @@ const LESSONS = [
 <li><a href="https://help.adereso.ai/canales-/3N1pw6psNxKTRGdz9NMRMt" target="_blank">Configuración de canales</a></li>
 <li><a href="https://help.adereso.ai/app-móvil/7dBGJU3oEVRH8QvWho26zT" target="_blank">App Móvil</a></li>
 </ul>
+
+<div class="tip">💡 Revisión de este tema: 14 de diciembre de 2026. Tu avance anterior se conserva como práctica histórica; no acredita la revisión de esta actualización.</div>
 `},
 
   {id:9, type:'producto', icon:'🤖', title:'Adereso Studio: bots con IA sin código', desc:'Componentes, herramientas, base de conocimiento, activadores y monitoreo', content:`
@@ -1180,14 +1184,14 @@ const LESSONS = [
 <h3>🛒 Tiendas</h3>
 <p>Conexión a catálogos de producto para que el bot recomiende y venda:</p>
 <ul>
-<li><strong>Shopify (MCP):</strong> Conexión fácil sin API — solo pones la URL de la tienda y se crea un componente. Listo.</li>
+<li><strong>Shopify, integración nativa y MCP:</strong> valida dominio y herramientas disponibles. Cuando la operación requiera integración nativa/Shops, verifica su conexión, autorización y permisos. Prueba el alcance de la tienda: una URL no acredita todas las operaciones.</li>
 <li><strong>VTEX y Magento:</strong> conectores para productos y pedidos. No asumir las mismas capacidades que Shopify: validar por tienda</li>
 <li><strong>WooCommerce y otras:</strong> desarrollo futuro o integración vía API, a validar</li>
 <li>El bot consulta stock, precios y recomienda productos</li>
 <li>Puede mostrar carruseles con productos</li>
 </ul>
-<div class="tip">💡 Para Shopify basta con el MCP: pones la página web de la tienda, creas un componente y el bot ya accede al catálogo completo. Sin desarrollo.</div>
-<div class="warning">⚠️ Recuperación de carrito con Shopify Flow: el plan debe permitir <strong>Send HTTP Request</strong> (Grow, Advanced o Plus). Shopify Basic no alcanza.</div>
+<div class="tip">💡 Catálogo y carrito se consultan mediante las herramientas MCP disponibles; pedidos y enlaces cortos dependen de Shops con la tienda conectada. Para ver pedidos/contexto dentro del ticket se requiere Desk; no es un requisito universal de todo catálogo en Studio. Una tienda Shopify por agente: para varias tiendas, usa agentes separados y evalúa su coordinación.</div>
+<div class="warning">⚠️ Para recuperación, prioriza la acción nativa de Adereso y confirma que esté disponible en la tienda. <strong>Send HTTP Request</strong> y sus requisitos de plan aplican al camino manual compatible; no son requisitos universales de la acción nativa.</div>
 
 <h3>🧠 Lo que realmente vendes</h3>
 <p>El LLM es solo el motor. Studio agrega la capa que permite usar IA en atención real: contexto del ticket, memoria, conocimiento del negocio, herramientas, reglas y analítica.</p>
@@ -1239,6 +1243,8 @@ const LESSONS = [
 <li><a href="https://help.adereso.ai/adereso-studio/7gcst3pjvWGmqqFfDDVKs7/tiendas-conecta-tu-catálogo-de-productos/6YJS3CsNTXkZgWHMAe2baU" target="_blank">Tiendas (Shopify, VTEX)</a></li>
 <li><a href="https://help.adereso.ai/adereso-studio/7gcst3pjvWGmqqFfDDVKs7/analytics-entiende-cómo-está-rindiendo-tu-bot/7s3zB6nN1aUZM1E4vUZnCr" target="_blank">Analytics del bot</a></li>
 </ul>
+
+<div class="tip">💡 Revisión de este tema: 14 de diciembre de 2026. Tu avance anterior se conserva como práctica histórica; no acredita la revisión de esta actualización.</div>
 `},
 
   {id:10, type:'producto', icon:'📣', title:'Adereso Engage: campañas masivas por WhatsApp', desc:'HSMs, campañas, tiers de envío y analítica', content:`
@@ -1280,13 +1286,10 @@ const LESSONS = [
 <li><strong>Conexión con Desk:</strong> Respuestas del cliente caen como tickets para atención post-campaña</li>
 </ul>
 
-<h3>Tiers de WhatsApp (capacidad de envío)</h3>
-<table><tr><th>Tier</th><th>Envíos / 24h</th><th>Cómo subir</th></tr>
-<tr><td>TIER_1K</td><td>1.000</td><td>Inicio al migrar número</td></tr>
-<tr><td>TIER_10K</td><td>10.000</td><td>Enviar 1K con buena calidad → sube en ~3 días</td></tr>
-<tr><td>TIER_100K</td><td>100.000</td><td>Enviar 10K con buena calidad</td></tr>
-<tr><td>UNLIMITED</td><td>Sin límite</td><td>Volumen consistente con calidad alta</td></tr></table>
-<div class="tip">💡 Para WhatsApp Calling se requiere TIER_10K mínimo. TIER_1K no alcanza.</div>
+<h3>Capacidad de envío de WhatsApp</h3>
+<p>Consulta el límite efectivo en <strong>WhatsApp Manager → Herramientas de la cuenta → Límites de mensajes</strong>. Meta lo calcula por portafolio empresarial y lo comparten sus números; cuenta destinatarios únicos fuera de la ventana de atención en un período móvil de 24 horas.</p>
+<p>La ampliación depende de los criterios vigentes de Meta, la calidad y el uso real. No prometas un ascenso por enviar una cantidad fija ni un plazo de tres días. <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" target="_blank" rel="noopener noreferrer">Ver límites y criterios actuales</a>.</p>
+<div class="tip">💡 Para Calling, valida además la elegibilidad, país, permisos, consentimiento y habilitación de la cuenta. No deduzcas acceso a llamadas solo por el límite de mensajes.</div>
 
 <h3>Analítica de campañas</h3>
 <ul>
@@ -1315,6 +1318,8 @@ const LESSONS = [
 <li><a href="https://help.adereso.ai/adereso-engage-mis-campañas/6jf5LkrjFuc3QJXWBTqY5e/programación-de-campañas/6k91qtVFz1WzrRLgXM4f5S" target="_blank">Programación de campañas</a></li>
 <li><a href="https://help.adereso.ai/adereso-engage-mis-campañas/6jf5LkrjFuc3QJXWBTqY5e/botones-con-urls-personalizadas-por-destinatario/6u6fZWPhswgvotHMc6HewL" target="_blank">Botones con URLs personalizadas</a></li>
 </ul>
+
+<div class="tip">💡 Revisión de este tema: 14 de diciembre de 2026. Tu avance anterior se conserva como práctica histórica; no acredita la revisión de esta actualización.</div>
 `},
 
   {id:11, type:'producto', icon:'😊', title:'Adereso Experience: encuestas post-atención', desc:'CSAT, CES y FCR integrados en el mismo canal', content:`
@@ -1327,7 +1332,7 @@ const LESSONS = [
 <li><strong>CES:</strong> Qué tan fácil fue resolver el problema</li>
 <li><strong>FCR:</strong> Si se resolvió en el primer contacto</li>
 </ul>
-<div class="warning">⚠️ Experience NO mide NPS. El NPS es una métrica de negocio (se ve en Customer Control para el KAM), pero las encuestas post-atención de Experience son CSAT, CES y FCR.</div>
+<div class="warning">⚠️ <strong>NPS mide probabilidad de recomendación; FCR mide resolución en el primer contacto.</strong> Antes de ofrecer una encuesta, verifica su disponibilidad, escala y configuración vigentes en la cuenta. No supongas una escala NPS de 0–10 habilitada por defecto.</div>
 
 <h3>Diferenciadores</h3>
 <ul>
@@ -1344,6 +1349,8 @@ const LESSONS = [
 <li><a href="https://help.adereso.ai/canales-/3N1pw6psNxKTRGdz9NMRMt/personaliza-la-imagen-de-perfil-de-tus-canales/78f9N27ekDHUBV28fb5psY" target="_blank">Personalizar imagen de perfil por canal</a></li>
 <li><a href="https://help.adereso.ai/administrador/8eb5QjUUPugzFCKxNAwGQB/bloquear-la-edición-de-columnas-de-un-ejecutivo-/75ynPzD9F4dqwZBxYzedii" target="_blank">Bloquear edición de columnas</a></li>
 </ul>
+
+<div class="tip">💡 Revisión de este tema: 14 de diciembre de 2026. Tu avance anterior se conserva como práctica histórica; no acredita la revisión de esta actualización.</div>
 `},
 
   {id:12, type:'producto', icon:'📊', title:'VoC: servicio retirado', desc:'Oferta vigente y diferencia con Experience y las métricas de Desk', content:`
@@ -1529,11 +1536,13 @@ const LESSONS = [
   {id:17, type:'producto', icon:'🔐', title:'Seguridad y compliance: respuestas para TI', desc:'ISO 27001, encriptación, multi-tenancy y SLA', content:`
 <h3>Certificaciones</h3>
 <ul>
-<li><strong>ISO 27001:</strong> En proceso (presupuesto 2025, auditorías 2026-2029)</li>
+<li><strong>SGSI certificado ISO/IEC 27001:2022:</strong> PROCCESS ANALYTICS AND INNOVATIONS SpA (Adereso), NYCE <strong>2026CRI-442</strong> e IQNet <strong>MX-2026CRI-442</strong>. Emitido el 6 de febrero de 2026; vigencia indicada hasta el 5 de febrero de 2029.</li>
+<li><strong>Alcance:</strong> procesos, sistemas y activos de Producto, Customer Success y People relacionados con las plataformas y protección de datos. Revisa las exclusiones del certificado: no es una certificación universal de todos los productos o procesos.</li>
 <li><strong>Ethical Hacking:</strong> Anual, metodología OWASP</li>
 <li><strong>Certificado Walmart USA:</strong> Cumple estándares enterprise</li>
 </ul>
 
+<p><a href="https://help.adereso.ai/preguntas-frecuentes/uzxK2BwCW9PsvK68jmsqwQ/certificaciones-y-evaluaciones-de-seguridad-de-adereso/8UDvfVzPZdv1WycaXG8PSQ" target="_blank" rel="noopener noreferrer">Consultar certificados, alcance y documentación de seguridad</a>.</p>
 <h3>Encriptación</h3>
 <p>AES-256 en tránsito y reposo. Tarjetas de crédito enmascaradas automáticamente. Backups cifrados en GCP.</p>
 
@@ -1557,6 +1566,8 @@ const LESSONS = [
 <li><a href="https://help.adereso.ai/desarrolladores/cYoxdnyRQf4rreHwjirZgZ" target="_blank">Help Center: Desarrolladores (API)</a></li>
 <li><a href="https://adereso.statuspage.io" target="_blank">Status page en tiempo real</a></li>
 </ul>
+
+<div class="tip">💡 Revisión de este tema: 14 de diciembre de 2026. Tu avance anterior se conserva como práctica histórica; no acredita la revisión de esta actualización.</div>
 `},
 
   {id:18, type:'proceso', icon:'🤖', title:'Don Adereso / Adobo: tu copiloto comercial', desc:'Comandos, automatizaciones y cómo sacarle provecho', content:`
@@ -1666,7 +1677,7 @@ const LESSONS = [
 <h3>Los 5 módulos de esta referencia</h3>
 <table><tr><th>Módulo</th><th>Setup (USD)</th><th>Mensual base (USD)</th></tr>
 <tr><td>💬 <strong>Desk</strong></td><td>—</td><td>desde $199/mes (mín. 2.000 conv)</td></tr>
-<tr><td>🤖 <strong>Studio</strong></td><td>$990</td><td>desde $199 (módulo) + $160 (mantención) = desde $359</td></tr>
+<tr><td>🤖 <strong>Un Studio Agent del ejemplo</strong></td><td>$990 en Acompañada Plan 2</td><td>$199 módulo + $160 mantención por agente con Desk = $359, bolsa 2.000 y sin extras</td></tr>
 <tr><td>📢 <strong>Engage</strong></td><td>—</td><td>Variable (fee Meta + 12% BSP)</td></tr>
 <tr><td>🔍 <strong>Cassper</strong></td><td>—</td><td>desde $250/mes (Starter) + 5% success fee</td></tr>
 <tr><td>🖥️ <strong>GPT</strong></td><td>—</td><td>Variable (por mensaje enviado, futuro: créditos)</td></tr></table>
@@ -1702,16 +1713,19 @@ const LESSONS = [
 
 <div class="tip">💡 Studio tiene un addon llamado "Agent Automation" que puede sumarse a la cotización por $0 adicionales — es un diferenciador para mostrar al cliente la capacidad agentic.</div>
 
-<h3>Ejemplo de cotización típica (Desk + Studio)</h3>
+<h3>Ejemplo: Desk + un Agent, bolsa 2.000, Acompañada Plan 2, sin extras</h3>
+<p>Los importes siguientes describen ese caso concreto. Rápida puede tener setup $0 solo dentro de su alcance; la mantención mensual por agente se conserva. Valida modalidades, volúmenes y recargos en Pricing vigente antes de cotizar.</p>
 <table><tr><th>Line Item</th><th>Setup</th><th>Mensual</th><th>Período</th></tr>
 <tr><td>Adereso Desk</td><td>—</td><td>$199</td><td>Anual</td></tr>
-<tr><td>Adereso Studio</td><td>$990</td><td>$199</td><td>Anual</td></tr>
+<tr><td>Un Studio Agent · Acompañada Plan 2</td><td>$990</td><td>$199</td><td>Anual</td></tr>
 <tr><td>↳ Addon Agent Automation</td><td>—</td><td>$0</td><td>—</td></tr>
-<tr><td>↳ Mantención bot</td><td>—</td><td>$160</td><td>Anual</td></tr>
+<tr><td>↳ Mantención de ese agente con Desk</td><td>—</td><td>$160</td><td>Anual</td></tr>
 <tr><td colspan="2"><strong>Total</strong></td><td><strong>$558/mes + $990 setup</strong></td><td></td></tr></table>
 
 <div class="highlight">⚠️ Flujo vigente: cotiza en el <strong>CRM de SSPP</strong> (productos, volumen, MRR, setup y alcance). Eso sincroniza los datos con HubSpot y deja el deal en <strong>Etapa 4</strong>. Desde HubSpot generas la propuesta en línea y la envías (Etapa 5). El cliente firma ese mismo documento y el deal pasa solo a Etapa 6.</div>
 <div class="tip">💡 Diio envía automáticamente al CRM de SSPP los datos de la reunión (caso de uso, volumen, canales y acuerdos). Revísalos antes de cotizar.</div>
+
+<div class="tip">💡 Revisión de los ejemplos de precio: 14 de diciembre de 2026. Tu avance anterior se conserva como práctica histórica; no acredita la revisión de esta actualización.</div>
 `},
 
   {id:24, type:'proceso', icon:'🤝', title:'Operativa KAM: rol, deals y rutina', desc:'Diferencias con AE, tipos de deal, pipeline y coordinación con CS', content:`
@@ -1886,12 +1900,12 @@ producto: [
   // Studio avanzado
   {q:"¿Qué son los Activadores en Studio?", opts:["Botones dentro del chat","Las reglas que definen cuándo se activa el bot","Los mensajes de bienvenida","Los componentes de personalidad"], correct:1, explain:"Activadores definen cuándo y bajo qué condiciones el bot se activa: por canal, intención, palabras clave o tipo de mensaje."},
   {q:"¿Qué son los Recursos Compartidos en Studio?", opts:["Documentos del cliente","Componentes y herramientas reutilizables entre múltiples bots","Las APIs conectadas","Los reportes exportados"], correct:1, explain:"Se configuran una vez y se reutilizan en múltiples bots. Evita duplicar trabajo al crear componentes, herramientas y tiendas."},
-  {q:"¿Qué plataformas de ecommerce se conectan como Tienda en Studio?", opts:["Solo Shopify","Shopify (MCP fácil) + VTEX + cualquier tienda con API","Solo WooCommerce","Ninguna, es manual"], correct:1, explain:"Shopify se conecta fácil con MCP (solo pones la URL). VTEX, WooCommerce y cualquier tienda con API disponible también se conectan."},
+  {q:"¿Cómo evalúas la conexión de una tienda en Studio?", opts:["Todas las tiendas tienen las mismas capacidades","Shopify MCP según herramientas; nativa/Shops con su autorización y permisos cuando corresponda; otros conectores se validan por caso","Solo WooCommerce puede conectarse","Ninguna tienda se puede conectar"], correct:1, explain:"Valida dominio, herramientas y pruebas. Si la operación necesita nativa/Shops, confirma su conexión, autorización y permisos. Catálogo/carrito MCP y pedidos mediante Shops tienen alcances distintos; no prometas paridad universal."},
   {q:"¿Qué muestra el Behavior Diagram en Analytics de Studio?", opts:["Los errores del bot","Los flujos reales de conversación del bot","El código fuente","Las métricas de Desk"], correct:1, explain:"El Behavior Diagram visualiza los flujos reales que siguen las conversaciones del bot — permite identificar puntos de abandono."},
   {q:"¿Para qué sirve el Diagnóstico en Studio?", opts:["Para reparar bugs de código","Para verificar la salud del bot antes de publicar","Para medir satisfacción","Para exportar datos"], correct:1, explain:"Diagnóstico detecta problemas de configuración del bot ANTES de publicarlo. Es un chequeo preventivo."},
   // Engage avanzado
-  {q:"¿Cuál es el tier mínimo de WhatsApp para usar Calling?", opts:["TIER_1K","TIER_10K","TIER_100K","UNLIMITED"], correct:1, explain:"Se requiere TIER_10K o superior. TIER_1K (1.000 envíos/24h) no alcanza para WhatsApp Calling."},
-  {q:"¿Cómo sube un número de TIER_1K a TIER_10K?", opts:["Pagando más","Enviando 1K mensajes con buena calidad en ~3 días","Solicitando a Meta directamente","Automáticamente después de 30 días"], correct:1, explain:"Al enviar 1K mensajes con buena calidad (bajo rechazo/bloqueo), Meta sube el tier automáticamente en ~3 días."},
+  {q:"¿Qué verificas antes de ofrecer WhatsApp Calling humano en Desk?", opts:["Solo el nombre del tier","Capacidad y elegibilidad en Meta, país, permisos, consentimiento y habilitación de la cuenta","Solo que tenga WhatsApp Business App","Que haya enviado una campaña"], correct:1, explain:"Desk ofrece llamadas humanas salientes. La capacidad de mensajes no acredita por sí sola la elegibilidad ni la habilitación de Calling; revisa los requisitos vigentes y la cuenta."},
+  {q:"¿Cómo evalúas una ampliación de capacidad de mensajes?", opts:["Garantizando un ascenso en tres días","Consultando el límite efectivo y los criterios actuales de Meta, calidad y uso del portafolio","Asumiendo que cada número tiene toda la capacidad por separado","Pagando un tier sin revisar la cuenta"], correct:1, explain:"Los números comparten el límite del portafolio. Comprueba el estado y las condiciones vigentes; no prometas un ascenso por un envío fijo o un plazo histórico."},
   {q:"¿Qué pasa si Meta categoriza mal una plantilla HSM?", opts:["Nada, se usa igual","Se puede apelar vía Meta Business Manager","Se elimina automáticamente","Hay que crear una nueva"], correct:1, explain:"Si Meta categoriza como Marketing lo que debería ser Utility (afecta el costo), se puede apelar directamente en Meta Business Manager."},
 ],
 bant: [
@@ -1903,8 +1917,8 @@ bant: [
 ],
 pricing: [
   {q:"¿Cuánto cuesta Desk para la bolsa mínima de 2.000 conv?", opts:["$159/mes","$199/mes","$558/mes","$299/mes"], correct:1, explain:"Desk parte en $199/mes para la bolsa mínima de 2.000 conversaciones. El precio sube proporcionalmente con mayor volumen."},
-  {q:"¿Cuánto cuesta el setup de Studio?", opts:["$500","$750","$990","$1.500"], correct:2, explain:"$990 pago único. Plan 1 (Shopify nativo + MCP, sin APIs a medida) o Plan 2 (4 endpoints API REST, recomendado)."},
-  {q:"¿Cuánto es la mantención mensual del bot (Studio)?", opts:["$100/mes","$130/mes","$160/mes","$200/mes"], correct:2, explain:"La mantención bot de Studio cuesta $160/mes según el cotizador."},
+  {q:"Para un Agent en Acompañada Plan 2, sin extras, ¿cuál es su setup?", opts:["$500","$750","$990","$1.500"], correct:2, explain:"En ese caso, $990 por agente como pago único. Rápida tiene setup $0 solo si cumple su alcance. La mantención mensual por agente es independiente; consulta el Pricing vigente."},
+  {q:"En el ejemplo de un Studio Agent con Desk, ¿cuál es la mantención de ese agente?", opts:["$100/mes","$130/mes","$160/mes","$200/mes"], correct:2, explain:"$160/mes por agente en este caso con Desk. Es independiente del setup y se conserva al usar Rápida; otros alcances y recargos se validan en Pricing."},
   {q:"¿Adereso cobra por número de usuarios?", opts:["Sí, por licencia","No, agentes ilimitados","Solo en Enterprise","Desde el Plan 3"], correct:1, explain:"Agentes ilimitados. El precio sube por volumen de conversaciones, no por usuarios."},
   {q:"¿Cuál es la bolsa mínima de conversaciones?", opts:["1.000/mes","2.000/mes","5.000/mes","10.000/mes"], correct:1, explain:"Mínimo 2.000 conversaciones/mes tanto para Desk como para Studio."},
   {q:"¿Se puede ofrecer trimestral proactivamente?", opts:["Sí, siempre","Solo si el cliente lo pide","Nunca","Solo en Enterprise"], correct:1, explain:"Nunca ofrecer trimestral proactivamente. Solo mencionarlo si el cliente pregunta: 'no incluye el 40%'."},
@@ -1923,11 +1937,11 @@ meta: [
 cotizador: [
   {q:"¿Cuáles son los 3 pasos del cotizador?", opts:["Módulos → Precio → Enviar","Contexto → Cotizar → Enviar","Deal → Productos → Cierre","BANT → Propuesta → Firma"], correct:1, explain:"Contexto (asociar deal) → Cotizar (seleccionar módulos) → Enviar (resumen y envío a HubSpot)."},
   {q:"¿Cuánto cuesta Desk como line item para 2.000 conv?", opts:["$159","$199","$299","$558"], correct:1, explain:"Desk parte en $199/mes para la bolsa mínima de 2.000 conversaciones. Sube con mayor volumen."},
-  {q:"¿Cuánto es la mantención mensual del bot (Studio)?", opts:["$100","$130","$160","$200"], correct:2, explain:"Mantención bot de Studio: $160/mes según el cotizador."},
+  {q:"Con Desk, ¿cuál es la mantención mensual de un Studio Agent en este ejemplo?", opts:["$100","$130","$160","$200"], correct:2, explain:"En este caso son $160/mes por agente, separados del setup. Validar volumen, modalidad y cualquier recargo en Pricing vigente."},
   {q:"¿Cuáles son servicios NO comisionables?", opts:["Desk y Studio","Engage y Cassper","HH, Roadmap Custom y Soporte","Cassper y GPT"], correct:2, explain:"HH (cotización custom), Roadmap Custom y Soporte Premium son servicios no comisionables."},
   {q:"¿Qué addon de Studio aparece a $0 en el cotizador?", opts:["Bot Flow","Agent Automation","Integración SQL","RAG Premium"], correct:1, explain:"El addon Agent Automation se agrega a $0 — muestra al cliente la capacidad agentic sin costo adicional."},
   {q:"¿En qué monedas puede cotizar el cotizador?", opts:["Solo USD","USD y CLP","USD, UF y Créditos","Solo UF"], correct:2, explain:"El cotizador soporta USD, UF (para Chile) y Créditos, con tipos de cambio configurables."},
-  {q:"Para Desk+Studio con bolsa mínima, ¿cuánto es el total mensual + setup?", opts:["$199/mes + $990","$359/mes + $990","desde $558/mes + $990","$499/mes + $990"], correct:2, explain:"Desk desde $199 + Studio módulo desde $199 + mantención $160 = desde $558/mes (bolsa mínima 2.000 conv). Setup de Studio $990 único."},
+  {q:"Desk + un Agent, bolsa 2.000, Acompañada Plan 2 y sin extras: ¿cuál es el ejemplo mensual + setup?", opts:["$199/mes + $990","$359/mes + $990","$558/mes + $990","$499/mes + $990"], correct:2, explain:"Para esa configuración: Desk $199 + Agent $199 + su mantención $160 = $558/mes, y setup $990 de ese agente. No es una tarifa universal de Studio o Flows; Rápida conserva el MRR del agente y tiene setup $0 solo dentro de su alcance; valida sus condiciones y no presupongas los endpoints de Acompañada."},
   {q:"¿Cuánto cuesta el plan Starter de Cassper?", opts:["$100/mes","$250/mes","$500/mes","$1.000/mes"], correct:1, explain:"Starter: $250/mes con 2.300 créditos IA, ~575 conversaciones analizadas y USD 2.500 en ventas recuperadas incluidas."},
   {q:"¿Qué modelo de cobro usa Cassper?", opts:["Fee fijo mensual","Plan mensual + 5% success fee sobre recuperación adicional","Por usuario activo","Por conversación simple"], correct:1, explain:"Cassper tiene 3 planes (Starter/Growth/Scale) con ventas recuperadas incluidas. Sobre eso, 5% de success fee adicional."},
 ]
@@ -1959,11 +1973,11 @@ products: [
   {cat:"Desk", front:"¿Qué es Adereso Desk?", back:"Helpdesk inteligente con IA generativa para centralizar atención en múltiples canales. Agentes ilimitados. Canales: WhatsApp, IG, FB, LinkedIn, Email, Chat Web."},
   {cat:"Studio", front:"¿Qué es Adereso Studio?", back:"Plataforma para crear agentes IA sin código. Dos tipos: Studio Flows (flujos estructurados) y Studio Agent (IA generativa autónoma). Multi-motor, privacidad total."},
   {cat:"Engage", front:"¿Qué es Adereso Engage?", back:"Campañas masivas SOLO por WhatsApp. 98% tasa de apertura. HSM aprobados por Meta. Cobro: módulo + tráfico + 12% BSP sobre fee Meta."},
-  {cat:"Experience", front:"¿Qué es Adereso Experience?", back:"Encuestas post-atención (CSAT, CES, FCR) GRATIS incluidas en Desk. Mismo canal = 30% tasa respuesta. En la negociación: 'en otros proveedores te lo cobran aparte'. No mide NPS."},
+  {cat:"Experience", front:"¿Qué es Adereso Experience?", back:"Encuestas post-atención (CSAT, CES, FCR) GRATIS incluidas en Desk. Mismo canal = 30% tasa respuesta. En la negociación: 'en otros proveedores te lo cobran aparte'. Para NPS, verifica disponibilidad, escala y configuración vigentes; no asumas habilitación general."},
   {cat:"VoC", front:"¿VoC sigue formando parte de los servicios de Adereso?", back:"No. VoC / Voice of Customer está retirado, también como acompañamiento de Customer Success con IA. Experience conserva encuestas post-atención y Desk métricas operativas; no equivalen al servicio VoC."},
   {cat:"GPT", front:"¿Qué es Adereso GPT?", back:"Asistente interno para ejecutivos (no clientes). 3 niveles: Básico (PDFs), Intermedio (sistemas internos), Avanzado (ejecuta acciones). Se cobra por mensaje (futuro: créditos). -15% TMO."},
   {cat:"Diferenciador", front:"¿Por qué Adereso vs competencia?", back:"1) BSP oficial Meta (sin intermediarios). 2) IA ilimitada por conversación (competencia cobra por token). 3) Agentes ilimitados. 4) Multi-motor IA. 5) Privacidad total (no fine-tuning)."},
-  {cat:"Pricing", front:"¿Cuánto cuesta el plan base?", back:"Desk desde $199 + Studio desde $199 + Mantención $160 = desde $558/mes (para bolsa mínima de 2.000 conv) + $990 setup único. Precios suben con mayor volumen. Contrato anual con 40% ya aplicado."},
+  {cat:"Pricing", front:"¿Cómo se calcula el ejemplo Desk + un Agent, bolsa 2.000 y sin extras?", back:"Desk $199 + Agent $199 + mantención de ese agente $160 = $558/mes. En Acompañada Plan 2 el setup es $990 por agente; Rápida tiene setup $0 solo dentro de su alcance. Consulta Pricing vigente; no es el precio universal de Studio ni de Flows."},
   {cat:"Cotizador", front:"¿Cuáles son servicios comisionables?", back:"Desk, Studio, Engage, Cassper y GPT. Los servicios custom (HH, Roadmap Custom, Soporte Premium) son NO comisionables. VoC está retirado de la oferta."},
   {cat:"Cotizador", front:"¿Qué recargo aplica Studio sin Desk?", back:"Studio tiene un recargo % adicional cuando se contrata standalone sin Desk. Configurado en las variables del cotizador."},
   {cat:"Cotizador", front:"¿Qué es el addon Agent Automation?", back:"Es un addon de Studio que se suma a la cotización por $0 adicionales. Muestra al cliente la capacidad agentic del bot."},
@@ -2090,7 +2104,14 @@ function updateHeader() {
 
 // ============ TABS ============
 function switchTab(tab) {
-  if(parent!==window)parent.postMessage({type:'adereso:usage/v1',source:'academy',kind:'academy_view',target:tab},location.origin);
+  if (parent !== window) {
+    try {
+      const hubUrl = new URL(document.baseURI);
+      if (hubUrl.protocol === 'http:' || hubUrl.protocol === 'https:') {
+        parent.postMessage({type:'adereso:usage/v1',source:'academy',kind:'academy_view',target:tab}, hubUrl.origin);
+      }
+    } catch { /* Usage telemetry must not block navigation. */ }
+  }
   document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('lesson-view').classList.remove('active');
@@ -2508,7 +2529,7 @@ const LESSON_QS = {
      {q:"¿Cuánto dura la técnica del silencio?",opts:["1 segundo","4 segundos máx","10 segundos","30 segundos"],correct:1,e:"El cliente aguanta máx 4 segundos antes de hablar — ahí sale el dolor real."},
      {q:"Si un inbound da suficiente contexto, ¿qué haces?",opts:["Repetir discovery","Saltar directo a demo (Etapa 4)","Enviar propuesta","Cerrar la reunión"],correct:1,e:"Si da contexto suficiente → saltar directo a Etapa 4 (demo)."}],
   4:[{q:"¿Cuándo mostrar pricing al cliente?",opts:["Al inicio de la reunión","Solo si lo pide o si la reunión llegó a ese punto","Siempre en la segunda reunión","Nunca"],correct:1,e:"Nunca antes de cubrir discovery y demo."},
-     {q:"¿Cuánto es el plan base mínimo Desk+Studio?",opts:["$199/mes","$359/mes","Desde $558/mes","$990/mes"],correct:2,e:"Desk $199 + Studio $199 + Mantención $160 = desde $558/mes para 2.000 conv."},
+     {q:"Con Desk + un Agent, bolsa 2.000 y sin extras, ¿cuál es el ejemplo mensual?",opts:["$199/mes","$359/mes","$558/mes","$990/mes"],correct:2,e:"Para ese caso: Desk $199 + un Agent $199 + mantención $160 = $558/mes. Más agentes, Flows, otros volúmenes o recargos requieren consultar Pricing vigente."},
      {q:"¿Se puede ofrecer trimestral proactivamente?",opts:["Sí","Solo si el cliente pregunta","Siempre en Enterprise","Depende del país"],correct:1,e:"Nunca ofrecer trimestral proactivamente. Solo si pregunta: 'no incluye el 40%'."}],
   5:[{q:"Si el cliente dice 'el precio es alto', ¿qué hacer?",opts:["Bajar el precio","Preguntar: ¿es tema de monto o de timing?","Ignorar y seguir","Ofrecer descuento"],correct:1,e:"Enfrentar directo. Si es monto → ROI. Si el decisor es otro → incluirlo."},
      {q:"Si dicen 'ya tenemos Salesforce', ¿qué responder?",opts:["Adereso es mejor","Adereso no reemplaza tu CRM, lo complementa","Cambiar de tema","Ofrecer migración"],correct:1,e:"Posicionar como complemento, no reemplazo."},
@@ -2536,7 +2557,7 @@ const LESSON_QS = {
      {q:"¿Qué mide la métrica HOLA en Desk?",opts:["El total de tickets","El tiempo de respuesta del ejecutivo al primer mensaje del usuario","La satisfacción","El uptime"],correct:1,e:"HOLA mide el tiempo de respuesta al primer mensaje del usuario. La vista permite alternar entre promedio y mediana."},
      {q:"Un cliente quiere saber qué tickets llegaron desde un anuncio de WhatsApp. ¿Se puede?",opts:["No","Sí, las exportaciones traen 'Origen del contacto' (Click-to-WhatsApp) e 'ID del anuncio'","Solo con Engage","Solo en tiempo real"],correct:1,e:"Las exportaciones de Desk identifican contactos Click-to-WhatsApp con las columnas Origen del contacto e ID del anuncio."}],
   9:[{q:"¿Cuál es la diferencia entre Flows y Agent?",opts:["Flows es más caro","Flows: flujos paso a paso; Agent: IA autónoma","Agent no tiene IA","Son iguales"],correct:1,e:"Flows: estructurados. Agent: IA generativa autónoma con decisiones."},
-     {q:"¿Cómo se conecta Shopify fácil a Studio?",opts:["Con desarrollo custom","Con MCP: solo poner la URL de la tienda","No se puede","Solo vía API REST"],correct:1,e:"MCP de Shopify: solo pones la URL, creas un componente y listo. Sin API."},
+     {q:"¿Qué valida una conexión Shopify a Studio?",opts:["Solo escribir la URL","Dominio, herramientas MCP y pruebas; conexión, autorización y permisos nativa/Shops cuando la operación los requiera","Ninguna configuración adicional","La misma conexión sirve para todas las tiendas"],correct:1,e:"Una tienda por agente. Catálogo/carrito usan herramientas MCP disponibles; pedidos/enlaces cortos requieren Shops conectado. Desk se requiere para el contexto dentro de sus tickets, no para todo bot de Studio."},
      {q:"¿Qué hace el Diagnóstico de Studio?",opts:["Repara bugs","Verifica la salud del bot antes de publicar","Mide satisfacción","Exporta datos"],correct:1,e:"Detecta problemas de configuración ANTES de publicar. Chequeo preventivo."},
      {q:"Si un cliente no sabe qué tipo de bot elegir, ¿qué recomiendas?",opts:["Bot Flow, es más simple","Bot Agente, es más flexible y se ajusta después","Ninguno hasta tener el proceso","Ambos a la vez"],correct:1,e:"Empezar con Bot Agente: es más flexible y se ajusta a medida que se conocen las consultas."},
      {q:"¿Qué motores de IA puede usar un Bot Agente?",opts:["Solo GPT","GPT, Claude y Gemini","Solo un modelo propio","Solo Gemini"],correct:1,e:"Multi-motor: GPT (OpenAI), Claude (Anthropic), Gemini (Google), entre otros."},
@@ -2556,7 +2577,7 @@ const LESSON_QS = {
      {q:"¿Para qué sirve la Suite de Testeo con IA de Studio?",opts:["Enviar campañas","Generar casos de prueba (con Genia) y detectar regresiones antes de publicar","Cobrar por conversación","Diseñar el logo del bot"],correct:1,e:"Suite Composer: QA conversacional. Genia genera casos esperados desde la config real del bot para detectar regresiones antes de que un cambio llegue a clientes."},
      {q:"Un ejecutivo quiere pasarle una conversación ya empezada a un bot. ¿Se puede?",opts:["No, el bot solo arranca conversaciones nuevas","Sí, puede activar el bot en la conversación en curso y este toma el contexto ya hablado","Solo si el cliente reinicia el chat","Solo por API"],correct:1,e:"Nuevo: se puede activar un bot en una conversación en curso; toma lo ya hablado y continúa sin que el cliente repita su caso."}],
   10:[{q:"¿En qué canal funciona Engage?",opts:["Todos","Solo WhatsApp","WhatsApp + Email","WhatsApp + IG"],correct:1,e:"Engage funciona EXCLUSIVAMENTE por WhatsApp."},
-      {q:"¿Cómo sube un número de TIER_1K a TIER_10K?",opts:["Pagando más","Enviando 1K con buena calidad en ~3 días","Pidiendo a Meta","Automáticamente en 30 días"],correct:1,e:"Enviar 1K con buena calidad y Meta sube el tier en ~3 días."},
+      {q:"¿Qué revisas antes de comprometer un aumento de envíos?",opts:["Un plazo fijo de tres días","Límite efectivo y criterios vigentes de Meta, calidad y uso del portafolio","Solo el número de plantillas","Únicamente el pago de la cuenta"],correct:1,e:"La capacidad se consulta y valida en Meta. Los números comparten el límite del portafolio; no prometas un ascenso por un envío fijo ni un plazo histórico."},
       {q:"¿Qué tipos de HSM existen?",opts:["Solo Marketing","Marketing, Utility y Autenticación","Solo Utility","Marketing y Ventas"],correct:1,e:"3 tipos: Marketing (promos), Utility (recordatorios), Autenticación (OTP)."},
       {q:"Un mensaje con estado 'Failed', ¿se cobra?",opts:["Sí, siempre","No, solo se cobran Delivered y Read","Solo si es Marketing","Depende del tier"],correct:1,e:"Failed no se cobra. Se cobran los mensajes Delivered (entregado) y Read (leído)."},
       {q:"Si un cliente responde una campaña de Engage, ¿dónde llega?",opts:["Se pierde","A Desk como ticket, en el departamento de respuesta","Al correo del comercial","A un Excel"],correct:1,e:"Engage inicia la conversación; la respuesta entra a Desk como ticket. No reemplaza a Desk."},
@@ -2564,10 +2585,10 @@ const LESSON_QS = {
       {q:"¿Cuál es un estado válido de una campaña?",opts:["Aprobada por RRHH","Cargada / Enviando / Completada (o Pausada / Error)","En SLA","Indexada"],correct:1,e:"Los estados de campaña son: Cargada, Enviando, Completada, Pausada y Error."},
       {q:"¿Cuándo valida Engage los números de la base?",opts:["Solo al final del envío","Antes de crear/enviar la campaña (front y API); por API responde 400 si hay errores","Nunca","Solo si lo pides"],correct:1,e:"Valida antes de crear/enviar, no recién al último paso. Por API, base con errores devuelve 400 y no se crea la campaña."},
       {q:"Un cliente desactivó 'Ofertas y avisos' de marketing en WhatsApp. ¿Qué hace Adereso?",opts:["Le sigue enviando","Bloquea las nuevas plantillas de Marketing para ese contacto","Lo borra de la base","Le manda un último aviso"],correct:1,e:"Meta informa el opt-out y Adereso bloquea las nuevas plantillas de Marketing, reduciendo riesgo de bloqueo por spam."},
-      {q:"Para recuperación de carrito abandonado con Shopify Flow → Adereso, ¿qué plan se necesita?",opts:["Cualquiera, incluso Basic","Desde Grow/Advanced/Plus (Basic no permite 'Send HTTP Request')","Solo Shopify Plus","No requiere Shopify Flow"],correct:1,e:"La acción 'Send HTTP Request' que avisa a Adereso aplica desde Grow, Advanced y Plus. Shopify Basic no alcanza para el flujo estándar."}],
+      {q:"Si se elige el camino manual de Shopify Flow con Send HTTP Request, ¿qué verificas?",opts:["Que cualquier plan sirve sin revisar","Que el plan y la tienda permitan esa acción","Que solo se puede con Shopify Plus","Que no hace falta Shopify Flow"],correct:1,e:"El requisito Send HTTP Request corresponde al camino manual compatible. Para nuevas configuraciones, prioriza la acción nativa de Adereso y verifica su disponibilidad; no generalices los requisitos del camino manual."}],
   11:[{q:"¿Experience tiene costo adicional?",opts:["Sí, fee mensual","No, viene GRATIS incluido en Desk","Solo en Plan 2","Depende del volumen"],correct:1,e:"GRATIS incluido en Desk. En la negociación: 'en otros proveedores te lo cobran aparte'."},
       {q:"¿Qué tasa de respuesta tienen las encuestas?",opts:["5%","15%","30%","50%"],correct:2,e:"30% porque van por el mismo canal de atención (vs 2-5% del email)."},
-      {q:"¿Qué tipos de encuesta soporta Experience?",opts:["Solo CSAT","CSAT, CES y FCR (no NPS)","CSAT, NPS y CES","Solo formularios"],correct:1,e:"Experience mide CSAT (satisfacción), CES (esfuerzo) y FCR (resolución en primer contacto). NO mide NPS."},
+      {q:"¿Qué métricas corresponden a satisfacción, esfuerzo y resolución en primer contacto?",opts:["Solo CSAT","CSAT, CES y FCR","CSAT, NPS y CES","Solo formularios"],correct:1,e:"CSAT mide satisfacción; CES, esfuerzo; FCR, resolución en primer contacto. NPS mide recomendación. Verifica disponibilidad, escala y configuración de la encuesta antes de ofrecerla."},
       {q:"Si la pregunta de Resolución sale negativa, ¿qué puede pasar?",opts:["Nada","El ticket vuelve automáticamente a la cola para reatención","Se borra la encuesta","Se cierra el cliente"],correct:1,e:"Reapertura automática: si Resolución es negativa, el ticket regresa a la cola. Experience mide y recupera."},
       {q:"¿Cuántas encuestas activas puede tener una cuenta social a la vez?",opts:["Ilimitadas","Una","Tres","Depende del plan"],correct:1,e:"Una cuenta social solo puede estar asociada a una encuesta activa a la vez."},
       {q:"¿Para qué sirve el anti-spam en Experience?",opts:["Bloquear bots","No volver a encuestar al mismo cliente por X días","Filtrar correos","Cifrar respuestas"],correct:1,e:"La protección anti-spam define días para no encuestar al mismo cliente demasiado seguido."},
@@ -2591,7 +2612,7 @@ const LESSON_QS = {
   16:[{q:"¿Qué caso debe quedar fuera de la oferta vigente?",opts:["Centralizar canales","Análisis VoC, también dentro de Customer Success con IA","Bot de compra","Filtrar SPAM"],correct:1,e:"VoC ya no forma parte de los servicios prestados. Su antiguo ciclo de venta no permite seguir ofreciéndolo."},
       {q:"¿Qué productos se usan para vender masivamente por WhatsApp?",opts:["Desk + GPT","Studio + Engage","Solo Engage","Desk + Engage"],correct:1,e:"Studio (bot de venta) + Engage (campañas masivas)."},
       {q:"¿Cuál es el ROI de referencia de Adereso?",opts:["10x","50x","100x","200x"],correct:2,e:"ROI: 100x según casos de referencia."}],
-  17:[{q:"¿Adereso tiene certificación ISO 27001?",opts:["Sí, certificado","En proceso de certificación","No aplica","Lo tendrán en 2030"],correct:1,e:"En proceso (presupuesto 2025, auditorías 2026-2029). Ethical hacking anual OWASP."},
+  17:[{q:"¿Qué acredita el certificado ISO/IEC 27001:2022 vigente de Adereso?",opts:["Todos los productos y procesos sin exclusiones","El SGSI dentro del alcance de Producto, Customer Success y People indicado en el certificado","Que no puede haber incidentes","Que no hay que revisar el alcance"],correct:1,e:"NYCE e IQNet certifican el SGSI en el alcance documentado, con vigencia indicada del 6 de febrero de 2026 al 5 de febrero de 2029. No es una certificación universal de productos."},
       {q:"¿Adereso tiene instancias dedicadas por cliente?",opts:["Sí","No, es SaaS multi-tenant","Solo Enterprise","Bajo pedido"],correct:1,e:"Multi-tenant con aislamiento lógico. Declarar desde el inicio si el cliente lo requiere."},
       {q:"¿Qué cubre el SLA de Adereso?",opts:["Todo incluyendo WhatsApp","Solo la plataforma, no fees WhatsApp/BSP","Solo WhatsApp","Solo Studio"],correct:1,e:"SLA aplica a la plataforma. Los fees de WhatsApp/BSP no están cubiertos."}],
   18:[{q:"¿Qué hace el comando /reus de Adobo?",opts:["Resume pipeline","Brief de reuniones del día","Lista clientes","Documenta operativa"],correct:1,e:"/reus genera brief completo: BANT, desafío, casos de éxito y preguntas."},
@@ -2740,7 +2761,7 @@ const PRODUCT_CONTENT = {
       {title:'🆕 Novedades de Studio', html:`<ul><li><strong>Suite de Testeo con IA (Suite Composer):</strong> Genia genera casos de prueba desde la config real del bot para detectar regresiones antes de publicar. QA conversacional.</li><li><strong>Activar bot en conversación en curso:</strong> el ejecutivo delega la atención a un bot que toma el contexto ya hablado — el cliente no repite su caso.</li><li><strong>Carrito abandonado Shopify en 3 clics:</strong> antes eran 13 pasos manuales; ahora se activa casi con un clic desde Studio.</li><li><strong>Bots eCommerce "Botizados"</strong> (prearmados) · demos de bot e-commerce sin conectar tienda real.</li><li><strong>Base de conocimiento:</strong> soporte de archivos <strong>Markdown</strong>, indexación selectiva (solo archivos específicos) e indexación recurrente programada.</li><li><strong>Nueva analítica de herramientas:</strong> KPIs detallados de las tools HTTP; compartir vistas por enlace y perfiles de autenticación reutilizables.</li><li><strong>Catálogos desde Google Sheets</strong> con plantilla lista · <strong>control de carga cognitiva</strong> (límite de tokens en componentes de conocimiento).</li><li><strong>Routing por habilidades</strong> · <strong>Modo Asíncrono</strong> · <strong>Chat Spot</strong> (QR con contexto) · <strong>Diagramación visual de flujo</strong> · <strong>Analítica de agentes (BOC)</strong>.</li></ul>`},
       {title:'Studio sobre otros helpdesks', html:`<p>Studio puede conectarse a <strong>otras mesas de ayuda</strong>, no solo a Adereso Desk. Útil cuando el cliente ya opera con otra plataforma.</p><p>Ya revisadas: <strong>Zendesk, Freshdesk y respond.io</strong>.</p><div class="warning">⚠️ No prometerlo como plug-and-play universal: requiere discovery técnico de APIs/webhooks, tickets, campos, handoff y seguridad.</div>`},
       {title:'IA cerrada vs. abierta', html:`<p>Studio Agent se vende como una <strong>capa de IA gestionada y cerrada</strong>: el cliente consume un servicio operado por Adereso (configuración, seguridad, actualizaciones, integración), aunque por debajo use distintos motores LLM.</p><div class="tip">💬 Mensaje: "El cliente compra <strong>resultado operativo, no infraestructura de modelos</strong>." No es un modelo open-weight para descargar/modificar.</div>`},
-      {title:'Tiendas y diferenciadores', html:`<p><strong>Shopify vía MCP:</strong> solo pones la URL de la tienda, creas un componente y listo. Sin API. VTEX/WooCommerce y otras se conectan por API.</p><p>Diferenciadores: multi-motor de IA, NO fine-tuning (datos privados), modo asíncrono y funciona standalone sin Desk.</p>`},
+      {title:'Tiendas y diferenciadores', html:`<p><strong>Shopify nativo y MCP:</strong> valida dominio, herramientas disponibles y pruebas. Si la operación requiere nativa/Shops, comprueba su conexión, autorización y permisos. Catálogo y carrito usan herramientas MCP disponibles; pedidos y enlaces cortos requieren Shops conectado. Desk se requiere para ver contexto en sus tickets. Una tienda por agente; para varias, usa agentes separados. Otros conectores o APIs se validan según el caso.</p><p>Diferenciadores: multi-motor de IA, NO fine-tuning (datos privados), modo asíncrono y funciona standalone sin Desk.</p>`},
     ],
     scenarios: [
       {client:'"Necesito un bot pero no tengo programadores ni presupuesto para desarrollo."', prompt:'¿Cómo respondes?', opts:[
@@ -2749,9 +2770,9 @@ const PRODUCT_CONTENT = {
         {t:'"Necesitarás al menos un desarrollador."', correct:false, fb:'Falso y espanta al cliente. Studio se opera sin código.'},
       ]},
       {client:'"Tengo mi catálogo en Shopify. ¿Es un proyecto largo integrarlo?"', prompt:'¿Cómo respondes?', opts:[
-        {t:'"Sí, requiere desarrollo de API, unas semanas."', correct:false, fb:'Incorrecto para Shopify. Con el MCP es inmediato, sin API.'},
-        {t:'"Con Shopify usamos el MCP: pones la URL de la tienda, creas un componente y el bot ya accede al catálogo. Sin API."', correct:true, fb:'Exacto. El MCP de Shopify es el camino fácil, sin desarrollo.'},
-        {t:'"No soportamos Shopify."', correct:false, fb:'Falso. Shopify es justo el caso más simple gracias al MCP.'},
+        {t:'"Sí, requiere desarrollo de API, unas semanas."', correct:false, fb:'No asumas desarrollo de API para toda conexión Shopify: primero valida la integración nativa/MCP, la operación y su alcance.'},
+        {t:'"Shopify tiene herramientas MCP e integración nativa. Validemos dominio, herramientas y una prueba; si la operación requiere nativa/Shops, revisemos su conexión, autorización y permisos."', correct:true, fb:'Correcto. Distingue catálogo/carrito MCP de pedidos vía Shops. Para contexto en tickets se requiere Desk; una tienda por agente.'},
+        {t:'"No soportamos Shopify."', correct:false, fb:'Shopify dispone de herramientas MCP e integración nativa. Valida el alcance por tienda y la conexión/autorización cuando la operación las requiera.'},
       ]},
       {client:'"Me preocupa que el bot invente respuestas o entregue datos falsos."', prompt:'¿Cómo respondes?', opts:[
         {t:'"Es un riesgo de toda IA, no se puede evitar."', correct:false, fb:'Genera desconfianza. Studio tiene control de alucinaciones.'},
@@ -2824,7 +2845,7 @@ const PRODUCT_CONTENT = {
     chapters: [
       {title:'¿Qué es Engage?', html:`<p><strong>Engage son campañas masivas y proactivas por WhatsApp.</strong> Tasa de apertura del <strong>98%</strong> (vs ~20% del email).</p><div class="warning">⚠️ Funciona EXCLUSIVAMENTE por WhatsApp.</div>`},
       {title:'Casos de uso', html:`<table><tr><th>Categoría</th><th>Ejemplos</th></tr><tr><td><strong>Postventa</strong></td><td>Confirmaciones, despacho, recordatorios de cita</td></tr><tr><td><strong>Comercial</strong></td><td>Promos, lanzamientos, remarketing, carrito abandonado</td></tr><tr><td><strong>Relacional</strong></td><td>Fidelización, reactivación de inactivos</td></tr></table>`},
-      {title:'HSM y tiers', html:`<p><strong>3 tipos de HSM:</strong> Marketing (promos, costo alto), Utility (recordatorios, costo bajo), Autenticación (OTP). Meta aprueba cada plantilla.</p><p><strong>Tiers de envío:</strong> 1K → 10K → 100K → ilimitado. Se sube enviando volumen con buena calidad.</p>`},
+      {title:'HSM y tiers', html:`<p><strong>3 tipos de HSM:</strong> Marketing (promos, costo alto), Utility (recordatorios, costo bajo), Autenticación (OTP). Meta aprueba cada plantilla.</p><p><strong>Capacidad de envío:</strong> consulta el límite efectivo del portafolio en WhatsApp Manager. Los números lo comparten y Meta evalúa calidad y uso según sus criterios vigentes; no prometas saltos ni plazos fijos.</p>`},
       {title:'Cobro y validación', html:`<table><tr><th>Estado</th><th>¿Se cobra?</th></tr><tr><td>Failed</td><td>❌ No</td></tr><tr><td>Delivered</td><td>✅ Sí</td></tr><tr><td>Read</td><td>✅ Sí</td></tr></table><p>Modelo: módulo + tráfico + <strong>12% BSP</strong> sobre fee de Meta.</p><div class="warning">⚠️ Limpiar la base antes de enviar protege la calidad (que afecta el tier).</div>`},
       {title:'El modelo mental', html:`<div class="highlight">🧠 Engage <strong>no reemplaza a Desk</strong>: Engage <strong>inicia</strong> la conversación (proactiva). Si el cliente responde, esa conversación <strong>entra a Desk como un ticket</strong> para atención.</div>`},
       {title:'Cómo se crea una campaña', html:`<p>Se arma en un asistente paso a paso:</p><ol><li><strong>Nombre</strong> de la campaña</li><li><strong>Cuenta de WhatsApp</strong> desde donde se envía</li><li><strong>Template HSM</strong> aprobado (con variables de personalización)</li><li><strong>Carga de contactos CSV</strong> (teléfono + variables)</li><li><strong>Departamento de respuesta</strong> (dónde caen las respuestas)</li><li><strong>Programación</strong>: envío inmediato o futuro</li></ol>`},
@@ -2832,7 +2853,7 @@ const PRODUCT_CONTENT = {
       {title:'Estados y métricas', html:`<p><strong>Estados de una campaña:</strong> Cargada → Enviando → Completada (o Pausada / Error).</p><p><strong>Métricas:</strong> total enviados, entregados, leídos, respondidos y <strong>tasa de respuesta</strong> (idealmente con detalle por contacto).</p>`},
       {title:'Validación de números (cuándo)', html:`<p>Engage valida la base <strong>antes de crear/enviar</strong>, no recién al final — tanto en front-end como por API.</p><ul><li><strong>Front:</strong> al subir/armar la campaña, muestra errores de formato, duplicados, filas inválidas o parámetros vacíos antes de avanzar.</li><li><strong>API:</strong> si la base viene con errores, responde <strong>error 400</strong> y la campaña no se crea.</li><li><strong>En el envío</strong> ya no se revalida el formato; ahí aparecen fallas de delivery (opt-out, número inexistente, errores de Meta) en el reporte.</li></ul><div class="tip">💬 Cómo decirlo: "Engage evita gastar envíos a ciegas: detecta errores de base antes de crear la campaña y luego muestra en el reporte qué pasó con el delivery."</div>`},
       {title:'Opt-out y UID de Meta', html:`<ul><li><strong>Marketing opt-out:</strong> si el cliente desactiva "Ofertas y avisos" en WhatsApp, Meta informa y Adereso <strong>bloquea las nuevas plantillas de Marketing</strong> — reduce riesgo de bloqueo por spam.</li><li><strong>UID de Meta:</strong> soporte para el identificador único por negocio que Meta adopta en reemplazo del número, con registro de contactos y alertas de error.</li></ul>`},
-      {title:'🛒 Carrito abandonado (Shopify)', html:`<p>Recuperación automática vía webhook: cuando el cliente abandona el checkout, se dispara un WhatsApp con link para completar la compra. Ahora se activa casi con <strong>un clic desde Studio</strong> (antes eran ~13 pasos técnicos).</p><div class="warning">⚠️ Restricción de plan: no basta con tener Shopify Flow. La acción <strong>"Send HTTP Request"</strong> (la que avisa a Adereso) aplica desde <strong>Grow, Advanced y Plus</strong> — <strong>Shopify Basic NO alcanza</strong> para el flujo estándar.</div><p>Condiciones del trigger de Shopify (avísalas al cliente): el cliente debe dejar <strong>email + teléfono</strong>, pasan ~10 min antes de marcarse como abandonado, y hay anti-spam de ~24h por número.</p><div class="tip">💡 "Me llegó el email pero no el WhatsApp" es esperado: el email lo manda Shopify directo; el WhatsApp llega unos minutos después vía Flow. No es delay de Adereso.</div>`},
+      {title:'🛒 Carrito abandonado (Shopify)', html:`<p>Recuperación automática vía webhook: cuando el cliente abandona el checkout, se dispara un WhatsApp con link para completar la compra. Ahora se activa casi con <strong>un clic desde Studio</strong> (antes eran ~13 pasos técnicos).</p><div class="warning">⚠️ Prioriza la acción nativa de Adereso y comprueba su disponibilidad por tienda. Si usas el camino manual compatible, valida que el plan permita <strong>Send HTTP Request</strong>; ese requisito no es universal para la acción nativa.</div><p>Condiciones del trigger de Shopify (avísalas al cliente): el cliente debe dejar <strong>email + teléfono</strong>, pasan ~10 min antes de marcarse como abandonado, y hay anti-spam de ~24h por número.</p><div class="tip">💡 "Me llegó el email pero no el WhatsApp" es esperado: el email lo manda Shopify directo; el WhatsApp llega unos minutos después vía Flow. No es delay de Adereso.</div>`},
     ],
     scenarios: [
       {client:'"Mando newsletters por email pero casi nadie las abre."', prompt:'¿Cómo respondes?', opts:[
@@ -2869,7 +2890,7 @@ const PRODUCT_CONTENT = {
           {label:'📣 HSM tipo Marketing', good:true, why:'Una promo de Black Friday es categoría Marketing.'},
           {label:'🧹 Validar/limpiar la base antes de enviar', good:true, why:'Base vieja → limpiar primero protege la calidad (que define el tier) y evita fallos masivos.'},
           {label:'🔗 Conexión con Desk (respuestas como tickets)', good:true, why:'Quien responda la campaña cae como ticket en Desk para atención.'},
-          {label:'🚀 Enviar los 8.000 de inmediato con número nuevo', good:false, why:'Error: un número recién migrado parte en TIER_1K (1.000/24h). Hay que subir tier con envíos de calidad.'},
+          {label:'🚀 Enviar los 8.000 de inmediato con número nuevo', good:false, why:'No comprometas 8.000 envíos sin comprobar el límite efectivo compartido del portafolio, la elegibilidad y la calidad de la cuenta en Meta.'},
           {label:'🔑 HSM tipo Autenticación', good:false, why:'No. Autenticación es solo para OTP/códigos, no para promociones.'},
         ],
       },
@@ -2888,10 +2909,10 @@ const PRODUCT_CONTENT = {
   experience: {
     chapters: [
       {title:'¿Qué es Experience?', html:`<p><strong>Experience son encuestas post-atención</strong> integradas en el mismo canal donde se atendió al cliente (WhatsApp, IG, etc.).</p><div class="tip">💡 Va GRATIS incluido en Desk. En la negociación: "en otros proveedores te lo cobran aparte".</div>`},
-      {title:'Tipos de encuesta', html:`<ul><li><strong>CSAT:</strong> satisfacción con la atención</li><li><strong>CES:</strong> esfuerzo que le costó al cliente resolver</li><li><strong>FCR:</strong> si se resolvió en el primer contacto</li></ul><div class="warning">⚠️ Experience NO mide NPS. El NPS es una métrica de negocio (Customer Control / KAM), no una encuesta post-atención de Experience.</div>`},
+      {title:'Tipos de encuesta', html:`<ul><li><strong>CSAT:</strong> satisfacción con la atención</li><li><strong>CES:</strong> esfuerzo que le costó al cliente resolver</li><li><strong>FCR:</strong> si se resolvió en el primer contacto</li></ul><div class="warning">⚠️ NPS mide recomendación. Verifica disponibilidad, escala y configuración vigentes antes de ofrecerlo; no supongas una encuesta NPS 0–10 habilitada por defecto.</div>`},
       {title:'Por qué convierte', html:`<p>Tasa de respuesta del <strong>~30%</strong> porque la encuesta llega por el mismo canal de la conversación (vs 2-5% del email). Los resultados alimentan métricas de calidad y se cruzan con las conversaciones de Desk.</p>`},
       {title:'El modelo mental', html:`<div class="highlight">🧠 Experience <strong>no es una bandeja de atención</strong>: es una <strong>capa de medición y recuperación</strong> sobre Desk. Mide la calidad de la atención y captura feedback justo después de cerrar el ticket.</div>`},
-      {title:'Tipos de pregunta', html:`<p>Una encuesta puede combinar:</p><ul><li><strong>Resolución:</strong> ¿se resolvió tu caso?</li><li><strong>CSAT:</strong> satisfacción con la atención</li><li><strong>CES:</strong> esfuerzo del cliente</li><li><strong>FCR:</strong> resolución en el primer contacto</li><li><strong>Comentario abierto:</strong> feedback en texto libre</li></ul><div class="warning">⚠️ Nada de NPS aquí: Experience mide CSAT, CES y FCR (más Resolución y comentario).</div>`},
+      {title:'Tipos de pregunta', html:`<p>Una encuesta puede combinar:</p><ul><li><strong>Resolución:</strong> ¿se resolvió tu caso?</li><li><strong>CSAT:</strong> satisfacción con la atención</li><li><strong>CES:</strong> esfuerzo del cliente</li><li><strong>FCR:</strong> resolución en el primer contacto</li><li><strong>Comentario abierto:</strong> feedback en texto libre</li></ul><div class="warning">⚠️ Distingue el objetivo de la pregunta de su escala y configuración. Para recomendación (NPS), verifica la opción y escala efectivamente disponibles en la cuenta.</div>`},
       {title:'Cómo se crea (wizard)', html:`<p>La encuesta se arma en un asistente de 4 pasos:</p><ol><li><strong>Información general y canales</strong> (a qué cuentas/canales aplica)</li><li><strong>Envío y frecuencia</strong> (manual o automático, anti-spam)</li><li><strong>Preguntas</strong> de la encuesta</li><li><strong>Revisión y publicación</strong></li></ol>`},
       {title:'Envío manual vs automático', html:`<ul><li><strong>Manual:</strong> tú decides cuándo enviar</li><li><strong>Automático al cerrar ticket:</strong> se dispara solo tras cerrar la atención (se puede configurar una espera antes del envío)</li></ul><div class="warning">⚠️ Anti-spam: se configura una cantidad de días para no volver a encuestar al mismo cliente demasiado seguido.</div>`},
       {title:'Reapertura automática', html:`<div class="highlight">🔄 Si la pregunta de <strong>Resolución</strong> sale negativa, el ticket puede <strong>volver automáticamente a la cola</strong> de Desk para reatención.</div><p>Por eso es "medición + recuperación": no solo mides, recuperas al cliente insatisfecho.</p><div class="warning">⚠️ Regla clave: una <strong>cuenta social solo puede tener una encuesta activa a la vez</strong>.</div>`},
@@ -2910,7 +2931,7 @@ const PRODUCT_CONTENT = {
       {client:'"Quiero saber si el problema del cliente se resolvió en el primer contacto."', prompt:'¿Qué métrica corresponde?', opts:[
         {t:'"CSAT."', correct:false, fb:'CSAT mide satisfacción con la atención, no si se resolvió al primer contacto.'},
         {t:'"FCR — mide justamente la resolución en el primer contacto."', correct:true, fb:'Correcto. FCR = First Contact Resolution. Experience mide CSAT, CES y FCR.'},
-        {t:'"NPS."', correct:false, fb:'Ojo: Experience NO mide NPS. Y NPS es recomendación, no resolución al primer contacto.'},
+        {t:'"NPS."', correct:false, fb:'NPS mide recomendación; este caso pregunta por resolución en el primer contacto, que corresponde a FCR.'},
       ]},
       {client:'"Quiero que, si un cliente dice que su caso NO quedó resuelto, alguien lo retome. ¿Se puede?"', prompt:'¿Cómo respondes?', opts:[
         {t:'"No, la encuesta solo mide, no actúa."', correct:false, fb:'Incorrecto. Experience también recupera: puede reabrir el caso.'},
@@ -2926,13 +2947,13 @@ const PRODUCT_CONTENT = {
     builder: [
       {
         caso: 'Un cliente quiere medir 3 cosas tras la atención: qué tan satisfechos quedan, cuánto esfuerzo les costó resolver, y si el caso se resolvió en el primer contacto. Hoy usan encuestas por email con muy baja respuesta.',
-        pistas: 'Cada objetivo mapea a una métrica de Experience. Ojo: Experience NO mide NPS. ¿Y por qué el email responde tan poco?',
+        pistas: 'Distingue satisfacción, esfuerzo y resolución de recomendación (NPS). Verifica disponibilidad y escala de las preguntas. ¿Y por qué el email responde tan poco?',
         items: [
           {label:'😊 CSAT (satisfacción con la atención)', good:true, why:'CSAT mide qué tan satisfecho quedó el cliente con la atención.'},
           {label:'💪 CES (esfuerzo del cliente)', good:true, why:'CES mide cuánto esfuerzo le costó al cliente resolver.'},
           {label:'✅ FCR (resolución en el primer contacto)', good:true, why:'FCR mide si el caso se resolvió al primer contacto.'},
           {label:'📩 Enviar por el mismo canal de atención (no email)', good:true, why:'Preguntar por el mismo canal sube la respuesta a ~30% vs 2-5% del email.'},
-          {label:'⭐ NPS (probabilidad de recomendar)', good:false, why:'Error: Experience NO mide NPS. Sus encuestas son CSAT, CES y FCR (más Resolución y comentario).'},
+          {label:'⭐ NPS (probabilidad de recomendar)', good:false, why:'NPS pregunta por recomendación. Este caso requiere satisfacción, esfuerzo y resolución; sus métricas son CSAT, CES y FCR.'},
         ],
       },
       {
@@ -3575,7 +3596,7 @@ const TF_DATA = [
   {s:"Las licencias de Desk son ilimitadas", a:true, e:"Correcto. El precio sube por conversaciones, no por usuarios."},
   {s:"Experience viene incluido gratis en Desk", a:true, e:"Correcto. Es un diferenciador vs competencia que lo cobra aparte."},
   {s:"El BANT mínimo para avanzar es 6/12", a:true, e:"Correcto. Mínimo 6/12 con Need y Authority ≥ 2."},
-  {s:"WhatsApp Calling soporta llamadas entrantes", a:false, e:"Solo llamadas SALIENTES (outbound) por WhatsApp. No existen llamadas entrantes."},
+  {s:"El alcance vigente de llamadas humanas de Desk incluye llamadas entrantes", a:false, e:"El alcance confirmado en Desk es humano saliente, agente → usuario. No extrapoles todas las capacidades de la API de Meta al producto Desk."},
   {s:"Para calificación outbound se exige BANT completo", a:false, e:"Outbound solo requiere Autoridad + Necesidad (no BANT completo)."},
   {s:"VoC se sigue ofreciendo dentro del acompañamiento de Customer Success con IA", a:false, e:"Falso. VoC ya no forma parte de los servicios prestados, tampoco dentro de Customer Success con IA."},
   {s:"El correo post-reunión se puede enviar en 48 horas", a:false, e:"Debe enviarse el mismo día o antes de las 10:00 del siguiente."},
