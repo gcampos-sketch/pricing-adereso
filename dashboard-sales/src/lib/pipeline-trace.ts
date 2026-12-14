@@ -99,3 +99,16 @@ export function traceStageJourneys<Stage extends string, Row>(
   }
   return { stages, links };
 }
+
+/** Each column contributes at most one condition. Never broaden an empty intersection. */
+export function toggleProfilePoint<T extends { column: string; key: string }>(points: T[], point: T): T[] {
+  const rest = points.filter(item => item.column !== point.column);
+  return points.some(item => item.column === point.column && item.key === point.key) ? rest : [...rest, point];
+}
+
+export function profileRouteMembers<D extends { id: string }>(nodes: { members: D[] }[]): D[] {
+  const [first, ...others] = nodes;
+  if (!first) return [];
+  const filters = others.map(node => new Set(node.members.map(row => row.id)));
+  return first.members.filter(row => filters.every(ids => ids.has(row.id)));
+}

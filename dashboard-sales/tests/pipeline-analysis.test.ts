@@ -8,7 +8,7 @@ import {
   contactRole, creationPeriod, currentOutcome, inboundAdCoverage, isProspectingCandidate, layoutPipelineFlow, meetingBooked, meetingHeld,
   pipelineColumns, serviceToChurn, trackedMetaAd, wasWon, type PipelineDeal,
 } from '../src/lib/pipeline-analysis';
-import { layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace, togglePipelineTraceNode, traceStageJourneys } from '../src/lib/pipeline-trace';
+import { toggleProfilePoint, profileRouteMembers, layoutPipelineTrace, pipelineTraceIds, selectPipelineTrace, togglePipelineTraceNode, traceStageJourneys } from '../src/lib/pipeline-trace';
 
 const deal = (id: string, overrides: Partial<PipelineDeal> = {}): PipelineDeal => ({
   id, name: id, stage: '171385866', entries: {}, commercial: true, createdAt: '2026-01-03T12:00:00Z',
@@ -330,4 +330,27 @@ describe('pipeline time explorer', () => {
     expect(diagnosis.findings.map(finding => finding.label)).toEqual(['Captación', 'Desarrollo']);
     expect(diagnosePipelineCohort(rows, [], 1).findings).toEqual([]);
   });
+});
+
+test('profile routes intersect the same deals across earlier and later columns', () => {
+  const rows = [
+    { id: '1', type: 'Oportunidad', size: 'Mediana', fit: 'Bajo', score: '80–100', status: 'Ganado' },
+    { id: '2', type: 'Oportunidad', size: 'Grande', fit: 'Bajo', score: '80–100', status: 'Abierto' },
+    { id: '3', type: 'Oportunidad', size: 'Mediana', fit: 'Alto', score: '80–100', status: 'Perdido' },
+  ];
+  const graph = layoutPipelineFlow(rows, (['type','size','fit','score','status'] as const)
+    .map(key => ({ title: key, value: (row: typeof rows[number]) => row[key] })));
+  const node = (index: number, name: string) => graph.columns[index]!.nodes.find(item => item.name === name)!;
+  const points = [node(2, 'Bajo'), node(1, 'Mediana'), node(3, '80–100')];
+  const selected = profileRouteMembers(points);
+  expect(selected.map(row => row.id)).toEqual(['1']);
+  const trace = layoutPipelineTrace(graph, new Set(selected.map(row => row.id)));
+  expect(trace.links.map(link => link.depth).sort()).toEqual([0, 1, 2, 3]);
+  expect(trace.counts.get(node(4, 'Ganado'))).toBe(1);
+  expect(profileRouteMembers([...points, node(4, 'Abierto')])).toEqual([]);
+  const size = { column: 'size', key: 'Grande' };
+  const fit = { column: 'fit', key: 'Bajo' };
+  const next = toggleProfilePoint([fit, { column: 'size', key: 'Mediana' }], size);
+  expect(next).toEqual([fit, size]);
+  expect(toggleProfilePoint(next, size)).toEqual([fit]);
 });
