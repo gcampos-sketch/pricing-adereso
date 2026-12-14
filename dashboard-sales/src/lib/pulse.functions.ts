@@ -96,7 +96,7 @@ export const getTeamReport = createServerFn({ method: "GET" })
       import("./team.server"),
       import("./report-cache.server"),
     ]);
-    return withSnapshot("team", data.fresh, buildTeamReport, report => report.diioCasesVersion === 1 && Array.isArray(report.discovery), data.force);
+    return withSnapshot("team", data.fresh, buildTeamReport, report => report.diioCasesVersion === 1 && report.actorVersion === 1 && Array.isArray(report.discovery), data.force);
   });
 
 export const getInsightsReport = createServerFn({ method: "GET" })

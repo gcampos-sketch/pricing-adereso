@@ -1,4 +1,4 @@
-import { currentOutcome, discoveryLevel, levelField } from './discovery-flow';
+import { currentOutcome, discoveryLevel, levelField, parseActors } from './discovery-flow';
 import { caseCombination } from './diio-use-cases';
 import { acquisitionOf } from "./deal-segment";
 import type { DealDTO, Drilldown, Tone } from "./pulse-types";
@@ -951,6 +951,7 @@ export async function buildTeamReport(): Promise<TeamScorecardReport> {
 
   return {
     diioCasesVersion: 1,
+    actorVersion: 1,
     discovery: deals.flatMap(deal => {
       const p = deal.properties;
       const owner = p['hubspot_owner_id'] ?? '';
@@ -960,7 +961,7 @@ export async function buildTeamReport(): Promise<TeamScorecardReport> {
       if (!periods.includes(period)) return [];
       const stage = p['dealstage'] ?? '';
       const { name, url } = dto(deal);
-      return [{ id:deal.id, name, url, owner, period, level:discoveryLevel(p[levelField]), outcome:currentOutcome(stage, STAGE_KEY.has(stage)) }];
+      return [{ id:deal.id, name, url, owner, period, actors:parseActors(p['adobo_stakeholders_mapeados']), level:discoveryLevel(p[levelField]), outcome:currentOutcome(stage, STAGE_KEY.has(stage)) }];
     }),
     generatedAt: new Date(now).toISOString(),
     currentPeriod,

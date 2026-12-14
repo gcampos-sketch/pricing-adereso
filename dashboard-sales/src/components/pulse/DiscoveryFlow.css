@@ -54,10 +54,10 @@
   padding: 4px;
 }
 .df-stage {
-  min-width: 760px;
+  min-width: 1000px;
 }
 .df-captions span {
-  width: 20%;
+  width: calc(100% / 7);
   text-align: center;
 }
 .df-stage svg g {
@@ -76,7 +76,7 @@
 .df-stage .df-node {
   position: absolute;
   transform: translateY(-50%);
-  width: 20%;
+  width: calc(100% / 7);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -140,7 +140,7 @@
 }
 .df-expand a {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 16px;
+  grid-template-columns: 2fr 1fr 1fr 2fr 1fr 16px;
   align-items: center;
   gap: 10px;
   padding: 12px 4px;
@@ -155,6 +155,10 @@
     grid-template-columns: 1fr 1fr 1fr 16px;
     font-size: 12px;
   }
+  .df-expand .df-tags {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
   .df-expand b {
     grid-column: 1/-1;
   }
@@ -165,4 +169,24 @@
   .df-node {
     transition: none;
   }
+}
+.df-role {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 8px;
+  font-size: 13px;
+  color: var(--body);
+}
+.df-role select {
+  font: inherit;
+  color: var(--foreground);
+  background: var(--card-fill);
+  padding: 8px 12px;
+  border: 1px solid var(--glass-stroke);
+  border-radius: 10px;
+}
+.df-tags {
+  color: var(--muted);
 }

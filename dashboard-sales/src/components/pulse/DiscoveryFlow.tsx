@@ -3,6 +3,8 @@ import { ArrowUpRight } from "lucide-react";
 import { DiioSource } from "./DiioSource";
 import {
   axes,
+  roles,
+  withActor,
   flowLayout,
   scopeDiscovery,
   type Axis,
@@ -16,6 +18,8 @@ const palette: Record<string, string> = {
   Medio: "#ebbd65",
   Bajo: "#fa9464",
   "Muy bajo": "#fc7182",
+  Mapeado: "#54c6bd",
+  "Otros roles": "#bc99fb",
   Ganado: "#4fd4aa",
   Perdido: "#ef8490",
   Abierto: "#91b6ff",
@@ -40,9 +44,10 @@ export function DiscoveryFlow({
   const [show, setShow] = useState(false);
   const owners = reps.map((r) => r.id);
   const { all, rated } = scopeDiscovery(data, owners, periods);
-  const rows = include ? all : rated;
+  const [role, setRole] = useState("decisor_compra");
+  const rows = (include ? all : rated).map((row) => withActor(row, role));
   const { columns, links, height } = flowLayout(rows, owners);
-  const matches = (row: DiscoveryRow) =>
+  const matches = (row: (typeof rows)[number]) =>
     axes.every((axis) => !selection[axis] || selection[axis] === row[axis]);
   const selected = rows.filter(matches);
   const wins = selected.filter((x) => x.outcome === "Ganado").length;
@@ -99,23 +104,45 @@ export function DiscoveryFlow({
       </header>
       {rows.length ? (
         <>
+          <label className="df-role">
+            Actor a analizar
+            <select
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value);
+                pick({});
+              }}
+            >
+              {Object.entries(roles).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name} · {rows.filter((r) => r.actors.includes(id)).length}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="df-note">
+            Roles registrados en HubSpot. «Otros roles» indica que falta el rol elegido. «Sin
+            registro» indica que el negocio no tiene etiquetas. El registro por sí solo no demuestra
+            que el comercial haya validado el rol.
+          </p>
           <div className="df-scroll">
             <div className="df-stage">
               <div className="df-captions">
                 <span>Comercial</span>
                 <span>Nivel de comprensión</span>
+                <span>{roles[role]}</span>
                 <span>Resultado</span>
               </div>
               <div style={{ position: "relative", height }}>
                 <svg
-                  viewBox={"0 0 1000 " + height}
+                  viewBox={"0 0 1400 " + height}
                   width="100%"
                   height={height}
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
                   {links.map(({ i, from, to, y, end, h, count }) => {
-                    const x = i ? 600 : 200,
+                    const x = 200 + 400 * i,
                       z = x + 200;
                     const subset = selected.filter(
                       (r) => r[from.axis] === from.key && r[to.axis] === to.key,
@@ -182,7 +209,7 @@ export function DiscoveryFlow({
                         className="df-node"
                         aria-pressed={chosen}
                         style={{
-                          left: i * 40 + "%",
+                          left: (i * 200) / 7 + "%",
                           top: n.y,
                           height: Math.max(38, n.h),
                           borderColor: color(n.axis, n.key),
@@ -223,6 +250,9 @@ export function DiscoveryFlow({
                   <b>{r.name}</b>
                   <span>{label("owner", r.owner)}</span>
                   <span>{r.level}</span>
+                  <span className="df-tags">
+                    {r.actors.map((id) => roles[id] ?? id).join(" · ") || "Sin registro"}
+                  </span>
                   <span>{r.outcome}</span>
                   <ArrowUpRight size={14} />
                 </a>
