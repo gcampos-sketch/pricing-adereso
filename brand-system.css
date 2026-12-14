@@ -109,6 +109,8 @@ body.side-off .document-brand {display:block;}
   width:28px;
   height:28px;
   background:url("./logoadereso.webp") left center / auto 100% no-repeat;
+  mask:none;
+  -webkit-mask:none;
 }
 .ar-sections {flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent;}
 .ar-group {display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 0 18px;margin:0 0 18px;position:relative;}
