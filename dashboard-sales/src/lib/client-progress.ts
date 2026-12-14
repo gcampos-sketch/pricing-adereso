@@ -1,3 +1,5 @@
+import { SERVICE_STARTED_STAGE, WON_STAGES } from './commercial-outcomes';
+
 export const CLIENT_PROGRESS_STAGES = [
   { id: '174677684', label: 'Propuesta firmada', code: '6' },
   { id: '1278792585', label: 'Deal Warning', code: '6.1' },
@@ -12,14 +14,22 @@ export const CLIENT_PROGRESS_STAGE_IDS = CLIENT_PROGRESS_STAGES.map(stage => sta
   [ClientProgressStage, ...ClientProgressStage[]];
 export const stageEntryProperty = (stage: ClientProgressStage) => 'hs_v2_date_entered_' + stage;
 
-export const SERVICE_STARTED = CLIENT_PROGRESS_STAGES[5].id;
+export const SERVICE_STARTED = SERVICE_STARTED_STAGE;
+export const IN_PROGRESS_STAGES = CLIENT_PROGRESS_STAGES.filter(step =>
+  ['6', '6.1', '6.2', '7'].includes(step.code));
+
+export function matchesProgressView(current: ClientProgressStage, view: 'projects' | 'companies') {
+  return view === 'companies'
+    ? current === SERVICE_STARTED && WON_STAGES.has(current)
+    : IN_PROGRESS_STAGES.some(step => step.id === current);
+}
 
 export function matchesProjectStage(current: ClientProgressStage, selection: string) {
-  return selection ? current === selection : current !== SERVICE_STARTED;
+  return matchesProgressView(current, 'projects') && (!selection || current === selection);
 }
 
 export function portfolioMrr(rows: readonly { id: string; stage: ClientProgressStage }[], pending: readonly { id: string; mrr: number }[]) {
-  const active = new Set(rows.filter(row => row.stage !== SERVICE_STARTED).map(row => row.id));
+  const active = new Set(rows.filter(row => matchesProgressView(row.stage, 'projects')).map(row => row.id));
   return pending.reduce((sum, deal) => sum + (active.delete(deal.id) ? deal.mrr : 0), 0);
 }
 

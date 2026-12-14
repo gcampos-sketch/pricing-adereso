@@ -105,7 +105,7 @@
 .client-progress-table th button { color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .client-progress-stage-overview {
   display: grid;
-  grid-template-columns: repeat(5, minmax(94px, 1fr)) clamp(102px, 12%, 148px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px; margin-block: 16px; padding: 3px;
   overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin;
 }
@@ -125,10 +125,6 @@
 .client-progress-stage-overview strong { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .client-progress-stage-bar { overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 8%, transparent); }
 .client-progress-stage-bar span { display: block; height: 100%; background: #75a0ff; border-radius: inherit; }
-.client-progress-stage-overview button[data-service="true"][aria-pressed="false"] {
-  border-color: #50c99b48; background: #50c99b0c;
-}
-.client-progress-stage-overview button[data-service="true"] small { color: #69dcac; }
 .client-progress-matrix { border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
 .client-progress-matrix h2 { font-weight: 650; }
 .client-progress-matrix p { margin: 8px 0; color: var(--muted-foreground); }
@@ -353,7 +349,7 @@
 .cp-delivery .client-progress-body { padding:.75rem 0 0; margin-top:.75rem }
 @container portfolio (max-width: 850px) {
   .client-progress .client-progress-filters { grid-template-columns:repeat(3,minmax(0,1fr)) }
-  .client-progress-timeline,.client-progress-stage-overview { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .client-progress-timeline { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .cp-metrics,.cp-journey { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .client-progress-item > summary { grid-template-columns:minmax(0,1fr) }
   .client-progress-table, .client-progress-table tbody, .client-progress-table tr,
