@@ -5,7 +5,7 @@ import { caseCombination, deliveryFields, kpiFields, matchesCase } from '@/lib/d
 import { PROJECT_ADVANCE_LABEL } from '@/lib/project-delivery';
 import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ChevronDown, Pin, PinOff } from 'lucide-react';
+import { ChevronDown, Pin, PinOff } from 'lucide-react';
 import { getClientProgressMeetings } from '@/lib/client-progress.functions';
 import { useClientProgressPins } from './useClientProgressPins';
 import {
@@ -14,7 +14,7 @@ import {
 import { roleOfOwner, roleOwnerIds, type RoleFilter } from '@/lib/owner-roles';
 import { ClientSupportActivity } from './ClientSupportActivity';
 import { ClientProgressMatrix } from './ClientProgressMatrix';
-import { matchesProjectStage, portfolioMrr, SERVICE_STARTED } from '@/lib/client-progress';
+import { IN_PROGRESS_STAGES, matchesProgressView, matchesProjectStage, portfolioMrr } from '@/lib/client-progress';
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import { deliveryOverdue, developmentHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
 import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
@@ -149,7 +149,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
     <details className="client-progress-item" open={expanded}>
     <summary>
       <span>{company.name}</span>
-      <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'proyecto' : 'proyectos'}</small>
+      <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio en servicio' : 'negocios en servicio'}</small>
       <span className="cp-company-tags">
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
@@ -287,19 +287,19 @@ function MeetingChronology({ rows, portalId, pinFor }: {
 }
 
 function StageOverview({ rows, stage, onStage }: { rows: ClientProgressProject[]; stage: string; onStage: (next: string) => void }) {
-  const counts = CLIENT_PROGRESS_STAGES.map(step => ({
+  const counts = IN_PROGRESS_STAGES.map(step => ({
     ...step, count: rows.filter(row => row.stage === step.id).length,
   }));
-  const maximum = Math.max(1, ...counts.filter(step => step.code !== '8').map(step => step.count));
+  const maximum = Math.max(1, ...counts.map(step => step.count));
   return <div className="client-progress-stage-overview" role="group" aria-label="Proyectos por etapa">
-    {counts.map(step => <button key={step.id} type="button" data-service={step.code === '8'} aria-pressed={stage === step.id}
+    {counts.map(step => <button key={step.id} type="button" aria-pressed={stage === step.id}
       onClick={() => onStage(stage === step.id ? '' : step.id)}>
-      <small>{step.code}{step.code === '8' && <CheckCircle2 size={15} aria-hidden="true" />}</small>
+      <small>{step.code}</small>
       <span className="client-progress-stage-name">{step.label}</span>
       <strong>{step.count}</strong>
-      {step.code !== '8' && <span className="client-progress-stage-bar" aria-hidden="true">
+      <span className="client-progress-stage-bar" aria-hidden="true">
         <span style={{ width: 100 * step.count / maximum + '%' }} />
-      </span>}
+      </span>
     </button>)}
   </div>;
 }
@@ -345,7 +345,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
     const allowed = roleOwnerIds(role);
     const companyById = new Map(report.companies.map(company => [company.id, company]));
     const query = findable(search.trim());
-    const scope = report.projects.filter(project => (!allowed || allowed.has(project.ownerId)) &&
+    const scope = report.projects.filter(project => matchesProgressView(project.stage, view) && (!allowed || allowed.has(project.ownerId)) &&
       (!deliveryScope || ((deliveryScope.owner === 'team' || deliveryScope.owner === project.ownerId) &&
         deliveryScope.matchesType(project.delivery))));
     const pms = new Set<string>();
@@ -362,7 +362,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       if (!matchesCase(project, caseFilter)) return false;
       if (signal && !facetValues(project, companyById.get(project.companyId ?? '')).includes(signal)) return false;
       if (party && (project.delivery.nextParty ?? UNASSIGNED) !== party) return false;
-      if (project.stage !== SERVICE_STARTED && status && health(project, today) !== status) return false;
+      if (view === 'projects' && status && health(project, today) !== status) return false;
       if (product && (product === UNASSIGNED ? project.products.length > 0 : !project.products.includes(product))) return false;
       if (onboarder && (project.delivery.onboarder ?? UNASSIGNED) !== onboarder) return false;
       if (pm && (pm === UNASSIGNED ? project.pm !== null : pm !== project.pm)) return false;
@@ -382,12 +382,11 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       if (key === 3) return companyById.get(project.companyId ?? '')?.criticalIncident === 'Sí';
       return true;
     };
-    const inStage = (project: ClientProgressProject) => view === 'projects'
-      ? matchesProjectStage(project.stage, stage) : !stage || stage === project.stage;
-    const current = candidates.filter(inStage);
+    const current = view === 'projects' && stage
+      ? candidates.filter(project => matchesProjectStage(project.stage, stage)) : candidates;
     const counts = [0,1,2,3,4].map(key => current.filter(p => matches(p,key)).length);
     const mrr = pending ? portfolioMrr(current, pending) : null;
-    const stageRows = candidates.filter(p => (p.stage === SERVICE_STARTED && stage !== SERVICE_STARTED) || matches(p,active));
+    const stageRows = candidates.filter(p => matches(p,active));
     const rows = current.filter(p => matches(p, active));
     rows.sort((a, b) => CLIENT_PROGRESS_STAGES.findIndex(step => step.id === a.stage) -
       CLIENT_PROGRESS_STAGES.findIndex(step => step.id === b.stage) || collator.compare(a.name, b.name));
@@ -420,14 +419,6 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const standardProjects = pinnedProjects.length ? projects.filter(({ project }) => !projectPin(project.id).pinned) : projects;
   const pinnedCompanies = companies.filter(({ company }) => companyPin(company.id).pinned);
   const Root = view === 'projects' ? 'section' : 'main';
-  const started = stage === SERVICE_STARTED;
-  const changeStage = (next: string) => {
-    setStage(next);
-    if (next === SERVICE_STARTED) {
-      setStatus('');
-      setMetric(0);
-    }
-  };
   const card = ({ project, company }: ProjectRow) => {
     const step = stageById.get(project.stage);
     const last = meetings?.[project.id];
@@ -449,15 +440,15 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
     {tabs}
     <header className="client-progress-header">
       <div>
-        {view === 'projects' ? <h2 id={ACTIVE_IMPLEMENTATIONS_ID} className="pulse-h2">Proyectos</h2> : <h1 className="pulse-h1">Clientes</h1>}
+        {view === 'projects' ? <h2 id={ACTIVE_IMPLEMENTATIONS_ID} className="pulse-h2">Proyectos en curso</h2> : <h1 className="pulse-h1">Clientes</h1>}
         <p>{view === 'projects'
-          ? <>Cartera actual · {deliveryScope?.ownerName} · Todos los períodos</>
-          : 'Salud, adopción y retención por empresa'} · Lectura del {new Date(report.generatedAt).toLocaleString('es-CL', { timeZone: 'America/Coyhaique', dateStyle: 'short', timeStyle: 'short' })}</p>
+          ? <>Etapas 6, 6.1, 6.2 y 7 · {deliveryScope?.ownerName} · Todos los períodos</>
+          : 'Negocios ganados en etapa 8 · Servicio iniciado'} · Lectura del {new Date(report.generatedAt).toLocaleString('es-CL', { timeZone: 'America/Coyhaique', dateStyle: 'short', timeStyle: 'short' })}</p>
       </div>
       <button type="button" className="tab" onClick={() => { onRefresh(); void meetingsQuery.refetch(); }} disabled={isRefreshing}>Actualizar</button>
     </header>
     {refreshFailed && <p role="status">Falló la última actualización. Se muestran los datos de la lectura anterior.</p>}
-    {view === 'projects' && !started && <div className="cp-metrics" role="group" aria-label="Indicadores de proyectos">
+    {view === 'projects' && <div className="cp-metrics" role="group" aria-label="Indicadores de proyectos">
       <button type="button" aria-pressed={active === 0} onClick={() => setMetric(0)}><strong>{counts[0]}</strong>Proyectos activos</button>
       <div title="Negocios pendientes de activación del resumen comercial, filtrados por cartera">
         <strong>{mrr === null ? '—' : usd.format(mrr)}</strong>MRR por activar · 6 y 6.2
@@ -467,10 +458,10 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
     </div>}
     <div className="client-progress-filters" aria-label="Filtros">
       <label>Buscar<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Negocio, empresa o comercial" /></label>
-      <label>Etapa actual<select value={stage} onChange={event => changeStage(event.target.value)}>
-        <option value="">{view === 'projects' ? 'En curso · 6 a 7' : 'Todas las etapas'}</option>
-        {CLIENT_PROGRESS_STAGES.map(step => <option key={step.id} value={step.id}>{step.code} {step.label}</option>)}
-      </select></label>
+      {view === 'projects' && <label>Etapa actual<select value={stage} onChange={event => setStage(event.target.value)}>
+        <option value="">Todas en curso</option>
+        {IN_PROGRESS_STAGES.map(step => <option key={step.id} value={step.id}>{step.code} {step.label}</option>)}
+      </select></label>}
       <label>PM del negocio<select value={pm} onChange={event => setPm(event.target.value)}>
         <option value="">Todos los PM</option><option value={UNASSIGNED}>Sin PM asignado</option>
         {pmOptions.map(name => <option key={name}>{name}</option>)}
@@ -505,10 +496,10 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
             <option value="">Todos</option><option value={UNASSIGNED}>Sin responsable</option>
             {[...PROJECT_NEXT_PARTIES.values()].map(name => <option key={name}>{name}</option>)}
           </select></label>
-          {!started && <label>Estado<select value={status} onChange={event => setStatus(event.target.value)}>
+          <label>Estado<select value={status} onChange={event => setStatus(event.target.value)}>
             <option value="">Todos</option>
             {PROJECT_HEALTH_GROUPS.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
-          </select></label>}
+          </select></label>
         </>}
       </div>
     </details>
@@ -534,7 +525,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
         {layouts.map(item => <button key={item.id} type="button" className="tab" aria-pressed={layout === item.id}
           onClick={() => setLayout(item.id)}>{item.label}</button>)}
       </div>
-      {layout === 'stages' && <StageOverview rows={stageRows} stage={stage} onStage={changeStage} />}
+      {layout === 'stages' && <StageOverview rows={stageRows} stage={stage} onStage={setStage} />}
       <p aria-live="polite">{projects.length} {projects.length === 1 ? 'proyecto' : 'proyectos'}</p>
       {pinnedProjects.length > 0 && <section className="client-progress-pinned" aria-label="Proyectos fijados">
         <h2><Pin aria-hidden="true" />Fijados <small>{pinnedProjects.length}</small></h2>
@@ -548,7 +539,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       </>}
       {layout === 'timeline' && standardProjects.map(({ project, company }) =>
         <Project key={project.id} project={project} company={company} portalId={portalId} pin={projectPin(project.id)} />)}
-      {layout === 'stages' && !started && PROJECT_HEALTH_GROUPS.map(group => {
+      {layout === 'stages' && PROJECT_HEALTH_GROUPS.map(group => {
         const members = standardProjects.filter(row => health(row.project, today) === group.id)
           .sort((a,b) => (a.project.targetDelivery ?? '9999').localeCompare(b.project.targetDelivery ?? '9999'));
         return members.length > 0 && <div className="project-delivery-group" data-tone={group.tone} key={group.id}>
@@ -556,17 +547,17 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
           {members.map(card)}
         </div>;
       })}
-      {(layout === 'table' || (layout === 'stages' && started)) && standardProjects.length > 0 && <ProjectTable rows={standardProjects} portalId={portalId} pinFor={projectPin} />}
+      {layout === 'table' && standardProjects.length > 0 && <ProjectTable rows={standardProjects} portalId={portalId} pinFor={projectPin} />}
       {!projects.length && <p className="empty-state">No hay proyectos para estos filtros.</p>}
     </> : <>
-      <p aria-live="polite">{companies.length} {companies.length === 1 ? 'empresa' : 'empresas'} con proyectos</p>
+      <p aria-live="polite">{companies.length} {companies.length === 1 ? 'empresa' : 'empresas'} en servicio</p>
       {pinnedCompanies.length > 0 && <section className="client-progress-pinned" aria-label="Empresas fijadas">
         <h2><Pin aria-hidden="true" />Fijadas <small>{pinnedCompanies.length}</small></h2>
         {pinnedCompanies.map(group => <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={companyPin(group.company.id)} />)}
       </section>}
       {companies.filter(({ company }) => !companyPin(company.id).pinned)
         .map(group => <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={companyPin(group.company.id)} />)}
-      {!companies.length && <p className="empty-state">No hay empresas con proyectos vinculados para estos filtros.</p>}
+      {!companies.length && <p className="empty-state">No hay clientes en servicio para estos filtros.</p>}
     </>}
   </Root>;
 }
