@@ -95,7 +95,8 @@ export async function fetchNotionSnapshot(token: string, fetcher = fetch, now = 
   const seenDatabases = new Set<string>(); let pages = 0;
   const wiki: GuideDocument[] = [];
   async function api(path: string, body?: Record<string, unknown>): Promise<any> {
-    if (++requests > 100) throw new AcademySyncError('notion_read_limit');
+    // Nested blocks each need their own read; keep a finite budget for the full wiki tree.
+    if (++requests > 150) throw new AcademySyncError('notion_read_limit');
     if (requests > 1) await new Promise(resolve => setTimeout(resolve, 350));
     return JSON.parse(await limitedFetch('https://api.notion.com/v1/' + path, { headers: {
       Authorization: 'Bearer ' + token, 'Notion-Version': '2022-06-28', ...(body ? { 'Content-Type': 'application/json' } : {}),
