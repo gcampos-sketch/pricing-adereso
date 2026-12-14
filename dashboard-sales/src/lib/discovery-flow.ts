@@ -4,6 +4,35 @@ export const levelField = "nivel_de_comprension_de_la_necesidad__diio";
 export const ratings = ["Muy alto", "Alto", "Medio", "Bajo", "Muy bajo"];
 export const outcomes = ["Ganado", "Abierto", "Perdido", "Otra etapa"];
 export const levelOrder = [...ratings, "No evaluable", "Sin dato", "Sin clasificar"];
+export const roles: Record<string, string> = {
+  decisor_compra: "Decisor de compra",
+  sponsor: "Sponsor",
+  lider_proyecto: "Líder de proyecto",
+  tecnico_ti: "Técnico TI",
+  finanzas: "Finanzas",
+  legal: "Legal",
+  usuario_operativo: "Usuario operativo",
+};
+export function parseActors(raw?: string | null) {
+  return [
+    ...new Set(
+      (raw || "")
+        .split(";")
+        .map((v) => v.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+export function withActor(row: DiscoveryRow, role: string) {
+  return {
+    ...row,
+    actor: row.actors.includes(role)
+      ? "Mapeado"
+      : row.actors.length
+        ? "Otros roles"
+        : "Sin registro",
+  };
+}
 export type DiscoveryRow = {
   id: string;
   name: string;
@@ -11,6 +40,7 @@ export type DiscoveryRow = {
   owner: string;
   period: string;
   level: string;
+  actors: string[];
   outcome: string;
 };
 export function discoveryLevel(raw?: string | null) {
@@ -33,10 +63,10 @@ export function scopeDiscovery(rows: DiscoveryRow[], owners: string[], periods: 
   const all = [...unique.values()];
   return { all, rated: all.filter((row) => ratings.includes(row.level)) };
 }
-export type Axis = "owner" | "level" | "outcome";
-export const axes: Axis[] = ["owner", "level", "outcome"];
-export function flowLayout(rows: DiscoveryRow[], owners: string[]) {
-  const orders = [owners, levelOrder, outcomes];
+export type Axis = "owner" | "level" | "actor" | "outcome";
+export const axes: Axis[] = ["owner", "level", "actor", "outcome"];
+export function flowLayout(rows: ReturnType<typeof withActor>[], owners: string[]) {
+  const orders = [owners, levelOrder, ["Mapeado", "Otros roles", "Sin registro"], outcomes];
   const columns = axes.map((axis, i) =>
     orders[i]!.map((key) => ({
       key,
@@ -59,7 +89,7 @@ export function flowLayout(rows: DiscoveryRow[], owners: string[]) {
     }
   }
   const links = [];
-  for (const i of [0, 1]) {
+  for (const i of [0, 1, 2]) {
     const next = columns[i + 1]!;
     const ends = next.map((n) => n.y - n.h / 2);
     for (const from of columns[i]!) {
