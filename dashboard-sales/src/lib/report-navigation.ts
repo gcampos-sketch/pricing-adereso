@@ -89,10 +89,10 @@ export function pulseSectionForView(view: ReportView): PulseSection {
 }
 export const PULSE_FOCUS_PAGES = [
   { id: 'actividades', title: 'Actividades por deal', description: 'Correos, WhatsApp, llamadas y reuniones en la cartera activa y antes del cierre.' },
-  { id: 'pipeline', title: 'Pipeline y reuniones', description: 'Generación, reuniones y avance de oportunidades.' },
-  { id: 'perfil-pipeline', title: 'Perfil del pipeline', description: 'Explora qué productos evalúan las empresas y cómo se distribuyen los negocios con reuniones.' },
+  { id: 'pipeline', title: 'Generación de pipeline', description: 'Generación, reuniones y avance de oportunidades.' },
+  { id: 'perfil-pipeline', title: 'Perfil e ICP', description: 'Cruza tamaño de empresa, ICP, estado y productos de los negocios que entraron al pipeline o tuvieron reuniones.' },
   { id: 'forecast', title: 'Forecast y prioridades', description: 'Qué trabajar hoy, próximos cierres y calidad de la gestión.' },
-  { id: 'conversion', title: 'Análisis de pipeline', description: 'Adquisición, conversión comercial, activación y churn por cohorte.' },
+  { id: 'conversion', title: 'Conversión del pipeline', description: 'Adquisición, conversión comercial, activación y churn por cohorte.' },
   { id: 'scenarios', title: 'Simulaciones de escenarios', description: 'Proyecciones guardadas y desviación frente al resultado real.' },
 ] as const;
 export type PulseFocusView = typeof PULSE_FOCUS_PAGES[number]['id'];

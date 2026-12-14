@@ -9,7 +9,7 @@ import { ChevronDown, ExternalLink } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { layoutPipelineFlow } from '@/lib/pipeline-analysis';
-import { layoutPipelineTrace } from '@/lib/pipeline-trace';
+import { layoutPipelineTrace, toggleProfilePoint, profileRouteMembers } from '@/lib/pipeline-trace';
 import { getPipelineProfile } from '@/lib/pipeline-profile.functions';
 import { getMeetingMetrics } from '@/lib/pulse.functions';
 import {
@@ -30,7 +30,7 @@ const number = new Intl.NumberFormat('es-CL');
 const quantityNumber = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 4 });
 const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Coyhaique' });
 const segmentLabels: Record<string, string> = { inbound: 'Inbound', outbound: 'Outbound', upsell: 'Upsell', crossSell: 'Cross sell' };
-const cohorts = [['meetings', 'Reuniones del período'], ['entered', 'Ingresos al pipeline']] as const;
+const cohorts = [['entered', 'Ingresos al pipeline'], ['meetings', 'Negocios con reunión']] as const;
 const emptyMeetings: MeetingEvent[] = [];
 const dimensionStorage = 'adereso_pipeline_profile_intermediates_v1';
 const axis: Record<ProfileFlowColumn['key'], { width: number; color: string }> = {
@@ -78,7 +78,7 @@ function readIntermediates(): readonly ProfileIntermediate[] {
 }
 
 export function PipelineProfile({ owner, role, periods, rangeLabel, segment, readAt }: ProfileScope) {
-  const [basis, setBasis] = useState<ProfileCohort>('meetings');
+  const [basis, setBasis] = useState<ProfileCohort>('entered');
   const [intermediates, setIntermediates] = useState(readIntermediates);
   const updateIntermediates = (next: readonly ProfileIntermediate[]) => {
     setIntermediates(next);
@@ -100,7 +100,7 @@ export function PipelineProfile({ owner, role, periods, rangeLabel, segment, rea
   const meetingsFailed = basis === 'meetings' && meetings.isError;
   const pending = profile.isPending || (basis === 'meetings' && meetings.isPending);
 
-  return <section className="pipeline-profile" aria-label="Perfil del pipeline comercial">
+  return <section className="pipeline-profile" aria-label="Perfil e ICP">
     <div className="pipeline-profile-cohort">
       <div className="tabs" role="group" aria-label="Fecha del período">
         {cohorts.map(([key, label]) => <button key={key} type="button" className="tab" data-active={basis === key}
@@ -134,7 +134,7 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
   const [caseFilter, setCaseFilter] = useState("");
   const [clusterKey, setClusterKey] = useState('all');
   const [drill, setDrill] = useState<Drill | null>(null);
-  const [selection, setSelection] = useState<TraceSelection | null>(null);
+  const [selection, setSelection] = useState<TraceSelection[]>([]);
   const origin = useRef<Element | null>(null);
   const chartViewport = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -156,13 +156,16 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
   const columns = useMemo(() => profileFlowColumns(dimensions.order.filter(key => intermediates.includes(key)), mrrByDeal),
     [dimensions.order, intermediates, mrrByDeal]);
   const graph = useMemo(() => layoutPipelineFlow(deals, columns, false, true, 47), [deals, columns]);
-  const anchor = useMemo(() => {
-    const depth = columns.findIndex(column => column.key === selection?.column);
-    const node = graph.columns[depth]?.nodes.find(item => item.key === selection?.key);
-    return node ? { depth, node, column: columns[depth]! } : null;
-  }, [columns, graph, selection]);
-  const trace = useMemo(() => anchor && layoutPipelineTrace(graph,
-    new Set(anchor.node.members.map(deal => deal.id)), anchor.depth), [anchor, graph]);
+  const anchors = useMemo(() => columns.flatMap((column, depth) => {
+    const point = selection.find(item => item.column === column.key);
+    if (!point) return [];
+    const node = graph.columns[depth]?.nodes.find(item => item.key === point.key);
+    return node ? [{ node, column, point }] : [];
+  }), [columns, graph, selection]);
+  const route = useMemo(() => profileRouteMembers(anchors.map(item => item.node)), [anchors]);
+  const trace = useMemo(() => anchors.length ? layoutPipelineTrace(graph,
+    new Set(route.map(deal => deal.id))) : null, [anchors, graph, route]);
+  const togglePoint = (point: TraceSelection) => setSelection(current => toggleProfilePoint(current, point));
   const visibleLinks = trace ? trace.links.map(({ matched, ...link }) => ({ ...link, members: matched })) : graph.links;
   const historical = useMemo(() => {
     const { bins, cadence } = sankeyTrendBins({ periods, readDay: pipelineLocalDay(meetingReport?.fetchedAt ?? report.readAt) });
@@ -180,11 +183,12 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
     return { cadence, series, bins, observations, options };
   }, [basis, cluster, columns, meetingReport, mrrByDeal, periods, population, report.readAt]);
   const routeSeries = useMemo(() => {
-    if (!anchor) return null;
-    const anchorValues = new Set(anchor.node.members.map(anchor.column.value));
-    const observations = historical.observations.filter(({ row }) => anchorValues.has(anchor.column.value(row)));
+    if (!anchors.length) return null;
+    const filters = anchors.map(({ node, column }) => ({ column, values: new Set(node.members.map(column.value)) }));
+    const observations = historical.observations.filter(({ row }) =>
+      filters.every(({ column, values }) => values.has(column.value(row))));
     return columns.map(column => sankeyNodeTrend(historical.bins, observations, column.value, historical.options));
-  }, [anchor, columns, historical]);
+  }, [anchors, columns, historical]);
   const minWidth = columns.reduce((sum, column) => sum + axis[column.key].width, 0);
   const chartWidth = Math.max(minWidth, viewportWidth);
   const extraWidth = (chartWidth - minWidth) / (columns.length - 1);
@@ -199,13 +203,12 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
     return `M${start},${y1} C${center},${y1} ${center},${y2} ${end},${y2} L${end},${y2 + width} C${center},${y2 + width} ${center},${y1 + width} ${start},${y1 + width} Z`;
   };
   const changeCluster = (key: string) => {
-    if (key !== clusterKey) setSelection(null);
+    if (key !== clusterKey) setSelection([]);
     setClusterKey(key);
   };
   const changeIntermediates = (next: readonly ProfileIntermediate[]) => {
-    if (selection && selection.column !== 'type' && selection.column !== 'products' && !next.includes(selection.column)) {
-      setSelection(null);
-    }
+    setSelection(current => current.filter(({ column }) =>
+      column === 'type' || column === 'products' || next.includes(column)));
     onIntermediates(next);
   };
   const hasDeals = deals.length > 0;
@@ -237,7 +240,7 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
 
   return <>
     <CaseFilter deals={bySegment} value={caseFilter} onChange={value => {
-      setCaseFilter(value); setSelection(null); setClusterKey('all'); setDrill(null);
+      setCaseFilter(value); setSelection([]); setClusterKey('all'); setDrill(null);
     }} />
     {clusters.length > 0 && <section className="pipeline-profile-clusters" aria-labelledby="pipeline-profile-mrr">
       <h3 id="pipeline-profile-mrr">Rangos de MRR por negocio</h3>
@@ -299,20 +302,26 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
           </div>
           <p>El ancho representa negocios únicos. La curva {historical.cadence} cuenta negocios por {basis === 'meetings' ? 'fecha de reunión registrada' : 'primera entrada a E0/E1'} en períodos completos, agrupados por sus datos actuales.</p>
           <div className="pipeline-profile-route-controls">
-            <p role="status">{anchor ? <><strong>{anchor.node.name}</strong> · {number.format(anchor.node.members.length)} {anchor.node.members.length === 1 ? 'negocio' : 'negocios'}</>
-              : 'Selecciona una caja para seguir su recorrido.'}</p>
-            {anchor && <>
-              <button type="button" onClick={event => open(anchor.node.name, anchor.node.members, event.currentTarget)}>Ver negocios</button>
+            {anchors.map(({ node, column, point }) =>
+              <button type="button" className="profile-route-chip" key={column.key}
+                aria-label={`Quitar ${column.title} · ${node.name}`} title={column.title}
+                onClick={() => togglePoint(point)}>{node.name} <span aria-hidden="true">×</span></button>)}
+            <p role="status">{!trace ? 'Selecciona barras para seguir un recorrido en ambas direcciones.'
+              : route.length ? <strong>{number.format(route.length)} {route.length === 1 ? 'negocio' : 'negocios'}</strong>
+              : 'Sin coincidencias. Cambia o quita una selección.'}</p>
+            {trace && <>
+              {route.length > 0 && <button type="button" onClick={event =>
+                open(anchors.map(item => item.node.name).join(' → '), route, event.currentTarget)}>Ver negocios</button>}
               <button type="button" onClick={() => {
                 chartViewport.current?.focus({ preventScroll: true });
-                setSelection(null);
-              }}>Ver todos los caminos</button>
+                setSelection([]);
+              }}>Limpiar ruta</button>
             </>}
             <a href="#pipeline-profile-products">Ver productos y cantidades</a>
           </div>
         </div>
         <div ref={chartViewport} className="pipeline-profile-scroll pipeline-profile-viewport" tabIndex={0} role="region" aria-label="Sankey desplazable horizontalmente"
-          onKeyDown={event => { if (event.key === 'Escape' && selection) { event.preventDefault(); setSelection(null); } }}>
+          onKeyDown={event => { if (event.key === 'Escape' && trace) { event.preventDefault(); setSelection([]); } }}>
           <div className="pipeline-profile-chart" style={{ minWidth: chartWidth }}>
             <div className="pipeline-profile-columns" style={{ gridTemplateColumns: columnWidths.map(width => `${100 * width / chartWidth}%`).join(' ') }}>
               {graph.columns.map((column, index) => <span key={column.title}>{column.title}
@@ -341,18 +350,18 @@ function ProfileAnalysis({ report, meetingReport, periods, segment, basis, inter
                 const name = node.name.length > max ? `${node.name.slice(0, max - 1)}…` : node.name;
                 const title = `${column.title} · ${node.name}`;
                 const definition = columns[index]!;
-                const active = anchor?.node === node;
+                const active = anchors.some(item => item.node === node);
                 const routed = trace?.counts.get(node) ?? 0;
-                const faded = Boolean(trace && !routed);
-                const count = routed || node.members.length;
-                const countLabel = routed && routed !== node.members.length
+                const faded = Boolean(trace && !routed && !active);
+                const count = trace ? routed : node.members.length;
+                const countLabel = trace && routed !== node.members.length
                   ? `${number.format(routed)} de ${number.format(node.members.length)}` : number.format(count);
                 const quantityLabel = `${countLabel} ${node.members.length === 1 ? 'negocio' : 'negocios'}`;
-                const seriesOf = (routed ? routeSeries?.[index] : null) ?? historical.series[index]!;
+                const seriesOf = routeSeries?.[index] ?? historical.series[index]!;
                 const series = seriesOf(node.members.map(definition.value));
                 const trend = sankeyTrendSummary(series);
                 const labelWidth = Math.min(Math.max(102, name.length * 7 + 13), columnWidths[index]! - 24);
-                const toggle = () => setSelection(active ? null : { column: axisKey, key: node.key });
+                const toggle = () => togglePoint({ column: axisKey, key: node.key });
                 const routeHeight = node.height * routed / node.members.length;
                 return <g key={JSON.stringify([axisKey, node.key])} className="pipeline-profile-node" role="button" data-faded={faded}
                   tabIndex={0} aria-pressed={active} aria-label={`${title} · ${quantityLabel}`}

@@ -13,8 +13,9 @@ const groups = [
   { id: "comercial", label: "Pipeline Comercial", icon: BriefcaseBusiness, children: [
     { id: "comercial", label: "Vista general" },
     { id: "forecast", label: "Forecast y prioridades" },
-    { id: "pipeline", label: "Pipeline y reuniones" },
-    { id: "perfil-pipeline", label: "Perfil del pipeline" },
+    { id: "pipeline", label: "Generación de pipeline" },
+    { id: "perfil-pipeline", label: "Perfil e ICP" },
+    { id: "conversion", label: "Conversión del pipeline" },
     { id: "contactabilidad", label: "Contactabilidad" },
     { id: "actividades", label: "Actividades por deal" },
   ] },
@@ -22,8 +23,7 @@ const groups = [
     { id: "proyectos", label: "Proyectos en curso" },
     { id: "avance-clientes", label: "Clientes" },
   ] },
-  { id: "conversion", label: "Resultados", icon: BarChart3, children: [
-    { id: "conversion", label: "Análisis de pipeline" },
+  { id: "crecimiento", label: "Resultados", icon: BarChart3, children: [
     { id: "crecimiento", label: "Expansión vs Venta Nueva" },
     { id: "perdidos", label: "Deals Perdidos" },
     { id: "calidad", label: "Calidad Comercial" },
