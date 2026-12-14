@@ -155,7 +155,12 @@ export function StageVelocity({
   };
   const [caseFilter, setCaseFilter] = useState("");
   const [activeFlow, setActiveFlow] = useState<Flow | null>(null);
-  const [selectedStage, setSelectedStage] = useState<StageKey | null>(null);
+  const [selectedStages, setSelectedStages] = useState<StageKey[]>([]);
+  const toggleStage = (key: StageKey) => {
+    setActiveFlow(null);
+    setDetailOpen(false);
+    setSelectedStages(current => current.includes(key) ? current.filter(item => item !== key) : [...current, key]);
+  };
   const levelOrder = useSankeyColumnOrder('stage-levels', LEVELS);
   const customOrder = levelOrder.order.some((level, index) => level !== LEVELS[index]);
   const arrowId = useId();
@@ -170,7 +175,7 @@ export function StageVelocity({
   const effectiveCompareMode = isQuarterFiltered ? compareMode : "prev";
   const periodKey = selectedPeriods.join(",");
   useEffect(() => { setActiveFlow(null); setDetailOpen(false); }, [journeys, ownerId, dealType, caseFilter, periodKey, dateBasis, effectiveCompareMode]);
-  useEffect(() => { setSelectedStage(null); }, [journeys, ownerId, dealType, caseFilter, periodKey, dateBasis]);
+  useEffect(() => { setSelectedStages([]); }, [journeys, ownerId, dealType, caseFilter, periodKey, dateBasis]);
 
   const TYPE_SEGMENT: Record<string, string> = {
     inbound: "Inbound",
@@ -191,10 +196,9 @@ export function StageVelocity({
       const date = dateBasis === 'entry' ? flowStageDate(journey, stage.key) : journey.deal.closeDateValue;
       return [{ row: stage.key, id: journey.deal.id, days: [utcSankeyDay(date)], journey }];
     }));
-    const matching = selectedStage ? rows.filter(({ row, journey }) => utcSankeyDay(journey.entered[selectedStage]) &&
-      STAGE_INDEX.get(row)! >= STAGE_INDEX.get(selectedStage)!) : rows;
+    const matching = rows.filter(({ journey }) => selectedStages.every(key => utcSankeyDay(journey.entered[key])));
     return { cadence, series: sankeyNodeTrend(bins, rows, key => key), selected: sankeyNodeTrend(bins, matching, key => key) };
-  }, [dateBasis, ownerAndTypeScoped, readAt, selectedPeriods, selectedStage]);
+  }, [dateBasis, ownerAndTypeScoped, readAt, selectedPeriods, selectedStages]);
 
   const comparisonPeriods = useMemo(() => {
     const indices = selectedPeriods.map(quarterIndex).filter((value): value is number => value !== null).sort((a, b) => a - b);
@@ -346,9 +350,15 @@ export function StageVelocity({
     });
     return { flows, stageStats };
   }, [periodDurations, scoped, selectedPeriods, dateBasis]);
-  const anchorStage = model.stageStats.find(stage => stage.key === selectedStage);
-  const trace = useMemo(() => anchorStage && traceStageJourneys(STAGE_ORDER, model.flows, anchorStage.key, anchorStage.deals,
-    journey => journey.deal.id), [anchorStage, model.flows]);
+  const anchors = useMemo(() => model.stageStats.filter(stage => selectedStages.includes(stage.key)),
+    [model.stageStats, selectedStages]);
+  const anchorStage = anchors.at(-1);
+  const routeDeals = useMemo(() => {
+    const filters = anchors.slice(1).map(stage => new Set(stage.deals.map(row => row.deal.id)));
+    return anchors[0]?.deals.filter(row => filters.every(ids => ids.has(row.deal.id))) ?? [];
+  }, [anchors]);
+  const trace = useMemo(() => anchorStage && traceStageJourneys(STAGE_ORDER, model.flows, anchorStage.key, routeDeals,
+    journey => journey.deal.id), [anchorStage, model.flows, routeDeals]);
   const compareNodes = showComparison && !trace;
 
   const cycle = (from: StageKey, to: StageKey, periods: Set<string>) => median(ownerAndTypeScoped
@@ -473,19 +483,21 @@ export function StageVelocity({
                 <p className="stage-date-explainer">{dateBasis === 'entry' ? 'Cada nodo usa su propia fecha de entrada; cada río usa la entrada a su destino. No exige que el deal se haya creado o cerrado en el período. Los conteos por etapa no forman una misma cohorte.' : 'Solo deals con fecha de cierre en el período elegido. Se muestra su recorrido registrado completo, aunque hayan entrado a las etapas en otros períodos.'} Fechas ausentes no se sustituyen por otra fecha.
                 {dateBasis === 'entry' && ownerAndTypeScoped.some(row => DEV_LOST.has(row.deal.stageId) && !row.outcomeEntered?.[row.deal.stageId]) ? ' Hay pérdidas en desarrollo sin fecha de entrada disponible en este reporte; quedan fuera de este modo.' : null}</p>
                 <div className="stage-trace-controls">
-                  <p role="status">{anchorStage ? `${anchorStage.key} · ${anchorStage.name} · ${anchorStage.count} ${anchorStage.count === 1 ? 'negocio' : 'negocios'}`
-                    : 'Selecciona una etapa para seguir su recorrido.'}</p>
+                  {anchors.map(stage => <button key={stage.key} type="button" aria-label={`Quitar ${stage.key} · ${stage.name}`}
+                    onClick={() => toggleStage(stage.key)}>{stage.key} · {stage.name} ×</button>)}
+                  <p role="status">{!anchorStage ? 'Selecciona etapas para seguir el recorrido en ambas direcciones.'
+                    : routeDeals.length ? `${routeDeals.length} ${routeDeals.length === 1 ? 'negocio' : 'negocios'}` : 'Sin coincidencias'}</p>
                   {anchorStage && <>
-                    <button type="button" disabled={!anchorStage.count} onClick={() => setActiveFlow(summaryFlow(
-                      `route-${anchorStage.key}`, anchorStage.name, 'Negocios de la etapa seleccionada', 'advance', anchorStage.deals, anchorStage.key, anchorStage.key,
+                    <button type="button" disabled={!routeDeals.length} onClick={() => setActiveFlow(summaryFlow(
+                      `route-${anchorStage.key}`, anchors.map(item => item.key).join(' → '), 'Negocios del recorrido seleccionado', 'advance', routeDeals, anchors[0]!.key, anchorStage.key,
                     ))}>Ver negocios</button>
-                    <button type="button" onClick={event => openDetail(event.currentTarget, anchorStage.key)}>Ver tiempos</button>
-                    <button type="button" onClick={() => setSelectedStage(null)}>Ver todos los caminos</button>
+                    <button type="button" onClick={event => openDetail(event.currentTarget, anchorStage.key)}>Ver tiempos de {anchorStage.key}</button>
+                    <button type="button" onClick={() => setSelectedStages([])}>Limpiar ruta</button>
                   </>}
                 </div>
                 <div className="stage-svg-scroll" role="region" tabIndex={0} aria-label="Flujo por etapas desplazable"
                   onKeyDown={event => {
-                    if (event.key === 'Escape' && selectedStage && !activeFlow && !detailOpen) { event.preventDefault(); setSelectedStage(null); }
+                    if (event.key === 'Escape' && anchorStage && !activeFlow && !detailOpen) { event.preventDefault(); setSelectedStages([]); }
                   }}>
                   <svg className="stage-flow-svg" viewBox="0 0 1415 410" role="group" aria-label="Flujo real de deals por etapas" data-tracing={Boolean(trace)}>
                     {customOrder ? <defs><marker id={arrowId} markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
@@ -542,15 +554,16 @@ export function StageVelocity({
                       .sort((a, b) => a.x - b.x).map((stage) => {
                       const previousCount = previousCounts.stages.get(stage.key) ?? 0;
                       const comparison = countComparison(stage.count, previousCount);
-                      const selected = stage.key === selectedStage;
-                      const reached = trace?.stages.get(stage.key)?.size ?? 0;
-                      const lit = selected || reached > 0;
-                      const countLabel = reached > 0 && reached !== stage.count ? `${reached} de ${stage.count}` : `${stage.count} deals`;
-                      const amount = reached > 0 && reached < stage.count ? stage.deals.reduce((total, journey) =>
+                      const selected = selectedStages.includes(stage.key);
+                      const stageIds = trace?.stages.get(stage.key);
+                      const reached = stageIds ? stage.deals.filter(row => stageIds.has(row.deal.id)).length : 0;
+                      const lit = selected || Boolean(stageIds?.size);
+                      const countLabel = trace && reached !== stage.count ? `${reached} de ${stage.count}` : `${stage.count} deals`;
+                      const amount = trace && reached < stage.count ? stage.deals.reduce((total, journey) =>
                         total + (trace?.stages.get(stage.key)?.has(journey.deal.id) ? journey.deal.amountValue : 0), 0) : stage.amount;
-                      const series = (lit ? stageTrends.selected : stageTrends.series)([stage.key]);
+                      const series = (trace ? stageTrends.selected : stageTrends.series)([stage.key]);
                       const trend = sankeyTrendSummary(series);
-                      const activate = () => { setActiveFlow(null); setDetailOpen(false); setSelectedStage(selected ? null : stage.key); };
+                      const activate = () => toggleStage(stage.key);
                       return (
                       <g className="stage-node" role="button" tabIndex={0} aria-label={`${stage.key} · ${stage.name} · ${countLabel}`} aria-description={trend}
                         aria-pressed={selected} data-faded={Boolean(trace && !lit)} onClick={activate}

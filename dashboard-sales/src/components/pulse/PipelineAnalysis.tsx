@@ -211,14 +211,14 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
   const orderedPaths = useMemo(() => paths.map(path => path.map(anchor => {
     const depth = anchor.column === undefined ? -1 : columnOrder.order.indexOf(anchor.column);
     return depth < 0 ? anchor : { ...anchor, depth };
-  })), [paths, columnOrder.order]);
+  }).sort((a, b) => (a.depth ?? 0) - (b.depth ?? 0))), [paths, columnOrder.order]);
   const { bins, cadence } = useMemo(() => sankeyTrendBins({ periods, readDay: pipelineLocalDay(report.readAt),
     ...(selectedDates ? { through: selectedDates.end } : {}) }), [periods, report.readAt, selectedDates]);
   const historical = useMemo(() => [...scoped, ...(report.historicalDeals ?? []).filter(deal =>
     matchesCase(deal, caseFilter) && matchesAcquisition(deal, view, segment) && (industry === null || deal.industry === industry) &&
     (source === null || deal.source === source) && (!sourceGroup || commercialCreationSourceGroup(deal.source) === sourceGroup)
   )], [scoped, caseFilter, report.historicalDeals, view, segment, industry, source, sourceGroup]);
-  const trendSeries = useMemo(() => new Map(columnOrder.order.map((title, depth) => {
+  const trendSeries = useMemo(() => new Map(columnOrder.order.map(title => {
     const definition = definitions.get(title)!;
     const contactBased = title === 'Anuncio rastreado' || title === 'Rol del contacto';
     const contactFocus = focus !== null && (breakdown === 'ad' || breakdown === 'format' || breakdown === 'campaign');
@@ -232,15 +232,14 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
     const scoped = observations.filter(({ deal }) => focus === null || groupBy(deal) === focus);
     const options = { observedOnly: !report.historicalDeals, uncoveredDays };
     const series = sankeyNodeTrend(bins, scoped, label => label, options);
-    const forward = orderedPaths.filter(path => (path[0]?.depth ?? 0) <= depth);
-    const selected = forward.length ? sankeyNodeTrend(bins, scoped.filter(({ deal }) =>
-      forward.some(path => path.every(anchor => anchor.historicalMatch?.(deal)))),
+    const selected = orderedPaths.length ? sankeyNodeTrend(bins, scoped.filter(({ deal }) =>
+      orderedPaths.some(path => path.every(anchor => anchor.historicalMatch?.(deal)))),
     label => label, options) : series;
     return [title, (node: (typeof graph.columns)[number]['nodes'][number], traced: boolean) =>
       (traced ? selected : series)(node.members.length ? node.members.map(definition.value) : [node.key])] as const;
   })), [definitions, columnOrder.order, historical, bins, focus, breakdown, groupBy, overview, report.historicalDeals, orderedPaths]);
   const traceIds = useMemo(() => pipelineTraceIds(paths), [paths]);
-  const trace = useMemo(() => orderedPaths.length ? layoutPipelineTrace(graph, depth => pipelineTraceIds(orderedPaths, depth)) : null, [graph, orderedPaths]);
+  const trace = useMemo(() => orderedPaths.length ? layoutPipelineTrace(graph, traceIds) : null, [graph, orderedPaths, traceIds]);
   const tracedDeals = deals.filter(deal => traceIds.has(deal.id));
   const currentPath = paths.at(-1);
   const buckets = useMemo(() => {
@@ -289,7 +288,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
     const from = matchNode(link.depth, link.source.members);
     const to = matchNode(link.depth + 1, link.target.members);
     setPaths(previous => selectPipelineTrace(previous, {
-      key: edgeKey(link), label: linkLabel(link), depth: link.depth, column: graph.columns[link.depth]!.title,
+      key: edgeKey(link), label: linkLabel(link), depth: link.depth, column: JSON.stringify([graph.columns[link.depth]!.title, graph.columns[link.depth + 1]!.title]),
       ids: new Set(link.members.map(deal => deal.id)), historicalMatch: deal => from(deal) && to(deal),
     }, addPath));
     setAddPath(false);
@@ -445,20 +444,27 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
       <p className="pipeline-analysis-note">{addPath
         ? 'Selecciona una barra o un flujo para empezar otro recorrido.'
         : trace
-          ? 'Selecciona otra caja para cambiar de recorrido o un flujo para acotarlo.'
+          ? 'Selecciona otra barra para acotar la ruta. Repite el clic para quitarla.'
           : 'Selecciona una barra o un flujo para iluminar el recorrido de sus deals.'}</p>}
       {trace && <div className="pipeline-analysis-route pipeline-analysis-trace-controls">
         <strong role="status">{number.format(tracedDeals.length)} deals resaltados · {number.format(tracedDeals.filter(overview ? reachedStage6 : wasWon).length)} {overview ? 'ganados en E6' : 'ganados'} · {number.format(tracedDeals.filter(wasInService).length)} llegaron a servicio</strong>
         <div className="pipeline-analysis-trace-actions">
-          <button type="button" className="tab" onClick={event => open('Deals del recorrido resaltado', tracedDeals, event.currentTarget)}>Ver deals de la traza</button>
+          <button type="button" className="tab" disabled={!tracedDeals.length} onClick={event => open('Deals del recorrido resaltado', tracedDeals, event.currentTarget)}>Ver negocios</button>
           <button type="button" className="tab" aria-pressed={addPath} onClick={() => setAddPath(!addPath)}>{addPath ? 'Cancelar nuevo camino' : 'Añadir otro camino'}</button>
           {compact && <button type="button" className="tab" onClick={() => setRoute('summary')}>Recorrido completo</button>}
-          <button type="button" className="tab" onClick={clearTrace}>Ver todos los caminos</button>
+          <button type="button" className="tab" onClick={clearTrace}>Limpiar ruta</button>
         </div>
         <ul aria-label="Caminos resaltados">
-          {paths.map((path, index) => {
+          {orderedPaths.map((path, index) => {
             const label = path.map(point => point.label).join(' · ');
-            return <li key={index}><span>{label}</span>
+            return <li key={index}>
+              {path.map(point => <button key={point.key} type="button" className="tab"
+                aria-label={`Quitar ${point.label}`} onClick={() => {
+                  setPaths(previous => previous.map((route, i) => i === index
+                    ? route.filter(item => item.key !== point.key) : route).filter(route => route.length));
+                  setAddPath(false);
+                }}>{point.label} ×</button>)}
+              {!pipelineTraceIds([path]).size && <span>Sin coincidencias</span>}
               {paths.length > 1 && <button type="button" className="tab" aria-label={`Quitar camino ${index + 1}: ${label}`}
                 onClick={() => { setPaths(paths.filter((_, position) => position !== index)); setAddPath(false); }}>×</button>}
             </li>;
@@ -510,7 +516,7 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
               const key = JSON.stringify([column.title, node.key]);
               const tracedCount = trace?.counts.get(node) ?? 0;
               const selected = paths.some(path => path.some(point => point.key === key));
-              const points = trendSeries.get(column.title)!(node, tracedCount > 0);
+              const points = trendSeries.get(column.title)!(node, Boolean(trace));
               const trend = sankeyTrendSummary(points);
               const boxHeight = isAd ? 64 : 53;
               const labelY = y - (isAd ? 21 : 14) + (label.length > 1 ? -2 : 0);
@@ -523,13 +529,13 @@ export function PipelineAnalysisView({ report, periods, rangeLabel, segment }: {
                 }, addPath));
                 setAddPath(false);
               };
-              const countLabel = tracedCount && tracedCount !== node.members.length
+              const countLabel = trace && tracedCount !== node.members.length
                 ? `${number.format(tracedCount)} de ${number.format(node.members.length)}` : number.format(node.members.length);
               const routeHeight = tracedCount && node.height * tracedCount / node.members.length;
               return <g key={key} className="pipeline-analysis-node" role={hasMembers ? "button" : "img"} tabIndex={0} data-empty={!hasMembers}
                 data-tone={isInbound || overview ? flowTone(node.name) : undefined} data-muted={!isInbound && node.name === 'Sin registro'}
-                data-outside-trace={Boolean(trace && !tracedCount)} aria-pressed={hasMembers ? selected : undefined}
-                aria-label={`${title}${adInfo} · ${node.members.length} deals${tracedCount ? ` · ${tracedCount} resaltados` : ''}`}
+                data-outside-trace={Boolean(trace && !tracedCount && !selected)} aria-pressed={hasMembers ? selected : undefined}
+                aria-label={`${title}${adInfo} · ${countLabel} deals`}
                 aria-description={trend}
                 onClick={hasMembers ? action : undefined} onKeyDown={hasMembers ? event => activate(event, action) : undefined}>
                 <title>{title}{adInfo} · {node.members.length} deals. {trend}</title>

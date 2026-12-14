@@ -139,3 +139,6 @@
 .pipeline-diagnosis-findings span { color: var(--muted-foreground); }
 @media (max-width: 860px) { .pipeline-funnel-readout { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .pipeline-funnel-tier { transition: none; } }
+
+.pipeline-analysis-trace-controls li { flex-wrap: wrap; max-width: 100%; }
+.pipeline-analysis-trace-controls li .tab { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
