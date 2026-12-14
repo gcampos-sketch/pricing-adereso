@@ -1453,6 +1453,8 @@
   /* mini toggles por agente: tipo (Agent/Flow) y modalidad (Acompañada/Rápida) */
   .agp-grp{display:inline-flex;padding:2px;border-radius:999px;border:1px solid var(--b-default);background:rgba(255,255,255,0.03)}
   .agp-pill{font-size:11.5px;font-weight:500;color:var(--z400);padding:3px 10px;border-radius:999px;transition:background .2s var(--ease),color .2s var(--ease)}
+  .agc-head .agp-pill{min-height:30px;cursor:pointer}
+  .agc-head .agp-pill:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .agp-pill:hover{color:#fff}
   .agp-pill.on{background:rgba(255,213,64,0.14);color:var(--brand);box-shadow:inset 0 0 0 1px rgba(255,213,64,0.4)}
   .agp-lock{font-size:11px;color:var(--z500);border:1px dashed var(--b-default);border-radius:999px;padding:3px 10px}
@@ -9369,11 +9371,19 @@ function agentsN(){if(!iaSetup())return 0;if(state.existing)return (state.scope!
 function agentPlan(i){if(i===0)return state.setup;const k=state.agentPlans[i-1];return SETUP[k]?k:state.setup;}
 /* cada agente es Agent o Flow. Agent: Acompañada o Rápida. Flow: siempre Acompañada. El agente 1 guarda su modalidad en state.setupMode. */
 function agentType(i){return studioType();}
-/* Rápida o Acompañada se decide por proyecto completo: con 2+ agents/flows (o un Flow) el proyecto es siempre Acompañado */
-function projectMode(){if(agentsN()>1)return 'acompanada';if(agentType(0)==='flow')return 'acompanada';return state.setupMode||'acompanada';}
-function agentMode(i){return projectMode();}
-function allRapid(){const n=Math.max(1,agentsN());for(let i=0;i<n;i++)if(agentMode(i)!=='paquetizado')return false;return true;}
-const RAPID_NOTE=`<div class="rn-head"><h3>Bots paquetizados</h3><span class="rn-tag">Sin costo</span></div>
+function agentMode(i){
+  if(agentType(i)==='flow'||isImprove(i))return 'acompanada';
+  const mode=i===0?state.setupMode:state.agentModes?.[i];
+  return mode==='paquetizado'?'paquetizado':'acompanada';
+}
+function rapidCount(){let total=0;for(let i=0;i<agentsN();i++)if(agentMode(i)==='paquetizado')total++;return total;}
+function allRapid(){return agentsN()>0&&rapidCount()===agentsN();}
+function implementationMix(){
+  const n=agentsN(),rapid=rapidCount(),guided=n-rapid;
+  if(agentType(0)==='flow')return n+' Flows · Acompañada';
+  return [guided?guided+' acompañada'+(guided===1?'':'s'):'',rapid?rapid+' rápida'+(rapid===1?'':'s'):''].filter(Boolean).join(' · ');
+}
+const RAPID_NOTE=`<div class="rn-head"><h3>Bots paquetizados</h3><span class="rn-tag">Setup USD 0</span></div>
 <p class="rn-sub">Vienen configurados con las <strong>mejores prácticas de comportamiento</strong> e incluyen una <strong>capa de edición</strong> para adaptarlos a tu operación.</p>
 <ul class="rn-grid" aria-label="Tipos de bots paquetizados">
   <li><span data-i="card" data-sz="15" aria-hidden="true"></span>E-commerce</li>
@@ -9969,7 +9979,7 @@ function removeAgent(i){const n=agentsN();if(n<=1)return;
   renderMods();agRefresh();}
 document.getElementById('setupArea').addEventListener('click',e=>{const d=e.target.closest('[data-ag-del]');if(!d)return;removeAgent(+d.dataset.agDel);});
 /* botón + al pie de implementación: suma un agente, igual que el chip de Studio */
-const AG_ADD=(lbl,w)=>`<div class="ag-add-row ${w||''}"><button type="button" class="ag-add" data-ag-add aria-label="${lbl}" title="${lbl} · +USD ${BOT_MANT*studioMultiplier()}/mes"><span class="ag-add-i">+</span><span class="ag-add-t">${lbl}</span></button></div>`;
+const AG_ADD=(lbl,w)=>`<div class="ag-add-row ${w||''}"><button type="button" class="ag-add" data-ag-add aria-label="${lbl}" title="${lbl} · +USD ${upsellAgentRate()}/mes"><span class="ag-add-i">+</span><span class="ag-add-t">${lbl}</span></button></div>`;
 document.getElementById('setupArea').addEventListener('click',e=>{const b=e.target.closest('[data-agpick]');if(!b)return;const i=+b.dataset.agpick;if(i===0)state.setup=b.dataset.plan;else state.agentPlans[i-1]=b.dataset.plan;renderSetup();renderRail();renderSummary();renderTerm();if(!state.roiCostTouched)state.roiCost=null;renderRoi();});
 document.getElementById('setupArea').addEventListener('change',e=>{const s=e.target.closest('[data-agsel]');if(!s)return;const i=+s.dataset.agsel;if(i===0)state.setup=s.value;else state.agentPlans[i-1]=s.value;renderSetup();renderRail();renderSummary();renderTerm();if(!state.roiCostTouched)state.roiCost=null;renderRoi();});
 document.getElementById('setupArea').addEventListener('change',e=>{const s=e.target.closest('[data-agplan]');if(!s)return;const i=+s.dataset.agplan;state.agentPlans[i-1]=s.value;renderSetup();renderRail();renderSummary();renderTerm();if(!state.roiCostTouched)state.roiCost=null;renderRoi();});
@@ -10362,7 +10372,7 @@ const ONB_FULL=`<div class="onb" style="margin-top:22px"><div class="onb-head"><
   <ul class="onb-list"><li class="ok">Configuración general: conexión de canales, usuarios, departamentos y metadatos</li><li class="ok">Desk: capacitación por cada rol de ejecutivo</li><li class="ok">Studio: capacitación en manejo de bots</li></ul></div>`;
 function renderSetup(target){
   const area=target||document.getElementById('setupArea');
-  const ttl=document.getElementById('s3title');if(ttl)ttl.textContent=iaSetup()?'¿Cómo implementamos el agente?':'¿Cómo implementamos Desk?';
+  const ttl=document.getElementById('s3title');if(ttl)ttl.textContent=iaSetup()?(agentsN()>1?'¿Cómo implementamos cada agente?':'¿Cómo implementamos el agente?'):'¿Cómo implementamos Desk?';
   if(!iaSetup()){
     if(!state.desk){area.innerHTML=`<div class="note"><span data-i="info"></span><div>Sin agente de IA no hay proyecto de implementación.</div></div>`;paintIcons(area);return;}
     const di=!!state.deskInteg;
@@ -10391,12 +10401,12 @@ function renderSetup(target){
   const modeSeg=i=>{if(agentType(i)==='flow')return `<div class="ag-lock"><span data-i="users" data-sz="14"></span>Flows se implementa siempre <b>Acompañada</b> · setup por planes de HH con PM</div>`;
     const a=agentMode(i)==='acompanada';return `<div class="implementation-options" role="group" aria-label="Modalidad de implementación">
     <button type="button" class="seg-opt ${a?'on':''}" data-amode="${i}" data-v="acompanada" aria-pressed="${a}"><span class="seg-ico" data-i="users" data-sz="16"></span><span class="seg-txt"><b>Acompañada</b><small>Setup por planes de HH · con PM</small></span></button>
-    <button type="button" class="seg-opt ${!a?'on':''}" data-amode="${i}" data-v="paquetizado" aria-pressed="${!a}"><span class="seg-ico" data-i="bolt" data-sz="16"></span><span class="seg-txt"><b>Rápida</b><small>Sin costo · paquetizado</small></span></button></div>`;};
+    <button type="button" class="seg-opt ${!a?'on':''}" data-amode="${i}" data-v="paquetizado" aria-pressed="${!a}"><span class="seg-ico" data-i="bolt" data-sz="16"></span><span class="seg-txt"><b>Rápida</b><small>Setup USD 0 · paquetizado</small></span></button></div>`;};
   let html='';
   if(nA<=1){
     const acc=agentMode(0)==='acompanada';
     if(isImprove(0))html+=`<div class="level-kicker" style="margin:0 0 12px">Mejora del agente actual · solo setup, sin mensualidad</div>`;
-    html+=modeSeg(0);
+    else html+=modeSeg(0);
     if(acc){
     const planCard=(k)=>{const s=SETUP[k],sel=k===state.setup;return `<button class="plan ${sel?'sel':''}" data-setup="${k}"><span class="ptick">✓</span><div class="plan-main"><h3>${s.name}${s.rec?'<span class="rec-chip">★ Recomendado</span>':''}</h3><div class="pfit">${s.fit}</div></div><span class="phh">${s.hh}</span>${sel?`<div class="pspecs-acc"><div class="pspecs"><div class="psp hh"><b>${parseInt(s.hh)}</b><small>Horas (HH)</small></div>${epPsp(0,s)}<div class="psp"><b><em class="psp-up">Hasta</em>${s.sesDev}</b><small>Reuniones de desarrollo</small><small>+ ${s.sesPost} sesiones durante marcha blanca</small></div></div></div>`:''}</button>`;};
     const po=!!state.plansOpen;
@@ -10413,20 +10423,22 @@ function renderSetup(target){
     html+=AG_ADD('Agregar otro',acc?'w600':'');
   }else{
       /* varios agentes: cada uno en su tarjeta con tipo (Agent/Flow), modalidad y plan */
-      const pill=(i,attr,v,lbl,on)=>`<button type="button" class="agp-pill ${on?'on':''}" data-${attr}="${i}" data-v="${v}">${lbl}</button>`;
+      const pill=(i,v,lbl,on)=>`<button type="button" class="agp-pill ${on?'on':''}" data-amode="${i}" data-v="${v}" aria-pressed="${on}">${lbl}</button>`;
       const card=i=>{const k=agentPlan(i),s=SETUP[k],fl=agentType(i)==='flow',acc=agentMode(i)==='acompanada';
         const opts=SETUP_ORDER.map(o=>{const p=SETUP[o];return `<option value="${o}" ${o===k?'selected':''}>${p.name} · ${p.hh}${p.rec?' ★':''}</option>`;}).join('');
         return `<div class="agcard"><div class="agc-head"><span class="agc-n">${isImprove(i)?'Mejora':(fl?'Flow':'Agent')+' '+(i+1)}</span>
-            <span class="agp-lock">Acompañada</span>
-            ${(i===0&&!state.existing&&!isImprove(i))?'':`<span class="agc-mrr">${isImprove(i)?'solo setup':'+USD '+(BOT_MANT*studioMultiplier())+'/mes'}</span>`}<button type="button" class="agc-del" data-ag-del="${i}" aria-label="Quitar ${fl?'flow':'agente'} ${i+1}" title="Quitar">×</button></div>
+            ${fl||isImprove(i)?'<span class="agp-lock">Acompañada</span>':`<span class="agp-grp" role="group" aria-label="Modalidad del agente ${i+1}">
+              ${pill(i,'acompanada','Acompañada',acc)}${pill(i,'paquetizado','Rápida',!acc)}
+            </span>`}
+            ${(i===0&&!state.existing&&!isImprove(i))?'':`<span class="agc-mrr">${isImprove(i)?'solo setup':'+USD '+upsellAgentRate()+'/mes'}</span>`}<button type="button" class="agc-del" data-ag-del="${i}" aria-label="Quitar ${fl?'flow':'agente'} ${i+1}" title="Quitar">×</button></div>
           ${acc?`<label class="agc-sel"><select data-agsel="${i}" aria-label="Plan del ${fl?'flow':'agente'} ${i+1}">${opts}</select></label>
           <div class="agc-specs"><span><b>${parseInt(s.hh)}</b> HH</span><span><b>${s.epN}</b> ${s.epL}</span><span>Hasta <b>${s.sesDev} + ${s.sesPost}</b> reuniones</span></div>${epInline(i)}`
-          :`<div class="agc-specs"><span><b>Bot paquetizado editable</b> · Sin costo</span><span><b>1 reunión</b> de conexión</span><span>Go-live en <b>1–2 semanas</b></span></div>`}</div>`;};
-      html+=`<div class="level-kicker" style="margin:0 0 12px">Tipo y plan por agente · proyecto Acompañado</div>
+          :`<div class="agc-specs"><span><b>Bot paquetizado editable</b> · Setup USD 0</span><span><b>1 reunión</b> de conexión</span><span>Go-live en <b>1–2 semanas</b></span></div>`}</div>`;};
+      html+=`<div class="level-kicker" style="margin:0 0 12px">${agentType(0)==='flow'?'Plan por Flow':'Modalidad y plan por agente'}</div>
         <div class="agcards">${Array.from({length:nA},(_,i)=>card(i)).join('')}</div>
         ${AG_ADD('Agregar otro','w640')}
-        <div class="ag-foot">Con más de un agent / flow el proyecto completo se implementa <b>Acompañado</b>: cada uno lleva su plan de HH.</div>`;
-      if(Array.from({length:nA},(_,i)=>i).some(i=>agentMode(i)==='paquetizado'))html+=`<div class="note" style="margin-top:14px"><span data-i="bolt"></span><div class="rn-wrap">${RAPID_NOTE}</div></div>`;
+        <div class="ag-foot">${agentType(0)==='flow'?'Cada Flow requiere un plan de horas.':'Rápida incluye un bot paquetizado con setup de USD 0. La mensualidad se mantiene.'}</div>`;
+      if(rapidCount())html+=`<div class="note" style="margin-top:14px"><span data-i="bolt"></span><div class="rn-wrap">${RAPID_NOTE}</div></div>`;
   }
   if(!allRapid())html+=`<div class="head-links" style="margin-top:16px"><button type="button" class="pop-link" data-pop="shopifyScope">Ver alcance completo de Shopify ↗</button></div>`;
   /* Desk + Studio: el onboarding viene incluido en la implementación */
@@ -10627,7 +10639,7 @@ function convDeskOnly(){
 }
 function selService(){if(state.upsell)return UPSELL_GROUPS.flatMap(([,keys])=>keys.filter(upsellSelected)).map(key=>UPSELL_MODULES[key].label).join(' · ')||'—';const extra=state.existing?[state.improve?'Mejora agente actual':'',state.walletOnly?'Billetera':'',state.hhCustom?'HH custom':''].filter(Boolean).join(' + '):'';if(!hasService())return [state.engage?'Engage':'',extra].filter(Boolean).join(' + ')||'—';if(improveOnly())return extra;if(state.existing&&state.scope==='bot')return 'Desarrollo agente IA'+(extra?' + '+extra:'');return (state.existing?'Ampliación · ':'')+(state.studio?(state.desk?'Desk + Studio':'Studio (sin Desk)'):'Desk')+(extra?' + '+extra:'');}
 function selVol(){if(state.existing&&!scopeBag())return 'Mantiene su bolsa';if(conversationQuote()?.pending)return 'Por definir';if(state.upsell?.splitVolumes&&conversationTarget()==='both'&&conversationPlan().change!=='keep')return 'Desk '+outboundCount(state.upsell.deskVolume)+' · Studio '+outboundCount(state.upsell.studioVolume);return !conversationTarget()?'—':effectiveConversationVolume().toLocaleString('es-CL')+' conv';}
-function selImpl(){if(state.upsell&&state.improve)return 'Mejora del agente actual · pago único';if(state.existing&&!scopeBot())return 'No aplica (solo bolsa)';if(!iaSetup())return deskInteg()?'Onboarding sin costo + integraciones · '+SETUP[state.setup].name:'Onboarding Desk · sin costo';if(allRapid())return 'Rápida · paquetizado';const n=agentsN();if(n>1){const f=Array.from({length:n},(_,i)=>agentType(i)).filter(t=>t==='flow').length;return n+' ('+(n-f)+' agent'+(n-f===1?'':'s')+' · '+f+' flow'+(f===1?'':'s')+')';}return (agentType(0)==='flow'?'Flow · ':'Agent · ')+'Acompañada · '+SETUP[state.setup].name;}
+function selImpl(){if(state.upsell&&state.improve)return 'Mejora del agente actual · pago único';if(state.existing&&!scopeBot())return 'No aplica (solo bolsa)';if(!iaSetup())return deskInteg()?'Onboarding sin costo + integraciones · '+SETUP[state.setup].name:'Onboarding Desk · sin costo';if(agentsN()>1)return implementationMix();if(allRapid())return 'Rápida · paquetizado';return (agentType(0)==='flow'?'Flow · ':'Agent · ')+'Acompañada · '+SETUP[state.setup].name;}
 function selWa(){if(state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention()))return 'Usa saldo existente';if(!waActive())return 'No';const parts=[];if(state.whatsapp)parts.push('chat');if(waTemplates())parts.push('plantillas');if(waCalls())parts.push('llamadas');return 'Sí · '+(state.wa.wallet==='recurrente'?'recurrente ':'spot ')+walFee()+'% · '+parts.join(' + ');}
 function selCassper(){if(state.upsell&&state.cassper)return state.upsell.cassperQty?outboundCount(state.upsell.cassperQty)+' conv./mes':'Por definir';return state.cassper?('Sí · '+casspPlan().name):'No';}
 
@@ -10826,7 +10838,7 @@ function renderSummary(){
   const oneTimeRows=costs.onceRows.map(item=>{
     if(!implementation||!['Implementación','Mejora del agente actual'].includes(item.label))return item;
     const count=agentsN();
-    return {...item,detail:rapid?'Implementación rápida':count>1?`${count} agentes o flujos`:`${SETUP[state.setup].name} · ${SETUP[state.setup].hh}`};
+    return {...item,detail:count>1?implementationMix():rapid?'Implementación rápida':`${SETUP[state.setup].name} · ${SETUP[state.setup].hh}`};
   });
   const pagoCard=pricingSummaryCard({
     key:'one-time',title:'Pago único',icon:'bill',unit:'USD',
@@ -11559,10 +11571,18 @@ document.getElementById('setupArea').addEventListener('click',e=>{
   const am=e.target.closest('[data-amode]');
   if(am){
     const i=+am.dataset.amode,mode=am.dataset.v;
+    if(agentMode(i)===mode)return;
+    const from=am.closest('.agcard')?.getBoundingClientRect().height;
     if(i===0)state.setupMode=mode;
     else{state.agentModes=state.agentModes||[];state.agentModes[i]=mode;}
     renderSetup();renderRail();renderSummary();
-    document.querySelector(`[data-amode="${i}"][data-v="${mode}"]`)?.focus({preventScroll:true});
+    const active=document.querySelector(`[data-amode="${i}"][data-v="${mode}"]`);
+    active?.focus({preventScroll:true});
+    const card=active?.closest('.agcard');
+    if(card&&from&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      card.animate([{height:from+'px',overflow:'clip'},{height:card.getBoundingClientRect().height+'px',overflow:'clip'}],
+        {duration:320,easing:'cubic-bezier(.22,1,.36,1)'});
+    }
     return;
   }
   const mode=e.target.closest('[data-smode]');
@@ -11758,7 +11778,7 @@ document.getElementById('copyBtn')?.addEventListener('click',()=>{
   const voicePools=selectedVoicePools(),conversations=conversationQuote();
   if(voicePools.some(({additional})=>additional==null)||conversations?.pending||(state.upsell&&upsellIssue()))return;
   const m=monthly(),s=setupCost(),cM=casspM(),cSucc=casspSuccessEst();
-  const impl=iaSetup()?(allRapid()?'Rápida · bot paquetizado editable con mejores prácticas — Sin costo':(agentsN()>1?Array.from({length:agentsN()},(_,i)=>(agentType(i)==='flow'?'Flow ':'Agent ')+(i+1)+': '+(agentMode(i)==='paquetizado'?'Rápida':SETUP[agentPlan(i)].name+' (acompañada)')).join(' · ')+' — '+usd(s):(agentType(0)==='flow'?'Flow · ':'')+SETUP[state.setup].name+' (acompañada) — '+usd(s))):(deskInteg()?'Onboarding Desk sin costo + integraciones · '+SETUP[state.setup].name+' — '+usd(s):'Onboarding Desk (capacitación por rol, conexión de canales; sin integraciones) — Gratis');
+  const impl=iaSetup()?(allRapid()&&agentsN()===1?'Rápida · bot paquetizado editable — Setup USD 0':(agentsN()>1?Array.from({length:agentsN()},(_,i)=>(agentType(i)==='flow'?'Flow ':'Agent ')+(i+1)+': '+(agentMode(i)==='paquetizado'?'Rápida (setup USD 0)':SETUP[agentPlan(i)].name+' (acompañada)')).join(' · ')+' — '+usd(s):(agentType(0)==='flow'?'Flow · ':'')+SETUP[state.setup].name+' (acompañada) — '+usd(s))):(deskInteg()?'Onboarding Desk sin costo + integraciones · '+SETUP[state.setup].name+' — '+usd(s):'Onboarding Desk (capacitación por rol, conexión de canales; sin integraciones) — Gratis');
   const L=['COTIZACIÓN ADERESO','─────────────────────'];
   if(state.upsell){
     L.push('Moneda de la propuesta: '+state.upsell.currency+' · Base de cálculo: USD');

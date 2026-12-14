@@ -7,7 +7,7 @@ function fn(name:string){const a=html.indexOf('function '+name+'(');if(a<0)throw
 function setup(overrides={}){
  const state={desk:true,studio:true,studioType:'agent',existing:false,scope:'bolsa',vol:30000,volMode:'tile',extraAgents:0,bots:1,conversationPlans:{},spotDesk:true,spotStudio:true,setup:'inteligente',setupMode:'acompanada',agentPlans:[],...overrides};
  const ctx=createContext({state,STUDIO_NO_DESK_SURCHARGE:35,BOT_MANT:160,EP_EXTRA:80,termAdj:()=>0});
- runInContext(take('/* CRM ae_rules_v1:','const SETUP=')+take('const SETUP=','const SETUP_ORDER=')+take('const CONVERSATION_PRODUCTS=','function bagDelta()')+html.match(/^const usd=.*$/m)![0]+['selVol','setupBase','setupCost','agentsN','improveN','scopeBot','agentMode','agentType','agentPlan','projectMode','epOk','epCount','epExtraN','iaSetup','hasService','botScope','deskInteg','monthly','monthlyBase','bagPrice','extraAgentsN','extraAgentsMant','bagDelta','upsellMonthly','newBotsMant','botsN','scopeBag','improveOnly'].map(fn).join('\n')+take('const EXTRA_MARKUP=','const usd3=')+fn('simExtraRate')+fn('simBagPrice'),ctx);
+ runInContext(take('/* CRM ae_rules_v1:','const SETUP=')+take('const SETUP=','const SETUP_ORDER=')+take('const CONVERSATION_PRODUCTS=','function bagDelta()')+html.match(/^const usd=.*$/m)![0]+['selVol','setupBase','setupCost','agentsN','improveN','scopeBot','agentMode','agentType','agentPlan','isImprove','rapidCount','allRapid','implementationMix','epOk','epCount','epExtraN','iaSetup','hasService','botScope','deskInteg','monthly','monthlyBase','bagPrice','extraAgentsN','extraAgentsMant','bagDelta','upsellMonthly','newBotsMant','botsN','scopeBag','improveOnly'].map(fn).join('\n')+take('const EXTRA_MARKUP=','const usd3=')+fn('simExtraRate')+fn('simBagPrice'),ctx);
  return Object.assign((s:string)=>runInContext(s,ctx),{setState:(values:Record<string,unknown>)=>Object.assign(state,values)});
 }
 test('CRM 30000 reconciles Desk 2158 + Agents 2586 + support 160',()=>{
@@ -28,3 +28,30 @@ test('Desk, Flow, standalone Studio, added agents and upsells reconcile',()=>{
 });
 
 export { setup };
+
+test('each additional rapid agent keeps its MRR and waives only its own setup and endpoints',()=>{
+ const run=setup({vol:2000,extraAgents:1,epA:[1,2]});
+ expect(run('setupCost()')).toBe(2220);
+ run.setState({agentModes:[null,'paquetizado']});
+ expect(run('implementationMix()')).toBe('1 acompañada · 1 rápida');
+ expect(run('setupCost()')).toBe(1070);
+ expect(run('monthly()')).toBe(558+160);
+ run.setState({setupMode:'paquetizado'});
+ expect(run('allRapid()')).toBe(true);
+ expect(run('setupCost()')).toBe(0);
+ expect(run('monthly()')).toBe(558+160);
+ run.setState({agentModes:[],agentPlans:['avanzado']});
+ expect(run('setupCost()')).toBe(1600);
+ expect(run('monthly()')).toBe(558+160);
+});
+
+test('packaged upsells keep the monthly price and cannot waive Flow or improvement work',()=>{
+ const run=setup({existing:true,upsell:{},scope:'bot',desk:false,studio:false,bots:2,setupMode:'paquetizado',agentModes:[null,'paquetizado','paquetizado']});
+ expect(run('newBotsMant()')).toBe(320);
+ expect(run('setupCost()')).toBe(0);
+ run.setState({improve:true});
+ expect(run('setupCost()')).toBe(990);
+ run.setState({improve:false,studioType:'flow'});
+ expect(run('setupCost()')).toBe(1980);
+ expect(run('allRapid()')).toBe(false);
+});
