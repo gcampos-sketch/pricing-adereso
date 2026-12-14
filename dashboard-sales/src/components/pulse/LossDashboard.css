@@ -243,3 +243,13 @@
 .loss-sankey-activity-totals dd {
   margin: 2px 0 0;
 }
+
+.loss-sankey-inspection:has(button) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  white-space: normal;
+  overflow: visible;
+}
+.loss-sankey-inspection button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

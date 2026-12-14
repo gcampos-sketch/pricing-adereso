@@ -20,14 +20,12 @@ export function selectPipelineTrace(paths: PipelineTrace, anchor: Anchor, addPat
     const remaining = current.filter(point => point.key !== anchor.key);
     return remaining.length ? [...previous, remaining] : previous;
   }
-  const compatible = [...anchor.ids].some(id => follows(current, id));
-  return [...previous, compatible ? [...current, anchor] : [anchor]];
+  const rest = anchor.column === undefined ? current : current.filter(point => point.column !== anchor.column);
+  return [...previous, [...rest, anchor]];
 }
 
 export function togglePipelineTraceNode(paths: PipelineTrace, anchor: PipelineTraceAnchor, addPath: boolean): PipelineTrace {
-  if (addPath) return [...paths, [anchor]];
-  const index = paths.findIndex(path => path.length === 1 && path[0]?.key === anchor.key);
-  return index >= 0 ? paths.filter((_, position) => position !== index) : [[anchor]];
+  return selectPipelineTrace(paths, anchor, addPath);
 }
 
 export function pipelineTraceIds(paths: PipelineTrace, depth = Infinity) {
@@ -77,7 +75,8 @@ export function traceStageJourneys<Stage extends string, Row>(
   orderedStages: readonly Stage[], flows: readonly { id: string; from: Stage; to: string; deals: Row[] }[],
   start: Stage, seeds: readonly Row[], idOf: (row: Row) => string,
 ) {
-  const stages = new Map<string, Set<string>>([[start, new Set(seeds.map(idOf))]]);
+  const seedIds = new Set(seeds.map(idOf));
+  const stages = new Map<string, Set<string>>([[start, new Set(seedIds)]]);
   const byOrigin = new Map<Stage, typeof flows[number][]>();
   const links = new Map<string, Row[]>();
   for (const flow of flows) {
@@ -95,6 +94,19 @@ export function traceStageJourneys<Stage extends string, Row>(
       const target = stages.get(flow.to) ?? new Set<string>();
       matched.forEach(row => target.add(idOf(row)));
       stages.set(flow.to, target);
+    }
+  }
+  // Walk upstream separately so a sibling branch can never inherit the selection.
+  for (const stage of orderedStages.slice(0, orderedStages.indexOf(start)).reverse()) {
+    for (const flow of byOrigin.get(stage) ?? []) {
+      const target = stages.get(flow.to);
+      if (!target || links.has(flow.id)) continue;
+      const matched = flow.deals.filter(row => target.has(idOf(row)) && seedIds.has(idOf(row)));
+      if (!matched.length) continue;
+      links.set(flow.id, matched);
+      const origin = stages.get(flow.from) ?? new Set<string>();
+      matched.forEach(row => origin.add(idOf(row)));
+      stages.set(flow.from, origin);
     }
   }
   return { stages, links };

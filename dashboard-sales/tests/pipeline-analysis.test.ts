@@ -141,7 +141,7 @@ describe('pipeline trace', () => {
     const refined = selectPipelineTrace(first, industry, false);
     expect([...pipelineTraceIds(refined)]).toEqual(['1']);
     expect([...pipelineTraceIds(selectPipelineTrace(refined, industry, false))]).toEqual(['1', '2']);
-    expect([...pipelineTraceIds(selectPipelineTrace(refined, point('Otro recorrido', '3'), false))]).toEqual(['3']);
+    expect([...pipelineTraceIds(selectPipelineTrace(refined, point('Otro recorrido', '3'), false))]).toEqual([]);
     expect([...pipelineTraceIds(selectPipelineTrace(refined, industry, true))]).toEqual(['1', '3']);
   });
 
@@ -185,14 +185,15 @@ describe('pipeline trace', () => {
     expect(layoutPipelineTrace(graph, new Set(['1']), 2).links).toEqual([]);
   });
 
-  test('clicking a different box selects only that route and an added route starts at its own depth', () => {
-    const first = { key: 'source', label: 'Fuente', depth: 0, ids: new Set(['1', '2']) };
-    const later = { key: 'industry', label: 'Industria', depth: 1, ids: new Set(['2', '3']) };
+  test('bars intersect, a same-column change replaces one condition and a second path compares groups', () => {
+    const first = { key: 'source', column: 'source', label: 'Fuente', depth: 0, ids: new Set(['1', '2']) };
+    const later = { key: 'industry', column: 'industry', label: 'Industria', depth: 1, ids: new Set(['2', '3']) };
     const previous = togglePipelineTraceNode([], first, false);
     const replacement = togglePipelineTraceNode(previous, later, false);
-    expect([...pipelineTraceIds(replacement)]).toEqual(['2', '3']);
-    expect([...pipelineTraceIds(replacement, 0)]).toEqual([]);
-    expect(togglePipelineTraceNode(replacement, later, false)).toEqual([]);
+    expect([...pipelineTraceIds(replacement)]).toEqual(['2']);
+    expect(togglePipelineTraceNode(replacement, later, false)).toEqual(previous);
+    const changed = togglePipelineTraceNode(replacement, { ...later, key: 'other', ids: new Set(['1']) }, false);
+    expect([...pipelineTraceIds(changed)]).toEqual(['1']);
     const combined = togglePipelineTraceNode(previous, later, true);
     expect([...pipelineTraceIds(combined, 0)]).toEqual(['1', '2']);
     expect([...pipelineTraceIds(combined, 1)]).toEqual(['1', '2', '3']);
@@ -206,9 +207,12 @@ describe('pipeline trace', () => {
       { id: 'entry', from: 'E0', to: 'E1', deals: ['a'] },
     ];
     const trace = traceStageJourneys(['E0', 'E1', 'E4', 'E6'], flows, 'E1', ['a', 'b', 'c'], id => id);
-    expect([...trace.links.entries()]).toEqual([['proposal', ['a', 'b']], ['close', ['a']], ['lost', ['b']]]);
+    expect([...trace.links.entries()]).toEqual([['proposal', ['a', 'b']], ['close', ['a']], ['lost', ['b']], ['entry', ['a']]]);
     expect([...trace.stages.get('E4')!]).toEqual(['a', 'b']);
-    expect(trace.stages.has('E0')).toBe(false);
+    expect([...trace.stages.get('E0')!]).toEqual(['a']);
+    const reverse = traceStageJourneys(['E0', 'E1', 'E4', 'E6'], flows, 'E6', ['a'], id => id);
+    expect([...reverse.links.keys()]).toEqual(['close', 'proposal', 'entry']);
+    expect(reverse.links.has('lost')).toBe(false);
   });
 });
 
