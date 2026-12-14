@@ -104,7 +104,6 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
         {matchesProgressView(project.stage,'companies') && <Signal label="Salud al iniciar servicio" value={project.startHealth ?? null} />}
         <Signal label="Estado del proyecto · HubSpot" value={project.projectStatus} />
         <Signal label="Etapa de onboarding" value={project.delivery.onboardingStep} />
-        {company.chiReason && <Signal label="Deterioro del CHI" value={company.chiReason} />}
         <Signal label="Salud de la empresa · HubSpot" value={company?.health} />
         <Signal label="Plan Bot" value={project.botPlan} />
         {!compact && <Signal label="Productos a contratar" value={project.products.join(', ') || null} />}
@@ -193,6 +192,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
     </summary>
     <div className="client-progress-body">
       <dl className="client-progress-signals">
+        {company.chiReason && <Signal label="Deterioro del CHI" value={company.chiReason} />}
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
         <Signal label="Salud de la empresa · HubSpot" value={company.health} />
         <Signal label="Empleados" value={company.employees} />
