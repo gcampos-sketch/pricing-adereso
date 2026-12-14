@@ -83,7 +83,7 @@ const startFields = ['dealstage','score_de_salud_de_implementacion',VIABILITY,'o
   'sspp_fecha_de_salida_a_produccion_en_riesgo','sspp_estado_del_avance','estado_del_traspaso_a_cs'];
 
 export function atServiceStart(h: History) {
-  const first = (h.dealstage ?? []).filter(v => v.value === SERVICE_STARTED && Number.isFinite(Date.parse(v.timestamp)))
+  const first = (h['dealstage'] ?? []).filter(v => v.value === SERVICE_STARTED && Number.isFinite(Date.parse(v.timestamp)))
     .sort((a,b) => Date.parse(a.timestamp)-Date.parse(b.timestamp))[0];
   if (!first) return {};
   const at = Date.parse(first.timestamp);
