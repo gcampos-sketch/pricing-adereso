@@ -25,7 +25,7 @@ const channelField = 'canales_a_conectar';
 const planField = 'plan_de_bot';
 
 const dealProperties = [...new Set([
-  ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs', 'status_proyecto',
+  ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs', 'status_proyecto', 'motivo_del_score_de_implementacion',
   'dealname', 'dealstage', 'pipeline', 'hubspot_owner_id', VIABILITY, VIABILITY_REASON, ONBOARDING,
   ONBOARDING_SUMMARY, 'pm', 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega',
   productField, channelField, planField, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
@@ -79,7 +79,7 @@ async function readCompanies(ids: string[]) {
 }
 
 type History = Record<string, {value: string; timestamp: string}[]>;
-const startFields = ['dealstage','score_de_salud_de_implementacion',VIABILITY,'on_track',
+const startFields = ['fecha_estimada_de_entrega','status_proyecto','dealstage','score_de_salud_de_implementacion',VIABILITY,'on_track',
   'sspp_fecha_de_salida_a_produccion_en_riesgo','sspp_estado_del_avance','estado_del_traspaso_a_cs'];
 
 export function atServiceStart(h: History) {
@@ -92,10 +92,15 @@ export function atServiceStart(h: History) {
   const raw = last('score_de_salud_de_implementacion');
   const viability = last(VIABILITY);
   const track = last('on_track');
+  const day = pipelineLocalDay(first.timestamp);
+  const target = last('fecha_estimada_de_entrega')?.slice(0,10);
+  const deadline = target && /^\d{4}-\d{2}-\d{2}$/.test(target) && day
+    ? (day > target ? 'Inicio posterior a la fecha prevista' : 'Inicio dentro de la fecha prevista') : null;
   const startHealth = raw && Number(raw) >= 0 && Number(raw) <= 100 ? raw + '/100'
     : last('sspp_estado_del_avance') === 'bloqueado' || viability === 'Bloqueada' ? 'Bloqueada'
     : last('sspp_fecha_de_salida_a_produccion_en_riesgo') === 'true' || track === 'false' || viability === 'En riesgo' ? 'En riesgo'
-    : viability && viability !== 'No aplica' ? viability : track === 'true' ? 'En plazo' : null;
+    : viability && viability !== 'No aplica' ? viability : track === 'true' ? 'En plazo'
+    : last('status_proyecto') === '4. No requiere desarrollo' ? 'Sin desarrollo' : deadline;
   return { startDay: pipelineLocalDay(first.timestamp) || null, startHealth,
     startHandoff: last('estado_del_traspaso_a_cs') || null };
 }
@@ -133,7 +138,7 @@ async function readStartHistory(projects: ClientProgressProject[]) {
   }
 }
 
-const CACHE = 'client-progress/v8';
+const CACHE = 'client-progress/v9';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -233,6 +238,25 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       lastCriticalIncidentReason: field(properties, INCIDENT_REASON),
     }));
     await readStartHistory(projects);
+    // Backfills can be written after go-live. Only accept our dated meeting summaries
+    // for the same first entry, never today's project assessment.
+    const reasonById = new Map(deals.map(d => [d.id, field(d.properties,'motivo_del_score_de_implementacion')]));
+    const startFormat = new Intl.DateTimeFormat('es-CL', {
+      day:'numeric', month:'short', year:'numeric', timeZone:'UTC',
+    });
+    for (const project of projects) {
+      if (project.stage !== SERVICE_STARTED || project.startHealth || !project.startDay) continue;
+      const reason = reasonById.get(project.id);
+      const date = startFormat.format(new Date(project.startDay+'T00:00:00Z'));
+      const label = reason?.split(' · ')[2];
+      if (reason?.startsWith('Inicio de servicio · '+date+' · ') &&
+          reason.endsWith('Reconstrucción cualitativa.') &&
+          (label === 'Con seguimiento' || label === 'En preparación')) {
+        project.startHealth = label + ' · reunión previa';
+      } else if (project.projectStatus === 'No requiere desarrollo') {
+        project.startHealth = 'Sin desarrollo · CRM actual';
+      }
+    }
     const csms = new Map(companies.map(company => [company.id, company.csm]));
     for (const project of projects) {
       const csm = csms.get(project.companyId ?? '');
