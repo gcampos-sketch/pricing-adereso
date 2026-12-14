@@ -101,6 +101,7 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
       <dl className="client-progress-signals">
         {!compact && <Signal label="Kickoff" value={project.kickoff && dateLabel(project.kickoff)} />}
         {!compact && <Signal label="Entrega estimada" value={project.targetDelivery && dateLabel(project.targetDelivery)} />}
+        {matchesProgressView(project.stage,'companies') && <Signal label="Salud al iniciar servicio" value={project.startHealth ?? null} />}
         <Signal label="Estado del proyecto · HubSpot" value={project.projectStatus} />
         <Signal label="Etapa de onboarding" value={project.delivery.onboardingStep} />
         <Signal label="Salud de la empresa · HubSpot" value={company?.health} />
@@ -141,6 +142,38 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
 type ProjectRow = { project: ClientProgressProject; company: ClientProgressCompany | undefined };
 type AccountGroup = { company: ClientProgressCompany; rows: ClientProgressProject[] };
 
+function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId: string }) {
+  const [search, setSearch] = useState('');
+  const visible = rows.filter(p => findable([p.name,p.pm,p.delivery.csm].join(' ')).includes(findable(search.trim())))
+    .sort((a,b) => (b.startDay || '').localeCompare(a.startDay || ''));
+  return <details className="cp-more">
+    <summary>Traspasos a CS · {rows.length} en servicio</summary>
+    <p>Primera entrada a etapa 8 · Última evaluación registrada hasta ese momento. La confirmación de CS se muestra por separado.</p>
+    <div className="client-progress-filters"><label>Buscar traspaso<input type="search" value={search} placeholder="Proyecto, PM o CS" onChange={e=>setSearch(e.target.value)} /></label></div>
+    <div style={{overflow:'auto',maxHeight:420}}>
+      <table style={{width:'100%',textAlign:'left',borderSpacing:'12px 10px',fontSize:13}}>
+        <thead><tr>{['Proyecto','Inicio','Salud al inicio','Traspaso a CS','PM','CS actual'].map(x=><th key={x}>{x}</th>)}</tr></thead>
+        <tbody>{visible.map(p=><tr key={p.id}>
+          <td><a href={'https://app.hubspot.com/contacts/'+portalId+'/record/0-3/'+p.id} target="_blank" rel="noreferrer">{p.name}</a></td>
+          <td>{p.startDay ? dateLabel(p.startDay) : 'Sin fecha'}</td>
+          <td><strong>{p.startHealth || 'Sin dato'}</strong></td><td>{p.startHandoff || 'Sin confirmar'}</td>
+          <td>{p.pm || '—'}</td><td>{p.delivery.csm || '—'}</td>
+        </tr>)}</tbody>
+      </table>
+      {!visible.length && <p>Sin traspasos para esta búsqueda.</p>}
+    </div>
+  </details>;
+}
+
+function Chi({company}: {company: ClientProgressCompany}) {
+  const score = company.chi;
+  if (score == null || score > 100 || !company.chiDay) return <small>CHI sin corte · Salud CS {company.health || 'sin dato'}</small>;
+  return <small data-signal={score < 40 ? 'critical' : undefined}>
+    CHI {score}/100 · {score >= 70 ? 'Saludable' : score >= 40 ? 'Atención' : 'En riesgo'}
+    {company.chiTrend && ' · ' + company.chiTrend} · {dateLabel(company.chiDay)}
+  </small>;
+}
+
 function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & {
   portalId: string; expanded?: boolean; pin?: PinControl;
 }) {
@@ -151,6 +184,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
       <span>{company.name}</span>
       <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio en servicio' : 'negocios en servicio'}</small>
       <span className="cp-company-tags">
+        <Chi company={company} />
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
@@ -158,6 +192,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
     </summary>
     <div className="client-progress-body">
       <dl className="client-progress-signals">
+        {company.chiReason && <Signal label="Deterioro del CHI" value={company.chiReason} />}
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
         <Signal label="Salud de la empresa · HubSpot" value={company.health} />
         <Signal label="Empleados" value={company.employees} />
@@ -447,6 +482,12 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       </div>
       <button type="button" className="tab" onClick={() => { onRefresh(); void meetingsQuery.refetch(); }} disabled={isRefreshing}>Actualizar</button>
     </header>
+    {view === 'projects' && <Transfers portalId={portalId} rows={report.projects.filter(p => {
+      const allowed = roleOwnerIds(role);
+      return matchesProgressView(p.stage,'companies') && (!allowed || allowed.has(p.ownerId)) &&
+        (!deliveryScope || ((deliveryScope.owner === 'team' || deliveryScope.owner === p.ownerId) && deliveryScope.matchesType(p.delivery)));
+    })} />}
+    {view === 'companies' && <p>El CHI corresponde a la empresa y se actualiza por corte. <a href="https://datahub.adere.so/cs/health-index" target="_blank" rel="noreferrer">Ver Health Index en Data Hub ↗</a></p>}
     {refreshFailed && <p role="status">Falló la última actualización. Se muestran los datos de la lectura anterior.</p>}
     {view === 'projects' && <div className="cp-metrics" role="group" aria-label="Indicadores de proyectos">
       <button type="button" aria-pressed={active === 0} onClick={() => setMetric(0)}><strong>{counts[0]}</strong>Proyectos activos</button>
