@@ -10,7 +10,7 @@ import { readExactDealCompanyAssociations } from './customer-directory.server';
 import { pipelineLocalDay } from './pipeline-cohorts';
 import { calendarDate } from './service-overview';
 import {
-  CLIENT_PROGRESS_STAGE_IDS, selectProjectCompany, stageEntryProperty,
+  SERVICE_STARTED, CLIENT_PROGRESS_STAGE_IDS, selectProjectCompany, stageEntryProperty,
   type ClientProgressProject, type ClientProgressReport, type ClientProgressStage,
 } from './client-progress';
 
@@ -64,7 +64,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: ['name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
+          properties: ['name', 'csm', 'salud', 'score_de_salud_de_empresa_chi', 'ultima_actualizacion_de_salud', 'tendencia_de_salud', 'motivo_principal_de_deterioro', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -78,7 +78,45 @@ async function readCompanies(ids: string[]) {
   return companies;
 }
 
-const CACHE = 'client-progress/v6';
+type History = Record<string, {value: string; timestamp: string}[]>;
+const startFields = ['dealstage','score_de_salud_de_implementacion',VIABILITY,'on_track',
+  'sspp_fecha_de_salida_a_produccion_en_riesgo','sspp_estado_del_avance','estado_del_traspaso_a_cs'];
+
+export function atServiceStart(h: History) {
+  const first = (h.dealstage ?? []).filter(v => v.value === SERVICE_STARTED && Number.isFinite(Date.parse(v.timestamp)))
+    .sort((a,b) => Date.parse(a.timestamp)-Date.parse(b.timestamp))[0];
+  if (!first) return {};
+  const at = Date.parse(first.timestamp);
+  const last = (key: string) => (h[key] ?? []).filter(v => Date.parse(v.timestamp) <= at)
+    .sort((a,b) => Date.parse(b.timestamp)-Date.parse(a.timestamp))[0]?.value?.trim();
+  const raw = last('score_de_salud_de_implementacion');
+  const viability = last(VIABILITY);
+  const track = last('on_track');
+  const startHealth = raw && Number(raw) >= 0 && Number(raw) <= 100 ? raw + '/100'
+    : last('sspp_estado_del_avance') === 'bloqueado' || viability === 'Bloqueada' ? 'Bloqueada'
+    : last('sspp_fecha_de_salida_a_produccion_en_riesgo') === 'true' || track === 'false' || viability === 'En riesgo' ? 'En riesgo'
+    : viability && viability !== 'No aplica' ? viability : track === 'true' ? 'En plazo' : null;
+  return { startDay: pipelineLocalDay(first.timestamp) || null, startHealth,
+    startHandoff: last('estado_del_traspaso_a_cs') || null };
+}
+
+async function readStartHistory(projects: ClientProgressProject[]) {
+  const delivered = projects.filter(p => p.stage === SERVICE_STARTED);
+  for (let i=0; i<delivered.length; i+=100) {
+    const batch = delivered.slice(i,i+100);
+    const response = await gateway<{results:{id:string;propertiesWithHistory?:History}[]}>(
+      '/crm/v3/objects/deals/batch/read', { method:'POST', body:JSON.stringify({
+        inputs:batch.map(({id})=>({id})), properties:['dealstage'], propertiesWithHistory:startFields
+      }) }).catch(() => null);
+    if (!response) continue;
+    for (const item of response.results) {
+      const project = batch.find(p => p.id === item.id);
+      if (project && item.propertiesWithHistory) Object.assign(project, atServiceStart(item.propertiesWithHistory));
+    }
+  }
+}
+
+const CACHE = 'client-progress/v7';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -163,6 +201,10 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: resolveCsm(field(properties, 'csm', csmLabels)),
+      chi: companyMetric(properties, 'score_de_salud_de_empresa_chi'),
+      chiDay: pipelineLocalDay(properties['ultima_actualizacion_de_salud'] ?? '') || null,
+      chiTrend: field(properties, 'tendencia_de_salud'),
+      chiReason: field(properties, 'motivo_principal_de_deterioro'),
       health: field(properties, 'salud', healthLabels),
       employees: companyMetric(properties, 'numberofemployees'),
       mrrUsd: companyMetric(properties, 'mrr_neto'),
@@ -173,6 +215,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       criticalIncident: field(properties, INCIDENT, incidentLabels),
       lastCriticalIncidentReason: field(properties, INCIDENT_REASON),
     }));
+    await readStartHistory(projects);
     const csms = new Map(companies.map(company => [company.id, company.csm]));
     for (const project of projects) {
       const csm = csms.get(project.companyId ?? '');
