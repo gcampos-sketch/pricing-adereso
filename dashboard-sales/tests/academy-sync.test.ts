@@ -171,6 +171,50 @@ describe('bounded source reads preserve source statements', () => {
     expect(result.documents.map(d=>d.title).sort()).toEqual(['Tema A','Tema B','Wiki comercial']);
     expect(result.documents.find(d=>d.id==='topic-a')?.text).toBe('Tema A');
   });
+  test('a paged wiki with over 100 nested reads returns its complete source tree', async () => {
+    const paths: string[] = [];
+    const paragraph = (id: string, text: string) => ({id,type:'paragraph',paragraph:{rich_text:[{plain_text:text}]}});
+    const nested = (index: number) => ({id:'nested-'+index,type:'toggle',has_children:true,toggle:{rich_text:[{plain_text:'Tema '+index}]}});
+    const fetcher = (async (input: string) => {
+      const url = new URL(input); paths.push(url.pathname+url.search);
+      if(url.pathname==='/v1/pages/'+ACADEMY_WIKI_ID) return Response.json({properties:{title:{title:[{plain_text:'Wiki comercial completa'}]}}});
+      if(url.pathname==='/v1/blocks/'+ACADEMY_WIKI_ID+'/children') {
+        return url.searchParams.has('start_cursor') ?
+          Response.json({results:[...Array.from({length:3},(_,i)=>nested(i+99)),paragraph('tail','Último bloque de la última página: condiciones completas.')],has_more:false}) :
+          Response.json({results:[paragraph('intro','Esta wiki conserva todos los requisitos y condiciones de cada tema.'),...Array.from({length:99},(_,i)=>nested(i))],has_more:true,next_cursor:'root-tail'});
+      }
+      const index = Number(url.pathname.match(/^\/v1\/blocks\/nested-(\d+)\/children$/)?.[1]);
+      if(!Number.isInteger(index)||index<0||index>101) throw Error('unexpected source read');
+      return Response.json({results:[paragraph('leaf-'+index,'Condición verificada del tema '+index+'.')],has_more:false});
+    }) as typeof fetch;
+    const result = await fetchNotionSnapshot('synthetic-token',fetcher,new Date('2026-12-14T12:00:00Z'));
+    expect(paths).toHaveLength(105);
+    expect(paths[0]).toBe('/v1/pages/'+ACADEMY_WIKI_ID);
+    expect(paths).toContain('/v1/blocks/'+ACADEMY_WIKI_ID+'/children?page_size=100&start_cursor=root-tail');
+    expect(result.documents).toHaveLength(1); expect(result.wiki).toHaveLength(1);
+    expect(result.documents[0]?.text).toContain('Condición verificada del tema 101.');
+    expect(result.documents[0]?.text).toContain('Último bloque de la última página: condiciones completas.');
+    const blocks = result.wiki![0]!.blocks;
+    expect(blocks).toHaveLength(104);
+    expect(blocks.filter(block=>block.children.length===1)).toHaveLength(102);
+    expect(blocks.at(-2)?.children[0]?.id).toBe('leaf-101');
+    expect(JSON.stringify(result)).not.toContain('synthetic-token');
+  },60_000);
+  test('an endless wiki cursor exhausts a finite read budget without publishing partial content', async () => {
+    let reads = 0, children = 0;
+    const published: unknown[] = [];
+    const fetcher = (async (input: string) => {
+      reads++;
+      const url = new URL(input);
+      if(url.pathname==='/v1/pages/'+ACADEMY_WIKI_ID) return Response.json({properties:{title:{title:[{plain_text:'Wiki comercial'}]}}});
+      expect(url.pathname).toBe('/v1/blocks/'+ACADEMY_WIKI_ID+'/children');
+      children++;
+      return Response.json({results:[{id:'partial-'+children,type:'paragraph',paragraph:{rich_text:[{plain_text:'Este contenido parcial no puede reemplazar la edición publicada.'}]}}],has_more:true,next_cursor:'cursor-'+children});
+    }) as typeof fetch;
+    const refresh = fetchNotionSnapshot('synthetic-token',fetcher).then(snapshot=>{published.push(snapshot);});
+    await expect(refresh).rejects.toThrow('notion_read_limit');
+    expect(reads).toBe(150); expect(children).toBe(149); expect(published).toHaveLength(0);
+  },75_000);
   test('inaccessible wiki child databases and wrong-parent rows cannot publish partial content', async () => {
     for(const inaccessible of [true,false]) {
       const fetcher=(async(input:string)=>{
