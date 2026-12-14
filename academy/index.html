@@ -685,7 +685,7 @@ const LESSONS = [
 <tr><td>8</td><td>PM → CS</td><td>Servicio iniciado: traspaso formal a CS</td></tr></table>
 
 <div class="warning">⚠️ SLA de Etapa 1: tienes <strong>24 horas</strong> para moverlo a Deal perdido, a Etapa 2 o empezar a cotizar. Nunca pasar de Etapa 1 a Etapa 5: la Etapa 4 es obligatoria.</div>
-<div class="highlight">🎯 La meta es la <strong>Etapa 8 · Servicio iniciado</strong>. Ese hito gatilla la comisión y requiere el contrato legal firmado. Firmar la propuesta o hacer el kickoff no equivale a iniciar el servicio.</div>
+<div class="highlight">🎯 La meta es la <strong>Etapa 8 · Servicio iniciado</strong>, con contrato legal firmado. Firmar la propuesta o hacer el kickoff no equivale a iniciar el servicio. La comisión requiere además validar el SKU y su condición y reglas vigentes de Finanzas; este hito no hace comisionable cualquier line item.</div>
 
 <h3>El equipo</h3>
 <table><tr><th>Rol</th><th>#</th><th>Qué own</th></tr>
@@ -698,6 +698,8 @@ const LESSONS = [
 
 <div class="warning">⚡ Con 2 SDRs, el BANT es la única barrera al pipeline basura. Sin BANT completo, no hay reunión. Sin excepciones.</div>
 <div class="tip">💡 Con 2 KAM, la segmentación A/B/C es obligatoria. No todos los clientes reciben la misma dedicación. Y Diego asigna el PM según capacidad: el AE no elige PM.</div>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:2, type:'proceso', icon:'📋', title:'Calificación BANT: el primer filtro', desc:'Cómo calificar un lead inbound con BANT completo antes de agendar', content:`
@@ -776,7 +778,9 @@ const LESSONS = [
 <h3>Etapa 4 — Presentación o demo (máx. 15 min)</h3>
 <p>Desk (canales, ticket con trazabilidad, usuarios ilimitados, kanban) y Studio (bot Simon Eléctrica: pedidos y venta en el tester).</p>
 
-<div class="highlight">🤫 Técnica del silencio: después de preguntar, bebe agua. El cliente aguanta máximo 4 segundos antes de hablar — lo que dice ahí es el dolor real.</div>
+<div class="highlight">🤫 Después de preguntar, deja espacio para responder y escucha sin interrumpir. Si la persona necesita tiempo o no entiende la pregunta, aclárala con naturalidad. <strong>El silencio por sí solo no prueba un dolor</strong>: valida lo que el cliente explica, su contexto y el impacto.</div>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:4, type:'proceso', icon:'💰', title:'Pricing: cómo presentarlo sin improvisar', desc:'El modelo de precios, qué decir primero, cuándo mostrarlo', content:`
@@ -813,12 +817,12 @@ const LESSONS = [
 <tr><td>🤖 Studio Agent del ejemplo</td><td>$990</td><td>$199</td><td>Un agente, Acompañada Plan 2, bolsa 2.000, sin extras. Mantención separada</td></tr>
 <tr><td>🤖 Mantención de un Agent con Desk</td><td>—</td><td>$160</td><td>Mensual por agente; independiente de su setup</td></tr>
 <tr><td>📢 Engage</td><td>—</td><td>Variable</td><td>Fee Meta + 12% markup BSP</td></tr>
-<tr><td>🔍 Cassper</td><td>—</td><td>desde $250</td><td>3 planes: Starter $250 / Growth $500 / Scale $1.000</td></tr>
+<tr><td>🔍 Cassper · referencia pública</td><td>—</td><td>desde $250</td><td>Starter/Growth/Scale: validar plan y contrato vigentes; no presupone el esquema del cotizador del Hub</td></tr>
 <tr><td>🖥️ GPT</td><td>—</td><td>Por mensaje</td><td>3 niveles. Futuro: por créditos</td></tr></table>
 
 <div class="highlight">💰 <strong>Ejemplo concreto: $558/mes</strong> = Desk $199 + un Agent $199 + su mantención $160, bolsa 2.000 y sin extras. En Acompañada Plan 2, el setup de ese agente es $990; en Rápida puede ser $0 si cumple el alcance. Más agentes, Flows, volumen o recargos cambian la cotización: consúltala vigente.</div>
 
-<h3>Servicios custom (no comisionables)</h3>
+<h3>Servicios custom y validación de comisiones</h3>
 <ul>
 <li><strong>HH (Cotización custom):</strong> Horas de desarrollo para integraciones o proyectos especiales</li>
 <li><strong>Roadmap Custom:</strong> Desarrollo de funcionalidades a medida</li>
@@ -879,25 +883,26 @@ const LESSONS = [
 <p><strong>✅ SÍ:</strong> "La API de Meta no permite conectarse a grupos, para ningún proveedor. Lo reemplazamos por un número único: cada persona escribe directo y cada conversación queda como ticket con historial."</p>
 
 <h3>🚫 "Meta nos bloqueó el número"</h3>
-<p><strong>✅ SÍ:</strong> Explica el porqué en 30 segundos y da la ruta: 1) verificar en Meta Business Manager, 2) apelar con documentación, 3) mientras tanto, migrar a API oficial con número nuevo. Ofrece acompañar.</p>
+<p><strong>✅ SÍ:</strong> Identifica en Meta el recurso afectado, el motivo y la restricción vigente. Escala con evidencia y revisa Business Support Home; solicita revisión si el caso es elegible. Acompaña el diagnóstico sin prometer recuperación ni sustituir el WABA o número como solución automática.</p>
 <p><strong>❌ NO:</strong> Repetir "es extraño" sin dar un próximo paso.</p>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
-  {id:6, type:'proceso', icon:'📧', title:'Follow-up y cadencia post-reunión', desc:'La cadencia exacta de seguimiento después de cada reunión', content:`
+  {id:6, type:'proceso', icon:'📧', title:'Follow-up y cadencia post-reunión', desc:'Seguimiento al dolor, próximos pasos acordados y validación de la cadencia vigente', content:`
 <h3>Correo post-reunión (mismo día o antes de las 10:00 del siguiente)</h3>
 <div class="script">Asunto: Adereso & [empresa] — Próximos pasos<br><br>Hola [nombre],<br>Mucho gusto en conocerte hoy. Tal como quedamos, te comparto:<br>• Brochure Adereso.ai 2025<br>• Demo personalizada / Presentación comercial<br>• Propuesta comercial (si aplica)<br><br>Nuestros próximos pasos son [detallar]. Te propongo que nos reunamos el [fecha] para revisar. ¿Te parece?</div>
 
-<h3>Cadencia si no responde</h3>
-<table><tr><th>Día</th><th>Canal</th><th>Acción</th></tr>
-<tr><td>1</td><td>Correo + WSP</td><td>Envío comprometido</td></tr>
-<tr><td>3</td><td>WhatsApp</td><td>"¿Pudiste revisar lo que te envié?"</td></tr>
-<tr><td>7</td><td>Llamada</td><td>Si no contesta → voz + WSP</td></tr>
-<tr><td>14</td><td>Correo</td><td>Último intento formal</td></tr>
-<tr><td>21</td><td>Correo</td><td>"¿Sigue siendo relevante?"</td></tr></table>
+<h3>Seguimiento si no responde</h3>
+<p>Antes de cerrar la reunión, acuerda <strong>dolor, próximo paso, responsable, canal y fecha o hito</strong>. Regístralo y revisa respuestas nuevas antes de contactar otra vez.</p>
+<table><tr><th>Qué revisar</th><th>Cómo actuar</th></tr>
+<tr><td>Dolor y contexto verificados</td><td>Relacionar el seguimiento con el problema concreto, sin inventar impacto ni urgencia.</td></tr>
+<tr><td>Próximo paso acordado</td><td>Usar una pregunta útil y proponer el siguiente paso por el canal y en la fecha convenidos.</td></tr>
+<tr><td>Pausa o prioridad distinta</td><td>Actualizar el contexto y acordar si corresponde retomar; no duplicar contactos en todos los canales.</td></tr></table>
 
-<div class="warning">🔴 Sin respuesta tras 21 días y 5 touchpoints: marcar como 'Perdido — Sin Respuesta'. Reactivar en 60-90 días si era de alta calidad.</div>
+<div class="warning">⚠️ La Operativa marca los tiempos de la cadencia sin respuesta como <strong>pendientes de validación</strong>. No conviertas 21 días, 5 contactos ni el silencio en un cierre automático como Perdido o en un paso automático a Nurturing. Valida la regla vigente, el contexto y la evidencia antes de cambiar el estado.</div>
 
-<div class="tip">💡 SMB: cadencia más agresiva (cada 2-3 días). Enterprise: más espaciado (cada 5-7 días).</div>
+<div class="tip">💡 Ajusta frecuencia y canal al segmento y al acuerdo real. Un "¿pudiste revisar?" aislado no sustituye un seguimiento relacionado con el dolor y un próximo paso útil.</div>
 
 <h3>¿Cerraste bien la reunión?</h3>
 <ul>
@@ -911,6 +916,8 @@ const LESSONS = [
 <h3>🤖 Alerta de deal dormido</h3>
 <p>En etapas 2–5, si el deal pasa <strong>más de 7 días sin actividad</strong>, HubSpot lo marca <strong>On track = No</strong> y avisa en #seguimiento-ae. Para reactivarlo: nota, tarea o contacto con el cliente.</p>
 <p>SLA On Track: <strong>Inbound 7 días</strong> · <strong>Outbound 18 días</strong>.</p>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:7, type:'proceso', icon:'✍️', title:'Cierre y traspaso: del deal firmado al kick-off', desc:'Firma, portal cliente, contrato, kickoff y traspasos', content:`
@@ -945,11 +952,13 @@ const LESSONS = [
 <li><strong>Kickoff</strong> con comercial, PM, CS y Onboarding. El comercial presenta al equipo; el PM lidera el proyecto.</li>
 <li>El PM valida la documentación: <strong>no se desarrolla sin la info completa</strong>, y el proyecto no se sale del alcance contratado.</li>
 <li><strong>PM → CS</strong> al iniciar el servicio, tras validar que la entrega funciona.</li>
-<li><strong>AE → KAM</strong> a los <strong>90 días desde el inicio del servicio</strong>. Excepción: el AE puede quedarse un upsell posterior si ya tiene un deal creado en negociación.</li>
+<li><strong>AE → KAM:</strong> a los <strong>6 meses desde Inicio de Servicio</strong>, con salud alta y estable por al menos <strong>3 meses</strong> y <strong>sin negocio activo que bloquee el traspaso</strong>. Son condiciones acumulativas. El AE puede reservar un upsell posterior solo si existe un deal creado en negociación/proyecto; una intención no basta. No presupongas que la reasignación está automatizada.</li>
 </ul>
 
 <h3>Tier del cliente para CS</h3>
 <p>Antes de cerrar, registra el <strong>MRR neto</strong> y el <strong>tamaño de empresa</strong> para calcular el tier (Enterprise, T1 o T2). Rafa asigna el CSM según ese tier.</p>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:22, type:'proceso', icon:'🎥', title:'Cómo hacer una demo personalizada', desc:'Crear el bot en Studio, activar demo y enviar link de WhatsApp al cliente', content:`
@@ -958,10 +967,10 @@ const LESSONS = [
 <h3>Paso a paso</h3>
 <ol>
 <li><strong>Crear el agente en Studio:</strong> Configura un agente con los componentes, herramientas y base de conocimiento correspondientes al caso de uso del cliente.</li>
-<li><strong>Activar la demo:</strong> En Studio, ve al tab "Demo" del agente y actívalo. Esto despliega el bot por WhatsApp.</li>
-<li><strong>Obtener el link:</strong> Studio genera automáticamente un link para escribir por WhatsApp junto con un código predeterminado.</li>
-<li><strong>Enviar al cliente:</strong> Envía el link al cliente para que pruebe el bot directamente desde su WhatsApp.</li>
-<li><strong>El cliente envía el código:</strong> Al escribir el código predeterminado, la demo inicia y el bot comienza a interactuar.</li>
+<li><strong>Comprobar la demo:</strong> Entra en Demo de WhatsApp del agente y verifica que esté habilitada y disponible, junto con la versión que vas a probar.</li>
+<li><strong>Obtener el acceso:</strong> Usa el QR o enlace que muestre Studio y sigue las instrucciones efectivas de esa demo.</li>
+<li><strong>Compartir el acceso:</strong> Comparte el QR o enlace de la demo habilitada. Para acciones externas, prepara datos de prueba.</li>
+<li><strong>Seguir el recorrido mostrado:</strong> El cliente abre el acceso y sigue las instrucciones. Un código corresponde solo si esa demo real lo solicita; no es un requisito universal.</li>
 </ol>
 <div class="warning">⚠️ Siempre usar la instancia ADERESO DEMO, nunca la de un cliente real.</div>
 <div class="tip">💡 La demo es el momento más poderoso de la reunión. El cliente experimenta la IA en su propio WhatsApp — eso cierra más que cualquier slide.</div>
@@ -992,6 +1001,8 @@ const LESSONS = [
 </ul>
 
 <div class="highlight">🔗 <strong>Acceso directo:</strong> <a href="https://app.adere.so" target="_blank">app.adere.so</a> — instancia DEMO para practicar antes de la reunión.</div>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   // CONOCIMIENTO DE PRODUCTO
@@ -1364,7 +1375,7 @@ const LESSONS = [
 <div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización de la oferta.</div>
 `},
 
-  {id:13, type:'producto', icon:'💬', title:'Adereso GPT: asistente interno para ejecutivos', desc:'Reduce tiempos de atención en un 15%', content:`
+  {id:13, type:'producto', icon:'💬', title:'Adereso GPT: asistente interno para ejecutivos', desc:'Asistente interno: referencia de TMO y validación del impacto real', content:`
 <div class="warning">⚠️ <strong>Baja priorización interna.</strong> El foco comercial está en Desk, Studio, Experience y Engage. GPT se mantiene para clientes y compromisos existentes: valida el alcance antes de incluirlo en una propuesta nueva.</div>
 <h3>¿Qué es?</h3>
 <p>Asistente para <strong>los ejecutivos</strong> (no para clientes finales). Brinda soporte instantáneo al equipo de atención.</p>
@@ -1381,9 +1392,11 @@ const LESSONS = [
 <div class="warning">⚠️ No confundir: Desk cobra por conversación, Studio cobra por conversación automatizada, pero GPT cobra por mensaje. Son unidades distintas.</div>
 
 <h3>Impacto medible</h3>
-<p><strong>-15% en TMO</strong> (Tiempo Medio de Operación). Con 50 agentes y TMO de 6 min → ~450 horas/mes recuperadas.</p>
+<p>La Wiki cita una <strong>referencia de reducción del 15% en TMO</strong> (Tiempo Medio de Operación); no es una garantía. Su ejemplo de ~450 horas/mes no puede derivarse solo de 50 agentes y un TMO de 6 minutos: faltan volumen atendido, TMO base y alcance de uso. Para una proyección del cliente, valida esos datos y mide el resultado real.</p>
 
-<div class="tip">💡 Caso real: GTD y Movistar usan GPT para onboarding interno y soporte a agentes.</div>
+<div class="tip">💡 GTD y Movistar aparecen como ejemplos históricos de esta Academy. Valida el caso, el alcance y los datos actuales antes de reutilizarlos; no son evidencia de un resultado cuantificado para otro cliente.</div>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:14, type:'producto', icon:'📱', title:'Meta Business Suite: lo que todo AE debe saber', desc:'Portafolios, verificación, permisos y bloqueos de Meta', content:`
@@ -1396,9 +1409,9 @@ const LESSONS = [
 
 <h3>4 estados del portafolio</h3>
 <table><tr><th>Estado</th><th>Impacto</th></tr>
-<tr><td>✅ Verificado</td><td>Ideal. Sin restricciones.</td></tr>
+<tr><td>✅ Verificado</td><td>Identidad del negocio verificada. Revisar límites, calidad y restricciones vigentes; no acredita por sí solo una insignia OBA.</td></tr>
 <tr><td>🔄 En revisión</td><td>Aceptable, hacer seguimiento</td></tr>
-<tr><td>⚠️ No verificado</td><td>Sin check azul, limitaciones en mensajes</td></tr>
+<tr><td>⚠️ No verificado</td><td>Revisar el proceso de verificación y la elegibilidad efectiva. La insignia OBA tiene requisitos y aprobación separados.</td></tr>
 <tr><td>❌ Solo creado</td><td>Hay trabajo antes de arrancar</td></tr></table>
 
 <h3>Preguntas obligatorias en la venta</h3>
@@ -1409,7 +1422,7 @@ const LESSONS = [
 <li>¿Tienen más de un portafolio?</li>
 </ol>
 
-<div class="warning">🔴 Si el portafolio está bloqueado → escalar a Roma Escudero de inmediato. Es generalmente definitivo.</div>
+<div class="warning">🔴 Ante un bloqueo, identifica el recurso, motivo y alcance; escala con evidencia y revisa <strong>Business Support Home</strong>. Puede haber restricciones temporales, indefinidas o permanentes; la revisión o apelación depende de la elegibilidad del caso. No prometas recuperación ni crees otro WABA o número como solución automática.</div>
 
 <h3>📖 Help Center</h3>
 <ul>
@@ -1420,10 +1433,13 @@ const LESSONS = [
 </ul>
 
 <h3>Niveles de bloqueo</h3>
-<table><tr><th>Nivel</th><th>Gravedad</th><th>Solución</th></tr>
-<tr><td>🔴 Portafolio</td><td>Muy alta</td><td>Sin solución directa</td></tr>
-<tr><td>🟡 WABA</td><td>Media</td><td>Crear nuevo WABA</td></tr>
-<tr><td>🟢 Número</td><td>Baja</td><td>Subir número distinto</td></tr></table>
+<table><tr><th>Recurso afectado</th><th>Qué comprobar</th><th>Próximo paso</th></tr>
+<tr><td>Portafolio</td><td>Motivo, alcance y restricciones vigentes</td><td>Escalar con evidencia y revisar elegibilidad de revisión en Meta</td></tr>
+<tr><td>WABA</td><td>Estado y política aplicable a la cuenta</td><td>Revisar el caso; no sustituir la cuenta como solución automática</td></tr>
+<tr><td>Número</td><td>Restricción y motivo específicos</td><td>Solicitar revisión si es elegible; no prometer desbloqueo ni reemplazo automático</td></tr></table>
+<p>Fuentes: <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/policy-enforcement" target="_blank" rel="noopener noreferrer">Restricciones de Meta</a> y <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/official-business-accounts" target="_blank" rel="noopener noreferrer">requisitos de OBA</a>.</p>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:23, type:'producto', icon:'🔍', title:'Cassper: recupera ventas perdidas por WhatsApp', desc:'Detecta, diagnostica y reactiva conversaciones con intención de compra que no cerraron', content:`
@@ -1464,7 +1480,7 @@ const LESSONS = [
 <tr><td><strong>Starter</strong></td><td>$250</td><td>2.300</td><td>~575</td><td>USD 2.500</td></tr>
 <tr><td><strong>Growth</strong></td><td>$500</td><td>4.800</td><td>~1.200</td><td>USD 5.000</td></tr>
 <tr><td><strong>Scale</strong></td><td>$1.000</td><td>10.000</td><td>~2.500</td><td>USD 10.000</td></tr></table>
-<p>Todos los planes: <strong>5% de success fee sobre recuperación adicional</strong>. Campañas WhatsApp: fee Meta + 12% BSP.</p>
+<p>En el <strong>esquema público de referencia Starter/Growth/Scale</strong>, el 5% se aplica solo a la <strong>recuperación atribuida que excede el monto incluido</strong> (USD 2.500/5.000/10.000 según plan), no a toda la recuperación. Valida el plan y contrato vigentes: esta referencia no confirma por sí sola el esquema del cotizador del Hub. Campañas WhatsApp: revisa los cargos aplicables en la propuesta.</p>
 <div class="tip">💡 Argumento de venta: "Tus reportes miden lo que vendiste. Cassper mide lo que NO vendiste." — un retailer con 1.400 conversaciones/mes tenía $361M en ventas perdidas sin detectar.</div>
 
 <h3>🆕 Novedades (Sep 2026)</h3>
@@ -1473,6 +1489,8 @@ const LESSONS = [
 <li><strong>Análisis de pérdida por etapa:</strong> identifica en qué punto del embudo se pierde la venta y <strong>segmenta clientes para campañas de reencantamiento</strong>.</li>
 <li><strong>Gestión de campañas dentro de Cassper:</strong> genera campañas por <strong>WhatsApp y correo</strong>, con cronogramas y plantillas personalizadas (plantillas de WhatsApp aún en desarrollo).</li>
 </ul>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   // ORO: ESTRATEGIA AVANZADA
@@ -1480,7 +1498,7 @@ const LESSONS = [
 <h3>Diferencia con inbound</h3>
 <p>Outbound solo requiere <strong>Autoridad + Necesidad</strong> (no BANT completo).</p>
 
-<h3>Cadencia outbound (6 pasos)</h3>
+<h3>Referencia documentada de cadencia outbound (por validar)</h3>
 <table><tr><th>Día</th><th>Acción</th></tr>
 <tr><td>1</td><td>Mail 1</td></tr>
 <tr><td>2</td><td>Llamada</td></tr>
@@ -1489,7 +1507,7 @@ const LESSONS = [
 <tr><td>8</td><td>Mail 4</td></tr>
 <tr><td>10</td><td>Mail 5</td></tr></table>
 
-<p><strong>Touchpoints antes de dar lead por perdido:</strong> 5 en total (3 llamadas + 1 WhatsApp + 1 correo).</p>
+<div class="warning">⚠️ La fuente conserva variantes de cadencia, incluida una referencia a 5 contactos, y sus tiempos siguen pendientes de validación. <strong>No es un criterio automático de Perdido.</strong> Confirma la cadencia vigente y revisa contexto, respuestas, pausas y próximo paso antes de decidir el estado.</div>
 
 <h3>Herramientas</h3>
 <ul>
@@ -1503,6 +1521,8 @@ const LESSONS = [
 <li><strong>Mañana:</strong> Prospección en frío + inbounds</li>
 <li><strong>Tarde:</strong> Seguimientos, apoyo a AE, listas, reagendamientos</li>
 </ul>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:16, type:'mixto', icon:'🎪', title:'Casos de uso del portafolio', desc:'Perfil de comprador, productos y ciclo de decisión por caso', content:`
@@ -1610,10 +1630,13 @@ const LESSONS = [
 <tr><td>Decisores</td><td>1-2 personas</td><td>Múltiples stakeholders</td></tr>
 <tr><td>Ciclo decisión</td><td>1-2 semanas</td><td>2-6 meses</td></tr>
 <tr><td>Demo</td><td>Genérica o leve personalización</td><td>Personalizada con datos del cliente</td></tr>
-<tr><td>Propuesta</td><td>24-48 hrs</td><td>Más elaborada, puede requerir SP + legal</td></tr>
-<tr><td>Follow-up</td><td>Cada 2-3 días</td><td>Cada 5-7 días</td></tr></table>
+<tr><td>Propuesta</td><td>Acordar alcance y fecha de envío al cerrar la reunión</td><td>Acordar alcance e hito; puede requerir SP + legal</td></tr>
+<tr><td>Follow-up</td><td>Adaptar frecuencia y canal al segmento y al acuerdo real</td><td>Adaptar frecuencia y canal al contexto, stakeholders y acuerdo real</td></tr></table>
+<div class="warning">⚠️ Las referencias de 2–3 o 5–7 días no sustituyen una cadencia vigente validada. La Operativa marca tiempos pendientes: respeta respuestas nuevas, pausas y próximo paso acordado.</div>
 
 <div class="highlight">⚠️ Identificar esto en la Etapa 5 (cierre). Define el timing, proceso de aprobación y nivel de personalización.</div>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:20, type:'proceso', icon:'🔄', title:'Regla de los 90 días y deals perdidos', desc:'Reactivación de leads, atribución y criterios de cierre', content:`
@@ -1679,18 +1702,18 @@ const LESSONS = [
 <tr><td>💬 <strong>Desk</strong></td><td>—</td><td>desde $199/mes (mín. 2.000 conv)</td></tr>
 <tr><td>🤖 <strong>Un Studio Agent del ejemplo</strong></td><td>$990 en Acompañada Plan 2</td><td>$199 módulo + $160 mantención por agente con Desk = $359, bolsa 2.000 y sin extras</td></tr>
 <tr><td>📢 <strong>Engage</strong></td><td>—</td><td>Variable (fee Meta + 12% BSP)</td></tr>
-<tr><td>🔍 <strong>Cassper</strong></td><td>—</td><td>desde $250/mes (Starter) + 5% success fee</td></tr>
+<tr><td>🔍 <strong>Cassper</strong></td><td>—</td><td>Referencia pública: Starter desde $250/mes; 5% solo sobre recuperación atribuida que exceda el incluido. Validar plan/contrato vigente</td></tr>
 <tr><td>🖥️ <strong>GPT</strong></td><td>—</td><td>Variable (por mensaje enviado, futuro: créditos)</td></tr></table>
 
-<h3>Servicios custom (no comisionables)</h3>
-<p>Estos servicios se cotizan aparte y <strong>no generan comisión</strong> para el AE:</p>
+<h3>Servicios custom y validación de comisiones</h3>
+<p>Estos servicios se cotizan aparte. Antes de ofrecer o calcular una comisión, verifica el <strong>SKU y su condición comisionable Sí/No en el catálogo y las reglas vigentes de Finanzas</strong>; la etiqueta "custom" no determina por sí sola el resultado.</p>
 <ul>
 <li><strong>&lt;/&gt; HH:</strong> Horas de desarrollo para integraciones custom. Se cotiza por proyecto.</li>
 <li><strong>🧩 Roadmap Custom:</strong> Desarrollo de funcionalidades a medida para el cliente.</li>
 <li><strong>🛟 Soporte Premium:</strong> Soporte extendido, horario custom o 24/7.</li>
 </ul>
 
-<div class="warning">⚠️ Los servicios comisionables son los que impactan tu variable: Desk, Studio, Engage, Cassper y GPT. Los custom no comisionan. VoC está retirado de la oferta.</div>
+<div class="warning">⚠️ No supongas que todos los módulos comisionan ni que todos los servicios custom quedan excluidos. Consulta el SKU, la condición comisionable y los requisitos vigentes de Finanzas. La Academy no sustituye ese catálogo ni acredita su estado actual. VoC está retirado de la oferta.</div>
 
 <h3>Variables de configuración</h3>
 <p>El cotizador usa estos parámetros fijos para los cálculos:</p>
@@ -1766,8 +1789,8 @@ const LESSONS = [
 
 <h3>Traspaso AE → KAM</h3>
 <ul>
-<li>Ocurre a los <strong>90 días desde el inicio del servicio</strong>. Es distinto del traspaso PM → CS.</li>
-<li>Excepción: el AE se puede reservar un upsell posterior solo si ya hay <strong>un deal creado</strong> en negociación.</li>
+<li>Requiere <strong>6 meses desde Inicio de Servicio</strong>, <strong>salud alta y estable durante al menos 3 meses</strong> y <strong>ausencia de negocio activo que bloquee el traspaso</strong>. Deben cumplirse las tres condiciones. Es distinto del traspaso PM → CS; no presupongas una reasignación automática.</li>
+<li>Excepción documentada: el AE puede reservar un upsell posterior solo si ya hay <strong>un deal creado en negociación/proyecto</strong>. La intención de vender más no basta; un negocio activo que bloquee el traspaso debe resolverse.</li>
 <li>El KAM queda en la propiedad de empresa <strong>"Propietario del Registro de empresa"</strong>. El deal original conserva al AE que cerró.</li>
 </ul>
 
@@ -1786,6 +1809,8 @@ const LESSONS = [
 <div class="tip">💡 Incidencias del cliente: <strong>Soporte</strong> siempre es el primero en recibirlas. KAM y CS acompañan con contexto, pero no reemplazan el canal formal.</div>
 
 <div class="warning">⚠️ SIEMPRE admitir a Diio en reuniones con clientes. Es el único asistente autorizado para capturar transcripción y tareas.</div>
+<div class="tip">💡 Tu avance anterior se conserva como práctica histórica; no acredita una revisión de esta actualización.</div>
+
 `},
 
   {id:25, type:'proceso', icon:'🔄', title:'KAM: renovación, churn y expansión', desc:'Proceso de renovación T-90/60/30, retención, señales de expansión por módulo', content:`
@@ -1847,14 +1872,14 @@ const LESSONS = [
 // ============ QUIZ QUESTIONS ============
 const ALL_QUESTIONS = {
 proceso: [
-  {q:"¿Qué etapa del pipeline gatilla la comisión comercial?", opts:["6 · Propuesta firmada","6.2 · Proyecto en desarrollo","8 · Servicio iniciado","Al hacer el kickoff"], correct:2, explain:"La meta es la Etapa 8 · Servicio iniciado, y requiere además el contrato legal firmado. Firmar la propuesta o hacer el kickoff no basta."},
-  {q:"¿Cuándo ocurre el traspaso comercial AE → KAM?", opts:["Al firmar la propuesta","Al hacer el kickoff","A los 90 días desde el inicio del servicio","Al año de contrato"], correct:2, explain:"90 días desde el inicio del servicio. Excepción: el AE puede quedarse un upsell posterior si ya tiene un deal creado en negociación."},
+  {q:"¿Qué etapa del pipeline gatilla la comisión comercial?", opts:["6 · Propuesta firmada","6.2 · Proyecto en desarrollo","8 · Servicio iniciado","Al hacer el kickoff"], correct:2, explain:"La referencia de proceso es Etapa 8 · Servicio iniciado y contrato legal firmado. No basta firma o kickoff; valida además la condición comisionable del SKU y las reglas vigentes de Finanzas."},
+  {q:"¿Qué condiciones exige el traspaso comercial AE → KAM?", opts:["Solo firmar la propuesta","Solo hacer el kickoff","6 meses de servicio, salud alta estable al menos 3 meses y sin negocio activo que bloquee","Cumplir 90 días sin revisar la cuenta"], correct:2, explain:"Las tres condiciones son acumulativas. La excepción de upsell exige un deal real creado en negociación/proyecto; no basta una intención ni se presume una reasignación automática."},
   {q:"Desde la firma, ¿qué pasa al día 7 si no se ha iniciado el kickoff?", opts:["Nada","El deal pasa a Deal Warning","Se pierde el deal","Se reasigna al KAM"], correct:1, explain:"Día 5 sin fecha de kickoff → aviso. Día 7 sin kickoff → Deal Warning con motivo 'kick off no iniciado' y correos de seguimiento al cliente."},
   {q:"Un deal perdido revive. ¿Qué haces?", opts:["Lo reabro y lo muevo a una etapa activa","Clono el deal perdido","Creo un deal nuevo con fuente 'AE Adereso - Recuperación'","Se lo paso al SDR"], correct:2, explain:"Nunca reabrir: se crea un deal nuevo desde cero, fuente 'AE Adereso - Recuperación', etapa 0 y sin SDR. Así el win rate queda limpio."},
   {q:"¿Cuál es la diferencia entre una PoC y un Piloto?", opts:["Son lo mismo","La PoC es gratis y sin firma; el Piloto es pagado, con propuesta firmada y mínimo 2 meses","El Piloto es gratis","La PoC usa HH de SSPP"], correct:1, explain:"PoC = Etapa 5.1, sin costo, bot demo. Piloto = Etapa 6.3, pagado, sin descuentos, mínimo 2 meses, con HH de SSPP."},
   {q:"¿Qué significa la B en BANT?", opts:["Business","Budget","Baseline","Buyer"], correct:1, explain:"Budget: ¿tienen presupuesto? Mínimo USD 600-800/mes de disposición."},
   {q:"¿Cuál es el mínimo de tickets/mes para que un lead califique?", opts:["500","1.000","2.000","5.000"], correct:2, explain:"El mínimo requerido es 2.000 tickets/mes. Menos que eso = descalificado."},
-  {q:"¿Cuántos touchpoints antes de dar un lead outbound por perdido?", opts:["3","5","7","10"], correct:1, explain:"5 en total: 3 llamadas + 1 WhatsApp + 1 correo."},
+  {q:"¿Cómo usar una referencia de 5 contactos outbound sin respuesta?", opts:["Cerrar como Perdido al quinto contacto","Validar cadencia vigente, contexto y evidencia; el contador no basta para cerrar","Repetirlos en todos los canales sin revisar respuestas","Ignorar una pausa del cliente"], correct:1, explain:"La Operativa conserva variantes y tiempos pendientes de validación. Cinco contactos o el silencio no prueban un criterio de cierre; respeta pausas y el próximo paso acordado."},
   {q:"¿Cuándo se debe enviar el correo post-reunión?", opts:["Mismo día o antes de las 10:00 del siguiente","En 48 horas","En la misma semana","Cuando el AE pueda"], correct:0, explain:"El mismo día o antes de las 10:00 AM del día siguiente. Sin excepción."},
   {q:"¿Qué herramienta usa el SDR para prospección outbound?", opts:["HubSpot solamente","Apollo + LinkedIn Sales Navigator","Salesforce","Google Sheets"], correct:1, explain:"Apollo para secuencias y LinkedIn Sales Navigator para identificar leads."},
   {q:"¿Quién asigna al PM cuando se cierra un deal?", opts:["El AE","El cliente","Diego Silva (Head SSPP)","El KAM"], correct:2, explain:"Diego Silva asigna según capacidad real. El AE no elige PM ni presiona por uno específico."},
@@ -1868,7 +1893,7 @@ producto: [
   {q:"¿Cuál es la tasa de apertura promedio en WhatsApp?", opts:["70%","85%","98%","100%"], correct:2, explain:"98% de tasa de apertura en WhatsApp vs 20% del email."},
   {q:"¿Qué tipo de IA NO usa Adereso?", opts:["Fine-tuning con datos del cliente","RAG","Multi-motor","Guard Rails"], correct:0, explain:"Adereso NO hace fine-tuning con datos de clientes. Usa Agentic RAG."},
   {q:"¿Cuál es el uptime promedio 2025 de Adereso?", opts:["97.50%","99.00%","99.78%","99.99%"], correct:2, explain:"Uptime promedio anual 2025: 99.78%. Mejor mes (Marzo): 99.93%."},
-  {q:"¿GPT reduce el TMO en cuánto?", opts:["5%","10%","15%","25%"], correct:2, explain:"-15% en Tiempo Medio de Operación. Con 50 agentes y TMO 6 min = ~450 hrs/mes recuperadas."},
+  {q:"¿Qué referencia de reducción de TMO cita la Wiki para GPT, sin garantizarla al cliente?", opts:["5%","10%","15%","25%"], correct:2, explain:"El 15% es una referencia. Para calcular horas recuperadas necesitas volumen, TMO base y alcance; 50 agentes y 6 minutos solos no justifican 450 horas/mes."},
   {q:"¿Cómo se cobra Adereso GPT?", opts:["Por usuario activo","Por conversación","Por mensaje enviado","Fee fijo mensual"], correct:2, explain:"GPT se cobra por mensaje enviado (no por conversación ni por usuario). Próximamente se cobrará por créditos."},
   {q:"¿Qué distingue la oferta vigente de Experience del antiguo servicio VoC?", opts:["Son el mismo servicio","Experience reemplaza automáticamente todo el análisis VoC","VoC está retirado; Experience mantiene encuestas post-atención","VoC se sigue ofreciendo dentro de Customer Success"], correct:2, explain:"La aclaración del 3 de diciembre retira VoC de los servicios prestados, también del acompañamiento de CS. Las encuestas de Experience y las métricas operativas de Desk no equivalen a VoC."},
   {q:"¿Studio puede contratarse sin Desk?", opts:["Sí, es standalone","No, requiere Desk","Solo con Engage","Depende del plan"], correct:0, explain:"Studio puede contratarse de forma standalone — no requiere Adereso Desk."},
@@ -1924,12 +1949,12 @@ pricing: [
   {q:"¿Se puede ofrecer trimestral proactivamente?", opts:["Sí, siempre","Solo si el cliente lo pide","Nunca","Solo en Enterprise"], correct:1, explain:"Nunca ofrecer trimestral proactivamente. Solo mencionarlo si el cliente pregunta: 'no incluye el 40%'."},
   {q:"¿Cuál es el fee BSP de Engage sobre Meta?", opts:["5%","8%","12%","15%"], correct:2, explain:"12% de markup sobre el fee de Meta. Cubre gestión API e integración."},
   {q:"¿Qué pasa si Studio se contrata sin Desk?", opts:["Mismo precio","Aplica recargo adicional","No se puede","Requiere aprobación especial"], correct:1, explain:"Studio sin Desk tiene un recargo adicional configurado en el cotizador."},
-  {q:"¿Los servicios custom (HH, Roadmap, Soporte) generan comisión?", opts:["Sí, siempre","Solo HH","No, son no comisionables","Depende del monto"], correct:2, explain:"Los servicios custom son NO comisionables. Los módulos de esta referencia son Desk, Studio, Engage, Cassper y GPT. VoC está retirado de la oferta."},
+  {q:"¿Cómo determinar si un servicio custom genera comisión?", opts:["Siempre por llamarse servicio","Solo por su monto","Consultar el SKU y la condición comisionable vigente de Finanzas","Excluir todos los custom sin revisar"], correct:2, explain:"Finanzas distingue la elegibilidad por SKU. Revisa catálogo, condición y requisitos vigentes; una categoría genérica de Academy no basta."},
   {q:"¿En qué etapa del pipeline debe estar el deal para cotizar?", opts:["Etapa 2","Etapa 3","Etapa 4","Etapa 5"], correct:2, explain:"El deal debe estar en Etapa 4 (Elaboración de Propuesta) antes de generar la cotización en el cotizador."},
 ],
 meta: [
   {q:"¿Qué necesita tener el cliente para vincular con Adereso?", opts:["Acceso parcial al BM","Admin total del portafolio de Meta","Acceso a la página de Facebook","Cuenta de Instagram Business"], correct:1, explain:"Se necesita administrador total del Business Manager. Acceso parcial no alcanza."},
-  {q:"Si el portafolio de Meta está bloqueado, ¿qué gravedad tiene?", opts:["Baja","Media","Alta","Muy alta — generalmente definitivo"], correct:3, explain:"Bloqueo de portafolio = muy alta gravedad, generalmente sin solución directa. Escalar a Roma de inmediato."},
+  {q:"¿Qué hacer ante un bloqueo del portafolio de Meta?", opts:["Garantizar que es temporal","Crear otro WABA automáticamente","Cambiar de número para evitar la restricción","Revisar motivo y alcance, escalar y solicitar revisión si es elegible"], correct:3, explain:"Las restricciones dependen del recurso y la infracción. Revisa Business Support Home y la elegibilidad; no prometas recuperación ni reemplazo automático de cuenta o número."},
   {q:"¿Adereso es BSP de WhatsApp. Qué significa?", opts:["Business Service Platform","Business Solution Provider","Business Software Product","Basic Service Provider"], correct:1, explain:"BSP = Business Solution Provider oficial de Meta. Provee número certificado sin intermediarios."},
   {q:"¿Facebook e Instagram para bots necesitan estar en el BM?", opts:["Sí, obligatorio","No, no lo necesitan","Solo Instagram","Solo Facebook"], correct:1, explain:"Conexión de Facebook e Instagram para bots NO necesita estar en el BM. Gestión de campañas publicitarias SÍ."},
   {q:"¿Cuántas personas deberían tener admin del BM?", opts:["Solo 1","Al menos 2","Mínimo 3","Todo el equipo"], correct:1, explain:"Buena práctica: más de una persona con admin. Si la única persona se va, pierden el control."},
@@ -1938,12 +1963,12 @@ cotizador: [
   {q:"¿Cuáles son los 3 pasos del cotizador?", opts:["Módulos → Precio → Enviar","Contexto → Cotizar → Enviar","Deal → Productos → Cierre","BANT → Propuesta → Firma"], correct:1, explain:"Contexto (asociar deal) → Cotizar (seleccionar módulos) → Enviar (resumen y envío a HubSpot)."},
   {q:"¿Cuánto cuesta Desk como line item para 2.000 conv?", opts:["$159","$199","$299","$558"], correct:1, explain:"Desk parte en $199/mes para la bolsa mínima de 2.000 conversaciones. Sube con mayor volumen."},
   {q:"Con Desk, ¿cuál es la mantención mensual de un Studio Agent en este ejemplo?", opts:["$100","$130","$160","$200"], correct:2, explain:"En este caso son $160/mes por agente, separados del setup. Validar volumen, modalidad y cualquier recargo en Pricing vigente."},
-  {q:"¿Cuáles son servicios NO comisionables?", opts:["Desk y Studio","Engage y Cassper","HH, Roadmap Custom y Soporte","Cassper y GPT"], correct:2, explain:"HH (cotización custom), Roadmap Custom y Soporte Premium son servicios no comisionables."},
+  {q:"¿Qué fuente usar para saber qué line item es comisionable?", opts:["El nombre genérico del módulo","Una suposición sobre servicios custom","El SKU, su condición y las reglas vigentes de Finanzas","El monto más alto"], correct:2, explain:"No lo infieras de una categoría de Academy: valida la condición comisionable Sí/No del SKU y los requisitos aplicables."},
   {q:"¿Qué addon de Studio aparece a $0 en el cotizador?", opts:["Bot Flow","Agent Automation","Integración SQL","RAG Premium"], correct:1, explain:"El addon Agent Automation se agrega a $0 — muestra al cliente la capacidad agentic sin costo adicional."},
   {q:"¿En qué monedas puede cotizar el cotizador?", opts:["Solo USD","USD y CLP","USD, UF y Créditos","Solo UF"], correct:2, explain:"El cotizador soporta USD, UF (para Chile) y Créditos, con tipos de cambio configurables."},
   {q:"Desk + un Agent, bolsa 2.000, Acompañada Plan 2 y sin extras: ¿cuál es el ejemplo mensual + setup?", opts:["$199/mes + $990","$359/mes + $990","$558/mes + $990","$499/mes + $990"], correct:2, explain:"Para esa configuración: Desk $199 + Agent $199 + su mantención $160 = $558/mes, y setup $990 de ese agente. No es una tarifa universal de Studio o Flows; Rápida conserva el MRR del agente y tiene setup $0 solo dentro de su alcance; valida sus condiciones y no presupongas los endpoints de Acompañada."},
-  {q:"¿Cuánto cuesta el plan Starter de Cassper?", opts:["$100/mes","$250/mes","$500/mes","$1.000/mes"], correct:1, explain:"Starter: $250/mes con 2.300 créditos IA, ~575 conversaciones analizadas y USD 2.500 en ventas recuperadas incluidas."},
-  {q:"¿Qué modelo de cobro usa Cassper?", opts:["Fee fijo mensual","Plan mensual + 5% success fee sobre recuperación adicional","Por usuario activo","Por conversación simple"], correct:1, explain:"Cassper tiene 3 planes (Starter/Growth/Scale) con ventas recuperadas incluidas. Sobre eso, 5% de success fee adicional."},
+  {q:"En el esquema público Starter/Growth/Scale de Cassper, ¿cuál es el mensual de referencia de Starter?", opts:["$100/mes","$250/mes","$500/mes","$1.000/mes"], correct:1, explain:"Referencia pública de Starter: $250/mes, 2.300 créditos IA, ~575 conversaciones y USD 2.500 de recuperación incluida. Confirma plan y contrato vigentes; no presupone el esquema del cotizador del Hub."},
+  {q:"En el esquema público Starter/Growth/Scale de Cassper, ¿cómo se aplica el success fee?", opts:["5% sobre toda recuperación","Plan mensual + 5% solo sobre recuperación atribuida por encima del incluido","Por usuario activo","Sin plan ni contrato que revisar"], correct:1, explain:"Los montos incluidos de referencia son USD 2.500/5.000/10.000. El 5% grava solo el excedente atribuido. Confirma plan y contrato vigentes; no presupone el esquema del cotizador del Hub."},
 ]
 };
 ALL_QUESTIONS.mixed = [...ALL_QUESTIONS.proceso, ...ALL_QUESTIONS.producto, ...ALL_QUESTIONS.bant, ...ALL_QUESTIONS.pricing, ...ALL_QUESTIONS.meta, ...ALL_QUESTIONS.cotizador];
@@ -1957,7 +1982,7 @@ objections: [
   {cat:"Canal", front:"'¿Cuándo tienen TikTok?'", back:"Preguntar: '¿Qué % de tu tráfico viene de TikTok?' Si es marginal, anclar a canales probados. Si es relevante, ser honesto + señalar riesgo del beta de competencia."},
   {cat:"Implementación", front:"'¿Cuántas horas nos toma?'", back:"'2-3 horas semanales del owner. Nosotros ponemos 40 horas de desarrollo; ustedes solo revisan y aprueban.'"},
   {cat:"Competencia", front:"'Eso lo hacemos ya'", back:"Preguntar: '¿Qué herramienta usan?' → escuchar → 'Lo que Adereso agrega es el inbox unificado: WhatsApp, Instagram y chat en un solo lugar, con historial. ¿Hoy lo ven centralizado?'"},
-  {cat:"WhatsApp", front:"'Mi número fue bloqueado por Meta'", back:"Explicar en 30s el por qué. Ruta: 1) verificar en Meta BM, 2) apelar con documentación, 3) migrar a API oficial con número nuevo. Ofrecer acompañar."},
+  {cat:"WhatsApp", front:"'Mi número fue bloqueado por Meta'", back:"Identificar recurso, motivo y restricción efectiva en Meta; escalar con evidencia y revisar Business Support Home. Solicitar revisión si es elegible. No prometer recuperación ni reemplazar WABA o número como solución automática."},
   {cat:"Canal", front:"'¿Integran con Mercado Libre?'", back:"Ser honesto: 'ML tiene API restringida que no permite mensajes externos — aplica a todos los proveedores. Sí podemos gestionar consultas post-compra por WhatsApp y conectar con su API de órdenes.'"},
   {cat:"Precio", front:"'Quiero ver pricing ahora'", back:"Tener tabla abierta. 'Para [país], el ticket es $X. Con N conv/mes, el plan base parte en $Y. Te mando propuesta detallada al terminar.'"},
   {cat:"Implementación", front:"'¿Pueden hacer checkout dentro del bot?'", back:"'Sí. El bot muestra catálogo, agrega ítems y genera link de pago (Transbank, MercadoPago, PayPal). Para Shopify/WooCommerce, la integración es nativa.'"},
@@ -1975,13 +2000,13 @@ products: [
   {cat:"Engage", front:"¿Qué es Adereso Engage?", back:"Campañas masivas SOLO por WhatsApp. 98% tasa de apertura. HSM aprobados por Meta. Cobro: módulo + tráfico + 12% BSP sobre fee Meta."},
   {cat:"Experience", front:"¿Qué es Adereso Experience?", back:"Encuestas post-atención (CSAT, CES, FCR) GRATIS incluidas en Desk. Mismo canal = 30% tasa respuesta. En la negociación: 'en otros proveedores te lo cobran aparte'. Para NPS, verifica disponibilidad, escala y configuración vigentes; no asumas habilitación general."},
   {cat:"VoC", front:"¿VoC sigue formando parte de los servicios de Adereso?", back:"No. VoC / Voice of Customer está retirado, también como acompañamiento de Customer Success con IA. Experience conserva encuestas post-atención y Desk métricas operativas; no equivalen al servicio VoC."},
-  {cat:"GPT", front:"¿Qué es Adereso GPT?", back:"Asistente interno para ejecutivos (no clientes). 3 niveles: Básico (PDFs), Intermedio (sistemas internos), Avanzado (ejecuta acciones). Se cobra por mensaje (futuro: créditos). -15% TMO."},
+  {cat:"GPT", front:"¿Qué es Adereso GPT?", back:"Asistente interno para ejecutivos (no clientes). 3 niveles: Básico (PDFs), Intermedio (sistemas internos), Avanzado (ejecuta acciones). Se cobra por mensaje (futuro: créditos). La Wiki cita 15% de reducción de TMO como referencia; valida volumen, TMO base y alcance antes de proyectar resultados."},
   {cat:"Diferenciador", front:"¿Por qué Adereso vs competencia?", back:"1) BSP oficial Meta (sin intermediarios). 2) IA ilimitada por conversación (competencia cobra por token). 3) Agentes ilimitados. 4) Multi-motor IA. 5) Privacidad total (no fine-tuning)."},
   {cat:"Pricing", front:"¿Cómo se calcula el ejemplo Desk + un Agent, bolsa 2.000 y sin extras?", back:"Desk $199 + Agent $199 + mantención de ese agente $160 = $558/mes. En Acompañada Plan 2 el setup es $990 por agente; Rápida tiene setup $0 solo dentro de su alcance. Consulta Pricing vigente; no es el precio universal de Studio ni de Flows."},
-  {cat:"Cotizador", front:"¿Cuáles son servicios comisionables?", back:"Desk, Studio, Engage, Cassper y GPT. Los servicios custom (HH, Roadmap Custom, Soporte Premium) son NO comisionables. VoC está retirado de la oferta."},
+  {cat:"Cotizador", front:"¿Cómo verifico si un servicio comisiona?", back:"Consulta el SKU y su condición comisionable Sí/No, junto con las reglas vigentes de Finanzas. No presupongas que todos los módulos comisionan o que todo custom está excluido. Academy no sustituye el catálogo vigente. VoC está retirado de la oferta."},
   {cat:"Cotizador", front:"¿Qué recargo aplica Studio sin Desk?", back:"Studio tiene un recargo % adicional cuando se contrata standalone sin Desk. Configurado en las variables del cotizador."},
   {cat:"Cotizador", front:"¿Qué es el addon Agent Automation?", back:"Es un addon de Studio que se suma a la cotización por $0 adicionales. Muestra al cliente la capacidad agentic del bot."},
-  {cat:"Cotizador", front:"¿Cómo funciona Cassper en el cotizador?", back:"3 planes: Starter $250/mes, Growth $500/mes, Scale $1.000/mes. Incluyen ventas recuperadas (USD 2.500/5.000/10.000). Luego 5% de success fee sobre recuperación adicional."},
+  {cat:"Cotizador", front:"¿Cómo interpretar el esquema público de Cassper?", back:"Referencia Starter/Growth/Scale: $250/$500/$1.000 al mes, con USD 2.500/5.000/10.000 de recuperación incluida. El 5% solo se aplica al excedente atribuido. Valida plan y contrato vigentes; no presupone el esquema del cotizador del Hub."},
   {cat:"Cotizador", front:"¿En qué monedas puede cotizar?", back:"USD, UF (Chile) o Créditos. El cotizador convierte automáticamente con los tipos de cambio configurados."},
   {cat:"Cotizador", front:"¿Qué son los escenarios del cotizador?", back:"Puedes guardar múltiples versiones de una cotización para comparar opciones lado a lado con el cliente (ej: solo Desk vs Desk+Studio)."},
 ]
@@ -2526,7 +2551,7 @@ const LESSON_QS = {
      {q:"¿Cuál es el mínimo de tickets/mes para calificar?",opts:["500","1.000","2.000","5.000"],correct:2,e:"Mínimo 2.000 tickets/mes."},
      {q:"Para outbound, ¿qué nivel de BANT se exige?",opts:["BANT completo","Solo Budget","Autoridad + Necesidad","Solo Need"],correct:2,e:"Outbound solo requiere Autoridad + Necesidad."}],
   3:[{q:"¿Cuál es el mínimo de éxito de la primera reunión?",opts:["Cerrar el deal","Agendar segunda reunión","Enviar propuesta","Hacer demo"],correct:1,e:"Mínimo: agendar segunda reunión y/o compromiso de revisar propuesta."},
-     {q:"¿Cuánto dura la técnica del silencio?",opts:["1 segundo","4 segundos máx","10 segundos","30 segundos"],correct:1,e:"El cliente aguanta máx 4 segundos antes de hablar — ahí sale el dolor real."},
+     {q:"¿Cómo usar el silencio después de una pregunta de discovery?",opts:["Medir cuatro segundos para probar un dolor","Dejar espacio, escuchar y aclarar si hace falta; validar lo que el cliente explica","Interpretar cualquier pausa como dolor confirmado","Interrumpir para sugerir una respuesta"],correct:1,e:"El Playbook indica dejar responder sin interrumpir. El silencio por sí solo no prueba un dolor ni tiene un tiempo fijo que lo demuestre."},
      {q:"Si un inbound da suficiente contexto, ¿qué haces?",opts:["Repetir discovery","Saltar directo a demo (Etapa 4)","Enviar propuesta","Cerrar la reunión"],correct:1,e:"Si da contexto suficiente → saltar directo a Etapa 4 (demo)."}],
   4:[{q:"¿Cuándo mostrar pricing al cliente?",opts:["Al inicio de la reunión","Solo si lo pide o si la reunión llegó a ese punto","Siempre en la segunda reunión","Nunca"],correct:1,e:"Nunca antes de cubrir discovery y demo."},
      {q:"Con Desk + un Agent, bolsa 2.000 y sin extras, ¿cuál es el ejemplo mensual?",opts:["$199/mes","$359/mes","$558/mes","$990/mes"],correct:2,e:"Para ese caso: Desk $199 + un Agent $199 + mantención $160 = $558/mes. Más agentes, Flows, otros volúmenes o recargos requieren consultar Pricing vigente."},
@@ -2535,13 +2560,13 @@ const LESSON_QS = {
      {q:"Si dicen 'ya tenemos Salesforce', ¿qué responder?",opts:["Adereso es mejor","Adereso no reemplaza tu CRM, lo complementa","Cambiar de tema","Ofrecer migración"],correct:1,e:"Posicionar como complemento, no reemplazo."},
      {q:"Si preguntan '¿es bot de árbol?', ¿qué hacer?",opts:["Decir que no y seguir","Mostrar demo en vivo ahora","Enviar documentación","Ignorar la pregunta"],correct:1,e:"Demo inmediata — mostrar, no solo afirmar."}],
   6:[{q:"¿Cuándo enviar el correo post-reunión?",opts:["En 48 horas","Mismo día o antes de las 10:00 del siguiente","En la semana","Cuando pueda"],correct:1,e:"Sin excepción: mismo día o antes de las 10:00 AM del siguiente."},
-     {q:"Después de 21 días sin respuesta, ¿qué hacer?",opts:["Seguir insistiendo","Marcar como Perdido - Sin Respuesta","Escalar al KAM","Enviar descuento"],correct:1,e:"Marcar como perdido. Reactivar en 60-90 días si era de alta calidad."},
-     {q:"¿Cada cuánto hacer follow-up a un SMB?",opts:["Cada semana","Cada 2-3 días","Cada mes","Solo una vez"],correct:1,e:"SMB: cadencia agresiva cada 2-3 días. Enterprise: cada 5-7 días."}],
+     {q:"Si pasan 21 días sin respuesta, ¿qué corresponde antes de cambiar el estado?",opts:["Insistir por todos los canales","Revisar contexto, pausas, evidencia y regla vigente; no cerrar solo por días sin respuesta","Marcar Perdido automáticamente","Enviar un descuento sin diagnóstico"],correct:1,e:"Los tiempos de la cadencia están pendientes de validación en la Operativa. El silencio o un número de contactos no prueban por sí solos que corresponda Perdido o Nurturing."},
+     {q:"¿Cómo ajustar frecuencia y canal del seguimiento?",opts:["Usar siempre el mismo plazo","Revisar segmento, contexto y acuerdo vigente; respetar pausas y próximo paso","Contactar a diario sin revisar respuestas","Duplicar todos los canales"],correct:1,e:"La frecuencia debe responder al contexto y al acuerdo real. No conviertas tiempos pendientes de validación en una regla fija aprobada."}],
   7:[{q:"¿Qué se activa automáticamente al firmar la propuesta?",opts:["Nada, todo es manual","Canal Slack + portal cliente con credenciales + avisos de cierre","Solo el contrato","Formularios de Google por correo"],correct:1,e:"La firma en HubSpot mueve el deal a Etapa 6, avisa en #team_sales y #general, crea el canal Slack y el portal cliente envía credenciales al responsable de decisiones."},
      {q:"¿El AE desaparece del cliente después del traspaso?",opts:["Sí, 100%","No — mantiene relación para upsell pero PM tiene ownership","Depende del deal","Solo si el KAM lo pide"],correct:1,e:"AE mantiene relación para upsell, pero ownership operativo es 100% del PM."},
      {q:"¿Quién genera el borrador de contrato?",opts:["El AE manualmente","Adobo automáticamente","El equipo legal","El PM"],correct:1,e:"Adobo genera el borrador automáticamente al recibir los datos fiscales."}],
-  22:[{q:"¿Dónde se hace la demo?",opts:["PowerPoint","Adereso Studio","Zoom","Google Docs"],correct:1,e:"La demo se hace en Studio: crear agente, activar tab Demo, generar link WhatsApp."},
-      {q:"¿Qué debe enviar el cliente para iniciar la demo?",opts:["Su email","Un código predeterminado por WhatsApp","Nada","Un formulario"],correct:1,e:"El cliente envía el código predeterminado en WhatsApp y la demo inicia."},
+  22:[{q:"¿Dónde se hace la demo?",opts:["PowerPoint","Adereso Studio","Zoom","Google Docs"],correct:1,e:"La demo se prepara en Studio: comprobar disponibilidad, versión y QR/enlace de la demo habilitada; usar datos de prueba para acciones externas."},
+      {q:"¿Cómo accede el cliente a la demo de WhatsApp?",opts:["Siempre enviando su email","Usando el QR/enlace de Studio y siguiendo las instrucciones de la demo habilitada","Siempre enviando un código universal","Entrando a una instancia real sin preparar"],correct:1,e:"Comprueba disponibilidad y versión. Un código solo aplica si el recorrido real lo solicita; usa datos de prueba para acciones externas."},
       {q:"¿Se puede usar la instancia de un cliente real para demos?",opts:["Sí","No, siempre usar ADERESO DEMO","Solo con permiso","Depende del caso"],correct:1,e:"Siempre usar instancia ADERESO DEMO, nunca la de un cliente real."}],
   8:[{q:"¿Cuántos canales soporta Desk actualmente?",opts:["5","7","10+","Solo WhatsApp"],correct:2,e:"10+ canales: WhatsApp, IG, FB, LinkedIn, Email, Chat Web, App/Play Store, X, TikTok Business e IVR Deflection. MercadoLibre viene pronto."},
      {q:"¿Desk cobra por número de usuarios?",opts:["Sí","No, agentes ilimitados","Solo Enterprise","Hasta 50 gratis"],correct:1,e:"Licencias ilimitadas — el precio sube por conversaciones, no por usuarios."},
@@ -2589,7 +2614,7 @@ const LESSON_QS = {
   11:[{q:"¿Experience tiene costo adicional?",opts:["Sí, fee mensual","No, viene GRATIS incluido en Desk","Solo en Plan 2","Depende del volumen"],correct:1,e:"GRATIS incluido en Desk. En la negociación: 'en otros proveedores te lo cobran aparte'."},
       {q:"¿Qué tasa de respuesta tienen las encuestas?",opts:["5%","15%","30%","50%"],correct:2,e:"30% porque van por el mismo canal de atención (vs 2-5% del email)."},
       {q:"¿Qué métricas corresponden a satisfacción, esfuerzo y resolución en primer contacto?",opts:["Solo CSAT","CSAT, CES y FCR","CSAT, NPS y CES","Solo formularios"],correct:1,e:"CSAT mide satisfacción; CES, esfuerzo; FCR, resolución en primer contacto. NPS mide recomendación. Verifica disponibilidad, escala y configuración de la encuesta antes de ofrecerla."},
-      {q:"Si la pregunta de Resolución sale negativa, ¿qué puede pasar?",opts:["Nada","El ticket vuelve automáticamente a la cola para reatención","Se borra la encuesta","Se cierra el cliente"],correct:1,e:"Reapertura automática: si Resolución es negativa, el ticket regresa a la cola. Experience mide y recupera."},
+      {q:"¿Qué permite una respuesta negativa de Resolución si se activó el regreso a la cola?",opts:["Reabrir cualquier ticket por un CSAT bajo","Devolver el ticket a la cola para reatención","Borrar la encuesta","Cerrar el cliente"],correct:1,e:"Requiere activar la opción Regresar a la cola si la respuesta es negativa. No toda puntuación baja de CSAT ni toda respuesta negativa reabre automáticamente."},
       {q:"¿Cuántas encuestas activas puede tener una cuenta social a la vez?",opts:["Ilimitadas","Una","Tres","Depende del plan"],correct:1,e:"Una cuenta social solo puede estar asociada a una encuesta activa a la vez."},
       {q:"¿Para qué sirve el anti-spam en Experience?",opts:["Bloquear bots","No volver a encuestar al mismo cliente por X días","Filtrar correos","Cifrar respuestas"],correct:1,e:"La protección anti-spam define días para no encuestar al mismo cliente demasiado seguido."},
       {q:"¿Cuándo se dispara el envío automático de la encuesta?",opts:["Al abrir el ticket","Al cerrar el ticket (con espera opcional)","Cada mañana","Al asignar agente"],correct:1,e:"El modo automático envía al cerrar el ticket; se puede configurar una espera antes del envío."}],
@@ -2598,16 +2623,16 @@ const LESSON_QS = {
       {q:"¿Las encuestas de Experience y las métricas de Desk equivalen a VoC?",opts:["Sí, son el mismo servicio con otro nombre","Sí, incluyen automáticamente el análisis VoC","No, conservan sus alcances propios y VoC está retirado","Solo si lo pide Customer Success"],correct:2,e:"La wiki mantiene Experience y las métricas operativas de Desk; eso no reactiva el servicio VoC retirado."}],
   13:[{q:"¿GPT es para clientes finales o para ejecutivos?",opts:["Clientes finales","Ejecutivos internos","Ambos","Depende del plan"],correct:1,e:"GPT es asistente para EJECUTIVOS internos, no para clientes finales."},
       {q:"¿Cómo se cobra GPT?",opts:["Por usuario","Por conversación","Por mensaje enviado","Fee fijo"],correct:2,e:"Por mensaje enviado. Futuro: por créditos."},
-      {q:"¿Cuánto reduce GPT el TMO?",opts:["5%","10%","15%","25%"],correct:2,e:"-15% en TMO. Con 50 agentes y TMO 6 min = ~450 hrs/mes recuperadas."}],
+      {q:"¿Qué referencia de reducción de TMO cita la Wiki para GPT, sin garantizarla al cliente?",opts:["5%","10%","15%","25%"],correct:2,e:"El 15% es una referencia, no una garantía. Una proyección de horas requiere volumen, TMO base y alcance; no se deduce de la cantidad de agentes y el TMO solos."}],
   14:[{q:"¿Qué necesita el cliente para vincular con Adereso?",opts:["Acceso parcial","Admin total del portafolio Meta","Acceso a Facebook","Cuenta de IG Business"],correct:1,e:"Se necesita administrador total del Business Manager."},
-      {q:"Si el portafolio está bloqueado, ¿qué gravedad tiene?",opts:["Baja","Media","Alta","Muy alta, generalmente definitivo"],correct:3,e:"Bloqueo de portafolio = muy alta gravedad, sin solución directa. Escalar a Roma."},
+      {q:"¿Qué hacer ante un bloqueo del portafolio de Meta?",opts:["Garantizar que es temporal","Crear otro WABA automáticamente","Cambiar de número para evitar la restricción","Revisar motivo y alcance, escalar y solicitar revisión si es elegible"],correct:3,e:"Revisa la restricción efectiva en Business Support Home y la elegibilidad de revisión. No todo bloqueo es definitivo ni puede resolverse automáticamente con otra cuenta o número."},
       {q:"¿Cuántas personas deberían tener admin del BM?",opts:["Solo 1","Al menos 2","Mínimo 5","Todo el equipo"],correct:1,e:"Buena práctica: más de una persona. Si la única se va, pierden el control."}],
   23:[{q:"¿Qué mide Cassper?",opts:["Tickets cerrados","Ventas concretadas","Ventas perdidas en conversaciones","Satisfacción"],correct:2,e:"Cassper detecta conversaciones con intención de compra que no cerraron."},
-      {q:"¿Cuánto cuesta el plan Starter de Cassper?",opts:["$100/mes","$250/mes","$500/mes","$1.000/mes"],correct:1,e:"Starter: $250/mes con 2.300 créditos IA y USD 2.500 en ventas recuperadas incluidas."},
+      {q:"En el esquema público Starter/Growth/Scale de Cassper, ¿cuál es el mensual de referencia de Starter?",opts:["$100/mes","$250/mes","$500/mes","$1.000/mes"],correct:1,e:"La referencia pública de Starter es $250/mes, 2.300 créditos IA y USD 2.500 de recuperación incluida. Confirma plan y contrato vigentes; no presupone el esquema del cotizador del Hub."},
       {q:"¿Cuánto tarda Cassper en dar primeros insights?",opts:["1 día","Día 15","3 meses","6 meses"],correct:1,e:"Primeros insights desde el día 15. Resultados sólidos entre 30-90 días."},
       {q:"¿Por qué canales genera campañas de recuperación Cassper?",opts:["Solo WhatsApp","WhatsApp y correo, con cronogramas y plantillas","Solo correo","SMS"],correct:1,e:"Cassper gestiona campañas de reencantamiento por WhatsApp y correo, con cronogramas y plantillas personalizadas según el motivo de caída."}],
   15:[{q:"Para outbound, ¿se exige BANT completo?",opts:["Sí","No, solo Autoridad + Necesidad","Solo Budget","Depende"],correct:1,e:"Outbound solo requiere Autoridad + Necesidad."},
-      {q:"¿Cuántos touchpoints antes de dar un lead outbound por perdido?",opts:["3","5","7","10"],correct:1,e:"5 en total: 3 llamadas + 1 WhatsApp + 1 correo."},
+      {q:"¿Cómo usar una referencia de 5 contactos outbound sin respuesta?",opts:["Cerrar como Perdido al quinto contacto","Validar cadencia vigente, contexto y evidencia; el contador no basta para cerrar","Insistir por todos los canales sin revisar","Ignorar una pausa del cliente"],correct:1,e:"La fuente conserva variantes y tiempos pendientes de validación. El silencio y el contador no son por sí solos un criterio de Perdido; revisa el acuerdo y el próximo paso."},
       {q:"¿Qué herramientas usa el SDR para outbound?",opts:["Solo HubSpot","Apollo + LinkedIn Sales Navigator","Salesforce","Excel"],correct:1,e:"Apollo para secuencias y LinkedIn Sales Navigator para identificar leads."}],
   16:[{q:"¿Qué caso debe quedar fuera de la oferta vigente?",opts:["Centralizar canales","Análisis VoC, también dentro de Customer Success con IA","Bot de compra","Filtrar SPAM"],correct:1,e:"VoC ya no forma parte de los servicios prestados. Su antiguo ciclo de venta no permite seguir ofreciéndolo."},
       {q:"¿Qué productos se usan para vender masivamente por WhatsApp?",opts:["Desk + GPT","Studio + Engage","Solo Engage","Desk + Engage"],correct:1,e:"Studio (bot de venta) + Engage (campañas masivas)."},
@@ -2619,13 +2644,13 @@ const LESSON_QS = {
       {q:"¿Cada cuánto Adobo notifica deals ganados?",opts:["Cada hora","Cada 5 minutos","Diariamente","Semanalmente"],correct:1,e:"Cada 5 minutos detecta deals en Etapa 6 y notifica #team_sales."},
       {q:"¿Cuándo llega el brief diario de reuniones?",opts:["7 AM","9 AM","12 PM","5 PM"],correct:1,e:"9:00 AM Chile, lunes a viernes, por DM a cada AE."}],
   19:[{q:"¿Cuál es el criterio de agentes para SMB vs Enterprise?",opts:["10","25","50","100"],correct:2,e:"<50 agentes = SMB. >50 agentes = Enterprise."},
-      {q:"¿Cada cuánto hacer follow-up a Enterprise?",opts:["Cada 2 días","Cada 5-7 días","Semanal","Mensual"],correct:1,e:"Enterprise: más espaciado, cada 5-7 días. SMB: cada 2-3 días."},
+      {q:"¿Cómo definir el follow-up de una cuenta Enterprise?",opts:["Aplicar un plazo fijo sin revisar","Validar contexto, stakeholders, cadencia vigente y próximo paso acordado","Duplicar contactos en todos los canales","Ignorar las pausas por ser Enterprise"],correct:1,e:"El segmento orienta el enfoque, pero no reemplaza el acuerdo y la regla vigente. No conviertas tiempos pendientes de validación en una cadencia fija aprobada."},
       {q:"¿Cuándo identificar si es SMB o Enterprise?",opts:["En la calificación","En Etapa 5 (cierre)","Post-venta","No importa"],correct:1,e:"En Etapa 5. Define timing, proceso de aprobación y personalización."}],
   20:[{q:"Después de 90 días sin contacto, ¿qué pasa con el deal?",opts:["Se mantiene","Se crea deal nuevo","Se elimina","Se congela"],correct:1,e:"Después de 90 días se crea deal nuevo. Fuente depende de quién reactiva."},
       {q:"¿Qué es obligatorio al perder un deal?",opts:["Nada","Completar motivo de cierre perdido en HubSpot","Llamar al cliente","Escalar al KAM"],correct:1,e:"Obligatorio: completar 'Motivo de cierre perdido' + nota + tarea de seguimiento."},
       {q:"¿La PoC tiene costo para el cliente?",opts:["Sí","No, sin costo","Depende","Solo Enterprise"],correct:1,e:"Sin costo. El AE la genera directamente sin SSPP ni firma de propuesta."}],
   21:[{q:"¿Cuáles son los 3 pasos del cotizador?",opts:["Módulos→Precio→Enviar","Contexto→Cotizar→Enviar","Deal→Productos→Cierre","BANT→Propuesta→Firma"],correct:1,e:"Contexto (asociar deal) → Cotizar (módulos) → Enviar (resumen a HubSpot)."},
-      {q:"¿Los servicios custom generan comisión?",opts:["Sí","No, son no comisionables","Solo HH","Depende del monto"],correct:1,e:"HH, Roadmap Custom y Soporte son NO comisionables."},
+      {q:"¿Cómo saber si un servicio custom genera comisión?",opts:["Todos comisionan","Verificando SKU, condición y reglas vigentes de Finanzas","Ninguno comisiona por ser custom","Solo mirando el monto"],correct:1,e:"Consulta la condición comisionable Sí/No del SKU y los requisitos aplicables. No lo deduzcas del nombre o de una categoría de Academy."},
       {q:"¿En qué etapa debe estar el deal para cotizar?",opts:["Etapa 2","Etapa 3","Etapa 4","Etapa 5"],correct:2,e:"Etapa 4 (Elaboración de Propuesta) antes de generar la cotización."}],
   24:[{q:"¿Cuál es la métrica central del KAM?",opts:["Revenue nuevo","NRR (Net Revenue Retention)","Tickets cerrados","CSAT"],correct:1,e:"NRR: upsell + cross-sell + renovaciones - churn. El KAM mide retención y expansión, no revenue nuevo."},
       {q:"Si el SDR agenda reunión con otra área de un cliente activo, ¿a quién va?",opts:["Al AE de turno","Al KAM","Al PM","Al SDR mismo"],correct:1,e:"Va al KAM porque la relación comercial ya existe. El KAM tiene el contexto de la cuenta."},
@@ -2915,7 +2940,7 @@ const PRODUCT_CONTENT = {
       {title:'Tipos de pregunta', html:`<p>Una encuesta puede combinar:</p><ul><li><strong>Resolución:</strong> ¿se resolvió tu caso?</li><li><strong>CSAT:</strong> satisfacción con la atención</li><li><strong>CES:</strong> esfuerzo del cliente</li><li><strong>FCR:</strong> resolución en el primer contacto</li><li><strong>Comentario abierto:</strong> feedback en texto libre</li></ul><div class="warning">⚠️ Distingue el objetivo de la pregunta de su escala y configuración. Para recomendación (NPS), verifica la opción y escala efectivamente disponibles en la cuenta.</div>`},
       {title:'Cómo se crea (wizard)', html:`<p>La encuesta se arma en un asistente de 4 pasos:</p><ol><li><strong>Información general y canales</strong> (a qué cuentas/canales aplica)</li><li><strong>Envío y frecuencia</strong> (manual o automático, anti-spam)</li><li><strong>Preguntas</strong> de la encuesta</li><li><strong>Revisión y publicación</strong></li></ol>`},
       {title:'Envío manual vs automático', html:`<ul><li><strong>Manual:</strong> tú decides cuándo enviar</li><li><strong>Automático al cerrar ticket:</strong> se dispara solo tras cerrar la atención (se puede configurar una espera antes del envío)</li></ul><div class="warning">⚠️ Anti-spam: se configura una cantidad de días para no volver a encuestar al mismo cliente demasiado seguido.</div>`},
-      {title:'Reapertura automática', html:`<div class="highlight">🔄 Si la pregunta de <strong>Resolución</strong> sale negativa, el ticket puede <strong>volver automáticamente a la cola</strong> de Desk para reatención.</div><p>Por eso es "medición + recuperación": no solo mides, recuperas al cliente insatisfecho.</p><div class="warning">⚠️ Regla clave: una <strong>cuenta social solo puede tener una encuesta activa a la vez</strong>.</div>`},
+      {title:'Reapertura automática', html:`<div class="highlight">🔄 Una respuesta negativa a <strong>Resolución</strong> puede devolver el ticket a la cola de Desk <strong>solo si está activada la opción "Regresar a la cola si la respuesta es negativa"</strong>.</div><p>No equivale a reabrir automáticamente por cualquier CSAT bajo. Verifica esa configuración antes de ofrecer el recorrido de reatención.</p><div class="warning">⚠️ Regla clave: una <strong>cuenta social solo puede tener una encuesta activa a la vez</strong>.</div>`},
     ],
     scenarios: [
       {client:'"Medir satisfacción suena caro. ¿Cuánto cuesta el módulo de encuestas?"', prompt:'¿Cómo respondes?', opts:[
@@ -2935,8 +2960,8 @@ const PRODUCT_CONTENT = {
       ]},
       {client:'"Quiero que, si un cliente dice que su caso NO quedó resuelto, alguien lo retome. ¿Se puede?"', prompt:'¿Cómo respondes?', opts:[
         {t:'"No, la encuesta solo mide, no actúa."', correct:false, fb:'Incorrecto. Experience también recupera: puede reabrir el caso.'},
-        {t:'"Sí: si la pregunta de Resolución sale negativa, el ticket vuelve automáticamente a la cola para reatención."', correct:true, fb:'Correcto. Esa es la reapertura automática — medición + recuperación.'},
-        {t:'"Habría que revisar manualmente cada encuesta."', correct:false, fb:'Innecesario. La reapertura por Resolución negativa es automática.'},
+        {t:'"Sí, si activamos Regresar a la cola si la respuesta es negativa para la pregunta de Resolución; verificamos esa configuración antes de ofrecerlo."', correct:true, fb:'Correcto. La respuesta negativa de Resolución devuelve el ticket solo con esa opción activada; no basta cualquier CSAT bajo.'},
+        {t:'"Habría que revisar manualmente cada encuesta."', correct:false, fb:'Existe el regreso a la cola para Resolución negativa, pero requiere activar y comprobar esa opción. No hay que prometer una reapertura incondicional.'},
       ]},
       {client:'"No quiero bombardear al cliente con encuestas ni tener que enviarlas a mano."', prompt:'¿Qué le propones?', opts:[
         {t:'"Enviar automático al cerrar el ticket, con anti-spam de X días para no repetir al mismo cliente."', correct:true, fb:'Correcto. Envío automático post-cierre + protección anti-spam por días.'},
@@ -2962,7 +2987,7 @@ const PRODUCT_CONTENT = {
         items: [
           {label:'✅ Pregunta de Resolución + CSAT', good:true, why:'"¿Se resolvió?" es Resolución; "¿qué tan satisfecho?" es CSAT.'},
           {label:'⚙️ Envío automático al cerrar el ticket', good:true, why:'Quieren que se dispare al cerrar cada atención → envío automático post-cierre.'},
-          {label:'🔄 Reapertura automática si Resolución es negativa', good:true, why:'Si dice que no se resolvió, el ticket vuelve a la cola automáticamente.'},
+          {label:'🔄 Activar regreso a la cola ante Resolución negativa', good:true, why:'El ticket vuelve a la cola solo con la opción Regresar a la cola si la respuesta es negativa activada; no por cualquier CSAT bajo.'},
           {label:'🚫 Anti-spam de 7 días', good:true, why:'Para no molestar más de una vez por semana se fija anti-spam por días.'},
           {label:'📧 Enviar la encuesta por email', good:false, why:'No. El caso es WhatsApp; enviar por el mismo canal es lo que sube la respuesta.'},
         ],
@@ -2973,7 +2998,7 @@ const PRODUCT_CONTENT = {
     chapters: [
       {title:'¿Qué es Cassper?', html:`<p><strong>Cassper recupera ventas perdidas por WhatsApp.</strong> Detecta conversaciones con intención de compra que <strong>no cerraron</strong>, las diagnostica y las reactiva.</p>`},
       {title:'Cómo funciona', html:`<ol><li><strong>Detecta:</strong> encuentra chats con intención de compra sin cierre</li><li><strong>Diagnostica:</strong> analiza por qué no cerró</li><li><strong>Reactiva:</strong> retoma la conversación con IA para recuperar la venta</li></ol><div class="tip">💡 Primeros insights desde el día 15. Resultados sólidos entre 30-90 días.</div>`},
-      {title:'Planes', html:`<table><tr><th>Plan</th><th>Mensual</th></tr><tr><td>Starter</td><td>$250 (2.300 créditos IA + USD 2.500 en ventas recuperadas incluidas)</td></tr><tr><td>Growth</td><td>$500</td></tr><tr><td>Scale</td><td>$1.000</td></tr></table><p>Incluye créditos IA, ventas recuperadas incluidas y <strong>5% de success fee</strong> sobre lo recuperado.</p>`},
+      {title:'Planes', html:`<table><tr><th>Plan</th><th>Mensual</th></tr><tr><td>Starter</td><td>$250 (2.300 créditos IA + USD 2.500 en ventas recuperadas incluidas)</td></tr><tr><td>Growth</td><td>$500</td></tr><tr><td>Scale</td><td>$1.000</td></tr></table><p>Esquema público de referencia: incluye créditos IA y USD 2.500/5.000/10.000 de recuperación según Starter/Growth/Scale. El <strong>5% de success fee se aplica solo a la recuperación atribuida que exceda el monto incluido</strong>, no a toda la recuperación. Valida el plan y contrato vigentes; no presupone el esquema del cotizador del Hub.</p>`},
       {title:'🆕 Novedades (Sep 2026)', html:`<ul><li><strong>Ya en producción:</strong> analítica conversacional que cruza conversaciones + órdenes de ecommerce.</li><li><strong>Análisis de pérdida por etapa:</strong> identifica en qué punto se pierde la venta y segmenta para reencantamiento.</li><li><strong>Campañas dentro de Cassper:</strong> por <strong>WhatsApp y correo</strong>, con cronogramas y plantillas (plantillas de WhatsApp aún en desarrollo).</li></ul>`},
     ],
     scenarios: [
@@ -2989,8 +3014,8 @@ const PRODUCT_CONTENT = {
       ]},
       {client:'"¿Y cómo cobran? No quiero pagar por algo que no funcione."', prompt:'¿Cómo respondes?', opts:[
         {t:'"Un fee fijo altísimo por adelantado."', correct:false, fb:'Espanta al cliente. El modelo tiene planes + success fee, alineado al resultado.'},
-        {t:'"Hay planes desde $250 con ventas recuperadas incluidas, más un 5% de success fee: solo escala si recupera ventas."', correct:true, fb:'Correcto. El success fee alinea el precio al resultado, justo lo que el cliente teme.'},
-        {t:'"Es gratis."', correct:false, fb:'Falso. Cassper tiene planes (Starter/Growth/Scale) + 5% success fee.'},
+        {t:'"La referencia pública incluye un plan mensual y recuperación incluida; el 5% solo aplica al excedente atribuido. Validamos el plan y contrato vigentes."', correct:true, fb:'Correcto. En Starter/Growth/Scale el incluido es USD 2.500/5.000/10.000; no se cobra el 5% sobre toda la recuperación ni se presume que ese esquema sea el del cotizador del Hub.'},
+        {t:'"Es gratis."', correct:false, fb:'La referencia pública tiene un plan mensual y, si corresponde, 5% solo sobre el excedente atribuido de la recuperación incluida. Confirma plan y contrato vigentes.'},
       ]},
     ],
     builder: [
@@ -2999,7 +3024,7 @@ const PRODUCT_CONTENT = {
         pistas: 'Piensa: ¿qué producto recupera ventas? ¿qué modelo de cobro lo tranquiliza? ¿qué timeline es honesto?',
         items: [
           {label:'🔍 Cassper (detecta, diagnostica y reactiva)', good:true, why:'Cassper detecta conversaciones con intención de compra que no cerraron y las reactiva.'},
-          {label:'💵 Modelo con 5% de success fee', good:true, why:'El success fee alinea el precio al resultado: escala solo si recupera ventas.'},
+          {label:'💵 Referencia con plan mensual y fee solo sobre excedente atribuido', good:true, why:'En el esquema público Starter/Growth/Scale el 5% se aplica solo por encima del monto incluido, no a toda la recuperación. Valida plan y contrato vigentes.'},
           {label:'📅 Timeline honesto: insights día 15, resultados 30-90 días', good:true, why:'Fijar bien la expectativa evita frustración: día 15 primeros insights, 30-90 días resultados sólidos.'},
           {label:'📣 Engage para mandar más promos', good:false, why:'Fuera de foco. Engage es campañas salientes; recuperar ventas perdidas es Cassper.'},
           {label:'👥 Contratar más agentes', good:false, why:'No resuelve el problema. Cassper recupera lo perdido sin sumar headcount.'},
@@ -3661,7 +3686,7 @@ function answerTF(answer) {
 // ============ ORDER GAME ============
 const ORDER_DATA = [
   {title:"Pipeline comercial", items:["SDR califica y agenda (BANT)","Reunión comercial concretada","Bajada de requerimientos","Elaboración de propuesta (Etapa 4)","Negociación (Etapa 5)","Propuesta firmada (Etapa 6)","Proyecto en desarrollo (PM)","Marcha Blanca","Servicio iniciado"]},
-  {title:"Hacer una demo", items:["Crear agente en Studio","Configurar componentes y conocimiento","Activar en tab Demo","Obtener link de WhatsApp","Enviar link al cliente","Cliente envía código predeterminado","Bot inicia la conversación"]},
+  {title:"Hacer una demo", items:["Crear agente en Studio","Configurar componentes y datos de prueba","Comprobar demo habilitada y versión","Obtener QR/enlace mostrado por Studio","Compartir el acceso al cliente","Cliente sigue instrucciones; código solo si se solicita","Probar la conversación y las acciones con datos de prueba"]},
   {title:"Proceso de cotización", items:["Documentar caso de uso (Etapa 2)","Propuesta técnica con SSPP si excede el plan (Etapa 3)","Cotizar en el CRM de SSPP","Sincronización a HubSpot (Etapa 4)","Generar la propuesta en HubSpot","Enviar al cliente (Etapa 5)","Firma en HubSpot (Etapa 6)"]},
 ];
 let orderState = {};
