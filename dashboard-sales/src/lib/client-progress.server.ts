@@ -64,7 +64,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: ['name', 'csm', 'salud', 'score_de_salud_de_empresa_chi', 'ultima_actualizacion_de_salud', 'tendencia_de_salud', 'motivo_principal_de_deterioro', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
+          properties: ['name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -138,7 +138,7 @@ async function readStartHistory(projects: ClientProgressProject[]) {
   }
 }
 
-const CACHE = 'client-progress/v9';
+const CACHE = 'client-progress/v10';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -223,10 +223,6 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: resolveCsm(field(properties, 'csm', csmLabels)),
-      chi: companyMetric(properties, 'score_de_salud_de_empresa_chi'),
-      chiDay: pipelineLocalDay(properties['ultima_actualizacion_de_salud'] ?? '') || null,
-      chiTrend: field(properties, 'tendencia_de_salud'),
-      chiReason: field(properties, 'motivo_principal_de_deterioro'),
       health: field(properties, 'salud', healthLabels),
       employees: companyMetric(properties, 'numberofemployees'),
       mrrUsd: companyMetric(properties, 'mrr_neto'),

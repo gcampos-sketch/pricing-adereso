@@ -165,15 +165,6 @@ function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId
   </details>;
 }
 
-function Chi({company}: {company: ClientProgressCompany}) {
-  const score = company.chi;
-  if (score == null || score > 100 || !company.chiDay) return <small>CHI sin corte · Salud CS {company.health || 'sin dato'}</small>;
-  return <small data-signal={score < 40 ? 'critical' : undefined}>
-    CHI {score}/100 · {score >= 70 ? 'Saludable' : score >= 40 ? 'Atención' : 'En riesgo'}
-    {company.chiTrend && ' · ' + company.chiTrend} · {dateLabel(company.chiDay)}
-  </small>;
-}
-
 function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & {
   portalId: string; expanded?: boolean; pin?: PinControl;
 }) {
@@ -184,7 +175,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
       <span>{company.name}</span>
       <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio en servicio' : 'negocios en servicio'}</small>
       <span className="cp-company-tags">
-        <Chi company={company} />
+        <small>Salud CS · {company.health || 'Sin dato'}</small>
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
@@ -192,7 +183,6 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
     </summary>
     <div className="client-progress-body">
       <dl className="client-progress-signals">
-        {company.chiReason && <Signal label="Deterioro del CHI" value={company.chiReason} />}
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
         <Signal label="Salud de la empresa · HubSpot" value={company.health} />
         <Signal label="Empleados" value={company.employees} />
@@ -487,7 +477,6 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       return matchesProgressView(p.stage,'companies') && (!allowed || allowed.has(p.ownerId)) &&
         (!deliveryScope || ((deliveryScope.owner === 'team' || deliveryScope.owner === p.ownerId) && deliveryScope.matchesType(p.delivery)));
     })} />}
-    {view === 'companies' && <p>El CHI corresponde a la empresa y se actualiza por corte. <a href="https://datahub.adere.so/cs/health-index" target="_blank" rel="noreferrer">Ver Health Index en Data Hub ↗</a></p>}
     {refreshFailed && <p role="status">Falló la última actualización. Se muestran los datos de la lectura anterior.</p>}
     {view === 'projects' && <div className="cp-metrics" role="group" aria-label="Indicadores de proyectos">
       <button type="button" aria-pressed={active === 0} onClick={() => setMetric(0)}><strong>{counts[0]}</strong>Proyectos activos</button>

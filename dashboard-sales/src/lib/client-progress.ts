@@ -71,10 +71,6 @@ export type ClientProgressCompany = {
   id: string;
   name: string;
   csm: string | null;
-  chi?: number | null;
-  chiDay?: string | null;
-  chiTrend?: string | null;
-  chiReason?: string | null;
   health: string | null;
   employees: number | null;
   mrrUsd: number | null;
