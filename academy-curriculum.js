@@ -63,6 +63,54 @@ export const DEMO_MISSIONS = [
 ];
 
 export const ADVISORY_MISSIONS = [
+  { id:'advice-email-pilot', level:'intermediate', revision:'2026-12-15.1', title:'Un buzón de matrículas antes de cambiar todos', skill:'Desk · Email y Microsoft 365', minutes:7, lesson:8,
+    story:'Un centro de formación quiere centralizar el correo de matrículas antes de abrir las inscripciones. TI exige aprobar el acceso de Microsoft 365 y todavía está revisando los permisos. Admisión debe seguir atendiendo durante el cambio.',
+    advice:{
+      flow:['Conectar los tres buzones de Admisión con la cuenta personal de la coordinadora.', 'Mover al equipo a Desk en cuanto aparezca el primer correo entrante.', 'Responder a postulantes desde Desk y dejar de revisar Outlook ese mismo día.'],
+      model:'Empecemos con la casilla de Matrículas. Con TI, revisemos el consentimiento de Microsoft y completemos la conexión con esa misma casilla. Probemos desde un correo externo que la solicitud entra y que la respuesta sale con el remitente que esperan los postulantes. Si TI demora la aprobación, mantengamos la atención en Outlook y revisemos con ellos si la configuración manual cumple su política antes de evaluar esa alternativa.'
+    },
+    reference:{section:'Configura tu canal de Email',query:'Elige cómo recibirá Desk los correos',url:'https://help.adereso.ai/canales-/3N1pw6psNxKTRGdz9NMRMt/configura-tu-canal-de-email/8iJqBdvMjVrc5XPphgdu5a'},
+    questions:[
+      q('email-pilot-consent','Microsoft pide aprobación del administrador. ¿Cómo ajustas el piloto?',[
+        'Esperar la aprobación general de TI y dar por conectados los tres buzones en cuanto llegue.',
+        'Pedir a TI que revise el consentimiento, empezar por una casilla y completar su conexión con la cuenta que atenderá Desk.',
+        'Probar todos los flujos con la cuenta personal de la coordinadora y dar por equivalentes los permisos de las casillas institucionales.'
+      ],1,'La aprobación de la organización habilita el paso de autorización. Después se completa y verifica la conexión de cada buzón por separado.','Identidad del canal',true),
+      q('email-pilot-fallback','TI aún no aprueba el consentimiento y las matrículas abren mañana. ¿Qué alternativa propones?',[
+        'Mantener Outlook para la apertura y evaluar con TI el reenvío y el método de envío de la configuración manual.',
+        'Atender en Outlook y Desk en paralelo sin asignar un responsable por solicitud.',
+        'Solicitar reenvío para todos los buzones y dar por resuelta también la salida de correo.'
+      ],0,'La recepción por reenvío y la salida son configuraciones distintas. Mantener una operación definida hasta validar el piloto evita dejar dudas sobre quién contesta.','Continuidad'),
+      q('email-pilot-proof','El primer correo de prueba aparece en Desk. ¿Qué falta validar antes de cambiar de bandeja?',[
+        'Que el mensaje también aparezca en Outlook, aunque todavía nadie haya respondido desde Desk.',
+        'Que el panel muestre el estado Conectado para el proveedor.',
+        'Responder desde Desk y comprobar en la cuenta externa que llegó con el remitente acordado.'
+      ],2,'Prueba las dos direcciones y observa el resultado desde el lado del destinatario. Con ese resultado y el acuerdo de Admisión puedes decidir si mover la operación.','Prueba de punta a punta')
+    ]},
+  { id:'advice-studio-ticket-fields', level:'advanced', revision:'2026-12-15.1', title:'Cada incidencia conserva su propio folio', skill:'Studio + Desk · Recopilación de datos', minutes:8, lesson:22,
+    story:'Una empresa de mantenimiento recibe por chat incidencias de distintas sucursales. Un mismo encargado puede reportar varias fallas en una semana y a veces desconoce el folio. Coordinación necesita distinguir los casos y poder atender igualmente un reporte incompleto.',
+    advice:{
+      flow:['El agente pide el folio de la incidencia.', 'Studio guarda el último folio como dato del contacto para que Coordinación lo vea.', 'Si la persona no conoce el folio, el agente insiste y espera antes de derivar.'],
+      model:'Guardemos el folio de cada incidencia en su ticket. Si la persona no lo tiene, pidamos la sucursal y una descripción corta y pasemos el caso a Coordinación para que lo revise. Si el campo aún no está habilitado, podemos ensayar la derivación usando lo que el equipo vea en la conversación. Antes de ampliar, probemos dos folios distintos del mismo contacto y un caso sin folio.'
+    },
+    reference:{section:'Configura un agente personalizado',query:'Acciones posteriores',url:'https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/configura-un-agente-personalizado/949N1jefqSRGNv5mfRCGKU'},
+    questions:[
+      q('studio-ticket-fields-scope','El equipo quiere ver el folio que corresponde a cada incidencia. ¿Dónde recomiendas guardarlo?',[
+        'En el contacto, sobrescribiendo el último folio cada vez para que haya un dato único.',
+        'En una etiqueta distinta para cada folio, hasta encontrar una forma de consolidarlos.',
+        'En un campo del ticket, previa validación de que el campo esté disponible para el agente y visible en el circuito de Coordinación.'
+      ],2,'Studio permite elegir el destino en Desk. El campo del ticket conserva la referencia en el contexto que le corresponde. Comprueba en el ticket real de prueba dónde quedó el dato.','Diseño del dato',true),
+      q('studio-ticket-fields-missing','La persona desconoce el folio y reporta otra falla. ¿Cómo sigue el flujo?',[
+        'Guardar el folio anterior como aproximación para que el equipo lo corrija después.',
+        'Pedir solo el contexto útil que la persona sí conoce y derivar el caso con el folio pendiente.',
+        'Derivar únicamente cuando la persona recuerde el folio y mientras tanto mantener la solicitud en espera.'
+      ],1,'Un folio pendiente indica que Coordinación debe completar el dato. El recorrido de excepción conserva el contexto disponible y permite que el equipo atienda.','Excepción'),
+      q('studio-ticket-fields-proof','¿Qué prueba distingue un diseño que funciona de una demo que solo se ve bien?',[
+        'Abrir dos tickets del mismo contacto con folios diferentes y otro sin folio. Revisar qué queda en cada ticket y cómo continúa Coordinación.',
+        'Mostrar en el chat que el agente repite un folio correctamente con un único ticket.',
+        'Probar tres folios del mismo contacto y revisar solo el último valor guardado.'
+      ],0,'Comprobar el dato en su destino, la independencia entre tickets y la atención incompleta valida lo que el equipo necesita para operar.','Validación operativa')
+    ]},
   { id:'advice-quote-flow', level:'intermediate', revision:'2026-12-08.1', title:'Una cotización que empieza dentro de WhatsApp', skill:'WhatsApp Flows · BSP y Desk', minutes:7, lesson:8,
     story:'Una empresa de mudanzas quiere recopilar origen, destino y fecha antes de que su equipo cotice. El precio final requiere una revisión humana y algunos clientes prefieren responder por chat.',
     advice:{
@@ -760,6 +808,12 @@ export const skillResult = (mission, answers) => {
 };
 // Fictional consequences make the practice about a conversation, not just recall.
 export const CONSEQUENCES = {
+  'email-pilot-consent': ['TI controla el acceso y Admisión sabe exactamente qué casilla está en prueba.', 'El piloto depende de un consentimiento o de una identidad de buzón que no se comprobó.'],
+  'email-pilot-fallback': ['Admisión sigue atendiendo con una bandeja definida mientras TI evalúa la alternativa.', 'Pueden duplicarse respuestas o quedar lista solo la recepción.'],
+  'email-pilot-proof': ['El equipo verifica la recepción y la identidad con la que contesta.', 'Un buzón que recibe bien puede seguir sin responder con la identidad esperada.'],
+  'studio-ticket-fields-scope': ['Coordinación encuentra el folio que pertenece al reporte abierto.', 'Una referencia posterior puede confundir al equipo sobre qué incidencia está atendiendo.'],
+  'studio-ticket-fields-missing': ['Coordinación puede atender y completar el dato con la información disponible.', 'La incidencia se demora o queda asociada al folio de otro reporte.'],
+  'studio-ticket-fields-proof': ['La prueba demuestra dónde vive cada folio y qué ve el equipo en el caso incompleto.', 'La demostración deja sin probar una colisión entre casos o el recorrido de excepción.'],
   'quote-flow-design': ["Ventas recibe una solicitud que puede revisar antes de cotizar.", "El equipo o el cliente puede dar por cerrada una solicitud que aún requiere revisión."],
   'quote-flow-pending': ["Cotizaciones sigue atendiendo mientras se prepara el envío por plantilla.", "La atención queda a la espera o el equipo depende de un botón que aún no validó."],
   'quote-flow-check': ["La prueba revela qué datos recibe el ejecutivo y cómo sigue la cotización en ambos recorridos.", "El equipo obtiene señales de apertura o de diseño, pero no comprueba cómo se atiende la solicitud."],
