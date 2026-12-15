@@ -11,7 +11,6 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
 }) {
   const reasons = info?.warningReasons ?? [];
   const alert = info?.ssppAlert?.trim();
-  const conversation = info?.warningConversation;
   const delay = info?.warningDelay?.trim();
   const financeBlock = reasons.includes("Pago setup pendiente")
     || /\b(?:pago|facturaci[oó]n|factura|saldo|cobro|deuda|otf|mrr)\b/i.test(info?.warningUnblock?.blocker ?? "");
@@ -28,19 +27,16 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
       {info?.fastTrack && <p className="development-stage">Candidato E8 · {fastTrackLabels[info.fastTrack.kind]}</p>}
       <DiioCase deal={deal} /><DiioDetail id={deal.id} name={deal.name} />
     </div>
-    <section className="warning-card-unblock" aria-label="Detalle del Warning" style={{ overflowWrap: "anywhere" }}>
-      <div className="flex flex-wrap items-center gap-2">
+    <section className="warning-card-unblock" aria-label="Detalle del Warning">
+      <div className="warning-card-unblock-head">
         <h4>Motivo del Warning</h4>
         {reasons.length > 0 ? <ul className="development-tags" aria-label="Motivos de Warning">
           {reasons.map(reason => <li key={reason}>{reason}</li>)}
         </ul> : <span className="text-xs">{loading ? "Consultando HubSpot…" : info ? "Sin motivo registrado" : "Motivo sin verificar"}</span>}
       </div>
       {info && <dl>
-        <div><dt><strong>Alerta SSPP</strong></dt><dd>{alert || "Sin alerta registrada"}</dd></div>
+        <div className="warning-card-sspp"><dt>Alerta SSPP</dt><dd>{alert || "Sin alerta registrada"}</dd></div>
         {delay && delay !== alert && !reasons.includes(delay) && <div><dt>Motivo de retraso</dt><dd>{delay}</dd></div>}
-        <div><dt>Última conversación en Warning{conversation?.date && <> · <time dateTime={conversation.date}>{conversation.date.slice(0, 10).split("-").reverse().join("/")}</time></>}</dt>
-          <dd>{conversation?.text || "Sin conversación registrada"}</dd>
-        </div>
       </dl>}
       {financeAlerts.length > 0 && <div className="deal-card-finance-alerts">
         <ul className="development-tags" aria-label="Alertas de Finanzas">{financeAlerts.map(alert => <li key={alert}>{alert}</li>)}</ul>

@@ -10,15 +10,22 @@ export function DealCardPortal({ status, notes, loading }: {
   const completed = status?.step?.toLocaleLowerCase('es') === 'completado';
   const step = status?.step || (status ? 'Sin etapa registrada' : 'Sin verificar');
   const days = status?.daysInStep;
+  const timeInStep = !completed && status?.step && days != null
+    ? `${days} ${days === 1 ? 'día' : 'días'} en etapa`
+    : null;
   const latest = notes?.latest;
   return <DealCardSection title="Portal Clientes" icon={<PanelsTopLeft size={16} />}
-    shortcut={<span data-complete={completed || undefined}>{completed && <CheckCircle size={13} aria-hidden="true" />}{step}</span>}>
+    shortcut={<span data-complete={completed || undefined}>
+      {completed && <CheckCircle size={13} aria-hidden="true" />}
+      {status?.step && !completed ? `Etapa · ${step}` : step}
+      {timeInStep && <> · {timeInStep}</>}
+    </span>}>
     <dl className="deal-card-activity">
       <div>
         <dt>Onboarding</dt>
         <dd>
           {step}
-          {!completed && status?.step && days != null && <> · {days} {days === 1 ? 'día' : 'días'} en etapa</>}
+          {timeInStep && <> · {timeInStep}</>}
         </dd>
       </div>
       {latest && <div>

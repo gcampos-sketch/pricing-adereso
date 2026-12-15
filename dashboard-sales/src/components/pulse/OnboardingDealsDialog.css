@@ -275,6 +275,9 @@
 .warning-card-unblock h4 svg { color: var(--development-tone); flex: none; }
 .warning-card-unblock dl { display: grid; gap: .48rem; margin: 0; }
 .warning-card-unblock dd { margin-top: .1rem; }
+.warning-card-unblock { overflow-wrap: anywhere; }
+.warning-card-sspp dt { font-weight: 700; }
+.warning-card-sspp dd { font-size: .86rem; line-height: 1.4; }
 .warning-card-details {
   display: flex;
   align-items: center;

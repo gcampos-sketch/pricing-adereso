@@ -55,11 +55,16 @@ export function DealCardOperations({
   const fiscalLabel = fiscal === true ? 'Datos fiscales recibidos' : fiscal === false ? 'Fiscales pendientes'
     : portal?.fiscalDetailsPresent ? 'Ficha fiscal cargada' : loadingBilling ? 'Cargando…'
       : portal ? 'Fiscales sin registro' : 'Fiscales sin verificar';
-  const fiscalTone = fiscal === true ? 'received' : fiscal === false ? 'pending' : 'unknown';
+  const mrr = projectBillingChip(billing?.mrrBillingStatus ?? null);
+  const mrrLabel = mrr.label === 'No comenzado' ? 'Sin iniciar' : mrr.label;
+  const nextLabel = next ? <>Próxima actividad · <time dateTime={next} title={date.format(new Date(next))}>{shortDate.format(new Date(next))}</time></> : null;
   return <div className="deal-card-operations">
     <DealCardSection title="Facturación" icon={<ReceiptText size={16} />}
-      shortcut={<span data-fiscal={fiscalTone}>{fiscalLabel}</span>}
-      hint={alerts.length > 0 ? <span data-alert>{alerts.length} {alerts.length === 1 ? 'alerta de Finanzas' : 'alertas de Finanzas'}</span> : undefined}>
+      shortcut={<span data-payment-tone={mrr.tone}>MRR · {billing ? mrrLabel : loadingBilling ? 'Consultando…' : 'Sin verificar'}</span>}
+      hint={<>
+        <span data-fiscal={fiscal === false ? 'pending' : undefined}>{fiscalLabel}</span>
+        {alerts.length > 0 && <> · <span data-alert>{alerts.length} {alerts.length === 1 ? 'alerta de Finanzas' : 'alertas de Finanzas'}</span></>}
+      </>}>
       <dl className="deal-card-fiscal-detail">
         <div><dt>Datos fiscales recibidos</dt><dd>{fiscal === true ? 'Sí' : fiscal === false ? 'No' : loadingBilling ? 'Cargando…' : portal ? 'Sin registro' : 'Sin verificar'}</dd></div>
         <div><dt>Ficha fiscal</dt><dd>{portal?.fiscalDetailsPresent
@@ -87,8 +92,8 @@ export function DealCardOperations({
       </div>}
     </DealCardSection>
     <DealCardPortal status={portal} notes={portalNotes} loading={loadingContact} />
-    <DealCardSection title="Contacto y actividad" icon={<MessageCircle size={16} />} shortcut={contactLabel}
-      hint={next ? <>Próxima <time dateTime={next} title={date.format(new Date(next))}>{shortDate.format(new Date(next))}</time></>
+    <DealCardSection title="Contacto y actividad" icon={<MessageCircle size={16} />} shortcut={nextLabel ?? contactLabel}
+      hint={next && lastContact ? <>Último contacto · {contactLabel}</>
         : recentOutreach ? <>Gestión saliente <time dateTime={outreach.at} title={date.format(new Date(outreach.at))}>{shortDate.format(new Date(outreach.at))}</time></> : undefined}>
       {activity.length > 0 ? <dl className="deal-card-activity">
         {activity.map(({ label, at, source }) => <div key={label}>

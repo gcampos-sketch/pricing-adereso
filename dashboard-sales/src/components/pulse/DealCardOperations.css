@@ -8,11 +8,10 @@
 .deal-card-section + .deal-card-section { border-top: 1px solid var(--deal-operations-border); }
 .deal-card-section > summary {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: .13rem .45rem;
-  min-height: 2.55rem;
-  padding: .47rem .58rem;
+  gap: .25rem .5rem;
+  padding: .55rem .65rem;
   cursor: pointer;
   list-style: none;
 }
@@ -22,18 +21,22 @@
 .deal-card-section > summary:hover, .deal-card-section[open] > summary { background: color-mix(in srgb, var(--foreground) 4%, transparent); }
 .deal-card-section > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .deal-card-section-icon, .deal-card-section-chevron { color: var(--muted-foreground); }
+.deal-card-section-chevron { grid-column: 3; grid-row: 1; }
 .deal-card-section[open] .deal-card-section-chevron { rotate: 180deg; }
-.deal-card-section-title { max-width: 19ch; font-size: .77rem; font-weight: 700; line-height: 1.25; }
-.deal-card-section-value { justify-self: start; text-align: left; min-width: 0; color: var(--foreground); font-size: .72rem; line-height: 1.2; }
-.deal-card-section-value [data-fiscal="received"], .deal-card-section-value [data-complete] { color: var(--success); }
-.deal-card-section-value [data-fiscal="pending"], .deal-card-section-hint [data-alert] { color: var(--warning); }
+.deal-card-section-title { font-size: .77rem; font-weight: 700; line-height: 1.25; }
+.deal-card-section-value { grid-column: 2 / -1; grid-row: 2; color: var(--foreground); font-size: .75rem; line-height: 1.3; }
+.deal-card-section-value [data-complete], .deal-card-section-value [data-payment-tone="paid"] { color: var(--success); }
+.deal-card-section-value [data-payment-tone="pending"], .deal-card-section-hint [data-fiscal="pending"],
+.deal-card-section-hint [data-alert] { color: var(--warning); }
 .deal-card-section-value [data-complete] svg { display: inline-block; margin-right: .24em; vertical-align: -.13em; }
 .deal-card-section-hint {
-  grid-column: 3;
-  justify-self: start;
+  grid-column: 2 / -1;
   color: var(--muted-foreground);
   font-size: .68rem;
   line-height: 1.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deal-card-section-chevron { transition: rotate .18s ease-out; }
 }
 .deal-card-section-body {
   display: grid;
