@@ -212,24 +212,25 @@
 .deal-activity-dialog .modal-head p { margin: 8px 0 0; }
 
 .development-dialog.warning-cards-dialog[data-state] {
-  width: min(53rem, calc(100% - 2 * var(--deal-dialog-gutter)));
+  width: min(88rem, calc(100% - 2 * var(--deal-dialog-gutter)));
 }
 
 .warning-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 1.35rem 1.25rem;
   list-style: none;
   padding: 0;
   margin: .75rem 0 0;
 }
 
-.warning-cards-grid > .warning-card { width: min(100%, 25rem); justify-self: center; }
+.warning-cards-grid > .warning-card { width: 100%; min-width: 0; }
+.warning-cards-grid > .warning-card:only-child { max-width: 38rem; justify-self: center; }
 .warning-card > .onboarding-row-wrap { min-width: 0; }
 .warning-card .onboarding-row-tools { inset: -.22rem -.18rem auto auto; }
 .warning-card-content { display: grid; gap: .9rem; }
 
-@container deal-cards (min-width: 39.25rem) {
+@container deal-cards (min-width: 45.25rem) {
   @supports (grid-template-rows: subgrid) {
     .warning-cards-grid > .warning-card,
     .warning-card > .onboarding-row-wrap,
@@ -239,16 +240,15 @@
       gap: .9rem;
       align-items: start;
     }
-    .warning-cards-grid > .warning-card { grid-row: span 7; }
-    .warning-card > .onboarding-row-wrap { grid-row: 1 / 7; align-self: stretch; }
+    .warning-cards-grid > .warning-card { grid-row: span 6; }
+    .warning-card > .onboarding-row-wrap { grid-row: 1 / 6; align-self: stretch; }
     .warning-card-content { grid-row: 1 / -1; align-self: stretch; }
     .warning-card-status { grid-row: 1; }
     .warning-card-content > .development-identity { grid-row: 2; }
-    .warning-card-reason { grid-row: 3; }
-    .warning-card-unblock { grid-row: 4; align-self: stretch; align-content: start; }
-    .warning-card-content > .deal-card-operations { grid-row: 5; }
-    .warning-card-details { grid-row: 6; }
-    .warning-card > .onboarding-details { grid-row: 7; }
+    .warning-card-unblock { grid-row: 3; align-self: stretch; align-content: start; }
+    .warning-card-content > .deal-card-operations { grid-row: 4; }
+    .warning-card-details { grid-row: 5; }
+    .warning-card > .onboarding-details { grid-row: 6; }
   }
 }
 
