@@ -204,7 +204,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
         {diio && <small>Diio · {diio}</small>}
         <small>Adobo · {score ?? 'Sin calcular'}</small>
         {risk && <small className="adobo-pill" data-state={risk}>{risk === 'Por validar' ? risk : 'Riesgo '+risk.toLowerCase()}</small>}
-        {trend && <small className="adobo-pill" data-state={trend}>{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>
+        {trend && <small className="adobo-pill" data-state={trend}>{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>}
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
