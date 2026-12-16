@@ -35,3 +35,17 @@ globalThis.fetch=async(url,opts)=>{
 }
 await tick();await tick()
 assert.equal(reads,4);assert.equal(auth,2);assert.equal(writes,2)
+const {crmId}=await import('./sync.mjs')
+assert.equal(crmId('hubspot_127'),'127')
+assert.equal(crmId('other_127'),undefined)
+assert.equal(crmId('https://app.hubspot.com/contacts/23480943/record/0-3/108'),'108')
+assert.equal(crmId('https://app.hubspot.com/contacts/888/record/0-3/108'),undefined)
+const {resolve}=await import('./sync.mjs')
+let duplicate=false
+globalThis.fetch=async url=>Response.json({results:url.includes('companies/search')?[{id:'7',properties:c},...(duplicate?[{id:'9',properties:c}]:[])]:['1','2'].map(id=>({id,properties:{...d,dealstage:'173990327'}}))})
+for(const ambiguous of [false,true]){
+  duplicate=ambiguous
+  const a=[{...rows[1],unlinked:true,crm_deal_id:undefined}],ds=new Map(),cs=new Map()
+  await resolve(a,ds,cs)
+  assert.deepEqual(plan(a,ds,cs,'2026-12-16').map(x=>x.type),duplicate?[]:['companies'])
+}

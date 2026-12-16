@@ -6,7 +6,17 @@ const key = k=>'diio__'+k
 const valid = id=>/^\d+$/.test(String(id))
 const clean = s=>typeof s==='string'?s.replace(/https?:\/\/\S+|\S+@\S+|\+?\d[\d ()-]{7,}\d/g,'[omitido]').trim().slice(0,8000):undefined
 const num = n=>Number.isFinite(n)?n:undefined
-const domain = s=>s?.trim().toLowerCase().replace(/^www\./,'')
+const domain = s=>s?.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,'')
+const primaryCompany = companies=>{
+  const primary=companies?.filter(c=>c.primary===true||c.is_primary===true)
+  return primary?.length===1?primary[0]:companies?.length===1?companies[0]:null
+}
+export function crmId(raw){
+  const s=String(raw??'').trim()
+  return s.match(/^(?:hubspot[_:-])?(\d+)$/i)?.[1]??s.match(/^https:\/\/app(?:-[a-z]+[0-9]+)?\.hubspot\.com\/contacts\/23480943\/(?:record\/0-3|deal)\/(\d+)\/?$/)?.[1]
+}
+const label=s=>String(s??'').trim().toLowerCase()
+const allowed=d=>['93085851','701738377'].includes(d?.pipeline)
 const day = s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))
 const group = (map,id,row)=>map.set(id,[...(map.get(id)||[]),row])
 const open = items=>Array.isArray(items)?items.filter(i=>i.status==='open'):undefined
@@ -23,12 +33,12 @@ export function plan(rows,ds,cs,today) {
   }
   for(const row of rows){
     const id=String(row.crm_deal_id),d=ds.get(id)
-    if(!d||!['93085851','701738377'].includes(d.pipeline)) continue
-    if(['sale','expansion'].includes(row.goal)) group(sales,id,row)
+    if(!allowed(d)&&!row.accountOnly) continue
+    if(allowed(d)&&['sale','expansion'].includes(row.goal)) group(sales,id,row)
     if(!['retention','expansion'].includes(row.goal)) continue
-    const cid=String(d.hs_primary_associated_company),company=cs.get(cid)
-    const primary=row.companies?.filter(c=>c.primary===true)
-    if(company?.domain && primary?.length===1 && domain(primary[0].domain)===domain(company.domain)) group(clients,cid,row)
+    const cid=String(row.accountOnly||d.hs_primary_associated_company),company=cs.get(cid)
+    const primary=primaryCompany(row.companies)
+    if(company?.domain && primary && domain(primary.domain)===domain(company.domain)) group(clients,cid,row)
   }
   for(const [id,list] of sales){
     if(list.length!==1) continue
@@ -96,6 +106,56 @@ async function read(type,ids,properties){
   }
   return result
 }
+// Only use a unique corporate domain for a missing CRM link.
+const hostOf=o=>domain(primaryCompany(o.companies)?.domain)
+const corporate=h=>/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h||'')&&!/^(gmail|outlook|hotmail|yahoo|icloud|adere|adereso)\./.test(h)
+const exactName=(name,host)=>label(name).replace('('+host+')','').trim()
+async function search(type,filters,properties){
+  const rows=[]
+  let after
+  do{
+    const page=await hs(type+'/search',{limit:200,properties,filterGroups:[{filters}],after})
+    rows.push(...page.results)
+    after=page.paging?.next?.after
+    if(rows.length>9500) throw Error('search limit')
+    await new Promise(resolve=>setTimeout(resolve,260))
+  }while(after)
+  return rows
+}
+export async function resolve(all,ds,cs){
+  const missing=all.filter(o=>o.unlinked&&corporate(hostOf(o)))
+  const hosts=[...new Set(missing.map(hostOf))]
+  const byHost=new Map(),byCompany=new Map()
+  for(let i=0;i<hosts.length;i+=30){
+    const values=hosts.slice(i,i+30).flatMap(h=>[h,'www.'+h])
+    const found=await search('companies',[{propertyName:'domain',operator:'IN',values}],['domain',...accounts.map(key)])
+    for(const row of found) group(byHost,domain(row.properties.domain),row)
+  }
+  const ids=[...byHost.values()].filter(a=>a.length===1).map(a=>String(a[0].id))
+  for(let i=0;i<ids.length;i+=40){
+    const found=await search('deals',[
+      {propertyName:'pipeline',operator:'IN',values:['93085851','701738377']},
+      {propertyName:'hs_primary_associated_company',operator:'IN',values:ids.slice(i,i+40)}
+    ],['dealname','pipeline','dealstage','hs_is_closed','hs_primary_associated_company',...deals.map(key)])
+    for(const row of found) if(allowed(row.properties)) group(byCompany,String(row.properties.hs_primary_associated_company),row)
+  }
+  for(const o of missing){
+    const host=hostOf(o),companies=byHost.get(host)
+    if(companies?.length!==1) continue
+    const company=companies[0],cid=String(company.id),links=byCompany.get(cid)||[]
+    if(!links.length) continue
+    cs.set(cid,company.properties)
+    if(['retention','expansion'].includes(o.goal)&&links.some(l=>l.properties.pipeline==='93085851'&&l.properties.dealstage==='173990327')) o.accountOnly=cid
+    if(o.goal==='retention'||o.stage!=='open') continue
+    const name=exactName(o.name,host)
+    const matches=links.filter(l=>l.properties.hs_is_closed==='false'&&name&&exactName(l.properties.dealname,host)===name)
+    if(matches.length===1){
+      const id=String(matches[0].id)
+      ds.set(id,matches[0].properties);o.crm_deal_id=id
+    }
+  }
+  return {domains:hosts.length,unique:ids.length,linked:byCompany.size,accountOnly:missing.filter(o=>o.accountOnly).length}
+}
 let cache=new Map(),since,previousDay,running=false
 async function sync(){
   const start=Date.now(),today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Coyhaique'}).format(new Date(start))
@@ -111,13 +171,15 @@ async function sync(){
     if(!Array.isArray(page.opportunities)||!('next_cursor' in page)) throw Error('schema')
     for(const o of page.opportunities){
       if(!o.id||++received>50000) throw Error('pagination')
-      const {id,goal,stage,crm_deal_id,companies,updated_at,health_status,probability,forecast_category,close_date}=o
+      const {id,updated_at,health_status,probability,forecast_category,close_date}=o
+      const goal=label(o.goal),stage=label(o.stage),crm_deal_id=crmId(o.crm_deal_id)
+      const companies=Array.isArray(o.companies)?o.companies:o.company?[o.company]:[]
       const names=[o.owner,...(o.contacts||[])].map(person=>person?.name?.trim()).filter(Boolean)
       const redact=s=>names.reduce((text,name)=>text?.replaceAll(name,'[omitido]'),clean(s))
       const narrative_summary=redact(o.narrative_summary)
       const risks=o.risks?.map(({id,status,text,severity,first_seen_on})=>({id,status,text:redact(text),severity,first_seen_on}))
       const pending_items=o.pending_items?.map(({id,status,text,owner,due_on})=>({id,status,text:redact(text),owner,due_on}))
-      rows.set(id,{id,goal,stage,crm_deal_id,companies,risks,pending_items,updated_at,health_status,probability,forecast_category,close_date,narrative_summary})
+      rows.set(id,{id,name:o.name,unlinked:!o.crm_deal_id,goal,stage,crm_deal_id,companies,risks,pending_items,updated_at,health_status,probability,forecast_category,close_date,narrative_summary})
     }
     cursor=page.next_cursor
     if(cursors.has(cursor)) throw Error('cursor')
@@ -125,10 +187,15 @@ async function sync(){
   }while(cursor)
   let written=0
   if(full||received){
-    const all=[...rows.values()]
+    const all=[...rows.values()].map(o=>({...o}))
     const ds=await read('deals',all.map(o=>o.crm_deal_id),['pipeline','hs_primary_associated_company',...deals.map(key)])
     const cs=await read('companies',[...ds.values()].filter(d=>['93085851','701738377'].includes(d.pipeline)).map(d=>d.hs_primary_associated_company),['domain',...accounts.map(key)])
+    const count=f=>all.filter(f).length
+    const stats={total:all.length,ids:count(o=>!!o.crm_deal_id),missing:count(o=>o.unlinked),primary:count(o=>!!primaryCompany(o.companies)?.domain),deals:ds.size,companies:cs.size,sales:count(o=>o.goal==='sale'),retention:count(o=>o.goal==='retention'),expansion:count(o=>o.goal==='expansion'),health:count(o=>!!o.health_status)}
+    console.info('Diio sync sources '+JSON.stringify(stats))
+    const links=await resolve(all,ds,cs)
     const changes=plan(all,ds,cs,today)
+    console.info('Diio sync matches '+JSON.stringify({...links,eligible:count(o=>allowed(ds.get(o.crm_deal_id))),deals:changes.filter(c=>c.type==='deals').length,companies:changes.filter(c=>c.type==='companies').length}))
     for(const {type,id,properties} of changes){
       const saved=await hs(type+'/'+id,{properties},'PATCH')
       if(String(saved.id)!==id) throw Error('write')
