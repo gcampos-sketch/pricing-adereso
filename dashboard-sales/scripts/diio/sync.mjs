@@ -1,7 +1,7 @@
 // Only the Diio opportunity properties are owned by this job.
 import { isMainThread } from 'node:worker_threads'
 const deals = ['salud_de_la_oportunidad','probabilidad_de_cierre','forecast_de_la_oportunidad','fecha_estimada_de_cierre','riesgos_de_la_oportunidad','pendientes_de_la_oportunidad','resumen_de_la_oportunidad']
-const accounts = ['salud_de_la_cuenta','probabilidad_de_retencion','potencial_de_expansion','resumen_de_la_relacion','ultima_actualizacion','tendencia_de_salud','riesgos_criticos_abiertos','pendientes_vencidos_de_adereso','pendientes_vencidos_del_cliente','dias_con_riesgo_abierto']
+const accounts = ['salud_de_la_cuenta_estado','probabilidad_de_retencion','potencial_de_expansion','resumen_de_la_relacion','ultima_actualizacion','tendencia_de_salud','riesgos_criticos_abiertos','pendientes_vencidos_de_adereso','pendientes_vencidos_del_cliente','dias_con_riesgo_abierto']
 const key = k=>'diio__'+k
 const valid = id=>/^\d+$/.test(String(id))
 const clean = s=>typeof s==='string'?s.replace(/https?:\/\/\S+|\S+@\S+|\+?\d[\d ()-]{7,}\d/g,'[omitido]').trim().slice(0,8000):undefined
@@ -64,12 +64,12 @@ export function plan(rows,ds,cs,today) {
       open([...new Map(active.flatMap(o=>o[k]).map(i=>[i.id,i])).values()]):undefined
     const risks=unique('risks'),tasks=unique('pending_items')
     const overdue=owners=>tasks?.some(t=>!['us','them','client','customer'].includes(t.owner))?undefined:tasks?.filter(t=>owners.includes(t.owner)&&day(t.due_on)&&t.due_on<today).length
-    const old=health.indexOf(c.diio__salud_de_la_cuenta),now=health.indexOf(r?.health_status)
+    const old=health.indexOf(c.diio__salud_de_la_cuenta_estado),now=health.indexOf(r?.health_status)
     const trend=old>=0&&now>=0&&updated>last&&Date.parse(r.updated_at)>last?
       (now===old?'Estable':now>old?'Mejorando':'Empeorando'):undefined
     const age=risks?.length===0?0:risks?.every(i=>day(i.first_seen_on))?
       Math.max(0,...risks.map(i=>(Date.parse(today)-Date.parse(i.first_seen_on))/86400000)):undefined
-    diff('companies',id,c,accounts,[r?.health_status,num(r?.probability),es.length===1?num(es[0].probability):'',
+    diff('companies',id,c,accounts,[now>=0?r.health_status:undefined,num(r?.probability),es.length===1?num(es[0].probability):'',
       clean(r?.narrative_summary),new Date(updated).toISOString(),trend,
       risks?.filter(i=>['high','critical'].includes(i.severity)).length,overdue(['us']),overdue(['them','client','customer']),age])
   }
@@ -157,6 +157,30 @@ export async function resolve(all,ds,cs){
   return {domains:hosts.length,unique:ids.length,linked:byCompany.size,accountOnly:missing.filter(o=>o.accountOnly).length}
 }
 let cache=new Map(),since,previousDay,running=false
+// Aggregate type checks only. Never log free text, names or IDs.
+function auditTypes(rows) {
+  const counts={}
+  function observe(k,v,options) {
+    const kind=v==null?'empty':Array.isArray(v)?'array':typeof v
+    const tag=options&&kind==='string'?(options.includes(v)?v:'other'):kind
+    const group=counts[k]??={}
+    group[tag]=(group[tag]??0)+1
+  }
+  for(const o of rows){
+    observe('health',o.health_status,health)
+    observe('forecast',o.forecast_category,['commit','upside','pipeline','best_case','omitted','closed','unclassified'])
+    observe('probability',o.probability)
+    observe('close',o.close_date)
+    observe('updated',o.updated_at)
+    observe('summary',o.narrative_summary)
+    for(const k of ['risks','pending_items']){
+      observe(k,o[k])
+      if(Array.isArray(o[k])) for(const item of o[k]) observe(k+'_text',item?.text)
+    }
+  }
+  console.info('Diio field types '+JSON.stringify(counts))
+}
+
 async function sync(){
   const start=Date.now(),today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Coyhaique'}).format(new Date(start))
   const full=!since||today!==previousDay
@@ -169,6 +193,7 @@ async function sync(){
     if(cursor) query.set('cursor',cursor)
     const page=await diio('/v2/opportunities?'+query)
     if(!Array.isArray(page.opportunities)||!('next_cursor' in page)) throw Error('schema')
+    if(full) auditTypes(page.opportunities)
     for(const o of page.opportunities){
       if(!o.id||++received>50000) throw Error('pagination')
       const {id,updated_at,health_status,probability,forecast_category,close_date}=o

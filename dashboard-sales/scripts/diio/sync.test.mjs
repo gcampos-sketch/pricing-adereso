@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {plan,tick} from './sync.mjs'
 const d={pipeline:'93085851',hs_primary_associated_company:'7'}
-const c={domain:'example.com',diio__salud_de_la_cuenta:'green',diio__ultima_actualizacion:'2026-12-01T00:00:00Z'}
+const c={domain:'example.com',diio__salud_de_la_cuenta_estado:'green',diio__ultima_actualizacion:'2026-12-01T00:00:00Z'}
 const rows=['expansion','retention'].map((goal,i)=>({id:'a'+i,crm_deal_id:String(i+1),stage:'open',goal,companies:[{primary:true,domain:'example.com'}],probability:0,health_status:'red',updated_at:'2026-12-15T10:00:00Z',risks:[{id:'r',status:'open',severity:'high',first_seen_on:'2026-12-10'}],pending_items:[{id:'t',status:'open',owner:'us',due_on:'2026-12-11'}]}))
 const run=(items=rows,company=c,deal=d)=>plan(items,new Map([['1',deal],['2',deal]]),new Map([['7',company]]),'2026-12-16')
 const [sale,account]=run()
@@ -49,3 +49,8 @@ for(const ambiguous of [false,true]){
   await resolve(a,ds,cs)
   assert.deepEqual(plan(a,ds,cs,'2026-12-16').map(x=>x.type),duplicate?[]:['companies'])
 }
+
+assert.equal(account.properties.diio__salud_de_la_cuenta_estado,'red')
+assert(!('diio__salud_de_la_cuenta' in account.properties))
+assert(!('salud' in account.properties))
+assert(!('diio__salud_de_la_cuenta_estado' in run(rows.map(o=>({...o,health_status:'unknown'})))[1].properties))

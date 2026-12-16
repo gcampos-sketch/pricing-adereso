@@ -42,7 +42,7 @@ const adoboFields = {
   adobo_ultima_actualizacion: 'Última actualización',
 };
 const companyOpportunity = {
-  diio__salud_de_la_cuenta: 'Salud de la cuenta',
+  diio__salud_de_la_cuenta_estado: 'Salud de la cuenta',
   diio__tendencia_de_salud: 'Tendencia',
   diio__probabilidad_de_retencion: 'Probabilidad de retención',
   diio__potencial_de_expansion: 'Potencial de expansión',
