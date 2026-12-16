@@ -186,6 +186,10 @@ function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId
 function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & {
   portalId: string; expanded?: boolean; pin?: PinControl;
 }) {
+  const adobo = company.adobo ?? [];
+  const score = adobo.find(item => item.label === 'Salud empresa')?.value;
+  const trend = adobo.find(item => item.label === 'Tendencia salud')?.value;
+  const diio = company.opportunity?.find(item => item.label === 'Salud de la cuenta')?.value;
   return <div className="client-progress-card" data-pin={Boolean(pin)}>
     {pin && <PinButton pin={pin} name={company.name} />}
     <details className="client-progress-item" open={expanded}>
@@ -194,6 +198,8 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
       <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio en servicio' : 'negocios en servicio'}</small>
       <span className="cp-company-tags">
         <small>Salud CS · {company.health || 'Sin dato'}</small>
+        {diio && <small>Diio · {diio}</small>}
+        <small>Adobo · {score ?? 'Sin calcular'}{score && trend ? ' · '+trend : ''}</small>
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
@@ -211,6 +217,13 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
         <Signal diio label="Plan de acción" value={company.riskPlan ?? null} />
         <Signal diio label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
+      <section className="cp-opportunity" aria-label="Adobo Salud empresa">
+        <header><strong>Adobo Salud empresa</strong><span>{score ?? 'Sin calcular'}</span></header>
+        {adobo.some(item => item.label !== 'Salud empresa') && <dl className="client-progress-signals">
+          {adobo.filter(item => item.label !== 'Salud empresa').map(item =>
+            <Signal key={item.label} label={item.label} value={item.value} />)}
+        </dl>}
+      </section>
       <OpportunityPanel fields={company.opportunity} account />
       {rows[0] && <DiioDetail id={rows[0].id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="company" id={company.id} />

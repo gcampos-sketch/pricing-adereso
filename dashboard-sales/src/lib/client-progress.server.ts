@@ -33,6 +33,14 @@ const dealOpportunity = {
   diio__pendientes_de_la_oportunidad: 'Pendientes',
   diio__resumen_de_la_oportunidad: 'Resumen',
 };
+const adoboFields = {
+  adobo_salud_empresa: 'Salud empresa',
+  adobo_tendencia_salud: 'Tendencia salud',
+  adobo_nivel_de_riesgo: 'Nivel de riesgo',
+  adobo_motivos_de_riesgo: 'Motivos de riesgo',
+  adobo_accion_recomendada: 'Acción recomendada',
+  adobo_ultima_actualizacion: 'Última actualización',
+};
 const companyOpportunity = {
   diio__salud_de_la_cuenta: 'Salud de la cuenta',
   diio__tendencia_de_salud: 'Tendencia',
@@ -50,8 +58,13 @@ function opportunityFields(props: Props, schema: Record<string,string>) {
   return Object.entries(schema).flatMap(([key,label]) => {
     const raw = field(props,key);
     if (!raw) return [];
+    if (key === 'adobo_salud_empresa') {
+      const score = Number(raw);
+      if (!Number.isFinite(score) || score < 0 || score > 100) return [];
+      return [{label,value:score.toLocaleString('es-CL',{maximumFractionDigits:1})+'/100'}];
+    }
     let value = raw;
-    if (key === 'diio__fecha_estimada_de_cierre' || key === 'diio__ultima_actualizacion') {
+    if (key === 'diio__fecha_estimada_de_cierre' || key === 'diio__ultima_actualizacion' || key === 'adobo_ultima_actualizacion') {
       const date = new Date(/^\d{13}$/.test(raw) ? Number(raw) : raw);
       if (!Number.isFinite(date.valueOf())) return [];
       const onlyDay = key === 'diio__fecha_estimada_de_cierre' || raw.length === 10;
@@ -107,7 +120,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: [...Object.keys(companyOpportunity), 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
+          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunity), 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -267,6 +280,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: resolveCsm(field(properties, 'csm', csmLabels)),
       opportunity: opportunityFields(properties,companyOpportunity),
+      adobo: opportunityFields(properties,adoboFields),
       health: field(properties, 'salud', healthLabels),
       employees: companyMetric(properties, 'numberofemployees'),
       mrrUsd: companyMetric(properties, 'mrr_neto'),

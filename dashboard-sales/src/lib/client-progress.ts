@@ -73,6 +73,7 @@ export type ClientProgressCompany = {
   id: string;
   name: string;
   csm: string | null;
+  adobo?: {label:string; value:string}[];
   health: string | null;
   employees: number | null;
   mrrUsd: number | null;
