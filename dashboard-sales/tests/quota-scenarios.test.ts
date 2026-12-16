@@ -62,6 +62,20 @@ test('comparison uses live outcomes while retaining the saved projection and unk
  expect(compareQuotaScenario(saved,report([won]),Date.parse('2027-02-01')).rows[0]?.status).toBe('Sin dato actual');
  expect(compareQuotaScenario(saved,report(),Date.parse('2027-02-01')).finished).toBe(true);
 });
+test('scenario products use the saved value or the latest report for older snapshots',()=>{
+ const productsAtSave = 'Desk;Studio';
+ const saved = buildQuotaScenario(report([won,{...chosen,productToHire:productsAtSave}]),input,'2026-11-13T12:00:00Z');
+ const latest = report([won,{...chosen,productToHire:'Desk;Voice'}]);
+ const [savedDeal] = saved.deals;
+ const {productToHire, ...legacyDeal} = savedDeal!;
+ const legacy = {...saved,deals:[legacyDeal]};
+
+ expect(productToHire).toBe(productsAtSave);
+ expect(compareQuotaScenario(saved,latest).rows[0]?.productToHire).toBe(productsAtSave);
+ expect(compareQuotaScenario(legacy,latest).rows[0]?.productToHire).toBe('Desk;Voice');
+ expect(compareQuotaScenario(legacy,report([won])).rows[0]?.productToHire).toBeUndefined();
+ expect(compareQuotaScenario({...saved,deals:[{...savedDeal!,productToHire:null}]},latest).rows[0]?.productToHire).toBeNull();
+});
 test('ongoing completion uses the saved target and recognized results through the report day',()=>{
  const saved=buildQuotaScenario(report(),input,'2026-11-13T12:00:00Z');
  const live={...report([
