@@ -1,0 +1,153 @@
+// Only the Diio opportunity properties are owned by this job.
+import { isMainThread } from 'node:worker_threads'
+const deals = ['salud_de_la_oportunidad','probabilidad_de_cierre','forecast_de_la_oportunidad','fecha_estimada_de_cierre','riesgos_de_la_oportunidad','pendientes_de_la_oportunidad','resumen_de_la_oportunidad']
+const accounts = ['salud_de_la_cuenta','probabilidad_de_retencion','potencial_de_expansion','resumen_de_la_relacion','ultima_actualizacion','tendencia_de_salud','riesgos_criticos_abiertos','pendientes_vencidos_de_adereso','pendientes_vencidos_del_cliente','dias_con_riesgo_abierto']
+const key = k=>'diio__'+k
+const valid = id=>/^\d+$/.test(String(id))
+const clean = s=>typeof s==='string'?s.replace(/https?:\/\/\S+|\S+@\S+|\+?\d[\d ()-]{7,}\d/g,'[omitido]').trim().slice(0,8000):undefined
+const num = n=>Number.isFinite(n)?n:undefined
+const domain = s=>s?.trim().toLowerCase().replace(/^www\./,'')
+const day = s=>/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))
+const group = (map,id,row)=>map.set(id,[...(map.get(id)||[]),row])
+const open = items=>Array.isArray(items)?items.filter(i=>i.status==='open'):undefined
+const health = ['red','yellow','green']
+export function plan(rows,ds,cs,today) {
+  const changes=[],sales=new Map(),clients=new Map()
+  function diff(type,id,props,names,values) {
+    const properties={}
+    names.forEach((name,i)=>{
+      const k=key(name),v=values[i]
+      if(v!=null && String(v)!==String(props[k]??'')) properties[k]=String(v)
+    })
+    if(Object.keys(properties).length) changes.push({type,id,properties})
+  }
+  for(const row of rows){
+    const id=String(row.crm_deal_id),d=ds.get(id)
+    if(!d||!['93085851','701738377'].includes(d.pipeline)) continue
+    if(['sale','expansion'].includes(row.goal)) group(sales,id,row)
+    if(!['retention','expansion'].includes(row.goal)) continue
+    const cid=String(d.hs_primary_associated_company),company=cs.get(cid)
+    const primary=row.companies?.filter(c=>c.primary===true)
+    if(company?.domain && primary?.length===1 && domain(primary[0].domain)===domain(company.domain)) group(clients,cid,row)
+  }
+  for(const [id,list] of sales){
+    if(list.length!==1) continue
+    const o=list[0]
+    diff('deals',id,ds.get(id),deals,[o.health_status,num(o.probability),o.forecast_category,
+      day(o.close_date)?o.close_date:undefined,
+      open(o.risks)?.map(r=>[r.severity,clean(r.text)].filter(Boolean).join(' · ')).join('\n').slice(0,12000),
+      open(o.pending_items)?.map(i=>[i.owner,i.due_on,clean(i.text)].filter(Boolean).join(' · ')).join('\n').slice(0,12000),clean(o.narrative_summary)])
+  }
+  for(const [id,list] of clients){
+    const active=list.filter(o=>o.stage==='open'),c=cs.get(id)
+    if(!active.length) {
+      // Keep the last retention snapshot, but stop reporting open work.
+      diff('companies',id,c,accounts,[undefined,undefined,'',undefined,undefined,undefined,0,0,0,0])
+      continue
+    }
+    const rs=active.filter(o=>o.goal==='retention'),es=active.filter(o=>o.goal==='expansion')
+    const r=rs.length===1?rs[0]:undefined
+    const updated=Math.max(...active.map(o=>Date.parse(o.updated_at)))
+    const last=Date.parse(c.diio__ultima_actualizacion)
+    if(!Number.isFinite(updated)||updated<last) continue
+    const unique=k=>active.every(o=>Array.isArray(o[k])&&o[k].every(i=>i.id))?
+      open([...new Map(active.flatMap(o=>o[k]).map(i=>[i.id,i])).values()]):undefined
+    const risks=unique('risks'),tasks=unique('pending_items')
+    const overdue=owners=>tasks?.some(t=>!['us','them','client','customer'].includes(t.owner))?undefined:tasks?.filter(t=>owners.includes(t.owner)&&day(t.due_on)&&t.due_on<today).length
+    const old=health.indexOf(c.diio__salud_de_la_cuenta),now=health.indexOf(r?.health_status)
+    const trend=old>=0&&now>=0&&updated>last&&Date.parse(r.updated_at)>last?
+      (now===old?'Estable':now>old?'Mejorando':'Empeorando'):undefined
+    const age=risks?.length===0?0:risks?.every(i=>day(i.first_seen_on))?
+      Math.max(0,...risks.map(i=>(Date.parse(today)-Date.parse(i.first_seen_on))/86400000)):undefined
+    diff('companies',id,c,accounts,[r?.health_status,num(r?.probability),es.length===1?num(es[0].probability):'',
+      clean(r?.narrative_summary),new Date(updated).toISOString(),trend,
+      risks?.filter(i=>['high','critical'].includes(i.severity)).length,overdue(['us']),overdue(['them','client','customer']),age])
+  }
+  return changes
+}
+
+const env=process.env
+let token,expires=0
+async function request(url,body,bearer,method=body?'POST':'GET'){
+  const response=await fetch(url,{method,redirect:'error',signal:AbortSignal.timeout(20000),
+    headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},
+    body:body?JSON.stringify(body):undefined})
+  if(!response.ok) throw new Error((url.startsWith('https://api.hubapi.com')?'HubSpot':'Diio')+' '+response.status)
+  return response.json()
+}
+async function diio(path){
+  const base='https://'+env.DIIO_SUBDOMAIN+'.diio.com/api/external'
+  for(let i=0;i<2;i++){
+    if(!token||expires<Date.now()){
+      token=(await request(base+'/refresh_token',{client_id:env.DIIO_CLIENT_ID,client_secret:env.DIIO_CLIENT_SECRET,refresh_token:env.DIIO_REFRESH_TOKEN})).access_token
+      if(!token) throw Error('auth')
+      expires=Date.now()+3000000
+    }
+    try{return await request(base+path,null,token)}
+    catch(e){if(i||e.message!=='Diio 401') throw e; token=null}
+  }
+}
+const hs=(path,body,method)=>request('https://api.hubapi.com/crm/v3/objects/'+path,body,env.HUBSPOT_ACCESS_TOKEN,method)
+async function read(type,ids,properties){
+  const result=new Map(),keys=[...new Set(ids.filter(valid).map(String))]
+  for(let i=0;i<keys.length;i+=100){
+    const page=await hs(type+'/batch/read',{inputs:keys.slice(i,i+100).map(id=>({id})),properties})
+    for(const row of page.results) result.set(String(row.id),row.properties)
+  }
+  return result
+}
+let cache=new Map(),since,previousDay,running=false
+async function sync(){
+  const start=Date.now(),today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Coyhaique'}).format(new Date(start))
+  const full=!since||today!==previousDay
+  const rows=full?new Map():new Map(cache)
+  const query=new URLSearchParams({limit:'100',associations:'company,contacts,risks,pending_items'})
+  if(!full) query.set('updated_since',since)
+  let cursor,received=0
+  const cursors=new Set()
+  do{
+    if(cursor) query.set('cursor',cursor)
+    const page=await diio('/v2/opportunities?'+query)
+    if(!Array.isArray(page.opportunities)||!('next_cursor' in page)) throw Error('schema')
+    for(const o of page.opportunities){
+      if(!o.id||++received>50000) throw Error('pagination')
+      const {id,goal,stage,crm_deal_id,companies,updated_at,health_status,probability,forecast_category,close_date}=o
+      const names=[o.owner,...(o.contacts||[])].map(person=>person?.name?.trim()).filter(Boolean)
+      const redact=s=>names.reduce((text,name)=>text?.replaceAll(name,'[omitido]'),clean(s))
+      const narrative_summary=redact(o.narrative_summary)
+      const risks=o.risks?.map(({id,status,text,severity,first_seen_on})=>({id,status,text:redact(text),severity,first_seen_on}))
+      const pending_items=o.pending_items?.map(({id,status,text,owner,due_on})=>({id,status,text:redact(text),owner,due_on}))
+      rows.set(id,{id,goal,stage,crm_deal_id,companies,risks,pending_items,updated_at,health_status,probability,forecast_category,close_date,narrative_summary})
+    }
+    cursor=page.next_cursor
+    if(cursors.has(cursor)) throw Error('cursor')
+    cursors.add(cursor)
+  }while(cursor)
+  let written=0
+  if(full||received){
+    const all=[...rows.values()]
+    const ds=await read('deals',all.map(o=>o.crm_deal_id),['pipeline','hs_primary_associated_company',...deals.map(key)])
+    const cs=await read('companies',[...ds.values()].filter(d=>['93085851','701738377'].includes(d.pipeline)).map(d=>d.hs_primary_associated_company),['domain',...accounts.map(key)])
+    const changes=plan(all,ds,cs,today)
+    for(const {type,id,properties} of changes){
+      const saved=await hs(type+'/'+id,{properties},'PATCH')
+      if(String(saved.id)!==id) throw Error('write')
+      written++
+      await new Promise(resolve=>setTimeout(resolve,180))
+    }
+  }
+  cache=rows; since=new Date(start-60000).toISOString(); previousDay=today
+  console.info('Diio sync',{full,received,written})
+}
+export async function tick(){
+  if(running) return
+  running=true
+  try{await sync()}catch(e){console.error('Diio sync failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check configuration or schema')}
+  finally{running=false}
+}
+if(isMainThread&&env.DIIO_SYNC_ENABLED==='true'){
+  if(/^[a-z0-9-]+$/.test(env.DIIO_SUBDOMAIN||'')&&env.DIIO_CLIENT_ID&&env.DIIO_CLIENT_SECRET&&env.DIIO_REFRESH_TOKEN&&env.HUBSPOT_ACCESS_TOKEN){
+    setInterval(tick,300000).unref()
+    setTimeout(tick,5000).unref()
+  }else console.warn('Diio sync inactive: missing configuration')
+}
