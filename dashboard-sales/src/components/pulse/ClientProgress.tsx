@@ -83,6 +83,23 @@ function Project({ project, company, portalId, expanded, pin }: {
   </details></div>;
 }
 
+function OpportunityPanel({ fields, account = false }: {
+  fields: ClientProgressProject['opportunity']; account?: boolean;
+}) {
+  const health = fields?.find(f => f.label.startsWith('Salud de la '));
+  const details = fields?.filter(f => f !== health) ?? [];
+  const title = account ? 'Retención y expansión' : 'Negociación comercial';
+  return <section className="cp-opportunity" aria-label={'Diio Oportunidades · '+title}>
+    <header><strong>Diio Oportunidades</strong><span>{title}</span>
+      {health && <b>{health.value}</b>}
+      {!fields?.length && <span>Sin datos en HubSpot</span>}
+    </header>
+    {details.length > 0 && <dl className="client-progress-signals">
+      {details.map(item => <Signal key={item.label} label={item.label} value={item.value} />)}
+    </dl>}
+  </section>;
+}
+
 function ProjectBody({ project, company, portalId, compact }: ProjectRow & { portalId: string; compact?: boolean }) {
   return <div className="client-progress-body">
       {!compact && <ProjectPeople record={project} />}
@@ -130,6 +147,7 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
         <Signal diio label="Canales a conectar" value={project.channels.join(', ') || null} />
         {Object.entries(kpiFields).map(([key, label]) => <Signal diio key={key} label={label} value={project.kpi?.[key]} />)}
       </dl>
+      <OpportunityPanel fields={project.opportunity} />
       <DiioDetail id={project.id} name={project.name} />
       {company && <DiioDetail id={project.id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="deal" id={project.id} />
@@ -184,7 +202,6 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
     <div className="client-progress-body">
       <dl className="client-progress-signals">
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
-        <Signal label="Salud de la empresa · HubSpot" value={company.health} />
         <Signal label="Empleados" value={company.employees} />
         <Signal label="MRR neto mensual" value={company.mrrUsd === null ? null : usd.format(company.mrrUsd)} />
         <Signal diio label="Incidencia crítica" value={company.criticalIncident} />
@@ -194,6 +211,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
         <Signal diio label="Plan de acción" value={company.riskPlan ?? null} />
         <Signal diio label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
+      <OpportunityPanel fields={company.opportunity} account />
       {rows[0] && <DiioDetail id={rows[0].id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="company" id={company.id} />
       <footer><HubSpotLink portalId={portalId} object="0-2" id={company.id} /></footer>
