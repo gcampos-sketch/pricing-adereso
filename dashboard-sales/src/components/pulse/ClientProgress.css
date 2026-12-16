@@ -407,3 +407,18 @@
 @media (max-width:540px) {
   .client-progress .cp-opportunity > header > :last-child { width:100%; }
 }
+
+.client-progress .cp-company-tags .adobo-pill {
+  --tone:#637083;
+  display:inline-flex; align-items:center; gap:.4em; white-space:nowrap;
+  border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);
+  background:color-mix(in srgb,var(--tone) 12%,transparent);
+  color:inherit; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600;
+}
+.adobo-pill::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--tone); }
+.client-progress .cp-company-tags .adobo-pill:is([data-state="Bajo"],[data-state="Mejora"]) { --tone:#16a56c; }
+.client-progress .cp-company-tags .adobo-pill:is([data-state="Medio"],[data-state="Estable"]) { --tone:#dc9914; }
+.client-progress .cp-company-tags .adobo-pill:is([data-state="Alto"],[data-state="Empeora"]) { --tone:#e44955; }
+.client-progress .adobo-action { padding:12px 14px; border-radius:10px; background:color-mix(in srgb,currentColor 5%,transparent); margin-top:12px; overflow-wrap:anywhere; }
+.client-progress .adobo-action strong { font-size:13px; }
+.client-progress .adobo-action p { margin:4px 0 0; font-size:14px; line-height:1.5; white-space:pre-line; }
