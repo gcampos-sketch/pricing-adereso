@@ -29,6 +29,7 @@ WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/dashboard-sales/.output ./.output
 COPY --from=build --chown=node:node /app/private-hub ./private-hub
+COPY --chown=node:node dashboard-sales/scripts/diio/sync.mjs ./diio-sync.mjs
 USER node
 EXPOSE 3000
-CMD ["node", ".output/server/index.mjs"]
+CMD ["node", "--import", "./diio-sync.mjs", ".output/server/index.mjs"]

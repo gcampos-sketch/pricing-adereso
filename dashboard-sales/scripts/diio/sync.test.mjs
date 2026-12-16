@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import {plan,tick} from './sync.mjs'
+const d={pipeline:'93085851',hs_primary_associated_company:'7'}
+const c={domain:'example.com',diio__salud_de_la_cuenta:'green',diio__ultima_actualizacion:'2026-12-01T00:00:00Z'}
+const rows=['expansion','retention'].map((goal,i)=>({id:'a'+i,crm_deal_id:String(i+1),stage:'open',goal,companies:[{primary:true,domain:'example.com'}],probability:0,health_status:'red',updated_at:'2026-12-15T10:00:00Z',risks:[{id:'r',status:'open',severity:'high',first_seen_on:'2026-12-10'}],pending_items:[{id:'t',status:'open',owner:'us',due_on:'2026-12-11'}]}))
+const run=(items=rows,company=c,deal=d)=>plan(items,new Map([['1',deal],['2',deal]]),new Map([['7',company]]),'2026-12-16')
+const [sale,account]=run()
+assert.equal(sale.properties.diio__probabilidad_de_cierre,'0')
+assert.equal(account.properties.diio__riesgos_criticos_abiertos,'1')
+assert.equal(account.properties.diio__pendientes_vencidos_de_adereso,'1')
+assert.equal(account.properties.diio__dias_con_riesgo_abierto,'6')
+assert.equal(account.properties.diio__tendencia_de_salud,'Empeorando')
+assert.equal(run(rows,{domain:'other.com'}).length,1)
+assert.equal(run(rows,c,{...d,pipeline:'0'}).length,0)
+assert.equal(run(rows,c,{...d,pipeline:'701738377'}).length,2)
+assert.equal(run([...rows,{...rows[0],id:'b'}]).length,1)
+assert.equal(run(rows,{...c,...account.properties},{...d,...sale.properties}).length,0)
+Object.assign(process.env,{DIIO_SUBDOMAIN:'test',DIIO_CLIENT_ID:'id',DIIO_CLIENT_SECRET:'test',DIIO_REFRESH_TOKEN:'test',HUBSPOT_ACCESS_TOKEN:'test'})
+let reads=0,writes=0,auth=0
+globalThis.fetch=async(url,opts)=>{
+  const ok=v=>Response.json(v)
+  if(url.endsWith('/refresh_token')){auth++;return ok({access_token:'test'})}
+  if(url.includes('/v2/opportunities')){
+    reads++
+    if(reads===1)return new Response(null,{status:401})
+    if(reads===2)return ok({opportunities:[rows[0]],next_cursor:'second'})
+    if(reads===3){assert.match(url,/cursor=second/);return ok({opportunities:[rows[1]],next_cursor:null})}
+    assert.match(url,/updated_since=/);return ok({opportunities:[],next_cursor:null})
+  }
+  if(url.endsWith('batch/read'))return ok({results:JSON.parse(opts.body).inputs.map(({id})=>({id,properties:id==='7'?c:d}))})
+  assert.equal(opts.method,'PATCH')
+  assert(Object.keys(JSON.parse(opts.body).properties).every(k=>k.startsWith('diio__')))
+  writes++
+  return ok({id:url.split('/').pop()})
+}
+await tick();await tick()
+assert.equal(reads,4);assert.equal(auth,2);assert.equal(writes,2)
