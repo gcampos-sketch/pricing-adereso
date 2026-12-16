@@ -383,3 +383,27 @@
 @media (max-width: 850px), (max-height: 550px) {
   .pulse-main:has(> .client-progress.project-delivery) > .filter-panel-compact { position:static }
 }
+
+.client-progress .cp-opportunity {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  overflow-wrap: anywhere;
+}
+.client-progress .cp-opportunity > header {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 12px;
+  font-size:.83rem;
+}
+.client-progress .cp-opportunity > header span { color:var(--muted-foreground); }
+.client-progress .cp-opportunity > header > :last-child { margin-inline-start:auto; }
+.client-progress .cp-opportunity > dl { margin:12px 0 0; }
+.client-progress .cp-opportunity dd { white-space:pre-line; }
+@media (max-width:540px) {
+  .client-progress .cp-opportunity > header > :last-child { width:100%; }
+}
