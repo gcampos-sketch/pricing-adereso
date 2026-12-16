@@ -188,6 +188,9 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
 }) {
   const adobo = company.adobo ?? [];
   const score = adobo.find(item => item.label === 'Salud empresa')?.value;
+  const risk = adobo.find(item => item.label === 'Nivel de riesgo')?.value;
+  const action = adobo.find(item => item.label === 'Acción recomendada')?.value;
+  const detail = adobo.filter(item => !['Salud empresa','Acción recomendada','Nivel de riesgo','Tendencia salud'].includes(item.label));
   const trend = adobo.find(item => item.label === 'Tendencia salud')?.value;
   const diio = company.opportunity?.find(item => item.label === 'Salud de la cuenta')?.value;
   return <div className="client-progress-card" data-pin={Boolean(pin)}>
@@ -199,13 +202,23 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
       <span className="cp-company-tags">
         <small>Salud CS · {company.health || 'Sin dato'}</small>
         {diio && <small>Diio · {diio}</small>}
-        <small>Adobo · {score ?? 'Sin calcular'}{score && trend ? ' · '+trend : ''}</small>
+        <small>Adobo · {score ?? 'Sin calcular'}</small>
+        {risk && <small className="adobo-pill" data-state={risk}>{risk === 'Por validar' ? risk : 'Riesgo '+risk.toLowerCase()}</small>}
+        {trend && <small className="adobo-pill" data-state={trend}>{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>}
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
       </span>
     </summary>
     <div className="client-progress-body">
+      <section className="cp-opportunity" aria-label="Adobo Salud empresa">
+        <header><strong>Adobo Salud empresa</strong><span>{score ?? 'Sin calcular'}</span></header>
+        {action && <div className="adobo-action"><strong>Acción recomendada</strong><p>{action}</p></div>}
+        {detail.length > 0 && <dl className="client-progress-signals">
+          {detail.map(item =>
+            <Signal key={item.label} label={item.label} value={item.value} />)}
+        </dl>}
+      </section>
       <dl className="client-progress-signals">
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
         <Signal label="Empleados" value={company.employees} />
@@ -217,13 +230,6 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
         <Signal diio label="Plan de acción" value={company.riskPlan ?? null} />
         <Signal diio label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
-      <section className="cp-opportunity" aria-label="Adobo Salud empresa">
-        <header><strong>Adobo Salud empresa</strong><span>{score ?? 'Sin calcular'}</span></header>
-        {adobo.some(item => item.label !== 'Salud empresa') && <dl className="client-progress-signals">
-          {adobo.filter(item => item.label !== 'Salud empresa').map(item =>
-            <Signal key={item.label} label={item.label} value={item.value} />)}
-        </dl>}
-      </section>
       <OpportunityPanel fields={company.opportunity} account />
       {rows[0] && <DiioDetail id={rows[0].id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="company" id={company.id} />
