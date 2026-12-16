@@ -35,3 +35,8 @@ globalThis.fetch=async(url,opts)=>{
 }
 await tick();await tick()
 assert.equal(reads,4);assert.equal(auth,2);assert.equal(writes,2)
+const {crmId}=await import('./sync.mjs')
+assert.equal(crmId('hubspot_127'),'127')
+assert.equal(crmId('other_127'),undefined)
+assert.equal(crmId('https://app.hubspot.com/contacts/23480943/record/0-3/108'),'108')
+assert.equal(crmId('https://app.hubspot.com/contacts/888/record/0-3/108'),undefined)
