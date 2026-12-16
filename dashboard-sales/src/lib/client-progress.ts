@@ -34,6 +34,7 @@ export function portfolioMrr(rows: readonly { id: string; stage: ClientProgressS
 }
 
 export type ClientProgressProject = {
+  opportunity?: {label:string; value:string}[];
   useCases?: string | null;
   diio?: import('./diio-use-cases').DiioSummary;
   kpi?: Record<string, string | null>;
@@ -64,6 +65,7 @@ export type ClientProgressProject = {
 };
 
 export type ClientProgressCompany = {
+  opportunity?: {label:string; value:string}[];
   adoption?: string | null;
   retention?: string | null;
   riskReason?: string | null;
