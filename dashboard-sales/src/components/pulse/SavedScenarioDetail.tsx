@@ -131,9 +131,21 @@ export function SavedScenarioDetail({ saved, compared, role, onRenamed }: {
         <div className="scenario-saved-baseline">Base guardada {money(saved.baseline)} + selección {money(saved.contribution)} · cuota {money(saved.quota)} · informe de {new Date(saved.reportAt).toLocaleString('es-CL')}</div>
         {compared.rows.map(deal => {
           const planned = scenarioTimingLabel({ simulationMonth: deal.simulatedCloseMonth, simulationQuarter: deal.simulatedCloseQuarter });
+          const products = [...new Set((deal.productToHire ?? '').split(';').map(product => product.trim()).filter(Boolean))];
           return (
             <div className="scenario-history-deal" key={deal.id}>
-              <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} ↗</a>
+              <div className="min-w-0 [overflow-wrap:anywhere] [@media(max-width:700px)]:col-span-full [.scenario-drawer_&]:col-span-full">
+                <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} ↗</a>
+                {products.length > 0 && (
+                  <ul aria-label="Productos a contratar" role="list" className="mt-1 flex flex-wrap gap-1">
+                    {products.map(product => (
+                      <li key={product} className="max-w-full rounded-full border border-[var(--line)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] leading-none">
+                        {product}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <span>
                 {deal.status}
                 {planned && <small className="scenario-date-comparison">
