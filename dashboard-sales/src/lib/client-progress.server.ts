@@ -24,8 +24,51 @@ const productField = 'productos_a_contratar';
 const channelField = 'canales_a_conectar';
 const planField = 'plan_de_bot';
 
+const dealOpportunity = {
+  diio__salud_de_la_oportunidad: 'Salud de la negociación',
+  diio__probabilidad_de_cierre: 'Probabilidad de cierre',
+  diio__forecast_de_la_oportunidad: 'Forecast',
+  diio__fecha_estimada_de_cierre: 'Cierre estimado',
+  diio__riesgos_de_la_oportunidad: 'Riesgos',
+  diio__pendientes_de_la_oportunidad: 'Pendientes',
+  diio__resumen_de_la_oportunidad: 'Resumen',
+};
+const companyOpportunity = {
+  diio__salud_de_la_cuenta: 'Salud de la cuenta',
+  diio__tendencia_de_salud: 'Tendencia',
+  diio__probabilidad_de_retencion: 'Probabilidad de retención',
+  diio__potencial_de_expansion: 'Potencial de expansión',
+  diio__riesgos_criticos_abiertos: 'Riesgos críticos abiertos',
+  diio__dias_con_riesgo_abierto: 'Días con riesgo abierto',
+  diio__pendientes_vencidos_de_adereso: 'Vencidos de Adereso',
+  diio__pendientes_vencidos_del_cliente: 'Vencidos del cliente',
+  diio__ultima_actualizacion: 'Actualización de Diio',
+  diio__resumen_de_la_relacion: 'Resumen de la relación',
+};
+
+function opportunityFields(props: Props, schema: Record<string,string>) {
+  return Object.entries(schema).flatMap(([key,label]) => {
+    const raw = field(props,key);
+    if (!raw) return [];
+    let value = raw;
+    if (key === 'diio__fecha_estimada_de_cierre' || key === 'diio__ultima_actualizacion') {
+      const date = new Date(/^\d{13}$/.test(raw) ? Number(raw) : raw);
+      if (!Number.isFinite(date.valueOf())) return [];
+      const onlyDay = key === 'diio__fecha_estimada_de_cierre' || raw.length === 10;
+      value = new Intl.DateTimeFormat('es-CL', onlyDay
+        ? { dateStyle:'medium', timeZone:'UTC' }
+        : { dateStyle:'medium', timeStyle:'short', timeZone:'America/Coyhaique' }).format(date);
+    }
+    if (key.startsWith('diio__salud_')) {
+      const labels = new Map([['green','Sana'],['yellow','Requiere atención'],['red','Crítica']]);
+      value = labels.get(raw.toLowerCase()) ?? raw;
+    }
+    return [{label,value}];
+  });
+}
+
 const dealProperties = [...new Set([
-  ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs', 'status_proyecto', 'motivo_del_score_de_implementacion',
+  ...Object.keys(dealOpportunity), ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs', 'status_proyecto', 'motivo_del_score_de_implementacion',
   'dealname', 'dealstage', 'pipeline', 'hubspot_owner_id', VIABILITY, VIABILITY_REASON, ONBOARDING,
   ONBOARDING_SUMMARY, 'pm', 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega',
   productField, channelField, planField, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
@@ -64,7 +107,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: ['name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
+          properties: [...Object.keys(companyOpportunity), 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -138,7 +181,7 @@ async function readStartHistory(projects: ClientProgressProject[]) {
   }
 }
 
-const CACHE = 'client-progress/v10';
+const CACHE = 'client-progress/v11';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -194,7 +237,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       const links = associations[id];
       if (!links) throw Error('Faltan asociaciones para el negocio.');
       return {
-        id, stage, entries,
+        id, stage, entries, opportunity: opportunityFields(properties,dealOpportunity),
         useCases: field(properties, DIIO_USE_CASES), diio: diioSummary(properties),
         kpi: Object.fromEntries(Object.keys(kpiFields).map(key => [key, field(properties, key)])),
         projectStatus: field(properties, 'status_proyecto')?.replace(/^4\. /, '') ?? null,
@@ -223,6 +266,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: resolveCsm(field(properties, 'csm', csmLabels)),
+      opportunity: opportunityFields(properties,companyOpportunity),
       health: field(properties, 'salud', healthLabels),
       employees: companyMetric(properties, 'numberofemployees'),
       mrrUsd: companyMetric(properties, 'mrr_neto'),
