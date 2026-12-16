@@ -33,10 +33,10 @@ export function plan(rows,ds,cs,today) {
   }
   for(const row of rows){
     const id=String(row.crm_deal_id),d=ds.get(id)
-    if(!d||!['93085851','701738377'].includes(d.pipeline)) continue
-    if(['sale','expansion'].includes(row.goal)) group(sales,id,row)
+    if(!allowed(d)&&!row.accountOnly) continue
+    if(allowed(d)&&['sale','expansion'].includes(row.goal)) group(sales,id,row)
     if(!['retention','expansion'].includes(row.goal)) continue
-    const cid=String(d.hs_primary_associated_company),company=cs.get(cid)
+    const cid=String(row.accountOnly||d.hs_primary_associated_company),company=cs.get(cid)
     const primary=primaryCompany(row.companies)
     if(company?.domain && primary && domain(primary.domain)===domain(company.domain)) group(clients,cid,row)
   }
@@ -106,31 +106,55 @@ async function read(type,ids,properties){
   }
   return result
 }
-// Without a CRM ID, require an exact unique name AND matching primary company domain.
-async function resolve(all,ds,cs){
-  const missing=all.filter(o=>o.unlinked&&o.name&&primaryCompany(o.companies)?.domain)
-  const names=[...new Set(missing.map(o=>o.name))]
-  const found=new Map()
-  for(let i=0;i<names.length;i+=20){
-    const search=await hs('deals/search',{limit:200,properties:['dealname','pipeline','hs_primary_associated_company',...deals.map(key)],filterGroups:[{filters:[
-      {propertyName:'pipeline',operator:'IN',values:['93085851','701738377']},
-      {propertyName:'dealname',operator:'IN',values:names.slice(i,i+20).map(label)}
-    ]}]})
-    if(search.total>search.results.length) continue
-    for(const row of search.results)if(allowed(row.properties))found.set(String(row.id),row.properties)
-    await new Promise(resolve=>setTimeout(resolve,250))
+// Only use a unique corporate domain for a missing CRM link.
+const hostOf=o=>domain(primaryCompany(o.companies)?.domain)
+const corporate=h=>/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h||'')&&!/^(gmail|outlook|hotmail|yahoo|icloud|adere|adereso)\./.test(h)
+const exactName=(name,host)=>label(name).replace('('+host+')','').trim()
+async function search(type,filters,properties){
+  const rows=[]
+  let after
+  do{
+    const page=await hs(type+'/search',{limit:200,properties,filterGroups:[{filters}],after})
+    rows.push(...page.results)
+    after=page.paging?.next?.after
+    if(rows.length>9500) throw Error('search limit')
+    await new Promise(resolve=>setTimeout(resolve,260))
+  }while(after)
+  return rows
+}
+export async function resolve(all,ds,cs){
+  const missing=all.filter(o=>o.unlinked&&corporate(hostOf(o)))
+  const hosts=[...new Set(missing.map(hostOf))]
+  const byHost=new Map(),byCompany=new Map()
+  for(let i=0;i<hosts.length;i+=30){
+    const values=hosts.slice(i,i+30).flatMap(h=>[h,'www.'+h])
+    const found=await search('companies',[{propertyName:'domain',operator:'IN',values}],['domain',...accounts.map(key)])
+    for(const row of found) group(byHost,domain(row.properties.domain),row)
   }
-  const extra=await read('companies',[...found.values()].map(d=>d.hs_primary_associated_company),['domain',...accounts.map(key)])
-  for(const [id,c] of extra)cs.set(id,c)
+  const ids=[...byHost.values()].filter(a=>a.length===1).map(a=>String(a[0].id))
+  for(let i=0;i<ids.length;i+=40){
+    const found=await search('deals',[
+      {propertyName:'pipeline',operator:'IN',values:['93085851','701738377']},
+      {propertyName:'hs_primary_associated_company',operator:'IN',values:ids.slice(i,i+40)}
+    ],['dealname','pipeline','dealstage','hs_is_closed','hs_primary_associated_company',...deals.map(key)])
+    for(const row of found) if(allowed(row.properties)) group(byCompany,String(row.properties.hs_primary_associated_company),row)
+  }
   for(const o of missing){
-    const host=domain(primaryCompany(o.companies).domain)
-    if(!host||!host.includes('.')||/^(gmail|outlook|hotmail|yahoo|icloud)\.com$/.test(host)) continue
-    const matches=[...found].filter(([,d])=>label(d.dealname)===label(o.name)&&domain(cs.get(String(d.hs_primary_associated_company))?.domain)===host)
+    const host=hostOf(o),companies=byHost.get(host)
+    if(companies?.length!==1) continue
+    const company=companies[0],cid=String(company.id),links=byCompany.get(cid)||[]
+    if(!links.length) continue
+    cs.set(cid,company.properties)
+    if(['retention','expansion'].includes(o.goal)&&links.some(l=>l.properties.pipeline==='93085851'&&l.properties.dealstage==='173990327')) o.accountOnly=cid
+    if(o.goal==='retention'||o.stage!=='open') continue
+    const name=exactName(o.name,host)
+    const matches=links.filter(l=>l.properties.hs_is_closed==='false'&&name&&exactName(l.properties.dealname,host)===name)
     if(matches.length===1){
-      const [id,d]=matches[0]
-      ds.set(id,d);o.crm_deal_id=id
+      const id=String(matches[0].id)
+      ds.set(id,matches[0].properties);o.crm_deal_id=id
     }
   }
+  return {domains:hosts.length,unique:ids.length,linked:byCompany.size,accountOnly:missing.filter(o=>o.accountOnly).length}
 }
 let cache=new Map(),since,previousDay,running=false
 async function sync(){
@@ -169,9 +193,9 @@ async function sync(){
     const count=f=>all.filter(f).length
     const stats={total:all.length,ids:count(o=>!!o.crm_deal_id),missing:count(o=>o.unlinked),primary:count(o=>!!primaryCompany(o.companies)?.domain),deals:ds.size,companies:cs.size,sales:count(o=>o.goal==='sale'),retention:count(o=>o.goal==='retention'),expansion:count(o=>o.goal==='expansion'),health:count(o=>!!o.health_status)}
     console.info('Diio sync sources '+JSON.stringify(stats))
-    await resolve(all,ds,cs)
+    const links=await resolve(all,ds,cs)
     const changes=plan(all,ds,cs,today)
-    console.info('Diio sync matches '+JSON.stringify({eligible:count(o=>allowed(ds.get(o.crm_deal_id))),deals:changes.filter(c=>c.type==='deals').length,companies:changes.filter(c=>c.type==='companies').length}))
+    console.info('Diio sync matches '+JSON.stringify({...links,eligible:count(o=>allowed(ds.get(o.crm_deal_id))),deals:changes.filter(c=>c.type==='deals').length,companies:changes.filter(c=>c.type==='companies').length}))
     for(const {type,id,properties} of changes){
       const saved=await hs(type+'/'+id,{properties},'PATCH')
       if(String(saved.id)!==id) throw Error('write')
