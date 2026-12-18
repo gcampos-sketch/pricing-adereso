@@ -114,6 +114,44 @@
   const safe=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
   function rich(parent,runs){for(const r of runs||[]){let n=el(r.code?'code':'span','',r.text||'');if(r.bold){const b=el('strong');b.append(n);n=b;}if(r.italic){const i=el('em');i.append(n);n=i;}if(r.underline)n.style.textDecoration='underline';if(r.strike)n.style.textDecoration='line-through';if(safe(r.href)){const a=el('a');a.href=safe(r.href);a.target='_blank';a.rel='noopener noreferrer';a.append(n);n=a;}parent.append(n);}}
   const plain=b=>(b.text||[]).map(x=>x.text).join('');
+
+  // Render a typed, text-only decision diagram authored in the Notion playbook.
+  // Unknown or incomplete diagram formats retain the ordinary readable code block.
+  function renderPriceDiagram(label){
+   const lines=label.trim().split(/\r?\n/).map(s=>s.trim());
+   if(lines.length!==9||lines[0]!=='Diagrama · Objeción de precio')return null;
+   const pairs=[3,4,5,7,8].map(i=>lines[i].split(/\s*\|\s*/));
+   if(pairs.some(p=>p.length!==2||p.some(s=>!s))||[1,2,6].some(i=>!lines[i]))return null;
+   if(!document.getElementById('guide-price-diagram-style')){
+    const css=el('style');css.id='guide-price-diagram-style';
+    css.textContent=`
+     .guide-price-flow{margin:16px 0 20px;padding:clamp(12px,3vw,24px);border:1px solid var(--b,#34353b);border-radius:16px;background:rgba(128,128,128,.045);display:grid;justify-items:center;gap:0;font-size:.88rem;line-height:1.4;min-width:0}
+     .guide-price-flow .pf-node{box-sizing:border-box;width:fit-content;max-width:100%;padding:11px 16px;border-radius:11px;text-align:center;border:1px solid var(--b,#34353b);background:rgba(128,128,128,.09);color:var(--t,#eee);overflow-wrap:anywhere}
+     .guide-price-flow .pf-question{font-weight:650;background:rgba(128,128,128,.16);max-width:min(100%,430px)}
+     .guide-price-flow .pf-arrow{display:block;height:28px;line-height:28px;font-size:20px;color:var(--t2,#a1a1aa);text-align:center}
+     .guide-price-flow .pf-branches{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+     .guide-price-flow .pf-outcomes{grid-template-columns:repeat(2,minmax(0,1fr));max-width:460px}
+     .guide-price-flow .pf-card{width:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:12px 8px}
+     .guide-price-flow .pf-card strong{font-size:.91rem}
+     .guide-price-flow .pf-card span{font-size:.83rem}
+     .guide-price-flow .pf-competitor{background:rgba(56,139,253,.13);border-color:rgba(75,145,253,.5)}.guide-price-flow .pf-competitor strong{color:#74adff}
+     .guide-price-flow .pf-value{background:rgba(226,181,44,.13);border-color:rgba(226,181,44,.5)}.guide-price-flow .pf-value strong{color:#e8c75d}
+     .guide-price-flow .pf-budget{background:rgba(166,105,236,.13);border-color:rgba(166,105,236,.5)}.guide-price-flow .pf-budget strong{color:#caa2fa}
+     .guide-price-flow .pf-yes{background:rgba(46,174,114,.13);border-color:rgba(46,174,114,.5)}.guide-price-flow .pf-yes strong{color:#62d6a2}
+     .guide-price-flow .pf-no{background:rgba(226,82,99,.13);border-color:rgba(226,82,99,.5)}.guide-price-flow .pf-no strong{color:#ff9caa}
+     @media(max-width:480px){.guide-price-flow .pf-branches:not(.pf-outcomes){grid-template-columns:1fr}.guide-price-flow .pf-card{padding:10px 8px}}
+    `;
+    document.head.append(css);
+   }
+   const flow=el('div','guide-price-flow');flow.setAttribute('role','group');flow.setAttribute('aria-label',lines[0]);
+   const arrow=()=>{const a=el('span','pf-arrow','↓');a.setAttribute('aria-hidden','true');return a;};
+   const box=(copy,cls='')=>el('div','pf-node '+cls,copy);
+   const branch=(pair,cls)=>{const card=box(null,'pf-card '+cls);card.append(el('strong','',pair[0]),el('span','',pair[1]));return card;};
+   const branches=el('div','pf-branches');branches.append(...pairs.slice(0,3).map((pair,i)=>branch(pair,['pf-competitor','pf-value','pf-budget'][i])));
+   const outcomes=el('div','pf-branches pf-outcomes');outcomes.append(branch(pairs[3],'pf-yes'),branch(pairs[4],'pf-no'));
+   flow.append(box(lines[1]),arrow(),box(lines[2],'pf-question'),arrow(),branches,arrow(),box(lines[6],'pf-question'),arrow(),outcomes);
+   return flow;
+  }
   function node(b,namespace='block',practiceEnabled=true){
    const label=plain(b),fold=b.type==='toggle'||(/^heading_/.test(b.type)&&b.children?.length);
    let x;
@@ -122,7 +160,7 @@
    else if(b.type==='table'){x=el('div','guide-table-wrap');const table=el('table');for(const row of b.children||[]){const tr=el('tr');if(guide==='wiki')tr.id='guide-block-'+row.id;for(const cell of row.cells||[]){const td=el('td');rich(td,cell);tr.append(td);}table.append(tr);}x.append(table);}
    else if(b.type==='divider')x=el('hr');
    else if(b.type==='table_of_contents')x=el('div','guide-source-toc');
-   else if(b.type==='code'){x=el('pre');rich(x,b.text);}
+   else if(b.type==='code'){x=guide==='playbook'?renderPriceDiagram(label):null;if(!x){x=el('pre');rich(x,b.text);}}
    else {x=el(b.type==='quote'?'blockquote':'div','guide-line guide-'+b.type);
     if(b.type==='to_do')x.append(el('span','guide-bullet',b.checked?'☑':'☐'));
     if(b.type==='bulleted_list_item'||b.type==='numbered_list_item')x.append(el('span','guide-bullet',b.type==='bulleted_list_item'?'•':'›'));
