@@ -1,3 +1,5 @@
+import { Gamepad2 } from 'lucide-react';
+import { TeamGames } from './TeamGames';
 import { useEffect, useRef, useState } from 'react';
 import { installHubNavigation } from '@/lib/hub-navigation';
 import { supabase } from '@/integrations/supabase/client';
@@ -14,6 +16,14 @@ export function HubPortal() {
   const [frameReady, setFrameReady] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const [account, setAccount] = useState('');
+  const [gamesAllowed,setGamesAllowed] = useState(false);
+  const [gamesOpen,setGamesOpen] = useState(false);
+  useEffect(() => {
+    if (!ready || !account) return;
+    let active = true;
+    void fetch('/api/team-games/capability',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(active)setGamesAllowed(v?.allowed===true);}).catch(()=>{if(active)setGamesAllowed(false);});
+    return ()=>{active=false;setGamesAllowed(false);setGamesOpen(false);};
+  },[ready,account]);
   useEffect(() => {
     const doc = frame.current?.contentDocument;
     if (frameReady && doc && account) return installHubNavigation(doc, account);
@@ -80,7 +90,9 @@ export function HubPortal() {
       void waitForHubFrame(event.currentTarget).then(() => setFrameReady(true)).catch(() => {
         setReady(false); setError(true);
       });
-    }} inert={loading.visible} style={{ visibility: loading.revealed ? 'visible' : 'hidden' }} src={frameSrc} />
-    <div className="hub-account-dock"><AccountMenu collapsed /></div>
+    }} inert={loading.visible || gamesOpen} style={{ visibility: loading.revealed ? 'visible' : 'hidden' }} src={frameSrc} />
+    <div className="hub-account-dock" inert={gamesOpen}><AccountMenu collapsed /></div>
+    {gamesAllowed && !loading.visible && !gamesOpen && <button className="tg-toggle" onClick={()=>setGamesOpen(true)}><Gamepad2 size={19}/> Juegos</button>}
+    {gamesAllowed && gamesOpen && <TeamGames onClose={()=>setGamesOpen(false)}/>}
   </div>;
 }
