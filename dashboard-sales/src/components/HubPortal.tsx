@@ -18,6 +18,7 @@ export function HubPortal() {
   const [account, setAccount] = useState('');
   const [gamesAllowed,setGamesAllowed] = useState(false);
   const [gamesOpen,setGamesOpen] = useState(false);
+  const gamesToggle=useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!ready || !account) return;
     let active = true;
@@ -92,7 +93,7 @@ export function HubPortal() {
       });
     }} inert={loading.visible || gamesOpen} style={{ visibility: loading.revealed ? 'visible' : 'hidden' }} src={frameSrc} />
     <div className="hub-account-dock" inert={gamesOpen}><AccountMenu collapsed /></div>
-    {gamesAllowed && !loading.visible && !gamesOpen && <button className="tg-toggle" onClick={()=>setGamesOpen(true)}><Gamepad2 size={19}/> Juegos</button>}
-    {gamesAllowed && gamesOpen && <TeamGames onClose={()=>setGamesOpen(false)}/>}
+    {gamesAllowed && !loading.visible && !gamesOpen && <button ref={gamesToggle} className="tg-toggle" onClick={()=>setGamesOpen(true)}><Gamepad2 size={19}/> Juegos</button>}
+    {gamesAllowed && gamesOpen && <TeamGames onClose={()=>{setGamesOpen(false);requestAnimationFrame(()=>gamesToggle.current?.focus());}}/>}
   </div>;
 }
