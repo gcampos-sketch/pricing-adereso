@@ -211,6 +211,18 @@ export const addDealTask = createServerFn({ method: "POST" })
     return createDealTask(data.dealId, data.subject, data.body, data.dueDate);
   });
 
+/** Conteos de actividades registradas y asociadas al negocio. */
+export const getDealActivityCounts = createServerFn({ method: "POST" })
+  .middleware([requireMfa])
+  .inputValidator((input: { id: string }) => {
+    if (typeof input?.id !== "string" || !/^\d{1,20}$/.test(input.id)) throw new Error("Negocio inválido");
+    return { id: input.id };
+  })
+  .handler(async ({ data }) => {
+    const { readDealActivityCounts } = await import("./deal-activity-associations.server");
+    return readDealActivityCounts(data.id);
+  });
+
 /** Contactos y estado de secuencia por deal (panel Fix). */
 export const getDealContacts = createServerFn({ method: "POST" })
   .middleware([requireMfa])
