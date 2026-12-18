@@ -1,3 +1,4 @@
+import { DealActivityCell } from "./DealActivityCell";
 import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter, CaseAnalysis } from './UseCases';
@@ -1712,11 +1713,8 @@ export function DealModal({
         key: "activities",
         label: "Activ.",
         width: 62,
-        render: (deal) => (deal.activities == null ? "s/d" : String(deal.activities)),
-        caption: (deal) =>
-          deal.lastContacted
-            ? `Últ. ${new Date(deal.lastContacted).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}`
-            : "",
+        render: (deal) => <DealActivityCell deal={deal} />,
+        caption: () => "",
       },
       {
         key: "age",
@@ -2182,8 +2180,7 @@ export function DealModal({
               onClick={() => toggleSummaryDate(month.key)}>
               <span className="deal-month-label">
                 {month.overdue>0 ? <TriangleAlert size={12} aria-label={`${month.overdue} negocios con cierre vencido`} /> : null}
-                <span className="deal-month-label-full">{month.label} {month.year}</span>
-                <span className="deal-month-label-short" aria-hidden="true">{month.label.slice(0,3)} {String(month.year).slice(-2)}</span>
+                <span>{month.label} {month.year}</span>
               </span>
               <strong>{monthMoney(month.amount)}</strong>
               <small>{month.count} {month.count===1?'deal':'deals'}{month.overdue>0 ? ` · ${month.overdue} ${month.overdue===1?'vencido':'vencidos'}` : month.current ? ' · mes actual' : month.key < currentMonthKey(Date.now()) ? ' · mes anterior' : ''}</small>
@@ -2192,7 +2189,7 @@ export function DealModal({
               aria-pressed={summaryDateFilter === "quarter"}
               data-dimmed={!!summaryDateFilter && summaryDateFilter !== "quarter"}
               title={summaryDateFilter === "quarter" ? "Quitar filtro y volver a los filtros anteriores" : "Filtrar por todos los meses de este trimestre"}
-              onClick={() => toggleSummaryDate("quarter")}><span className="deal-month-label"><span className="deal-month-label-full">Total Q{monthlySummary.quarter}</span><span className="deal-month-label-short" aria-hidden="true">Total Q{monthlySummary.quarter}</span></span><strong>{monthMoney(monthlySummary.total.amount)}</strong><small>{monthlySummary.total.count} deals · trimestre completo</small></button>
+              onClick={() => toggleSummaryDate("quarter")}><span className="deal-month-label"><span>Total Q{monthlySummary.quarter}</span></span><strong>{monthMoney(monthlySummary.total.amount)}</strong><small>{monthlySummary.total.count} deals · trimestre completo</small></button>
           </div>
           {monthlySummary.outside.count || monthlySummary.undated.count ? <p className="deal-month-remainder">
             {monthlySummary.outside.count ? <span>Fuera de estos meses: {monthMoney(monthlySummary.outside.amount)} · {monthlySummary.outside.count} deals</span> : null}
@@ -2433,13 +2430,13 @@ export function DealModal({
                         key={column.key}
                         className={`deal-cell deal-cell-${column.key}`}
                       >
-                        <strong>{column.render(deal)}
+                        {column.key === "activities" ? column.render(deal) : <strong>{column.render(deal)}
                           {column.key === "name" && deal.diio && <span className="diio-inline">
                             <DiioDetail id={deal.id} name={deal.name} />
                             {(deal.useCases || deal.diio.hasCaseText) && <DiioSource />}
                             <small title={caseCombination(deal)}>{deal.useCases ? caseCombination(deal) : deal.diio.hasCaseText ? "Caso descrito" : ""}</small>
                           </span>}
-                        </strong>
+                        </strong>}
                         {column.caption(deal) ? <span className="deal-cell-context">{column.caption(deal)}</span> : null}
                         {compactWonList && column.key === "name" ? <WonDealAlerts deal={deal} /> : null}
                         {column.key === "name" ? (
