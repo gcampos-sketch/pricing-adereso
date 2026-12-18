@@ -30,6 +30,7 @@ describe('team games',()=>{
     for(const p of r.players)stopped=transition(stopped,p,{type:'confirm',round:id},now,id,0);
     expect(stopped.review).toBeNull();expect(stopped.history.length).toBe(1);
     expect(view(stopped,a,'2026-Q4',now).ranking[0]?.points).toBe(100);
+    expect(view(stopped,a,'2026-Q4',now).ranking[0]?.raw).toBe(350);
   });
   test('majority objections recompute all points and confirmed votes are immutable',()=>{
     let s=transition({...emptyState(),active:r,lobby:r.players},b,{type:'stop',round:id,answers:r.answers[b]!},now,id,0);
