@@ -1,6 +1,75 @@
 {
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-18",
   "releases": [
+    {
+      "id": "desk-mcp-filtros-2026-12-17",
+      "date": "2026-12-17",
+      "product": "Desk",
+      "title": "Busca tickets por lo que escribió el cliente",
+      "before": "La consulta de tickets desde el asistente tenía menos filtros que la búsqueda interna.",
+      "summary": "Desde tu asistente conectado a Adereso MCP puedes combinar fecha, canal, estado y departamento y buscar palabras en los mensajes.",
+      "benefit": "Encuentras los casos que mencionan un problema aunque no tengas sus números de ticket.",
+      "details": [
+        "La consulta es de solo lectura y se limita a los tickets de tu establecimiento.",
+        "Con ambos permisos puedes pedir un fragmento del mensaje que coincide con la búsqueda."
+      ],
+      "availability": "Desk → Administrador → Usuarios de API → Credenciales API. Habilita MCP y el permiso Consultar tickets para filtrar. Para buscar texto necesitas también Consultar mensajes.",
+      "guide": "https://help.adereso.ai/desarrolladores/cYoxdnyRQf4rreHwjirZgZ/conectar-adereso-mcp-con-claude-o-codex/nTKF8wA8axe6emYrEiPqsv",
+      "visual": "desk-mcp-filtros",
+      "shareText": "✨ Busca tickets por lo que escribió el cliente\n\nDesde tu asistente conectado a Adereso MCP puedes combinar fecha, canal, estado y departamento y buscar palabras en los mensajes.\n\n✅ Encuentras los casos que mencionan un problema aunque no tengas sus números de ticket.\n\n📍 Desk → Administrador → Usuarios de API → Credenciales API. Habilita MCP y el permiso Consultar tickets para filtrar. Para buscar texto necesitas también Consultar mensajes.\n\nℹ️ La consulta es de solo lectura y se limita a los tickets de tu establecimiento. Con ambos permisos puedes pedir un fragmento del mensaje que coincide con la búsqueda."
+    },
+    {
+      "id": "desk-excel-2026-12-17",
+      "date": "2026-12-17",
+      "product": "Desk",
+      "title": "Actualiza varias respuestas rápidas desde Excel",
+      "before": "La carga de plantillas desde Excel había dejado de estar disponible.",
+      "summary": "Desk vuelve a permitir crear y actualizar respuestas rápidas desde una planilla.",
+      "benefit": "Puedes ajustar los mensajes de varios departamentos en una sola carga.",
+      "details": [
+        "Usa la primera hoja de un archivo .xlsx con las columnas Alias, Departamentos y Contenido. Escribe una plantilla por fila.",
+        "Un alias nuevo crea una plantilla. Si ya existe, incluso con otras mayúsculas, se reemplazan el mensaje y sus departamentos.",
+        "Las plantillas de WhatsApp que requieren aprobación se gestionan en Administrar HSM."
+      ],
+      "availability": "En el nuevo Desk habilitado, entra en Administrador → Atención → Plantillas de mensajes. Los supervisores solo pueden usar departamentos a su cargo. Revisa el archivo antes de elegirlo porque la importación comienza al seleccionarlo.",
+      "guide": "https://help.adereso.ai/administrador/8eb5QjUUPugzFCKxNAwGQB/plantillas-de-mensajes/6mVRJLUpmcRt7H9HeMEVLL",
+      "visual": "desk-excel",
+      "shareText": "✨ Actualiza varias respuestas rápidas desde Excel\n\nDesk vuelve a permitir crear y actualizar respuestas rápidas desde una planilla.\n\n✅ Puedes ajustar los mensajes de varios departamentos en una sola carga.\n\n📍 En el nuevo Desk habilitado, entra en Administrador → Atención → Plantillas de mensajes. Los supervisores solo pueden usar departamentos a su cargo. Revisa el archivo antes de elegirlo porque la importación comienza al seleccionarlo.\n\nℹ️ Usa la primera hoja de un archivo .xlsx con las columnas Alias, Departamentos y Contenido. Escribe una plantilla por fila. Un alias nuevo crea una plantilla. Si ya existe, incluso con otras mayúsculas, se reemplazan el mensaje y sus departamentos. Las plantillas de WhatsApp que requieren aprobación se gestionan en Administrar HSM."
+    },
+    {
+      "id": "studio-api-2026-12-16",
+      "date": "2026-12-16",
+      "product": "Studio",
+      "title": "Usa agentes de Studio en tu aplicación",
+      "before": "Si tu aplicación ya tenía un chat propio, conectar ese canal a Desk añadía un paso a la integración.",
+      "summary": "La API de Studio permite enviar mensajes a tus agentes desde tu aplicación y recibir sus respuestas sin usar Desk.",
+      "benefit": "Tus clientes pueden seguir conversando en la aplicación que ya conocen.",
+      "details": [
+        "Elige qué agentes puede ejecutar cada credencial y cuándo vence. Puedes renovarla o revocarla.",
+        "Prueba las solicitudes en el entorno de pruebas de Studio. En cada solicitud puedes recibir la respuesta directamente o mediante un webhook."
+      ],
+      "availability": "Studio → Administración → API de Studio. Requiere acceso de administrador y un servidor propio para adaptar los mensajes y mostrar las respuestas. Si usas otra mesa de ayuda, confirma la disponibilidad del conector.",
+      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/conecta-tu-plataforma-a-la-api-de-studio/9kHpF2gUSpqoX9Twy6SSx9",
+      "visual": "studio-api",
+      "shareText": "✨ Usa agentes de Studio en tu aplicación\n\nLa API de Studio permite enviar mensajes a tus agentes desde tu aplicación y recibir sus respuestas sin usar Desk.\n\n✅ Tus clientes pueden seguir conversando en la aplicación que ya conocen.\n\n📍 Studio → Administración → API de Studio. Requiere acceso de administrador y un servidor propio para adaptar los mensajes y mostrar las respuestas. Si usas otra mesa de ayuda, confirma la disponibilidad del conector.\n\nℹ️ Elige qué agentes puede ejecutar cada credencial y cuándo vence. Puedes renovarla o revocarla. Prueba las solicitudes en el entorno de pruebas de Studio. En cada solicitud puedes recibir la respuesta directamente o mediante un webhook."
+    },
+    {
+      "id": "studio-variables-2026-12-11",
+      "date": "2026-12-11",
+      "product": "Studio",
+      "title": "Comparte valores entre agentes de Studio",
+      "before": "La sección Secretos estaba pensada para credenciales y faltaba un espacio para compartir valores visibles.",
+      "summary": "Puedes guardar una moneda o una dirección de servicio y reutilizarla en herramientas de varios agentes.",
+      "benefit": "Cambias el valor una vez y decides qué herramientas adoptan la nueva versión.",
+      "details": [
+        "Cada cambio crea una versión que puedes recuperar. Una herramienta puede seguir la versión activa, usar un alias o conservar una versión fija.",
+        "Las variables son visibles. La guía explica cómo usar secretos cifrados en herramientas de código y qué permisos requieren."
+      ],
+      "availability": "Studio → Recursos compartidos → Variables y secretos → Variables. Se aplica a herramientas HTTP y de código. Guarda las credenciales únicamente en Secretos.",
+      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/configurar-y-probar-una-herramienta-de-c%C3%B3digo-en-studio/95uFuwXMLbn4AhEQWqEMis",
+      "visual": "studio-variables",
+      "shareText": "✨ Comparte valores entre agentes de Studio\n\nPuedes guardar una moneda o una dirección de servicio y reutilizarla en herramientas de varios agentes.\n\n✅ Cambias el valor una vez y decides qué herramientas adoptan la nueva versión.\n\n📍 Studio → Recursos compartidos → Variables y secretos → Variables. Se aplica a herramientas HTTP y de código. Guarda las credenciales únicamente en Secretos.\n\nℹ️ Cada cambio crea una versión que puedes recuperar. Una herramienta puede seguir la versión activa, usar un alias o conservar una versión fija. Las variables son visibles. La guía explica cómo usar secretos cifrados en herramientas de código y qué permisos requieren."
+    },
     {
       "id": "experience-epa-flows-2026-12-03",
       "date": "2026-12-03",
@@ -10,7 +79,7 @@
       "summary": "El cliente abre un formulario desde WhatsApp y envía todas sus respuestas juntas.",
       "benefit": "Reúnes la evaluación en una sola interacción y conservas sus respuestas en el ticket y la analítica.",
       "details": [
-        "Desk prepara automáticamente la plantilla y el formulario según las preguntas de tu EPA; puedes probarlos en la vista previa antes de guardar.",
+        "En Desk puedes filtrar las encuestas, crearlas en cuatro pasos y revisar la vista previa por canal. Desk prepara la plantilla y el formulario según tus preguntas.",
         "La plantilla requiere aprobación. Revisa su estado por cuenta; cambiar las preguntas puede requerir otra plantilla.",
         "Si el formulario no está disponible o falla su envío, Desk intenta el formato tradicional solo si el cliente escribió en las últimas 24 horas. Fuera de esa ventana, la encuesta puede quedar sin enviarse.",
         "La presentación cambia; se mantienen los resultados y la analítica de satisfacción existentes."
@@ -18,7 +87,7 @@
       "availability": "Módulos → Experience (Satisfacción) → Crear o editar EPA → Formato de envío en WhatsApp → Formulario (Flow). Requiere al menos una cuenta de WhatsApp conectada; todas las cuentas seleccionadas deben usar Adereso BSP.",
       "guide": "https://help.adereso.ai/administrador/8eb5QjUUPugzFCKxNAwGQB/satisfacci%C3%B3n-epa-/ePUu955xxJDrEgr6avLK2m",
       "visual": "epa-flow",
-      "shareText": "📋 Tu encuesta, en un formulario de WhatsApp\n\nEl cliente abre un formulario desde WhatsApp y envía todas sus respuestas juntas.\n\n✅ Reúnes la evaluación en una sola interacción y conservas sus respuestas en el ticket y la analítica.\n\n📍 Módulos → Experience (Satisfacción) → Crear o editar EPA → Formato de envío en WhatsApp → Formulario (Flow). Requiere al menos una cuenta de WhatsApp conectada; todas las cuentas seleccionadas deben usar Adereso BSP.\n\nℹ️ Desk prepara automáticamente la plantilla y el formulario según las preguntas de tu EPA; puedes probarlos en la vista previa antes de guardar. La plantilla requiere aprobación. Revisa su estado por cuenta; cambiar las preguntas puede requerir otra plantilla. Si el formulario no está disponible o falla su envío, Desk intenta el formato tradicional solo si el cliente escribió en las últimas 24 horas. Fuera de esa ventana, la encuesta puede quedar sin enviarse. La presentación cambia; se mantienen los resultados y la analítica de satisfacción existentes."
+      "shareText": "📋 Tu encuesta, en un formulario de WhatsApp\n\nEl cliente abre un formulario desde WhatsApp y envía todas sus respuestas juntas.\n\n✅ Reúnes la evaluación en una sola interacción y conservas sus respuestas en el ticket y la analítica.\n\n📍 Módulos → Experience (Satisfacción) → Crear o editar EPA → Formato de envío en WhatsApp → Formulario (Flow). Requiere al menos una cuenta de WhatsApp conectada; todas las cuentas seleccionadas deben usar Adereso BSP.\n\nℹ️ En Desk puedes filtrar las encuestas, crearlas en cuatro pasos y revisar la vista previa por canal. Desk prepara la plantilla y el formulario según tus preguntas. La plantilla requiere aprobación. Revisa su estado por cuenta; cambiar las preguntas puede requerir otra plantilla. Si el formulario no está disponible o falla su envío, Desk intenta el formato tradicional solo si el cliente escribió en las últimas 24 horas. Fuera de esa ventana, la encuesta puede quedar sin enviarse. La presentación cambia; se mantienen los resultados y la analítica de satisfacción existentes."
     },
     {
       "id": "studio-codigo-segundo-plano-2026-12-02",
@@ -57,24 +126,6 @@
       "shareText": "🧪 El carrusel invita a seguir explorando\n\nEl chat de pruebas muestra parte de la siguiente tarjeta del carrusel y permite avanzar con puntos o deslizando.\n\n✅ Reconoces que hay más opciones y las recorres al probar tu agente.\n\n📍 Studio → Abre tu agente → Probar. Usa una respuesta del agente configurada como carrusel para revisar el recorrido.\n\nℹ️ La mejora está disponible en producción en el tester de Studio. Es un ajuste de presentación en el chat de pruebas: no añade nuevos formatos a los canales ni cambia cómo WhatsApp presenta sus carruseles."
     },
     {
-      "id": "adereso-mcp-clientes-2026-11-19",
-      "date": "2026-11-23",
-      "product": "Desk + Studio",
-      "title": "Consulta Adereso desde Claude o Codex",
-      "before": "La conexión de asistentes a Desk y Studio seguía en pruebas, con habilitaciones pendientes.",
-      "summary": "Conecta tu asistente para consultar tickets y revisar agentes de Adereso desde una conversación.",
-      "benefit": "Pides un resumen del caso o revisas un agente sin llevar manualmente el contexto al asistente.",
-      "details": [
-        "Disponible para todos los clientes. Requiere una credencial con MCP activado y los permisos correspondientes. Tu administrador define qué recursos y agentes puede consultar o modificar.",
-        "Las operaciones disponibles son parciales: no equivalen a todas las funciones de la interfaz. La conexión no concede permisos adicionales por sí sola.",
-        "Empieza con una consulta, como resumir un ticket o listar los agentes autorizados. La credencial se ingresa únicamente en la página de autorización de Adereso."
-      ],
-      "availability": "Administrador → Usuarios de API → Credenciales API → Habilitar MCP. Sigue la guía de conexión de Claude o Codex y confirma los permisos con tu administrador.",
-      "guide": "https://help.adereso.ai/desarrolladores/cYoxdnyRQf4rreHwjirZgZ/conectar-adereso-mcp-con-claude-o-codex/nTKF8wA8axe6emYrEiPqsv",
-      "visual": "assistant-connection",
-      "shareText": "🔗 Consulta Adereso desde Claude o Codex\n\nConecta tu asistente para consultar tickets y revisar agentes de Adereso desde una conversación.\n\n✅ Pides un resumen del caso o revisas un agente sin llevar manualmente el contexto al asistente.\n\n📍 Administrador → Usuarios de API → Credenciales API → Habilitar MCP. Sigue la guía de conexión de Claude o Codex y confirma los permisos con tu administrador.\n\nℹ️ Disponible para todos los clientes. Requiere una credencial con MCP activado y los permisos correspondientes. Tu administrador define qué recursos y agentes puede consultar o modificar. Las operaciones disponibles son parciales: no equivalen a todas las funciones de la interfaz. La conexión no concede permisos adicionales por sí sola."
-    },
-    {
       "id": "engage-email-resultados-2026-11-19",
       "date": "2026-11-19",
       "product": "Engage",
@@ -91,60 +142,6 @@
       "guide": "https://help.adereso.ai/adereso-engage-mis-campa%C3%B1as/6jf5LkrjFuc3QJXWBTqY5e",
       "visual": "email-campaigns",
       "shareText": "✉️ Campañas de email con resultados a mano\n\nCrea campañas de email desde la interfaz y revisa sus entregas, respuestas y tickets asociados.\n\n✅ Preparas el envío y analizas una o varias campañas sin desarrollar tu propio flujo por API.\n\n📍 En cuentas habilitadas: Engage → Campañas de email para preparar el envío; Analítica → Engage para consultar resultados. El acceso se activa gradualmente.\n\nℹ️ Disponible en producción con habilitación gradual por cuenta. Solicita confirmar el acceso al módulo antes de planificar una campaña. Los resultados permiten filtrar campañas y consultar sus tickets asociados, además de descargar un CSV de una o varias campañas."
-    },
-    {
-      "id": "engage-botones-enlaces-2026-11-18",
-      "date": "2026-11-18",
-      "product": "Engage",
-      "title": "Mide respuestas y accesos a tus enlaces",
-      "before": "El informe de botones cubría respuestas rápidas, sin medir accesos a enlaces.",
-      "summary": "Consulta las interacciones con respuestas rápidas y enlaces medidos de tus campañas de WhatsApp.",
-      "benefit": "Comparas qué opciones eligen tus contactos para ajustar tus próximas campañas.",
-      "details": [
-        "Disponible para campañas de Adereso BSP. Distingue interacciones y destinatarios únicos; el porcentaje compara interacciones entre botones, no destinatarios que respondieron.",
-        "Para medir enlaces, activa Medir clics al crear el botón URL de una plantilla nueva. Las plantillas existentes conservan su configuración; no se reconstruyen accesos históricos.",
-        "Las respuestas rápidas no requieren activar Medir clics. Este recorrido no cubre carruseles ni WhatsApp Flows."
-      ],
-      "availability": "Analítica → Engage (Mis campañas) → Campañas WhatsApp → Resultados de botones → Ver detalle por botón. Requiere acceso a las campañas y cuentas correspondientes.",
-      "guide": "https://help.adereso.ai/adereso-engage-mis-campa%C3%B1as/6jf5LkrjFuc3QJXWBTqY5e/medir-y-analizar-botones-de-campa%C3%B1as-de-whatsapp/97JuCUbFZ3uJ5iFiL1NmPG",
-      "visual": "button-results",
-      "shareText": "📊 Mide respuestas y accesos a tus enlaces\n\nConsulta las interacciones con respuestas rápidas y enlaces medidos de tus campañas de WhatsApp.\n\n✅ Comparas qué opciones eligen tus contactos para ajustar tus próximas campañas.\n\n📍 Analítica → Engage (Mis campañas) → Campañas WhatsApp → Resultados de botones → Ver detalle por botón. Requiere acceso a las campañas y cuentas correspondientes.\n\nℹ️ Disponible para campañas de Adereso BSP. Distingue interacciones y destinatarios únicos; el porcentaje compara interacciones entre botones, no destinatarios que respondieron. Para medir enlaces, activa Medir clics al crear el botón URL de una plantilla nueva. Las plantillas existentes conservan su configuración; no se reconstruyen accesos históricos."
-    },
-    {
-      "id": "studio-biblioteca-archivos-2026-11-16",
-      "date": "2026-11-16",
-      "product": "Studio",
-      "title": "Organiza archivos y decide cuáles puede enviar",
-      "before": "Un manual en la base de conocimiento no era, por sí solo, autorización para adjuntarlo.",
-      "summary": "Reúne tus archivos en una biblioteca y autoriza por agente cuáles puede adjuntar al cliente.",
-      "benefit": "Tu equipo encuentra el material y controla qué originales puede compartir cada agente.",
-      "details": [
-        "Usar en base de conocimiento y Permitir envío se configuran por separado para cada archivo y agente. Permitir envío viene desactivado, también para archivos existentes.",
-        "Admite archivos del equipo, contenido escrito en Studio, Google Drive y sitios web. Requiere permisos de edición; las cargas desde el equipo admiten hasta 20 MB por archivo.",
-        "Enviar originales requiere un canal compatible con adjuntos. La función Documentos fuente en respuestas conserva su configuración independiente."
-      ],
-      "availability": "Recursos compartidos → Biblioteca de archivos, en organizaciones habilitadas. Configura los permisos en cada agente → Repositorio de archivos → Archivos.",
-      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/organiza-archivos-y-autoriza-su-env%C3%ADo-en-studio/96oB9Fs9DLkr2F5sen3r8i",
-      "visual": "library",
-      "shareText": "📚 Organiza archivos y decide cuáles puede enviar\n\nReúne tus archivos en una biblioteca y autoriza por agente cuáles puede adjuntar al cliente.\n\n✅ Tu equipo encuentra el material y controla qué originales puede compartir cada agente.\n\n📍 Recursos compartidos → Biblioteca de archivos, en organizaciones habilitadas. Configura los permisos en cada agente → Repositorio de archivos → Archivos.\n\nℹ️ Usar en base de conocimiento y Permitir envío se configuran por separado para cada archivo y agente. Permitir envío viene desactivado, también para archivos existentes. Admite archivos del equipo, contenido escrito en Studio, Google Drive y sitios web. Requiere permisos de edición; las cargas desde el equipo admiten hasta 20 MB por archivo."
-    },
-    {
-      "id": "studio-monitoreo-2026-11-16",
-      "date": "2026-11-16",
-      "product": "Studio",
-      "title": "Alertas y actividad, en un mismo lugar",
-      "before": "Investigar la actividad del bot y sus alertas llevaba a vistas separadas.",
-      "summary": "Alertas y Eventos se reúnen en Monitoreo, junto al historial de incidentes y avisos.",
-      "benefit": "Revisas qué ocurrió y qué avisos se registraron desde el mismo espacio de trabajo.",
-      "details": [
-        "Configura qué condición vigilar y qué destinatarios recibirán avisos por correo cuando se active o se recupere.",
-        "En Incidentes recientes puedes revisar los últimos siete días, un mes o un período personalizado, con el registro de avisos por destinatario.",
-        "Eventos permite filtrar por bot, período y resultado, buscar por ticket o revisar Todas las partes del bot. Un correo aceptado por el proveedor no acredita su llegada a la bandeja del destinatario."
-      ],
-      "availability": "Studio → Operación → Monitoreo → Alertas o Eventos. Las alertas requieren configurar condiciones y destinatarios.",
-      "guide": "https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/alertas/949N1jefqUEwZmg8G8Vo3v",
-      "visual": "monitoring",
-      "shareText": "🔔 Alertas y actividad, en un mismo lugar\n\nAlertas y Eventos se reúnen en Monitoreo, junto al historial de incidentes y avisos.\n\n✅ Revisas qué ocurrió y qué avisos se registraron desde el mismo espacio de trabajo.\n\n📍 Studio → Operación → Monitoreo → Alertas o Eventos. Las alertas requieren configurar condiciones y destinatarios.\n\nℹ️ Configura qué condición vigilar y qué destinatarios recibirán avisos por correo cuando se active o se recupere. En Incidentes recientes puedes revisar los últimos siete días, un mes o un período personalizado, con el registro de avisos por destinatario."
     }
   ]
 }
