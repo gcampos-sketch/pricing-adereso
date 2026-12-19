@@ -204,9 +204,9 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
       <span className="cp-company-tags">
         <small data-health-tone={healthTone(company.health || 'Sin dato', 'cs')}>Salud CS · {company.health || 'Sin dato'}</small>
         {diio && <small>Diio · {diio}</small>}
-        <small>Adobo · {score ?? 'Sin calcular'}</small>
-        {risk && <small className="adobo-pill" data-state={risk}>{risk === 'Por validar' ? risk : 'Riesgo '+risk.toLowerCase()}</small>}
-        {trend && <small className="adobo-pill" data-state={trend}>{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>}
+        <small title="Adobo · Salud empresa · Empresa: adobo_salud_empresa">Adobo · {score ?? 'Sin calcular'}</small>
+        {risk && <small className="adobo-pill" data-state={risk} title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo">{risk === 'Por validar' ? risk : 'Riesgo '+risk.toLowerCase()}</small>}
+        {trend && <small className="adobo-pill" data-state={trend} title="Adobo · Tendencia salud · Empresa: adobo_tendencia_salud">{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>}
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
@@ -278,7 +278,7 @@ function CompanyTile({ company, rows, portalId, pin }: AccountGroup & { portalId
             <span><small>Diio</small><b data-health-tone={healthTone(diio, 'diio')}>{diio}</b></span>
             <span><small>Adobo</small><b>{score ?? 'Sin calcular'}</b></span>
           </span>
-          <span className="cp-company-risk"><small>Riesgo Adobo</small><b data-health-tone={healthTone(risk, 'adobo')}>{risk}</b></span>
+          <span className="cp-company-risk"><small>Riesgo Adobo</small><b title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo" data-health-tone={healthTone(risk, 'adobo')}>{risk}</b></span>
           {company.criticalIncident === 'Sí' && <small className="cp-company-incident" data-signal="critical">Incidencia crítica</small>}
         </button>
       </PopoverTrigger>

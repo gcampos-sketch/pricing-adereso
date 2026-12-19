@@ -358,3 +358,29 @@ test('profile routes intersect the same deals across earlier and later columns',
   expect(next).toEqual([fit, size]);
   expect(toggleProfilePoint(next, size)).toEqual([fit]);
 });
+
+
+test('budget diagnosis compares actual ICP medians for the exact current closed cohorts', () => {
+  const budget = 'Presupuesto (No hay capacidad de pago)';
+  const rows = [
+    deal('a', { stage: '171385869', lossReasons: [budget], icpScore: 0 }),
+    deal('b', { stage: '171385869', lossReasons: [budget, 'Otro'], icpScore: 60 }),
+    deal('c', { stage: '171385869', lossReasons: [budget], icpScore: null }),
+    deal('d', { stage: '171385869', lossReasons: ['Otro'], icpScore: 90 }),
+    deal('e', { stage: '174677684', icpScore: 80 }),
+    deal('f', { stage: '173990327', icpScore: 100 }),
+    deal('g', { stage: '174677684', icpScore: 110 }),
+    deal('open', { icpScore: 100 }),
+    deal('churn', { stage: '178228041', lossReasons: [budget], icpScore: 100 }),
+    deal('sdr', { commercial: false, stage: '1300101811', lossReasons: [budget], icpScore: 100 }),
+  ];
+  const result = diagnosePipelineCohort(rows, [], 40).budgetFit;
+  expect(result?.budget.median).toBe(30);
+  expect(result?.budget.evaluated).toBe(2);
+  expect(result?.budget.deals.map(row => row.id)).toEqual(['a', 'b', 'c']);
+  expect(result?.lost.median).toBe(60);
+  expect(result?.won.median).toBe(90);
+  expect(result?.won.evaluated).toBe(2);
+  expect(diagnosePipelineCohort(rows.map(row => ({ ...row, icpScore: null })), [], 40).budgetFit?.budget.median).toBeNull();
+  expect(diagnosePipelineCohort(rows, [], 1).budgetFit).toBeNull();
+});
