@@ -18,6 +18,7 @@ export function HubPortal() {
   const [account, setAccount] = useState('');
   const [gamesAllowed,setGamesAllowed] = useState(false);
   const [gamesOpen,setGamesOpen] = useState(false);
+  const [isHome, setIsHome] = useState(false);
   const gamesToggle=useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!ready || !account) return;
@@ -30,6 +31,33 @@ export function HubPortal() {
     if (frameReady && doc && account) return installHubNavigation(doc, account);
     return undefined;
   }, [frameReady, account]);
+  // The embedded Hub owns navigation (including URL replacement without a reload).
+  // Observe its actual view rather than the initial search params.
+  useEffect(() => {
+    const iframe = frame.current;
+    if (!ready || !frameReady || !iframe) return;
+    let observer: MutationObserver | undefined;
+    const syncView = () => {
+      observer?.disconnect();
+      const body = iframe.contentDocument?.body;
+      const sync = () => {
+        const home = body?.classList.contains('v-home') === true;
+        setIsHome(home);
+        if (!home) setGamesOpen(false);
+      };
+      sync();
+      if (body) {
+        observer = new MutationObserver(sync);
+        observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+      }
+    };
+    syncView();
+    iframe.addEventListener('load', syncView);
+    return () => {
+      observer?.disconnect();
+      iframe.removeEventListener('load', syncView);
+    };
+  }, [ready, frameReady]);
   const loading = useHubLoadingHost(frame, !frameReady);
   // The child keeps the address in sync; unrelated renders must not reload its frame.
   const [frameSrc] = useState(() => '/hub-content/index.html' + window.location.search);
@@ -93,7 +121,7 @@ export function HubPortal() {
       });
     }} inert={loading.visible || gamesOpen} style={{ visibility: loading.revealed ? 'visible' : 'hidden' }} src={frameSrc} />
     <div className="hub-account-dock" inert={gamesOpen}><AccountMenu collapsed /></div>
-    {gamesAllowed && !loading.visible && !gamesOpen && <button ref={gamesToggle} className="tg-toggle" onClick={()=>setGamesOpen(true)}><Gamepad2 size={19}/> Juegos</button>}
-    {gamesAllowed && gamesOpen && <TeamGames onClose={()=>{setGamesOpen(false);requestAnimationFrame(()=>gamesToggle.current?.focus());}}/>}
+    {gamesAllowed && isHome && !loading.visible && !gamesOpen && <button type="button" ref={gamesToggle} className="tg-toggle" onClick={()=>setGamesOpen(true)}><Gamepad2 size={15}/> Juegos</button>}
+    {gamesAllowed && isHome && gamesOpen && <TeamGames onClose={()=>{setGamesOpen(false);requestAnimationFrame(()=>gamesToggle.current?.focus());}}/>}
   </div>;
 }
