@@ -1,3 +1,4 @@
+import { summarizeOwnerChannel, type DealOwnerActivity } from "./deal-owner-activity";
 import { load } from "cheerio";
 import { COMMERCIAL_PIPELINE, gateway, type RawDeal } from "./hubspot.server";
 import { SDR_PIPELINE } from "./pipeline-analysis";
@@ -55,7 +56,7 @@ export async function readDealActivityLinks(
 
 type ActivityProperties = RawDeal["properties"];
 
-export async function readActivityObjects(type: "deals" | "communications" | "meetings", ids: string[], properties: string[]) {
+export async function readActivityObjects(type: "deals" | "communications" | "meetings" | "calls" | "emails", ids: string[], properties: string[]) {
   const records = new Map<string, ActivityProperties>();
   for (let index = 0; index < ids.length; index += 100) {
     const batch = ids.slice(index, index + 100);
@@ -100,19 +101,39 @@ export async function readWhatsAppCounts(dealIds: string[]) {
   }));
 }
 
-export async function readDealActivityCounts(id: string) {
-  const deal = await gateway<RawDeal>(`/crm/v3/objects/deals/${id}?properties=pipeline`);
-  if (deal.id !== id || ![COMMERCIAL_PIPELINE, SDR_PIPELINE].includes(deal.properties["pipeline"] ?? "")) {
-    throw new Error("Negocio fuera de los pipelines disponibles");
+async function readOwnerChannel(owners: ReadonlyMap<string, string>, type: "emails" | "calls" | "communications") {
+  const links = await readDealActivityLinks([...owners.keys()], type);
+  const fields = ["hubspot_owner_id", "hs_timestamp"];
+  if (type === "communications") fields.push("hs_communication_channel_type", "hs_communication_body");
+  const records = await readActivityObjects(type, [...new Set([...links.values()].flat())], fields);
+  return new Map([...owners].map(([id, ownerId]) => {
+    const activityIds = links.get(id);
+    const summary = activityIds && summarizeOwnerChannel(activityIds, records, ownerId,
+      type === "communications" ? loggedWhatsApp : () => true);
+    return [id, summary];
+  }));
+}
+
+export async function readDealActivityCounts(ids: string[]): Promise<Record<string, DealOwnerActivity>> {
+  const deals = await readActivityObjects("deals", ids, ["pipeline", "hubspot_owner_id"]);
+  const owners = new Map<string, string>();
+  for (const [id, properties] of deals) {
+    const owner = properties["hubspot_owner_id"];
+    if (owner && [COMMERCIAL_PIPELINE, SDR_PIPELINE].includes(properties["pipeline"] ?? "")) owners.set(id, owner);
   }
+  if (!owners.size) return {};
 
-  const [emails, whatsapp, calls] = await Promise.allSettled([
-    readRegisteredCounts([id], "emails"),
-    readWhatsAppCounts([id]),
-    readRegisteredCounts([id], "calls"),
+  const channels = await Promise.allSettled([
+    readOwnerChannel(owners, "emails"),
+    readOwnerChannel(owners, "communications"),
+    readOwnerChannel(owners, "calls"),
   ]);
-  const count = (result: PromiseSettledResult<Map<string, number | null>>) =>
-    result.status === "fulfilled" ? result.value.get(id) ?? null : null;
-
-  return { emails: count(emails), whatsapp: count(whatsapp), calls: count(calls) };
+  return Object.fromEntries([...owners.keys()].map(id => {
+    const summaries = channels.map(result => result.status === "fulfilled" ? result.value.get(id) : null);
+    const [emails, whatsapp, calls] = summaries;
+    const latestAt = summaries.every(summary => summary?.completeDates)
+      ? Math.max(...summaries.map(summary => summary?.latestAt ?? 0)) || null
+      : null;
+    return [id, { emails: emails?.count ?? null, whatsapp: whatsapp?.count ?? null, calls: calls?.count ?? null, latestAt }];
+  }));
 }
