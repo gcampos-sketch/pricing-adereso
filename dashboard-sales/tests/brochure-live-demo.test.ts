@@ -9,7 +9,7 @@ test('each example advances only when visible, stops at the result, and pauses i
 test('manual steps stay selected and reduced motion starts at the complete result',()=>{const c=setup();c.intersect(true);c.click('1');expect(c.node.dataset.demoStep).toBe('1');expect(c.timers.size).toBe(0);expect(c.phases[1].value).toBe('true');const reduced=setup(true);reduced.intersect(true);expect(reduced.node.dataset.demoStep).toBe('2');expect(reduced.timers.size).toBe(0);});
 test('the product mockups keep one continuous Studio handoff instead of a duplicate chapter',()=>{let html='';const element:any={setAttribute(){},innerHTML:''};const document:any={currentScript:{src:'https://hub.test/brochure.js'},documentElement:{dataset:{}},createElement:()=>element,body:{append:(el:any)=>{html=el.innerHTML;}}};runInNewContext(source.slice(0,source.indexOf('if(publicView)'))+'})();',{document,URL});const $=load(html);expect($('[data-br-live-demo]').length).toBe(3);expect($('#br-journey-2').length).toBe(0);const studio=$('#br-studio-details');
  const tabs=studio.find('[role=tab]');
- expect(tabs.map((_,el)=>$(el).text()).get()).toEqual(['Agentes','Voice','Conocimiento','Capacidades','Integraciones','Derivación','Pruebas y mejora']);
+ expect(tabs.map((_,el)=>$(el).text()).get()).toEqual(['Integraciones','Agentes','Voice','Conocimiento','Capacidades','Derivación','Pruebas y mejora']);
  tabs.each((i,el)=>{
   const panel=studio.find('#'+$(el).attr('aria-controls'));
   expect(panel.attr('aria-labelledby')).toBe($(el).attr('id'));
@@ -30,8 +30,12 @@ test('the product mockups keep one continuous Studio handoff instead of a duplic
  for(const term of ['Excel','cotización','otro agente','prioridad','temporizador global','MCP'])expect(capabilities.text()).toContain(term);
  const catalog=studio.find('#br-sd-panel-connections');
  catalog.find('.br-sd-connector b').each((_,el)=>{expect(capabilities.text()).not.toContain($(el).text())});
- expect(catalog.find('[data-sd-group]').map((_,el)=>$(el).find('.br-sd-connector').length).get()).toEqual([5,2,6,4,1,1]);
- expect(new Set(catalog.find('.br-sd-connector b').map((_,el)=>$(el).text()).get()).size).toBe(19);
+ expect(catalog.find('[data-sd-group]').map((_,el)=>$(el).find('.br-sd-connector').length).get()).toEqual([11,9,6,5,9,3,4,6,3,4]);
+ expect(new Set(catalog.find('.br-sd-connector b').map((_,el)=>$(el).text()).get()).size).toBe(60);
+ expect(tabs.first().attr('aria-selected')).toBe('true');
+ expect(tabs.first().attr('aria-controls')).toBe(catalog.attr('id'));
+ expect(catalog.find('.br-sd-connector svg').length).toBe(60);
+ for(const name of ['Shippify','RD Station Marketing','Stripe · Payment Links','Google Sheets · Leads','PostgreSQL','Zapier'])expect(catalog.text()).toContain(name);
  expect(catalog.find('.br-sd-connector svg path[d=undefined]').length).toBe(0);
  expect(studio.find('[data-studio-source] b').map((_,el)=>$(el).text()).get()).toEqual(['Archivos','Google Drive','Página web','Texto plano']);
  expect(studio.find('[data-studio-source-answer]:not([hidden])').length).toBe(1);
