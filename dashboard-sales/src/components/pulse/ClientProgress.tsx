@@ -76,7 +76,7 @@ function Project({ project, company, portalId, expanded, pin }: {
     {pin && <PinButton pin={pin} name={project.name} />}
     <details className="client-progress-item" open={expanded}>
     <summary>
-      <span>{project.name} {project.viability && <small data-signal={tone(project.viability)}>Salida · {project.viability}<DiioSource field={deliveryFields.diio_status_puesta_en_marcha_proyecto} /></small>}
+      <span>{project.name} <HealthSummary project={project} /> {project.viability && <small data-signal={tone(project.viability)}>Salida · {project.viability}<DiioSource field={deliveryFields.diio_status_puesta_en_marcha_proyecto} /></small>}
         {company?.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}</span>
       <small>{company?.name ?? (project.companyAssociation === 'ambiguous' ? 'Empresa por confirmar' : 'Sin empresa vinculada')}</small>
       <span className="client-progress-stage">{stage?.code} {stage?.label}</span>
@@ -102,9 +102,64 @@ function OpportunityPanel({ fields, account = false }: {
   </section>;
 }
 
+function HealthSummary({ project }: { project: ClientProgressProject }) {
+  const h = project.implementation;
+  if (!h || matchesProgressView(project.stage, 'companies')) return null;
+  const score = h.adobo_salud_implementacion;
+  const based = h.adobo_salud_implementacion_basada_en_diio;
+  const risk = h.adobo_nivel_de_riesgo_implementacion;
+  const signal = risk === 'Alto' ? 'critical' : risk === 'Medio' ? 'warning' : risk === 'Bajo' ? 'ok' : undefined;
+  return <>
+    <small title="Adobo independiente · adobo_salud_implementacion" data-signal={signal}>Adobo · {score ? score + '/100' : 'Por validar'}</small>
+    <small title="Adobo basado en reuniones SSPP de Diio · adobo_salud_implementacion_basada_en_diio">Adobo con Diio · {based ? based + '/100' : 'Sin dato'}</small>
+  </>;
+}
+
+function ImplementationPanel({ project }: { project: ClientProgressProject }) {
+  const h = project.implementation;
+  const archived = matchesProgressView(project.stage, 'companies');
+  if (!h) return null;
+  const rawDate = h.ultima_actualizacion_de_salud;
+  const at = rawDate && new Date(/^\d{13}$/.test(rawDate) ? Number(rawDate) : rawDate);
+  const meeting = at && Number.isFinite(at.valueOf())
+    ? new Intl.DateTimeFormat('es-CL', {dateStyle:'medium', timeStyle:'short', timeZone:'America/Coyhaique'}).format(at) : null;
+  const series = [
+    { label:'Adobo independiente', score:'adobo_salud_implementacion', trend:'adobo_tendencia_salud_implementacion',
+      reason:'adobo_motivo_salud_implementacion', change:'adobo_motivo_cambio_salud_implementacion' },
+    { label:'Adobo basado en Diio', score:'adobo_salud_implementacion_basada_en_diio', trend:'adobo_tendencia_salud_implementacion_diio',
+      reason:'motivo_del_score_de_implementacion', change:'adobo_motivo_cambio_salud_implementacion_diio' },
+  ] as const;
+  const native = h.score_de_salud_de_implementacion;
+  return <section className="cp-opportunity" aria-label="Salud de implementación">
+    <header><strong>{archived ? 'Implementación al iniciar el servicio' : 'Salud de implementación'}</strong>
+      <span title="Negocio · score_de_salud_de_implementacion">{archived ? 'Campo histórico de Diio' : 'Campo de Diio'} · {native ? native + '/100' : 'Sin dato'}</span>
+    </header>
+    <dl className="client-progress-signals">
+      {series.map(({ label, score, trend, reason, change }) => {
+        const direction = h[trend];
+        const signal = direction === 'Mejora' ? 'ok' : direction === 'Empeora' ? 'critical' : undefined;
+        return <div key={score}>
+          <dt title={'Negocio · ' + score}>{label}</dt>
+          <dd><strong>{h[score] ? h[score] + '/100' : 'Sin evaluación'}</strong>
+            {direction && <> · <span title={'Negocio · ' + trend} data-signal={signal}>{direction}</span></>}
+          </dd>
+          {score === 'adobo_salud_implementacion' && h.adobo_nivel_de_riesgo_implementacion &&
+            <dd title="Negocio · adobo_nivel_de_riesgo_implementacion">Riesgo · {h.adobo_nivel_de_riesgo_implementacion}</dd>}
+          {score === 'adobo_salud_implementacion_basada_en_diio' && meeting &&
+            <dd title="Negocio · ultima_actualizacion_de_salud">Reunión SSPP · {meeting}</dd>}
+          <dt style={{marginTop:8}} title={'Negocio · ' + reason}>Motivo de salud</dt>
+          <dd>{h[reason] || 'Sin motivo registrado'}</dd>
+          {h[change] && <><dt style={{marginTop:8}} title={'Negocio · ' + change}>Último cambio registrado</dt><dd>{h[change]}</dd></>}
+        </div>;
+      })}
+    </dl>
+  </section>;
+}
+
 function ProjectBody({ project, company, portalId, compact }: ProjectRow & { portalId: string; compact?: boolean }) {
   return <div className="client-progress-body">
       {!compact && <ProjectPeople record={project} />}
+      <ImplementationPanel project={project} />
       <ol className="client-progress-timeline" aria-label="Etapas del pipeline y últimas fechas de ingreso registradas">
         {CLIENT_PROGRESS_STAGES.map(step => {
           const day = project.entries[step.id];
@@ -123,7 +178,7 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
         {matchesProgressView(project.stage,'companies') && <Signal label="Salud al iniciar servicio" value={project.startHealth ?? null} />}
         <Signal label="Estado del proyecto · HubSpot" value={project.projectStatus} />
         <Signal label="Etapa de onboarding" value={project.delivery.onboardingStep} />
-        <Signal label="Salud de la empresa · HubSpot" value={company?.health} />
+        <Signal label="Salud de la empresa · CS" value={company?.health} />
         <Signal label="Plan Bot" value={project.botPlan} />
         {!compact && <Signal label="Productos a contratar" value={project.products.join(', ') || null} />}
       </dl>
@@ -227,7 +282,7 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
       <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio en servicio' : 'negocios en servicio'}</small>
       <span className="cp-company-tags">
         <small data-health-tone={healthTone(company.health || 'Sin dato', 'cs')}>Salud CS · {company.health || 'Sin dato'}</small>
-        {diio && <small>Diio · {diio}</small>}
+        {diio && <small title="Empresa · diio__salud_de_la_cuenta_estado">Diio · {diio}</small>}
         <small title="Adobo · Salud empresa · Empresa: adobo_salud_empresa">Adobo · {score ?? 'Sin calcular'}</small>
         {risk && <small className="adobo-pill" data-state={risk} title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo">{risk === 'Por validar' ? risk : 'Riesgo '+risk.toLowerCase()}</small>}
         {trend && <small className="adobo-pill" data-state={trend} title="Adobo · Tendencia salud · Empresa: adobo_tendencia_salud">{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>}
@@ -250,6 +305,18 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
             <Signal key={item.label} label={item.label} value={item.value} />)}
         </dl>}
       </section>
+      <section className="cp-opportunity" aria-label="Salud de cuenta Diio">
+        <header><strong>Salud de cuenta · Diio</strong>
+          <span title="Empresa · diio__salud_de_la_cuenta_estado">{diio || 'Sin dato'}</span>
+          <span title="Empresa · diio__tendencia_de_salud">{company.opportunity?.find(item => item.label === 'Tendencia')?.value || 'Sin tendencia'}</span>
+        </header>
+        <dl className="client-progress-signals">
+          <div><dt title="Empresa · diio_motivo_salud_de_la_cuenta">Motivo de salud · Síntesis de Adobo sobre Diio</dt><dd>{company.diioHealthReason || 'Sin motivo registrado'}</dd></div>
+          <div><dt title="Empresa · adobo_motivo_cambio_salud_cuenta_diio">Último cambio · Adobo sobre Diio</dt><dd>{company.diioHealthChange || 'Sin cambio documentado'}</dd></div>
+        </dl>
+      </section>
+      {company.opportunity?.some(item => !['Salud de la cuenta', 'Tendencia'].includes(item.label)) &&
+        <OpportunityPanel fields={company.opportunity.filter(item => !['Salud de la cuenta', 'Tendencia'].includes(item.label))} account />}
       <dl className="client-progress-signals">
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
         <Signal label="Empleados" value={company.employees} />
@@ -257,11 +324,10 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
         <Signal diio label="Incidencia crítica" value={company.criticalIncident} />
         <Signal diio label="Adopción observada" value={company.adoption ?? null} />
         <Signal diio label="Señal de retención" value={company.retention ?? null} />
-        <Signal diio label="Motivo de riesgo" value={company.riskReason ?? null} />
-        <Signal diio label="Plan de acción" value={company.riskPlan ?? null} />
+        <Signal label="Motivo de riesgo · CS" value={company.riskReason ?? null} />
+        <Signal label="Plan de acción · CS" value={company.riskPlan ?? null} />
         <Signal diio label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
-      <OpportunityPanel fields={company.opportunity} account />
       {rows[0] && <DiioDetail id={rows[0].id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="company" id={company.id} />
       <footer><HubSpotLink portalId={portalId} object="0-2" id={company.id} /></footer>
@@ -384,13 +450,14 @@ function ProjectTable({ rows, portalId, pinFor }: {
                 <span key={label}><small>{label}</small>{name ?? 'Sin asignar'}</span>)}
             </td>
             <td className="client-progress-team">
+              <HealthSummary project={project} />
               {project.delivery.advanceStatus && <span><small>Estado operativo</small>{PROJECT_ADVANCE_LABEL[project.delivery.advanceStatus]}<DiioSource field={deliveryFields.sspp_estado_del_avance} /></span>}
               {project.viability && <span><small>Viabilidad de salida</small><b data-signal={tone(project.viability)}>{project.viability}</b><DiioSource field={deliveryFields.diio_status_puesta_en_marcha_proyecto} /></span>}
               <span><small>Onboarding</small>{project.onboarding || project.delivery.onboardingStep || 'Sin dato'}{project.onboarding && <DiioSource />}</span>
               <span><small>Traspaso</small>{project.handoff || 'Sin confirmar'}{project.handoff && <DiioSource />}</span>
               {company?.criticalIncident === 'Sí' && <b data-signal="critical">Incidencia crítica<DiioSource /></b>}
               {company?.retention && <span><small>Retención</small>{company.retention}<DiioSource /></span>}
-              {company?.health && <span><small>Salud</small>{company.health}</span>}
+              {company?.health && <span><small>Salud CS</small>{company.health}</span>}
             </td>
             <td><PinButton pin={pinFor(project.id)} name={project.name} /></td>
           </tr>
@@ -621,6 +688,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       <ProjectDeliveryCard record={project} today={today} meta={<>
         <span className="client-progress-stage">{step?.code} {step?.label}</span>
         {company && company.name !== project.name && <span>{company.name}</span>}
+        <HealthSummary project={project} />
         {last?.state === 'dated' && <span title={meetingDate.format(last.at)}>Última reunión · {relative(last.at).toLowerCase()}</span>}
         {last?.state === 'missing' && <span>Sin reunión registrada</span>}
         {project.viability && <small data-signal={tone(project.viability)}>Salida · {project.viability}<DiioSource field={deliveryFields.diio_status_puesta_en_marcha_proyecto} /></small>}
