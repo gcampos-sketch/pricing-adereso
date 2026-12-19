@@ -5,7 +5,7 @@ import { caseCombination, deliveryFields, kpiFields, matchesCase } from '@/lib/d
 import { PROJECT_ADVANCE_LABEL } from '@/lib/project-delivery';
 import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Pin, PinOff } from 'lucide-react';
+import { ChevronDown, Pin, PinOff, List, LayoutGrid, Columns3, X } from 'lucide-react';
 import { getClientProgressMeetings } from '@/lib/client-progress.functions';
 import { useClientProgressPins } from './useClientProgressPins';
 import {
@@ -18,6 +18,7 @@ import { IN_PROGRESS_STAGES, matchesProgressView, matchesProjectStage, portfolio
 import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import { deliveryOverdue, developmentHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
 import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import './ClientProgress.css';
 
 const stageById = new Map(CLIENT_PROGRESS_STAGES.map(stage => [stage.id, stage]));
@@ -239,6 +240,90 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
   </details></div>;
 }
 
+type CompanyLayout = 'list' | 'cards' | 'board';
+type CompanyHealthSource = 'cs' | 'diio' | 'adobo';
+
+const companyLayouts = [
+  { id: 'list', label: 'Lista', Icon: List },
+  { id: 'cards', label: 'Tarjetas', Icon: LayoutGrid },
+  { id: 'board', label: 'Tablero', Icon: Columns3 },
+] as const;
+
+const healthSources = [
+  { id: 'cs', label: 'Salud CS' },
+  { id: 'diio', label: 'Salud Diio' },
+  { id: 'adobo', label: 'Riesgo Adobo' },
+] as const;
+
+function companyHealth(company: ClientProgressCompany, source: CompanyHealthSource) {
+  if (source === 'cs') return company.health?.trim() || 'Sin dato';
+  if (source === 'diio') return company.opportunity?.find(item => item.label === 'Salud de la cuenta')?.value.trim() || 'Sin dato';
+  return company.adobo?.find(item => item.label === 'Nivel de riesgo')?.value.trim() || 'Sin dato';
+}
+function healthTone(value: string, source: CompanyHealthSource) {
+  const key = findable(value);
+  if (source === 'adobo') return key === 'alto' ? 'critical' : key === 'medio' ? 'warning' : key === 'bajo' ? 'ok' : 'neutral';
+  return ['bajo','critica','critico','red'].includes(key) ? 'critical'
+    : ['medio','requiere atencion','yellow'].includes(key) ? 'warning'
+    : ['alto','sana','sano','green'].includes(key) ? 'ok' : 'neutral';
+}
+const healthOrder = { critical: 0, warning: 1, ok: 2, neutral: 3 };
+
+function CompanyTile({ company, rows, portalId, pin }: AccountGroup & { portalId: string; pin: PinControl }) {
+  const [open, setOpen] = useState(false);
+  const score = company.adobo?.find(item => item.label === 'Salud empresa')?.value;
+  const cs = companyHealth(company, 'cs');
+  const diio = companyHealth(company, 'diio');
+  const risk = companyHealth(company, 'adobo');
+  return <article className="cp-company-tile">
+    <PinButton pin={pin} name={company.name} />
+    <Popover modal open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className="cp-company-tile-trigger" aria-label={'Ver detalle de ' + company.name}>
+          <strong className="cp-company-name">{company.name}</strong>
+          <small className="cp-company-owner">{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio' : 'negocios'}</small>
+          <span className="cp-company-health-grid">
+            <span><small>Salud CS</small><b data-health-tone={healthTone(cs, 'cs')}>{cs}</b></span>
+            <span><small>Diio</small><b data-health-tone={healthTone(diio, 'diio')}>{diio}</b></span>
+            <span><small>Adobo</small><b>{score ?? 'Sin calcular'}</b></span>
+          </span>
+          <span className="cp-company-risk"><small>Riesgo Adobo</small><b data-health-tone={healthTone(risk, 'adobo')}>{risk}</b></span>
+          {company.criticalIncident === 'Sí' && <small className="cp-company-incident" data-signal="critical">Incidencia crítica</small>}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="cp-company-popup client-progress" aria-label={'Detalle de ' + company.name}>
+        <div className="cp-company-popup-toolbar"><strong>Detalle de cuenta</strong><button type="button" onClick={() => setOpen(false)} aria-label="Cerrar detalle"><X aria-hidden="true" /></button></div>
+        <CompanyCard company={company} rows={rows} portalId={portalId} expanded />
+      </PopoverContent>
+    </Popover>
+  </article>;
+}
+
+function CompanyPortfolio({ companies, portalId, pinFor, layout, source }: {
+  companies: AccountGroup[]; portalId: string; pinFor: (id: string) => PinControl;
+  layout: CompanyLayout; source: CompanyHealthSource;
+}) {
+  const ordered = [...companies].sort((a, b) => Number(pinFor(b.company.id).pinned) - Number(pinFor(a.company.id).pinned));
+  const card = (group: AccountGroup) => layout === 'list'
+    ? <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={pinFor(group.company.id)} />
+    : <CompanyTile key={group.company.id} {...group} portalId={portalId} pin={pinFor(group.company.id)} />;
+  if (layout !== 'board') return <div className={'cp-company-' + layout}>{ordered.map(card)}</div>;
+  const groups = new Map<string, AccountGroup[]>();
+  for (const group of ordered) {
+    const value = companyHealth(group.company, source);
+    groups.set(value, [...(groups.get(value) ?? []), group]);
+  }
+  const columns = [...groups].sort(([a], [b]) =>
+    Number(a === 'Sin dato') - Number(b === 'Sin dato') ||
+    healthOrder[healthTone(a, source)] - healthOrder[healthTone(b, source)] || collator.compare(a, b));
+  return <div className="cp-company-board" role="region" aria-label={'Tablero por ' + healthSources.find(item => item.id === source)?.label} tabIndex={0}>
+    {columns.map(([value, members]) => <section key={value} className="cp-company-column" data-health-tone={healthTone(value, source)}>
+      <h2><span className="cp-health-dot" />{value}<small>{members.length}</small></h2>
+      <div>{members.map(card)}</div>
+    </section>)}
+  </div>;
+}
+
 function ProjectTable({ rows, portalId, pinFor }: {
   rows: ProjectRow[]; portalId: string; pinFor: (id: string) => PinControl;
 }) {
@@ -397,6 +482,8 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const [product, setProduct] = useState('');
   const [layout, setLayout] = useState<typeof layouts[number]['id']>(layouts[0].id);
   const pins = useClientProgressPins();
+  const [companyLayout, setCompanyLayout] = useState<CompanyLayout>('cards');
+  const [companyHealthSource, setCompanyHealthSource] = useState<CompanyHealthSource>('cs');
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [metric, setMetric] = useState(0);
   const meetingsQuery = useMeetings();
@@ -479,7 +566,6 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   });
   const pinnedProjects = projects.filter(({ project }) => projectPin(project.id).pinned);
   const standardProjects = pinnedProjects.length ? projects.filter(({ project }) => !projectPin(project.id).pinned) : projects;
-  const pinnedCompanies = companies.filter(({ company }) => companyPin(company.id).pinned);
   const Root = view === 'projects' ? 'section' : 'main';
   const card = ({ project, company }: ProjectRow) => {
     const step = stageById.get(project.stage);
@@ -498,7 +584,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       </ProjectDeliveryCard>
     </div>;
   };
-  return <Root className={view === 'projects' ? 'pulse-section project-delivery client-progress' : 'pulse-main client-progress'}>
+  return <Root className={view === 'projects' ? 'pulse-section project-delivery client-progress' : 'pulse-main client-progress cp-customers'}>
     {tabs}
     <header className="client-progress-header">
       <div>
@@ -617,13 +703,20 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       {layout === 'table' && standardProjects.length > 0 && <ProjectTable rows={standardProjects} portalId={portalId} pinFor={projectPin} />}
       {!projects.length && <p className="empty-state">No hay proyectos para estos filtros.</p>}
     </> : <>
-      <p aria-live="polite">{companies.length} {companies.length === 1 ? 'empresa' : 'empresas'} en servicio</p>
-      {pinnedCompanies.length > 0 && <section className="client-progress-pinned" aria-label="Empresas fijadas">
-        <h2><Pin aria-hidden="true" />Fijadas <small>{pinnedCompanies.length}</small></h2>
-        {pinnedCompanies.map(group => <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={companyPin(group.company.id)} />)}
-      </section>}
-      {companies.filter(({ company }) => !companyPin(company.id).pinned)
-        .map(group => <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={companyPin(group.company.id)} />)}
+      <div className="cp-company-toolbar">
+        <p aria-live="polite"><strong>{companies.length}</strong> {companies.length === 1 ? 'empresa' : 'empresas'} en servicio</p>
+        <div className="cp-company-views" role="group" aria-label="Vista de clientes">
+          {companyLayouts.map(({ id, label, Icon }) => <button type="button" key={id} aria-pressed={companyLayout === id} onClick={() => setCompanyLayout(id)}>
+            <Icon aria-hidden="true" />{label}
+          </button>)}
+        </div>
+        {companyLayout === 'board' && <label className="cp-health-select">Agrupar por
+          <select value={companyHealthSource} onChange={event => setCompanyHealthSource(event.target.value as CompanyHealthSource)}>
+            {healthSources.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>}
+      </div>
+      <CompanyPortfolio companies={companies} portalId={portalId} pinFor={companyPin} layout={companyLayout} source={companyHealthSource} />
       {!companies.length && <p className="empty-state">No hay clientes en servicio para estos filtros.</p>}
     </>}
   </Root>;
