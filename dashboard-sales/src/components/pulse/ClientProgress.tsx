@@ -1,6 +1,6 @@
 import { DiioSource } from './DiioSource';
 import { CaseFilter } from './UseCases';
-import { DiioDetail } from './DiioDetail';
+import { DiioDetail, DiioCompanyWidget } from './DiioDetail';
 import { caseCombination, deliveryFields, kpiFields, matchesCase } from '@/lib/diio-use-cases';
 import { PROJECT_ADVANCE_LABEL } from '@/lib/project-delivery';
 import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
@@ -206,7 +206,7 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
       </dl>
       <OpportunityPanel fields={project.opportunity} />
       <DiioDetail id={project.id} name={project.name} />
-      {company && <DiioDetail id={project.id} companyId={company.id} name={company.name} />}
+      {company && !matchesProgressView(project.stage, 'companies') && <DiioDetail id={project.id} companyId={company.id} name={company.name} />}
       <ClientSupportActivity kind="deal" id={project.id} />
       <footer>
         <HubSpotLink portalId={portalId} object="0-3" id={project.id} />
@@ -265,6 +265,7 @@ function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId
 function CompanyCard({ company, rows, products, portalId, expanded, pin }: AccountGroup & {
   portalId: string; expanded?: boolean; pin?: PinControl;
 }) {
+  const [detailOpened, setDetailOpened] = useState(Boolean(expanded));
   const adobo = company.adobo ?? [];
   const score = adobo.find(item => item.label === 'Salud empresa')?.value;
   const risk = adobo.find(item => item.label === 'Nivel de riesgo')?.value;
@@ -276,7 +277,7 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
   const diio = company.opportunity?.find(item => item.label === 'Salud de la cuenta')?.value;
   return <div className="client-progress-card" data-pin={Boolean(pin)}>
     {pin && <PinButton pin={pin} name={company.name} />}
-    <details className="client-progress-item" open={expanded}>
+    <details className="client-progress-item" open={expanded} onToggle={e => { if (e.currentTarget.open) setDetailOpened(true); }}>
     <summary>
       <span>{company.name}</span>
       <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio en servicio' : 'negocios en servicio'}</small>
@@ -315,20 +316,12 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
           <div><dt title="Empresa · adobo_motivo_cambio_salud_cuenta_diio">Último cambio · Adobo sobre Diio</dt><dd>{company.diioHealthChange || 'Sin cambio documentado'}</dd></div>
         </dl>
       </section>
-      {company.opportunity?.some(item => !['Salud de la cuenta', 'Tendencia'].includes(item.label)) &&
-        <OpportunityPanel fields={company.opportunity.filter(item => !['Salud de la cuenta', 'Tendencia'].includes(item.label))} account />}
       <dl className="client-progress-signals">
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
         <Signal label="Empleados" value={company.employees} />
         <Signal label="MRR neto mensual" value={company.mrrUsd === null ? null : usd.format(company.mrrUsd)} />
-        <Signal diio label="Incidencia crítica" value={company.criticalIncident} />
-        <Signal diio label="Adopción observada" value={company.adoption ?? null} />
-        <Signal diio label="Señal de retención" value={company.retention ?? null} />
-        <Signal label="Motivo de riesgo · CS" value={company.riskReason ?? null} />
-        <Signal label="Plan de acción · CS" value={company.riskPlan ?? null} />
-        <Signal diio label="Último motivo de incidencia crítica" value={company.lastCriticalIncidentReason} />
       </dl>
-      {rows[0] && <DiioDetail id={rows[0].id} companyId={company.id} name={company.name} />}
+      {(detailOpened || expanded) && rows[0] && <DiioCompanyWidget key={company.id} company={company} dealId={rows[0].id} />}
       <ClientSupportActivity kind="company" id={company.id} />
       <footer><HubSpotLink portalId={portalId} object="0-2" id={company.id} /></footer>
       {rows.map(project => <Project key={project.id} project={project} company={company} portalId={portalId} />)}

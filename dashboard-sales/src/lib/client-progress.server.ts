@@ -1,4 +1,4 @@
-import { analysisFields, companyFields, diioSummary, kpiFields, DIIO_USE_CASES } from './diio-use-cases';
+import { analysisFields, companyFields, companyOpportunityFields, diioSummary, kpiFields, DIIO_USE_CASES } from './diio-use-cases';
 import { deliveryOptions, deliveryProperties, projectFields } from './project-delivery.server';
 import { PROJECT_VIABILITY_FIELD as VIABILITY, PROJECT_VIABILITY_REASON_FIELD as VIABILITY_REASON } from './project-delivery';
 import { PORTAL_ID } from './pulse.server';
@@ -42,18 +42,6 @@ const adoboFields = {
   adobo_motivo_cambio_salud_empresa: 'Motivo del último cambio de salud',
   adobo_accion_recomendada: 'Acción recomendada',
   adobo_ultima_actualizacion: 'Última actualización',
-};
-const companyOpportunity = {
-  diio__salud_de_la_cuenta_estado: 'Salud de la cuenta',
-  diio__tendencia_de_salud: 'Tendencia',
-  diio__probabilidad_de_retencion: 'Probabilidad de retención',
-  diio__potencial_de_expansion: 'Potencial de expansión',
-  diio__riesgos_criticos_abiertos: 'Riesgos críticos abiertos',
-  diio__dias_con_riesgo_abierto: 'Días con riesgo abierto',
-  diio__pendientes_vencidos_de_adereso: 'Vencidos de Adereso',
-  diio__pendientes_vencidos_del_cliente: 'Vencidos del cliente',
-  diio__ultima_actualizacion: 'Actualización de Diio',
-  diio__resumen_de_la_relacion: 'Resumen de la relación',
 };
 
 function opportunityFields(props: Props, schema: Record<string,string>) {
@@ -122,7 +110,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunity), 'diio_motivo_salud_de_la_cuenta', 'adobo_motivo_cambio_salud_cuenta_diio', 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
+          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunityFields), 'diio_motivo_salud_de_la_cuenta', 'adobo_motivo_cambio_salud_cuenta_diio', 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -286,7 +274,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: resolveCsm(field(properties, 'csm', csmLabels)),
-      opportunity: opportunityFields(properties,companyOpportunity),
+      opportunity: opportunityFields(properties,companyOpportunityFields),
       diioHealthReason: field(properties,'diio_motivo_salud_de_la_cuenta'),
       diioHealthChange: field(properties,'adobo_motivo_cambio_salud_cuenta_diio'),
       adobo: opportunityFields(properties,adoboFields),

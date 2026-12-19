@@ -1,13 +1,14 @@
 import { z } from 'zod';
-import { discoveryFields, deliveryFields, kpiFields, spicedFields, companyFields } from './diio-use-cases';
+import { discoveryFields, deliveryFields, kpiFields, spicedFields, companyFields, companyOpportunityFields } from './diio-use-cases';
 
 const delivery = { ...deliveryFields, diio_detalle_onboarding: 'Detalle de onboarding' };
+const { diio__ultima_actualizacion: _companyUpdate, ...companyOpportunityEditable } = companyOpportunityFields;
 export const sections = {
   deals: [
     ['Necesidad y alcance', discoveryFields], ['SPICED', spicedFields],
     ['Medición de éxito', kpiFields], ['Implementación y traspaso', delivery],
   ],
-  companies: [['Adopción y continuidad', companyFields]],
+  companies: [['Adopción y continuidad', companyFields], ['Retención y expansión', companyOpportunityEditable]],
 } as const;
 
 const id = z.string().regex(/^[1-9]\d{0,19}$/);

@@ -72,6 +72,19 @@ export const companyFields = {
   diio_ultimo_motivo_incidencia_critica: 'Último motivo de incidencia', senal_de_retencion: 'Señal de retención',
   motivo_riesgo: 'Motivo de riesgo', plan_accion_riesgo: 'Plan de acción',
 };
+export const companyOpportunityFields = {
+  diio__salud_de_la_cuenta_estado: 'Salud de la cuenta',
+  diio__tendencia_de_salud: 'Tendencia',
+  diio__probabilidad_de_retencion: 'Probabilidad de retención',
+  diio__potencial_de_expansion: 'Potencial de expansión',
+  diio__riesgos_criticos_abiertos: 'Riesgos críticos abiertos',
+  diio__dias_con_riesgo_abierto: 'Días con riesgo abierto',
+  diio__pendientes_vencidos_de_adereso: 'Vencidos de Adereso',
+  diio__pendientes_vencidos_del_cliente: 'Vencidos del cliente',
+  diio__ultima_actualizacion: 'Actualización de Diio',
+  diio__resumen_de_la_relacion: 'Resumen de la relación',
+};
+
 export const analysisFields = [...Object.keys(discoveryFields), ...Object.keys(spicedFields), ...Object.keys(kpiFields)];
 export type PropertyMap = Record<string, string | null | undefined>;
 export type DiioSummary = {

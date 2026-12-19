@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { getDiioDetail, updateDiioField } from '@/lib/diio-detail.functions';
 import { sections, objectOf, validChange, type Control, type Target } from '@/lib/diio-edit';
+import { companyFields, companyOpportunityFields } from '@/lib/diio-use-cases';
+import type { ClientProgressCompany } from '@/lib/client-progress';
 import './DiioEditor.css';
 
 function display(value: string, control?: Control | null) {
@@ -14,6 +16,15 @@ function display(value: string, control?: Control | null) {
 }
 
 type Draft = { field: string; label: string; before: string; control: Control };
+
+function companyFieldSource(field: string) {
+  return field === 'motivo_riesgo' || field === 'plan_accion_riesgo' ? 'HubSpot' : 'Diio';
+}
+function FieldSource({ field, company = false }: { field: string; company?: boolean }) {
+  return company && companyFieldSource(field) === 'HubSpot'
+    ? <small className="diio-crm-source" title={'Empresa · ' + field}>HubSpot</small>
+    : <><small className="diio-visible-source" title={field}>Diio</small><DiioSource field={field} /></>;
+}
 function Editor({ target, draft, cancel, busy, setBusy, finish }: {
   target: Target; draft: Draft; cancel: () => void; busy: boolean;
   setBusy: (saving: boolean) => void; finish: (message: string) => void;
@@ -36,7 +47,7 @@ function Editor({ target, draft, cancel, busy, setBusy, finish }: {
     finally { setBusy(false); }
   }
   return <div className="diio-edit">
-    <h4>{label}<DiioSource /></h4>
+    <h4>{label}<FieldSource field={field} company={!!target.companyId} /></h4>
     <p><b>Actual en HubSpot</b>{display(before, control)}</p>
     {review ? <p><b>Nuevo valor</b>{value ? display(value, control) : 'Se borrará el dato en HubSpot'}</p> :
       <fieldset><legend>Corrección</legend>
@@ -98,7 +109,7 @@ function Detail({ target, busy, setBusy }: { target: Target; busy: boolean; setB
           {entries.map(([key, label]) => {
             const control = controls[key];
             return <div className="diio-row" key={key}>
-              <p><b>{label}<DiioSource /></b>{display(values[key] ?? '', control)}</p>
+              <p><b>{label}<FieldSource field={key} company={!!target.companyId} /></b>{display(values[key] ?? '', control)}</p>
               {control && <button type="button" aria-label={'Editar ' + label} title={'Editar ' + label}
                 disabled={query.isFetching} onClick={() => { setMessage(''); setDraft({ field: key, label, before: values[key] ?? '', control }); }}>
                 <Pencil size={14} />
@@ -109,6 +120,74 @@ function Detail({ target, busy, setBusy }: { target: Target; busy: boolean; setB
       })}
     </>}
   </>;
+}
+
+
+/** Only mounted after the account detail is explicitly opened. No reads for closed list rows. */
+export function DiioCompanyWidget({ company, dealId }: { company: ClientProgressCompany; dealId: string }) {
+  const target = { dealId, companyId: company.id };
+  const client = useQueryClient();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [showEmpty, setShowEmpty] = useState(false);
+  const query = useQuery({ queryKey: ['diio-detail', dealId, company.id],
+    queryFn: () => getDiioDetail({ data: target }), retry: false, refetchOnWindowFocus: false, gcTime: 0 });
+  const fallback: Record<string, string | null | undefined> = {
+    adopcion_observada: company.adoption,
+    diio_incidencia_critica: company.criticalIncident,
+    diio_ultimo_motivo_incidencia_critica: company.lastCriticalIncidentReason,
+    senal_de_retencion: company.retention,
+    motivo_riesgo: company.riskReason,
+    plan_accion_riesgo: company.riskPlan,
+    ...Object.fromEntries(Object.entries(companyOpportunityFields).map(([key, label]) =>
+      [key, company.opportunity?.find(item => item.label === label)?.value])),
+  };
+  const valueOf = (key: string) => query.data ? display(query.data.values[key] ?? '', query.data.controls[key]) : fallback[key] || 'Sin dato';
+  const hasValue = (key: string) => query.data ? Boolean(query.data.values[key]) : Boolean(fallback[key]);
+  const opportunity = sections.companies[1][1];
+  const visibleOpportunity = Object.entries(opportunity).filter(([key]) => showEmpty || hasValue(key) || draft?.field === key);
+  function finish(note: string) {
+    setDraft(null);
+    setMessage(note);
+    void client.invalidateQueries({ queryKey: ['diio-detail'] });
+    void client.invalidateQueries({ predicate: q => /^(client-progress|pipeline-analysis|deal-activity-analysis|price-conversion|project-delivery)/.test(String(q.queryKey[0])) });
+    window.dispatchEvent(new Event('diio-refresh'));
+  }
+  function fieldCard([key, label]: [string, string]) {
+    const control = query.data?.controls[key];
+    const editing = draft?.field === key;
+    return <div key={key} className="diio-inline-field" data-editing={editing || undefined}>
+      {editing && draft
+        ? <><dt className="sr-only">{label}</dt><dd><Editor {...{ target, draft, busy, setBusy, finish }} cancel={() => setDraft(null)} /></dd></>
+        : <>
+          <dt className="diio-inline-label"><span>{label} <FieldSource field={key} company /></span>
+            {control && !query.isError && <button type="button" className="diio-inline-pencil" aria-label={'Editar ' + label}
+                title={'Editar ' + label + ' en HubSpot'} disabled={busy || !!draft || query.isFetching}
+                onClick={() => { setMessage(''); setDraft({ field: key, label, before: query.data?.values[key] ?? '', control }); }}>
+              <Pencil size={15} aria-hidden="true" />
+            </button>}
+          </dt>
+          <dd>{valueOf(key)}</dd>
+        </>}
+    </div>;
+  }
+  return <section className="cp-opportunity diio-inline-widget" aria-label="Adopción y continuidad de la empresa">
+    <header><strong>Adopción y continuidad</strong><span>Datos de HubSpot</span></header>
+    {query.isPending && <p role="status">Consultando valores y permisos de edición…</p>}
+    {query.isError && <p role="alert">No se pudo verificar la edición. Se muestran los datos de la última lectura. <button type="button" onClick={() => void query.refetch()}>Reintentar</button></p>}
+    {message && <p role="status">{message}</p>}
+    <dl className="client-progress-signals">{Object.entries(companyFields).map(fieldCard)}</dl>
+    <div className="diio-inline-divider">
+      <h3>Retención y expansión <small className="diio-visible-source">Diio</small></h3>
+      <label><input type="checkbox" checked={showEmpty} onChange={e => setShowEmpty(e.target.checked)} /> Mostrar campos sin dato</label>
+    </div>
+    {!visibleOpportunity.length && <p className="diio-inline-empty">Sin datos en HubSpot</p>}
+    {(visibleOpportunity.length > 0 || fallback['diio__ultima_actualizacion']) && <dl className="client-progress-signals">
+      {visibleOpportunity.map(fieldCard)}
+      {fallback['diio__ultima_actualizacion'] && <div className="diio-inline-field"><dt>Actualización de Diio <FieldSource field="diio__ultima_actualizacion" company /></dt><dd>{fallback['diio__ultima_actualizacion']}</dd></div>}
+    </dl>}
+  </section>;
 }
 
 export function DiioDetail({ id, name, companyId }: { id: string; name: string; companyId?: string }) {
