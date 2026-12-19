@@ -10,7 +10,7 @@ import { readExactDealCompanyAssociations } from './customer-directory.server';
 import { pipelineLocalDay } from './pipeline-cohorts';
 import { calendarDate } from './service-overview';
 import {
-  SERVICE_STARTED, CLIENT_PROGRESS_STAGE_IDS, selectProjectCompany, stageEntryProperty,
+  SERVICE_STARTED, implementationHealth, implementationKeys, CLIENT_PROGRESS_STAGE_IDS, selectProjectCompany, stageEntryProperty,
   type ClientProgressProject, type ClientProgressReport, type ClientProgressStage,
 } from './client-progress';
 
@@ -44,7 +44,6 @@ const adoboFields = {
   adobo_ultima_actualizacion: 'Última actualización',
 };
 
-
 function opportunityFields(props: Props, schema: Record<string,string>) {
   return Object.entries(schema).flatMap(([key,label]) => {
     const raw = field(props,key);
@@ -72,7 +71,7 @@ function opportunityFields(props: Props, schema: Record<string,string>) {
 }
 
 const dealProperties = [...new Set([
-  ...Object.keys(dealOpportunity), ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs', 'status_proyecto', 'motivo_del_score_de_implementacion',
+  ...Object.keys(dealOpportunity), ...deliveryProperties, ...analysisFields, 'estado_del_traspaso_a_cs', 'status_proyecto', ...implementationKeys,
   'dealname', 'dealstage', 'pipeline', 'hubspot_owner_id', VIABILITY, VIABILITY_REASON, ONBOARDING,
   ONBOARDING_SUMMARY, 'pm', 'pm_version_user', 'fecha_kickoff', 'fecha_estimada_de_entrega',
   productField, channelField, planField, ...CLIENT_PROGRESS_STAGE_IDS.map(stageEntryProperty),
@@ -111,7 +110,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunityFields), 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
+          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunityFields), 'diio_motivo_salud_de_la_cuenta', 'adobo_motivo_cambio_salud_cuenta_diio', 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -126,7 +125,7 @@ async function readCompanies(ids: string[]) {
 }
 
 type History = Record<string, {value: string; timestamp: string}[]>;
-const startFields = ['fecha_estimada_de_entrega','status_proyecto','dealstage','score_de_salud_de_implementacion',VIABILITY,'on_track',
+const startFields = ['fecha_estimada_de_entrega','status_proyecto','dealstage',...implementationKeys,VIABILITY,'on_track',
   'sspp_fecha_de_salida_a_produccion_en_riesgo','sspp_estado_del_avance','estado_del_traspaso_a_cs'];
 
 export function atServiceStart(h: History) {
@@ -136,7 +135,8 @@ export function atServiceStart(h: History) {
   const at = Date.parse(first.timestamp);
   const last = (key: string) => (h[key] ?? []).filter(v => Date.parse(v.timestamp) <= at)
     .sort((a,b) => Date.parse(b.timestamp)-Date.parse(a.timestamp))[0]?.value?.trim();
-  const raw = last('score_de_salud_de_implementacion');
+  const implementation = implementationHealth(last);
+  const raw = implementation.score_de_salud_de_implementacion;
   const viability = last(VIABILITY);
   const track = last('on_track');
   const day = pipelineLocalDay(first.timestamp);
@@ -148,7 +148,7 @@ export function atServiceStart(h: History) {
     : last('sspp_fecha_de_salida_a_produccion_en_riesgo') === 'true' || track === 'false' || viability === 'En riesgo' ? 'En riesgo'
     : viability && viability !== 'No aplica' ? viability : track === 'true' ? 'En plazo'
     : last('status_proyecto') === '4. No requiere desarrollo' ? 'Sin desarrollo' : deadline;
-  return { startDay: pipelineLocalDay(first.timestamp) || null, startHealth,
+  return { ...(Object.keys(implementation).length ? { implementation } : {}), startDay: pipelineLocalDay(first.timestamp) || null, startHealth,
     startHandoff: last('estado_del_traspaso_a_cs') || null };
 }
 
@@ -242,7 +242,10 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       const links = associations[id];
       if (!links) throw Error('Faltan asociaciones para el negocio.');
       return {
-        id, stage, entries, opportunity: opportunityFields(properties,dealOpportunity),
+        id, stage, entries,
+        ...(stage === '1086544542' || stage === '171385868'
+          ? { implementation: implementationHealth(key => field(properties, key)) } : {}),
+        opportunity: opportunityFields(properties,dealOpportunity),
         useCases: field(properties, DIIO_USE_CASES), diio: diioSummary(properties),
         kpi: Object.fromEntries(Object.keys(kpiFields).map(key => [key, field(properties, key)])),
         projectStatus: field(properties, 'status_proyecto')?.replace(/^4\. /, '') ?? null,
@@ -272,6 +275,8 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: resolveCsm(field(properties, 'csm', csmLabels)),
       opportunity: opportunityFields(properties,companyOpportunityFields),
+      diioHealthReason: field(properties,'diio_motivo_salud_de_la_cuenta'),
+      diioHealthChange: field(properties,'adobo_motivo_cambio_salud_cuenta_diio'),
       adobo: opportunityFields(properties,adoboFields),
       health: field(properties, 'salud', healthLabels),
       channels: selectedLabels(properties[companyChannelField], companyChannelLabels),
@@ -285,25 +290,6 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       lastCriticalIncidentReason: field(properties, INCIDENT_REASON),
     }));
     await readStartHistory(projects);
-    // Backfills can be written after go-live. Only accept our dated meeting summaries
-    // for the same first entry, never today's project assessment.
-    const reasonById = new Map(deals.map(d => [d.id, field(d.properties,'motivo_del_score_de_implementacion')]));
-    const startFormat = new Intl.DateTimeFormat('es-CL', {
-      day:'numeric', month:'short', year:'numeric', timeZone:'UTC',
-    });
-    for (const project of projects) {
-      if (project.stage !== SERVICE_STARTED || project.startHealth || !project.startDay) continue;
-      const reason = reasonById.get(project.id);
-      const date = startFormat.format(new Date(project.startDay+'T00:00:00Z'));
-      const label = reason?.split(' · ')[2];
-      if (reason?.startsWith('Inicio de servicio · '+date+' · ') &&
-          reason.endsWith('Reconstrucción cualitativa.') &&
-          (label === 'Con seguimiento' || label === 'En preparación')) {
-        project.startHealth = label + ' · reunión previa';
-      } else if (project.projectStatus === 'No requiere desarrollo') {
-        project.startHealth = 'Sin desarrollo · CRM actual';
-      }
-    }
     const csms = new Map(companies.map(company => [company.id, company.csm]));
     for (const project of projects) {
       const csm = csms.get(project.companyId ?? '');
