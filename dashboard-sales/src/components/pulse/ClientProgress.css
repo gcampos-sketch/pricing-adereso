@@ -453,8 +453,11 @@
 .cp-customers [data-health-tone=ok] { --health-tone:#43b98a; }
 .cp-customers [data-health-tone=warning] { --health-tone:#e8ad52; }
 .cp-customers [data-health-tone=critical] { --health-tone:#ef7373; }
+.cp-customers [data-health-tone=churn] { --health-tone:#d86583; }
+.cp-customers [data-health-tone=flight-risk] { --health-tone:#f49458; }
 .cp-customers [data-health-tone=neutral] { --health-tone:var(--muted-foreground); }
-.cp-company-tile b[data-health-tone] { color:var(--health-tone); }
+.cp-company-tile b[data-health-tone], .cp-company-list .cp-company-tags small[data-health-tone] { color:var(--health-tone); }
+.cp-company-column:is([data-health-tone=churn],[data-health-tone=flight-risk]) { background:color-mix(in srgb,var(--health-tone) 6%,var(--progress-surface)); }
 .cp-company-board { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(242px,310px); gap:12px; align-items:start; overflow-x:auto; padding:3px 3px 14px; scrollbar-width:thin; scroll-snap-type:x proximity; }
 .cp-company-column { min-width:0; padding:10px; background:var(--progress-surface); border:1px solid var(--border); border-top:2px solid var(--health-tone); border-radius:12px; scroll-snap-align:start; }
 .cp-company-column h2 { display:flex; align-items:center; gap:7px; color:var(--health-tone); font-size:.85rem; font-weight:650; margin:0 0 12px; }
