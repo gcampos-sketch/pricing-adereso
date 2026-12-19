@@ -142,3 +142,16 @@
 
 .pipeline-analysis-trace-controls li { flex-wrap: wrap; max-width: 100%; }
 .pipeline-analysis-trace-controls li .tab { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+
+.pipeline-budget-fit { display: grid; gap: 8px; margin-block: 5px; min-width: 0; }
+.pipeline-budget-fit-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 6px; }
+.pipeline-budget-fit-head > * { display: grid; align-content: start; gap: 3px; text-align: start; border: 1px solid var(--border); border-radius: 7px; padding: 8px; min-width: 0; }
+.pipeline-budget-fit-head strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.pipeline-budget-fit-head small, .pipeline-budget-fit small { color: var(--muted-foreground); font-size: .7rem; }
+.pipeline-budget-fit-comparison { display: grid; gap: 2px; }
+.pipeline-budget-fit-comparison button { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: start; padding: 5px 2px; border-bottom: 1px solid var(--border); }
+.pipeline-budget-fit-comparison button > span { display: grid; gap: 1px; min-width: 0; }
+.pipeline-budget-fit-comparison button > strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pipeline-budget-fit button:not(:disabled) { cursor: pointer; }
+.pipeline-budget-fit button:not(:disabled):hover { background: var(--elevated); }
+.pipeline-budget-fit button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

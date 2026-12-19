@@ -6,6 +6,9 @@ import { type PipelineDeal } from '@/lib/pipeline-analysis';
 
 const dateFormat = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const number = new Intl.NumberFormat('es-CL');
+const fitNumber = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
+const fitValue = (median: number | null) => median === null ? 'Sin dato' : `${fitNumber.format(median)} / 100`;
+const coverage = (group: { evaluated: number; deals: PipelineDeal[] }) => `${number.format(group.evaluated)} de ${number.format(group.deals.length)} evaluados`;
 const dayLabel = (day: string) => dateFormat.format(new Date(`${day}T12:00:00Z`));
 const dateLabel = (dates: CohortDates) => dates.start === dates.end ? dayLabel(dates.start) : `${dayLabel(dates.start)} – ${dayLabel(dates.end)}`;
 const tierHeight = 32;
@@ -92,12 +95,40 @@ export function PipelineFunnelReadout({ tiers, timeControl, diagnosis, onOpen }:
         </div>)}
       </dl>
       {diagnosis.findings.length > 0 && <ul className="pipeline-diagnosis-findings">
-        {diagnosis.findings.map(({ label, text }) => <li key={label}><strong>{label}</strong><span>{text}</span></li>)}
+        {diagnosis.findings.map(({ label, text }) => <li key={label}>
+          <strong>{label}</strong><span>{text}</span>
+          {label === 'Pérdidas' && diagnosis.budgetFit && (() => {
+            const { budget, lost, won } = diagnosis.budgetFit;
+            return <div className="pipeline-budget-fit" aria-label="Fit Adereso actual por resultado">
+              <div className="pipeline-budget-fit-head">
+                <button type="button" onClick={event => onOpen('Perdidos por presupuesto', budget.deals, event.currentTarget)}>
+                  <span>Perdidos por presupuesto</span>
+                  <strong>{number.format(budget.deals.length)} de {number.format(lost.deals.length)}</strong>
+                  <small>{new Intl.NumberFormat('es-CL', { style: 'percent', maximumFractionDigits: 0 }).format(budget.deals.length / lost.deals.length)} de las pérdidas</small>
+                </button>
+                <div>
+                  <span>Fit Adereso · Mediana</span>
+                  <strong>{fitValue(budget.median)}</strong>
+                  <small>{coverage(budget)}</small>
+                </div>
+              </div>
+              <div className="pipeline-budget-fit-comparison">
+                <strong>Comparativa · ICP Score actual</strong>
+                {([['Perdidos por presupuesto', budget], ['Todos los perdidos', lost], ['Ganados', won]] as const).map(([name, group]) =>
+                  <button key={name} type="button" disabled={!group.deals.length} onClick={event => onOpen(name, group.deals, event.currentTarget)}>
+                    <span>{name}<small>{coverage(group)}</small></span><strong>{fitValue(group.median)}</strong>
+                  </button>
+                )}
+              </div>
+              <small>Score actual de HubSpot, no histórico al cierre. Un fit bajo sugiere revisar calificación; un fit alto invita a revisar precio y valor percibido. No prueba causalidad.</small>
+            </div>;
+          })()}
+        </li>)}
       </ul>}
       {diagnosis.recent && <p className="pipeline-analysis-note">Cohorte reciente. Dale tiempo para madurar antes de evaluar reunión y cierre.</p>}
       {!diagnosis.findings.length && !diagnosis.recent && <p className="pipeline-analysis-note">Todavía hay poca evidencia para priorizar un cuello de botella con estos filtros.</p>}
       <details className="pipeline-analysis-methodology"><summary>Cómo leer el diagnóstico</summary>
-        <p>El volumen compara hasta cuatro ventanas completas equivalentes dentro del período. El WR usa el estado actual de los cierres de la cohorte. ICP usa el ajuste actual en HubSpot. Para evaluar respuestas, cruza la captación con la actividad de prospección.</p>
+        <p>El volumen compara hasta cuatro ventanas completas equivalentes dentro del período. El WR usa el estado actual de los cierres de la cohorte. ICP usa el ajuste actual en HubSpot. La mediana de Fit Adereso usa adobo_icp_score (0–100), omite datos ausentes o inválidos y compara todos los cierres de cada grupo, incluso los de monto cero. Para evaluar respuestas, cruza la captación con la actividad de prospección.</p>
       </details>
     </div>
   </section>;
