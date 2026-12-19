@@ -305,7 +305,7 @@ function CompanyPortfolio({ companies, portalId, pinFor, layout, source, listSor
             diio: companyHealth(group.company, 'diio'),
             adobo: companyHealth(group.company, 'adobo'),
           },
-          score: group.company.adobo?.find(item => item.label === 'Salud empresa')?.value,
+          score: group.company.adobo?.find(item => item.label === 'Salud empresa')?.value ?? null,
         },
       })).sort((a, b) => compareCompanyList(a.record, b.record, listSort)).map(item => item.group)
     : [...companies].sort((a, b) => Number(pinFor(b.company.id).pinned) - Number(pinFor(a.company.id).pinned));
