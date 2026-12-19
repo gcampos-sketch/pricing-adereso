@@ -22,6 +22,7 @@ const INCIDENT_REASON = 'diio_ultimo_motivo_incidencia_critica';
 
 const productField = 'productos_a_contratar';
 const channelField = 'canales_a_conectar';
+const companyChannelField = 'canales_conectados';
 const planField = 'plan_de_bot';
 
 const dealOpportunity = {
@@ -38,6 +39,7 @@ const adoboFields = {
   adobo_tendencia_salud: 'Tendencia salud',
   adobo_nivel_de_riesgo: 'Nivel de riesgo',
   adobo_motivos_de_riesgo: 'Motivos de riesgo',
+  adobo_motivo_cambio_salud_empresa: 'Motivo del último cambio de salud',
   adobo_accion_recomendada: 'Acción recomendada',
   adobo_ultima_actualizacion: 'Última actualización',
 };
@@ -120,7 +122,7 @@ async function readCompanies(ids: string[]) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunity), 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', ...Object.keys(companyFields)],
+          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunity), 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -194,14 +196,14 @@ async function readStartHistory(projects: ClientProgressProject[]) {
   }
 }
 
-const CACHE = 'client-progress/v11';
+const CACHE = 'client-progress/v12';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
   return getCached(CACHE, TTL_DEALS, async () => {
     const [
       deals, owners, viabilityLabels, onboardingLabels, incidentLabels, pmLabels, csmLabels,
-      productLabels, channelLabels, planLabels, healthLabels, extraLabels,
+      productLabels, channelLabels, planLabels, healthLabels, companyChannelLabels, extraLabels,
     ] = await Promise.all([
       readCompleteCommercialRecords(dealProperties, gateway, CLIENT_PROGRESS_STAGE_IDS),
       getOwners(),
@@ -214,6 +216,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       getPropertyOptionLabels(channelField),
       getPropertyOptionLabels(planField),
       optionLabels('companies', 'salud'),
+      optionLabels('companies', companyChannelField),
       Promise.all(deliveryOptions.filter(key => key !== 'pm' && key !== productField)
         .map(async key => [key, await getPropertyOptionLabels(key).catch(() => new Map<string, string>())] as const)),
     ]);
@@ -282,6 +285,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
       opportunity: opportunityFields(properties,companyOpportunity),
       adobo: opportunityFields(properties,adoboFields),
       health: field(properties, 'salud', healthLabels),
+      channels: selectedLabels(properties[companyChannelField], companyChannelLabels),
       employees: companyMetric(properties, 'numberofemployees'),
       mrrUsd: companyMetric(properties, 'mrr_neto'),
       adoption: field(properties, 'adopcion_observada'),

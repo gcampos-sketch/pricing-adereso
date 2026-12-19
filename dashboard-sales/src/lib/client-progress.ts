@@ -65,6 +65,7 @@ export type ClientProgressProject = {
 };
 
 export type ClientProgressCompany = {
+  channels?: string[];
   opportunity?: {label:string; value:string}[];
   adoption?: string | null;
   retention?: string | null;
