@@ -5,7 +5,7 @@ import { caseCombination, deliveryFields, kpiFields, matchesCase } from '@/lib/d
 import { PROJECT_ADVANCE_LABEL } from '@/lib/project-delivery';
 import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Pin, PinOff, List, LayoutGrid, Columns3, X } from 'lucide-react';
+import { ChevronDown, Pin, PinOff, List, LayoutGrid, Columns3, X, MessageCircle, Camera, Mail, Globe, Users, AtSign, Briefcase, Share2 } from 'lucide-react';
 import { getClientProgressMeetings } from '@/lib/client-progress.functions';
 import { useClientProgressPins } from './useClientProgressPins';
 import {
@@ -160,7 +160,29 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
 }
 
 type ProjectRow = { project: ClientProgressProject; company: ClientProgressCompany | undefined };
-type AccountGroup = { company: ClientProgressCompany; rows: ClientProgressProject[] };
+type AccountGroup = { company: ClientProgressCompany; rows: ClientProgressProject[]; products: string[] };
+
+const channelIcons = {
+  whatsapp: MessageCircle, facebook: Users, instagram: Camera, x: AtSign,
+  email: Mail, chatweb: Globe, linkedin: Briefcase,
+};
+
+function CompanyOfferings({ company, products }: { company: ClientProgressCompany; products: string[] }) {
+  const channels = company.channels ?? [];
+  return <span className="cp-account-offerings">
+    <span className="cp-offering-row">
+      <small title="HubSpot · Empresa: canales_conectados">Canales</small>
+      <span className="cp-offering-items">{channels.length ? channels.map(channel => {
+        const Icon = channelIcons[findable(channel) as keyof typeof channelIcons] ?? Share2;
+        return <span key={channel} className="cp-channel-chip" title={channel + ' · Empresa: canales_conectados'}><Icon aria-hidden="true" />{channel}</span>;
+      }) : <small>Sin dato</small>}</span>
+    </span>
+    <span className="cp-offering-row">
+      <small title="HubSpot · Negocios en servicio: productos_a_contratar">Productos</small>
+      <span className="cp-offering-items">{products.length ? products.map(product => <span key={product} className="cp-product-chip" title={product + ' · Negocio: productos_a_contratar'}>{product}</span>) : <small>Sin dato</small>}</span>
+    </span>
+  </span>;
+}
 
 function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId: string }) {
   const [search, setSearch] = useState('');
@@ -185,7 +207,7 @@ function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId
   </details>;
 }
 
-function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & {
+function CompanyCard({ company, rows, products, portalId, expanded, pin }: AccountGroup & {
   portalId: string; expanded?: boolean; pin?: PinControl;
 }) {
   const adobo = company.adobo ?? [];
@@ -213,6 +235,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
       </span>
+      <CompanyOfferings company={company} products={products} />
     </summary>
     <div className="client-progress-body">
       <section className="cp-opportunity" aria-label="Adobo Salud empresa">
@@ -266,7 +289,7 @@ function companyHealth(company: ClientProgressCompany, source: CompanyHealthSour
   if (source === 'diio') return company.opportunity?.find(item => item.label === 'Salud de la cuenta')?.value.trim() || 'Sin dato';
   return company.adobo?.find(item => item.label === 'Nivel de riesgo')?.value.trim() || 'Sin dato';
 }
-function CompanyTile({ company, rows, portalId, pin }: AccountGroup & { portalId: string; pin: PinControl }) {
+function CompanyTile({ company, rows, products, portalId, pin }: AccountGroup & { portalId: string; pin: PinControl }) {
   const [open, setOpen] = useState(false);
   const score = company.adobo?.find(item => item.label === 'Salud empresa')?.value;
   const cs = companyHealth(company, 'cs');
@@ -286,11 +309,12 @@ function CompanyTile({ company, rows, portalId, pin }: AccountGroup & { portalId
           </span>
           <span className="cp-company-risk"><small>Riesgo Adobo</small><b title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo" data-health-tone={healthTone(risk, 'adobo')}>{risk}</b></span>
           {company.criticalIncident === 'Sí' && <small className="cp-company-incident" data-signal="critical">Incidencia crítica</small>}
+          <CompanyOfferings company={company} products={products} />
         </button>
       </PopoverTrigger>
       <PopoverContent className="cp-company-popup client-progress" aria-label={'Detalle de ' + company.name}>
         <div className="cp-company-popup-toolbar"><strong>Detalle de cuenta</strong><button type="button" onClick={() => setOpen(false)} aria-label="Cerrar detalle"><X aria-hidden="true" /></button></div>
-        <CompanyCard company={company} rows={rows} portalId={portalId} expanded />
+        <CompanyCard company={company} rows={rows} products={products} portalId={portalId} expanded />
       </PopoverContent>
     </Popover>
   </article>;
@@ -489,6 +513,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const [pm, setPm] = useState('');
   const [cs, setCs] = useState('');
   const [product, setProduct] = useState('');
+  const [channel, setChannel] = useState('');
   const [layout, setLayout] = useState<typeof layouts[number]['id']>(layouts[0].id);
   const pins = useClientProgressPins();
   const [companyLayout, setCompanyLayout] = useState<CompanyLayout>('cards');
@@ -500,7 +525,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const meetings = meetingsQuery.data;
   const active = view === 'projects' ? metric : 0;
   const today = localDay.format(Date.now());
-  const { scope, signals, counts, mrr, companies, projects, stageRows, onboarders, pmOptions, csOptions, productOptions } = useMemo(() => {
+  const { scope, signals, counts, mrr, companies, projects, stageRows, onboarders, pmOptions, csOptions, productOptions, channelOptions } = useMemo(() => {
     const allowed = roleOwnerIds(role);
     const companyById = new Map(report.companies.map(company => [company.id, company]));
     const query = findable(search.trim());
@@ -510,11 +535,19 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
     const pms = new Set<string>();
     const csms = new Set<string>();
     const productOptions = new Set<string>();
+    const channelOptions = new Set<string>();
+    const productsByCompany = new Map<string, Set<string>>();
     for (const project of scope) {
       if (project.pm && project.pm !== 'Asignado · nombre sin resolver') pms.add(project.pm);
       const csm = deliveryScope ? project.delivery.csm : companyById.get(project.companyId ?? '')?.csm;
       if (csm) csms.add(csm);
       for (const option of project.products) productOptions.add(option);
+      if (project.companyId) {
+        const accountProducts = productsByCompany.get(project.companyId) ?? new Set<string>();
+        for (const option of project.products) accountProducts.add(option);
+        productsByCompany.set(project.companyId, accountProducts);
+        for (const option of companyById.get(project.companyId)?.channels ?? []) channelOptions.add(option);
+      }
     }
     const signals = [...new Set(scope.flatMap(project => facetValues(project, companyById.get(project.companyId ?? ''))))].sort(collator.compare);
     const candidates = scope.filter(project => {
@@ -522,13 +555,16 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       if (signal && !facetValues(project, companyById.get(project.companyId ?? '')).includes(signal)) return false;
       if (party && (project.delivery.nextParty ?? UNASSIGNED) !== party) return false;
       if (view === 'projects' && status && health(project, today) !== status) return false;
-      if (product && (product === UNASSIGNED ? project.products.length > 0 : !project.products.includes(product))) return false;
+      const products = view === 'companies' ? [...(productsByCompany.get(project.companyId ?? '') ?? [])] : project.products;
+      if (product && (product === UNASSIGNED ? products.length > 0 : !products.includes(product))) return false;
+      const channels = companyById.get(project.companyId ?? '')?.channels ?? [];
+      if (view === 'companies' && channel && (channel === UNASSIGNED ? channels.length > 0 : !channels.includes(channel))) return false;
       if (onboarder && (project.delivery.onboarder ?? UNASSIGNED) !== onboarder) return false;
       if (pm && (pm === UNASSIGNED ? project.pm !== null : pm !== project.pm)) return false;
       const company = companyById.get(project.companyId ?? '');
       const csm = deliveryScope ? project.delivery.csm : company?.csm;
       if (cs && (cs === UNASSIGNED ? csm != null : cs !== csm)) return false;
-      return !query || [project.name, project.owner, project.pm, company?.name, csm, project.delivery.onboarder, ...project.products]
+      return !query || [project.name, project.owner, project.pm, company?.name, csm, project.delivery.onboarder, ...products, ...(view === 'companies' ? channels : [])]
         .some(value => value && findable(value).includes(query));
     });
     const matches = (project: ClientProgressProject, key: number) => {
@@ -558,14 +594,14 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
     }
     const groups = report.companies.filter(company => byCompany.has(company.id))
       .sort((a, b) => collator.compare(a.name, b.name))
-      .map(company => ({ company, rows: byCompany.get(company.id) ?? [] }));
+      .map(company => ({ company, rows: byCompany.get(company.id) ?? [], products: [...(productsByCompany.get(company.id) ?? [])].sort(collator.compare) }));
     return {
       scope, signals, counts, mrr, companies: groups,
       onboarders: [...new Set(scope.flatMap(p => p.delivery.onboarder ? [p.delivery.onboarder] : []))].sort(collator.compare), stageRows, pmOptions: [...pms].sort(collator.compare), csOptions: [...csms].sort(collator.compare),
-      productOptions: [...productOptions].sort(collator.compare),
+      productOptions: [...productOptions].sort(collator.compare), channelOptions: [...channelOptions].sort(collator.compare),
       projects: rows.map(project => ({ project, company: companyById.get(project.companyId ?? '') })),
     };
-  }, [view, caseFilter, signal, deliveryScope, pending, party, status, report, role, search, stage, pm, onboarder, cs, product, active, meetings, today]);
+  }, [view, caseFilter, signal, deliveryScope, pending, party, status, report, role, search, stage, pm, onboarder, cs, product, channel, active, meetings, today]);
 
   const selected = companies.find(group => group.company.id === selectedCompany);
   const projectPin = (id: string): PinControl => ({
@@ -637,9 +673,25 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
         <option value="">Todos los CS</option><option value={UNASSIGNED}>Sin CS asignado</option>
         {csOptions.map(name => <option key={name}>{name}</option>)}
       </select></label>
+      {view === 'companies' && <>
+        <label title="HubSpot · Empresa: canales_conectados">Canales de la empresa
+          <select value={channel} onChange={event => setChannel(event.target.value)}>
+            <option value="">Todos los canales</option>
+            <option value={UNASSIGNED}>Sin canales registrados</option>
+            {channelOptions.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        <label className="client-progress-product-filter">Productos a contratar
+          <select value={product} onChange={event => setProduct(event.target.value)}>
+            <option value="">Todos los productos</option>
+            <option value={UNASSIGNED}>Sin productos registrados</option>
+            {productOptions.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+      </>}
     </div>
     <details className="cp-more">
-      <summary>Más filtros · {[caseFilter,signal,product,party,status].filter(Boolean).length || 'Diio, productos y estado'}</summary>
+      <summary>Más filtros · {[caseFilter,signal,view === 'projects' ? product : '',party,status].filter(Boolean).length || (view === 'projects' ? 'Diio, productos y estado' : 'Diio y estado')}</summary>
       <div className="client-progress-filters">
         <CaseFilter deals={scope} value={caseFilter} onChange={setCaseFilter} />
         <label htmlFor={id + '-signal'}><span>Implementación y CS<DiioSource /></span><select id={id + '-signal'} title={signal || undefined} value={signal} onChange={event => setSignal(event.target.value)}>
@@ -647,13 +699,13 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
           {signal && !signals.includes(signal) && <option value={signal}>{signal} (0)</option>}
           {signals.map(value => <option key={value}>{value}</option>)}
         </select></label>
-        <label className="client-progress-product-filter">Productos
+        {view === 'projects' && <label className="client-progress-product-filter">Productos
           <select value={product} onChange={event => setProduct(event.target.value)}>
             <option value="">Todos los productos</option>
             <option value={UNASSIGNED}>Sin productos registrados</option>
             {productOptions.map(name => <option key={name} value={name}>{name}</option>)}
           </select>
-        </label>
+        </label>}
         {view === 'projects' && <>
           <label htmlFor={id + '-party'}><span>Depende de<DiioSource field={deliveryFields.sspp_de_quien_depende_el_proximo_avance} /></span><select id={id + '-party'} value={party} onChange={event => setParty(event.target.value)}>
             <option value="">Todos</option><option value={UNASSIGNED}>Sin responsable</option>
@@ -666,9 +718,9 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
         </>}
       </div>
     </details>
-    {(caseFilter || signal || search || status || party || stage || pm || onboarder || cs || product || active !== 0) && <div className="cp-clear">
-      <button type="button" onClick={() => { setCaseFilter(''); setSignal(''); setSearch(''); setParty(''); setStatus(''); setStage(''); setPm(''); setOnboarder(''); setCs(''); setProduct(''); setMetric(0); }}>
-        Limpiar filtros ({[caseFilter,signal,search,stage,pm,onboarder,cs,product,party,status,active].filter(Boolean).length}) ×
+    {(caseFilter || signal || search || status || party || stage || pm || onboarder || cs || product || (view === 'companies' && channel) || active !== 0) && <div className="cp-clear">
+      <button type="button" onClick={() => { setCaseFilter(''); setSignal(''); setSearch(''); setParty(''); setStatus(''); setStage(''); setPm(''); setOnboarder(''); setCs(''); setProduct(''); setChannel(''); setMetric(0); }}>
+        Limpiar filtros ({[caseFilter,signal,search,stage,pm,onboarder,cs,product,view === 'companies' ? channel : '',party,status,active].filter(Boolean).length}) ×
       </button></div>}
     {view === 'projects' ? <>
       <div className="cp-signals" role="group" aria-label="Alertas">
