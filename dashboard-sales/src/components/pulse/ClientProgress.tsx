@@ -19,6 +19,7 @@ import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import { deliveryOverdue, developmentHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
 import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { companyHealthTone as healthTone, compareCompanyHealth, type CompanyHealthSource } from '@/lib/company-health-view';
 import './ClientProgress.css';
 
 const stageById = new Map(CLIENT_PROGRESS_STAGES.map(stage => [stage.id, stage]));
@@ -201,7 +202,7 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
       <span>{company.name}</span>
       <small>{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio en servicio' : 'negocios en servicio'}</small>
       <span className="cp-company-tags">
-        <small>Salud CS · {company.health || 'Sin dato'}</small>
+        <small data-health-tone={healthTone(company.health || 'Sin dato', 'cs')}>Salud CS · {company.health || 'Sin dato'}</small>
         {diio && <small>Diio · {diio}</small>}
         <small>Adobo · {score ?? 'Sin calcular'}</small>
         {risk && <small className="adobo-pill" data-state={risk}>{risk === 'Por validar' ? risk : 'Riesgo '+risk.toLowerCase()}</small>}
@@ -241,7 +242,6 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
 }
 
 type CompanyLayout = 'list' | 'cards' | 'board';
-type CompanyHealthSource = 'cs' | 'diio' | 'adobo';
 
 const companyLayouts = [
   { id: 'list', label: 'Lista', Icon: List },
@@ -260,15 +260,6 @@ function companyHealth(company: ClientProgressCompany, source: CompanyHealthSour
   if (source === 'diio') return company.opportunity?.find(item => item.label === 'Salud de la cuenta')?.value.trim() || 'Sin dato';
   return company.adobo?.find(item => item.label === 'Nivel de riesgo')?.value.trim() || 'Sin dato';
 }
-function healthTone(value: string, source: CompanyHealthSource) {
-  const key = findable(value);
-  if (source === 'adobo') return key === 'alto' ? 'critical' : key === 'medio' ? 'warning' : key === 'bajo' ? 'ok' : 'neutral';
-  return ['bajo','critica','critico','red'].includes(key) ? 'critical'
-    : ['medio','requiere atencion','yellow'].includes(key) ? 'warning'
-    : ['alto','sana','sano','green'].includes(key) ? 'ok' : 'neutral';
-}
-const healthOrder = { critical: 0, warning: 1, ok: 2, neutral: 3 };
-
 function CompanyTile({ company, rows, portalId, pin }: AccountGroup & { portalId: string; pin: PinControl }) {
   const [open, setOpen] = useState(false);
   const score = company.adobo?.find(item => item.label === 'Salud empresa')?.value;
@@ -313,9 +304,7 @@ function CompanyPortfolio({ companies, portalId, pinFor, layout, source }: {
     const value = companyHealth(group.company, source);
     groups.set(value, [...(groups.get(value) ?? []), group]);
   }
-  const columns = [...groups].sort(([a], [b]) =>
-    Number(a === 'Sin dato') - Number(b === 'Sin dato') ||
-    healthOrder[healthTone(a, source)] - healthOrder[healthTone(b, source)] || collator.compare(a, b));
+  const columns = [...groups].sort(([a], [b]) => compareCompanyHealth(a, b, source));
   return <div className="cp-company-board" role="region" aria-label={'Tablero por ' + healthSources.find(item => item.id === source)?.label} tabIndex={0}>
     {columns.map(([value, members]) => <section key={value} className="cp-company-column" data-health-tone={healthTone(value, source)}>
       <h2><span className="cp-health-dot" />{value}<small>{members.length}</small></h2>
