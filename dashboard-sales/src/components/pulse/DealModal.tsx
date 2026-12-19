@@ -9,8 +9,9 @@ import { ExpandableCellText } from "./ExpandableCellText";
 import { dealOwnerOptions, filterDealsByOwner } from "@/lib/deal-owner-filter";
 import type {ScenarioScope,ScenarioNameChange} from '@/lib/quota-scenarios';
 import {ScenarioHistoryButton,ScenarioProjection} from './ScenarioProjection';
+import { ScenarioDrawer } from './ScenarioDrawer';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { Trash2, CheckCircle2, ChevronDown, Pencil, ListChecks, Zap, Search, X, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesColumn, Trash2, CheckCircle2, ChevronDown, Pencil, ListChecks, Zap, Search, X, MoreHorizontal, TriangleAlert } from "lucide-react";
 import type { DealDTO, Drilldown, PulseReport } from "@/lib/pulse-types";
 import { adoboScoreComparison, closingProbabilityComparison } from "@/lib/adobo-score-comparison";
 import type { PropertyHistoryV1 } from "@/lib/adobo-intelligence";
@@ -1242,6 +1243,7 @@ export function DealModal({
   scenarioScope,
   scenarioReport,
   onViewScenarios,
+  onViewCaseAnalytics,
   fix,
   ownerBreakdown,
   ownerQuotas,
@@ -1278,11 +1280,13 @@ export function DealModal({
   scenarioScope?: ScenarioScope | undefined;
   scenarioReport?: PulseReport;
   onViewScenarios?:()=>void;
+  onViewCaseAnalytics?: (() => void) | undefined;
   /** si viene, muestra el botón Fix con el problema que describe la tarjeta */
   fix?: { problem: string; mode?: "task" | "fup" } | null;
 }) {
   const isWonView = Boolean(executiveSummary);
   const quarterPipeline = quarterPipelineOwner !== undefined;
+  const [caseAnalysisOpen, setCaseAnalysisOpen] = useState(false);
   const [scenarioOwner,setScenarioOwner]=useState(scenarioScope?.owner ?? "team");
   const [scenarioRevision,setScenarioRevision]=useState(0);
   const [removedScenarioId,setRemovedScenarioId]=useState<string|null>(null);
@@ -1963,6 +1967,12 @@ export function DealModal({
       setBulkState("error");
     }
   };
+  const filterByCaseGroup = (name: string) => {
+    if (caseFilter !== name && !intersections.includes(name)) {
+      setIntersections(current => [...current, name]);
+    }
+    setSelected([]);
+  };
   const OwnerBreakdownContainer = executiveSummary ? "details" : "div";
 
 
@@ -1991,6 +2001,22 @@ export function DealModal({
               <div className="deal-filter-options">
                 {scopedScenario && selectionQuota && scenarioReport ? <ScenarioHistoryButton scope={scopedScenario} quota={selectionQuota} report={scenarioReport} revision={scenarioRevision}
                   onRemoved={setRemovedScenarioId} onRenamed={setScenarioNameChange} onViewScenarios={()=>onViewScenarios?.()} /> : null}
+                {quarterPipeline && <ScenarioDrawer
+                  open={caseAnalysisOpen}
+                  onOpenChange={setCaseAnalysisOpen}
+                  title="Casos de uso"
+                  description={`Diio · ${deals.length} deals con los filtros actuales. Pulsa un conteo para filtrar el listado.`}
+                  trigger={<button type="button" className="glass-select-trigger"><ChartNoAxesColumn size={14} aria-hidden="true" /> Casos de uso</button>}
+                >
+                  <CaseAnalysis deals={deals} standalone onOpen={(_, __, name) => {
+                    filterByCaseGroup(name);
+                    setCaseAnalysisOpen(false);
+                  }} />
+                  {onViewCaseAnalytics && <button type="button" className="scenario-simulations-link" onClick={() => {
+                    setCaseAnalysisOpen(false);
+                    onViewCaseAnalytics();
+                  }}>Ver en Conversión del pipeline <ArrowUpRight size={13} aria-hidden="true" /></button>}
+                </ScenarioDrawer>}
                 {showOwnerFilter && !isWonView && !scenarioScope ? <GlassSelect id="review-owner" label="Comercial" staticPanel={quarterPipeline}
                   display={reviewOwnerOptions.find(option => option.value === reviewOwner)?.label ?? 'Todos'}
                   options={[{ value: '__all', label: 'Todos' }, ...reviewOwnerOptions]}
@@ -2369,10 +2395,7 @@ export function DealModal({
           {intersections.map(value => <button key={value} className="tab" type="button"
             onClick={() => { setIntersections(current => current.filter(key => key !== value)); setSelected([]); }}>{value} ×</button>)}
         </div>}
-        <CaseAnalysis deals={deals} onOpen={(_, __, name) => {
-          if (caseFilter !== name && !intersections.includes(name)) setIntersections(current => [...current, name]);
-          setSelected([]);
-        }} />
+        {!quarterPipeline && <CaseAnalysis deals={deals} onOpen={(_, __, name) => filterByCaseGroup(name)} />}
           {deals.length || compactWonList ? (
             <div className="deal-table" style={{minWidth: tableMinimum}}>
               <div className="deal-row deal-header" style={{ gridTemplateColumns: gridTemplate }}>

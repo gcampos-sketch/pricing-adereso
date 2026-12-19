@@ -44,16 +44,20 @@ export function CaseFilter({ deals, value, onChange }: {
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const amount = (deals: DealDTO[]) => usd.format(deals.reduce((sum, deal) => sum + deal.amountValue, 0));
 
-export function CaseAnalysis({ deals, wonIds, onOpen }: {
-  deals: DealDTO[]; wonIds?: ReadonlySet<string>; onOpen: (name: string, members: DealDTO[], caseName: string) => void;
+export function CaseAnalysis({ deals, wonIds, onOpen, standalone = false }: {
+  deals: DealDTO[]; wonIds?: ReadonlySet<string>; standalone?: boolean; onOpen: (name: string, members: DealDTO[], caseName: string) => void;
 }) {
   const [choice, setAxis] = useState<Axis | null>(null);
   const axis = choice ?? (deals.some(deal => deal.useCases) ? 'cases' : deals.some(deal => deal.diio?.channels) ? 'channels' : 'cases');
   const { rows, total, known, multiple } = caseGroups(deals, axis);
-  if (!total || !deals.some(deal => deal.useCases !== undefined)) return null;
-  return <details className="diio-cases">
-    <summary>Diio · {wonIds ? 'Win rate por ' : ''}{analysisLabels[axis]}<DiioSource />
-      <span>{axis === 'cases' || axis === 'channels' || axis === 'volume' ? known + ' de ' + total + ' con dato' : total + ' negocios'}</span></summary>
+  if (!total || !deals.some(deal => deal.useCases !== undefined)) {
+    return standalone ? <p>{total ? 'Los negocios visibles no tienen datos de Diio.' : 'No hay negocios con los filtros actuales.'}</p> : null;
+  }
+  const heading = <>
+    Diio · {wonIds ? 'Win rate por ' : ''}{analysisLabels[axis]}<DiioSource />
+    <span>{axis === 'cases' || axis === 'channels' || axis === 'volume' ? known + ' de ' + total + ' con dato' : total + ' negocios'}</span>
+  </>;
+  const analysis = <>
     <div className="diio-axes">{axes.map(key => <button key={key} type="button" className="tab" aria-pressed={axis === key}
       data-active={axis === key} onClick={() => setAxis(key)}>{analysisLabels[key]}</button>)}</div>
     {axis === 'cases' && known === 0 && <p>Sin casillas marcadas. Hay {deals.filter(deal => deal.diio?.hasCaseText).length} negocios con descripción libre. Abre Diio en la fila para leerla.</p>}
@@ -73,5 +77,8 @@ export function CaseAnalysis({ deals, wonIds, onOpen }: {
         </tr>;
       })}</tbody>
     </table></div>
-  </details>;
+  </>;
+  return standalone
+    ? <section className="diio-cases"><h3 className="diio-cases-heading">{heading}</h3>{analysis}</section>
+    : <details className="diio-cases"><summary>{heading}</summary>{analysis}</details>;
 }

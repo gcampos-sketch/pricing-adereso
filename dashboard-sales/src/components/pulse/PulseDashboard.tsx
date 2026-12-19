@@ -2089,6 +2089,7 @@ export function PulseDashboard({
         scenarioScope={isGapDrilldown ? {owner:ownerFilter,role,type:dealType,periods:selectedPeriods,basis:useStage6Results?'stage6':'close'} : undefined}
         scenarioReport={report}
         onViewScenarios={()=>{closeModal();onNavigate?.("scenarios");}}
+        onViewCaseAnalytics={onNavigate ? () => { closeModal(); onNavigate("conversion"); } : undefined}
         selectionQuotaForOwner={selectionQuotaForOwner}
         selectionQuota={isGapDrilldown ? selectionQuota : null}
       />

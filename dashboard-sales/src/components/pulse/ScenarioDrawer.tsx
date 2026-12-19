@@ -8,7 +8,7 @@ export function ScenarioDrawer({open,onOpenChange,title,description,trigger,chil
   <Dialog.Portal>
    <Dialog.Overlay className="scenario-drawer-backdrop" />
    <Dialog.Content className="scenario-drawer" data-scenario-drawer="" onEscapeKeyDown={event=>event.stopPropagation()}>
-    <header className="scenario-drawer-heading"><div><Dialog.Title>{title}</Dialog.Title><Dialog.Description>{description}</Dialog.Description></div><Dialog.Close aria-label="Cerrar escenario"><X size={19}/></Dialog.Close></header>
+    <header className="scenario-drawer-heading"><div><Dialog.Title>{title}</Dialog.Title><Dialog.Description>{description}</Dialog.Description></div><Dialog.Close aria-label="Cerrar panel"><X size={19}/></Dialog.Close></header>
     <div className="scenario-drawer-body">{children}</div>
    </Dialog.Content>
   </Dialog.Portal>
