@@ -68,6 +68,8 @@ export type PipelineDeal = {
   contactRead: boolean;
   hasPositiveAmount?: boolean;
   icpFit?: 'alto' | 'medio' | 'bajo' | 'no_validado';
+  /** Current native adobo_icp_score; null/absent means unknown. */
+  icpScore?: number | null;
   lossReasons?: string[];
 };
 export type PipelineReport = { deals: PipelineDeal[]; historicalDeals?: PipelineDeal[]; trends?: PipelineTrendReport; readAt: string; undated: number; creativeCatalogStatus?: 'missing' | 'ready' | 'invalid' };

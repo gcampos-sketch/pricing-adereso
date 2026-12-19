@@ -30,6 +30,16 @@ function strongestIndustry(deals: PipelineDeal[]) {
   }).sort((a, b) => b.gap - a.gap || b.sample.total - a.sample.total)[0];
 }
 
+const budgetReason = 'Presupuesto (No hay capacidad de pago)';
+
+function fitSummary(deals: PipelineDeal[]) {
+  const unique = [...new Map(deals.map(deal => [deal.id, deal])).values()];
+  const scores = unique.flatMap(({ icpScore }) => typeof icpScore === 'number' && Number.isFinite(icpScore) && icpScore >= 0 && icpScore <= 100 ? [icpScore] : []).sort((a, b) => a - b);
+  const middle = Math.floor(scores.length / 2);
+  const median = scores.length ? (scores.length % 2 ? scores[middle]! : (scores[middle - 1]! + scores[middle]!) / 2) : null;
+  return { deals: unique, evaluated: scores.length, median };
+}
+
 export function diagnosePipelineCohort(deals: PipelineDeal[], earlierVolumes: number[], age: number | null) {
   const acquisition = deals.filter(deal => deal.motion !== 'Sin clasificar' && !commercialCreationSourceGroup(deal.source));
   const booked = acquisition.filter(meetingBooked);
@@ -83,8 +93,13 @@ export function diagnosePipelineCohort(deals: PipelineDeal[], earlierVolumes: nu
 
   const opportunity = findings.find(finding => finding.label === 'ICP' || finding.label === 'Mejor conversión observada');
   const priorities = opportunity && findings.indexOf(opportunity) >= 3 ? [...findings.slice(0, 2), opportunity] : findings.slice(0, 3);
+  const budgetFit = topReason?.[0] === budgetReason && priorities.some(finding => finding.label === 'Pérdidas') ? {
+    budget: fitSummary(losses.filter(deal => deal.lossReasons?.includes(budgetReason))),
+    lost: fitSummary(losses),
+    won: fitSummary(deals.filter(deal => pipelineClosedStatus(deal) === 'won')),
+  } : null;
   return {
-    findings: priorities, recent,
+    findings: priorities, recent, budgetFit,
     metrics: [
       { label: 'Creados', value: String(deals.length), detail: 'Deals creados en la cohorte seleccionada.' },
       { label: 'Agendamiento', value: shortRate(booked.length, acquisition.length), detail: `${booked.length} agendados de ${acquisition.length} deals Inbound u Outbound sin fuentes KAM, AE o CS.` },
