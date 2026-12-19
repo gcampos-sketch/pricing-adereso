@@ -38,6 +38,7 @@ const adoboFields = {
   adobo_tendencia_salud: 'Tendencia salud',
   adobo_nivel_de_riesgo: 'Nivel de riesgo',
   adobo_motivos_de_riesgo: 'Motivos de riesgo',
+  adobo_motivo_cambio_salud_empresa: 'Motivo del último cambio de salud',
   adobo_accion_recomendada: 'Acción recomendada',
   adobo_ultima_actualizacion: 'Última actualización',
 };

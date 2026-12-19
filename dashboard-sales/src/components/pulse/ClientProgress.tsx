@@ -192,7 +192,9 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
   const score = adobo.find(item => item.label === 'Salud empresa')?.value;
   const risk = adobo.find(item => item.label === 'Nivel de riesgo')?.value;
   const action = adobo.find(item => item.label === 'Acción recomendada')?.value;
-  const detail = adobo.filter(item => !['Salud empresa','Acción recomendada','Nivel de riesgo','Tendencia salud'].includes(item.label));
+  const riskReason = adobo.find(item => item.label === 'Motivos de riesgo')?.value;
+  const changeReason = adobo.find(item => item.label === 'Motivo del último cambio de salud')?.value;
+  const detail = adobo.filter(item => !['Salud empresa','Acción recomendada','Nivel de riesgo','Tendencia salud','Motivos de riesgo','Motivo del último cambio de salud'].includes(item.label));
   const trend = adobo.find(item => item.label === 'Tendencia salud')?.value;
   const diio = company.opportunity?.find(item => item.label === 'Salud de la cuenta')?.value;
   return <div className="client-progress-card" data-pin={Boolean(pin)}>
@@ -216,6 +218,10 @@ function CompanyCard({ company, rows, portalId, expanded, pin }: AccountGroup & 
       <section className="cp-opportunity" aria-label="Adobo Salud empresa">
         <header><strong>Adobo Salud empresa</strong><span>{score ?? 'Sin calcular'}</span></header>
         {action && <div className="adobo-action"><strong>Acción recomendada</strong><p>{action}</p></div>}
+        <dl className="client-progress-signals">
+          <div><dt title="Adobo · Empresa: adobo_motivos_de_riesgo">Motivos de riesgo</dt><dd>{riskReason ?? 'Sin dato en HubSpot'}</dd></div>
+          <div><dt title="Adobo · Empresa: adobo_motivo_cambio_salud_empresa">Motivo del último cambio de salud</dt><dd>{changeReason ?? 'Sin dato en HubSpot'}</dd></div>
+        </dl>
         {detail.length > 0 && <dl className="client-progress-signals">
           {detail.map(item =>
             <Signal key={item.label} label={item.label} value={item.value} />)}
