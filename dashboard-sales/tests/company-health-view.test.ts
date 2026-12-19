@@ -23,7 +23,7 @@ describe('customer health board', () => {
 
 describe('customer list ordering', () => {
   const row = (name: string, cs: string, diio: string, adobo: string, score?: string, pinned = false): CompanyListSortRecord =>
-    ({ name, pinned, health: { cs, diio, adobo }, score });
+    ({ name, pinned, health: { cs, diio, adobo }, score: score ?? null });
   const rows = [
     row('Alpha', 'Alto', 'Sana', 'Bajo', '90/100'),
     row('Bravo', 'Churn', 'Sin dato', 'Alto', '10/100'),
