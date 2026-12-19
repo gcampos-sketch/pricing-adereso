@@ -10,8 +10,9 @@
 .diio-case-filter select option { background: Canvas; color: CanvasText }
 .diio-cases { margin: 8px 0; padding: 8px 12px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 12px; font-size: 12px; min-width: 0 }
 .diio-cases summary { cursor: pointer; font-weight: 600 }
-.diio-cases summary > span:not([popover]), .diio-cases p, .diio-cases tr[data-empty=true] { color: var(--muted); font-weight: 400 }
-.diio-cases summary > span:not([popover]) { margin-left: 10px }
+.diio-cases-heading { margin: 0; font-size: inherit; font-weight: 600 }
+.diio-cases :is(summary, .diio-cases-heading) > span:not([popover]), .diio-cases p, .diio-cases tr[data-empty=true] { color: var(--muted); font-weight: 400 }
+.diio-cases :is(summary, .diio-cases-heading) > span:not([popover]) { margin-left: 10px }
 .diio-cases p { margin: 6px 0 }
 .diio-case-scroll { overflow: auto; max-height: min(32vh, 310px) }
 .diio-case-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px }
