@@ -1,3 +1,4 @@
+import { ownerActivityTotal, type DealOwnerActivity } from "./deal-owner-activity";
 import type { DealDTO } from './pulse-types';
 import { dealAgeDays } from './deal-age';
 
@@ -34,7 +35,7 @@ const calendarDay = (value: string) => {
   return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
 };
 
-function value(deal: DealDTO, key: SortKey, contacts: Record<string, ContactSortData>, now: number): string | number | null {
+function value(deal: DealDTO, key: SortKey, contacts: Record<string, ContactSortData>, now: number, ownerActivities?: Record<string, DealOwnerActivity>): string | number | null {
   const contact = contacts[deal.id];
   switch (key) {
     case 'amount': return deal.amountValue;
@@ -43,7 +44,7 @@ function value(deal: DealDTO, key: SortKey, contacts: Record<string, ContactSort
     case 'score': return deal.scoreValue;
     case 'adobo': return deal.adoboScoreValue;
     case 'nextActivity': return calendarDay(deal.nextActivityValue);
-    case 'activities': return deal.activities ?? null;
+    case 'activities': return ownerActivities ? ownerActivityTotal(ownerActivities[deal.id]) : deal.activities ?? null;
     case 'setup': return deal.otfValue;
     case 'age': return dealAgeDays(deal.createdAt, now);
     case 'financeAlert': return deal.financeAlert ?? null;
@@ -58,9 +59,9 @@ function value(deal: DealDTO, key: SortKey, contacts: Record<string, ContactSort
 }
 
 /** Compare each selected column only; a primary column must never consume secondary ties. */
-export function compareDealSort(a: DealDTO, b: DealDTO, sorts: DealSort[], contacts: Record<string, ContactSortData> = {}, now = Date.now()): number {
+export function compareDealSort(a: DealDTO, b: DealDTO, sorts: DealSort[], contacts: Record<string, ContactSortData> = {}, now = Date.now(), ownerActivities?: Record<string, DealOwnerActivity>): number {
   for (const sort of sorts) {
-    const left = value(a, sort.key, contacts, now), right = value(b, sort.key, contacts, now);
+    const left = value(a, sort.key, contacts, now, ownerActivities), right = value(b, sort.key, contacts, now, ownerActivities);
     const missing = (item: string | number | null) => item === null || item === '' || (typeof item === 'number' && !Number.isFinite(item));
     if (missing(left) || missing(right)) {
       if (missing(left) !== missing(right)) return missing(left) ? 1 : -1;

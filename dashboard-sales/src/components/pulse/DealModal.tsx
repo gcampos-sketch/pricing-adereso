@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { DEAL_ACTIVITY_BATCH_SIZE, type DealOwnerActivity } from "@/lib/deal-owner-activity";
 import { DealActivityCell } from "./DealActivityCell";
 import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
@@ -17,7 +19,7 @@ import { dealSelectionTotal, type SelectionQuota } from "@/lib/deal-selection-to
 import { CopyDealLinksButton, CopyTextButton } from "./CopyControls";
 import { DealSelectionSummary } from "./DealSelectionSummary";
 import { TrendLine } from "./MiniCharts";
-import { addDealNote, addDealTask, enrollTouchpoint, getDealContacts, getAdoboHistory, markDealLostFn, updateDeals } from "@/lib/pulse.functions";
+import { addDealNote, addDealTask, enrollTouchpoint, getDealActivityCounts, getDealContacts, getAdoboHistory, markDealLostFn, updateDeals } from "@/lib/pulse.functions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -1548,14 +1550,13 @@ export function DealModal({
       const month = currentMonthKey(Date.now(), monthFilter === "next" ? 1 : 0);
       filtered = filtered.filter(deal => closeMonthKey(deal.closeDateValue) === month);
     }
-    const now = Date.now();
-    return [...filtered].sort((a, b) => compareDealSort(a, b, sort, contacts, now));
-  }, [visiblePayload, baseDeals, caseFilter, intersections, query, sort, monthFilter, stageFilter, seqFilter, contacts, actFilter, actIds, kindFilter, hideWallet, quarterPipeline, productFilter, isWonView, summaryOwner, scenarioScope, scenarioOwner, showOwnerFilter, reviewOwner]);
+    return filtered;
+  }, [visiblePayload, baseDeals, caseFilter, intersections, query, monthFilter, stageFilter, seqFilter, contacts, actFilter, actIds, kindFilter, hideWallet, quarterPipeline, productFilter, isWonView, summaryOwner, scenarioScope, scenarioOwner, showOwnerFilter, reviewOwner]);
 
   // This temporary drilldown never mutates the existing filters or their ordering.
   const summaryNow = Date.now();
   const monthlySummary = summarizeDealMonths(dealsBeforeSummary, summaryNow);
-  const deals = summaryDateFilter
+  const scopedDeals = summaryDateFilter
     ? dealsBeforeSummary.filter(deal => {
         const month = closeMonthKey(deal.closeDateValue);
         return summaryDateFilter === "quarter"
@@ -1563,6 +1564,30 @@ export function DealModal({
           : month === summaryDateFilter;
       })
     : dealsBeforeSummary;
+  const activityTargets = !compactWonList && !isWonView
+    ? scopedDeals.map(deal => [deal.id, deal.ownerId] as const).sort(([a], [b]) => a.localeCompare(b))
+    : [];
+  const ownerActivities = useQuery({
+    queryKey: ["deal-owner-activities", activityTargets],
+    enabled: activityTargets.length > 0,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const ids = [...new Set(activityTargets.map(([id]) => id))];
+      const counts: Record<string, DealOwnerActivity> = {};
+      for (let offset = 0; offset < ids.length; offset += DEAL_ACTIVITY_BATCH_SIZE) {
+        signal.throwIfAborted();
+        try {
+          Object.assign(counts, await getDealActivityCounts({ data: { ids: ids.slice(offset, offset + DEAL_ACTIVITY_BATCH_SIZE) }, signal }));
+        } catch {
+          signal.throwIfAborted();
+          // A failed batch leaves its totals unavailable while the remaining rows load.
+        }
+      }
+      return counts;
+    },
+  });
+  const deals = [...scopedDeals].sort((a, b) => compareDealSort(a, b, sort, contacts, summaryNow, ownerActivities.data ?? {}));
   const toggleSummaryDate = (key: string) => setSummaryDateFilter(current => current === key ? null : key);
 
   // Load every row in bounded batches, including when another drilldown opens.
@@ -1717,7 +1742,7 @@ export function DealModal({
         key: "activities",
         label: "Activ.",
         width: 62,
-        render: (deal) => <DealActivityCell deal={deal} />,
+        render: (deal) => <DealActivityCell name={deal.name} activity={ownerActivities.data?.[deal.id]} loading={ownerActivities.isFetching} />,
         caption: () => "",
       },
       {
@@ -1828,7 +1853,7 @@ export function DealModal({
       }
     }
     return base;
-  }, [hasAlerts, hasLost, hasSignal, applyEdit, fix, contacts, contactsState, scoreHistory, isWonView, quarterPipeline]);
+  }, [hasAlerts, hasLost, hasSignal, applyEdit, fix, contacts, contactsState, scoreHistory, isWonView, quarterPipeline, ownerActivities.data, ownerActivities.isFetching]);
 
 
   // Pipeline Q follows the commercial filter even when a month or search leaves only one owner.
