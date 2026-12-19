@@ -19,7 +19,7 @@ import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import { deliveryOverdue, developmentHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
 import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { companyHealthTone as healthTone, compareCompanyHealth, type CompanyHealthSource } from '@/lib/company-health-view';
+import { companyHealthTone as healthTone, compareCompanyHealth, companyListSortOptions, compareCompanyList, type CompanyHealthSource, type CompanyListSort } from '@/lib/company-health-view';
 import './ClientProgress.css';
 
 const stageById = new Map(CLIENT_PROGRESS_STAGES.map(stage => [stage.id, stage]));
@@ -290,11 +290,25 @@ function CompanyTile({ company, rows, portalId, pin }: AccountGroup & { portalId
   </article>;
 }
 
-function CompanyPortfolio({ companies, portalId, pinFor, layout, source }: {
+function CompanyPortfolio({ companies, portalId, pinFor, layout, source, listSort }: {
   companies: AccountGroup[]; portalId: string; pinFor: (id: string) => PinControl;
-  layout: CompanyLayout; source: CompanyHealthSource;
+  layout: CompanyLayout; source: CompanyHealthSource; listSort: CompanyListSort;
 }) {
-  const ordered = [...companies].sort((a, b) => Number(pinFor(b.company.id).pinned) - Number(pinFor(a.company.id).pinned));
+  const ordered = layout === 'list'
+    ? companies.map(group => ({
+        group,
+        record: {
+          name: group.company.name,
+          pinned: pinFor(group.company.id).pinned,
+          health: {
+            cs: companyHealth(group.company, 'cs'),
+            diio: companyHealth(group.company, 'diio'),
+            adobo: companyHealth(group.company, 'adobo'),
+          },
+          score: group.company.adobo?.find(item => item.label === 'Salud empresa')?.value,
+        },
+      })).sort((a, b) => compareCompanyList(a.record, b.record, listSort)).map(item => item.group)
+    : [...companies].sort((a, b) => Number(pinFor(b.company.id).pinned) - Number(pinFor(a.company.id).pinned));
   const card = (group: AccountGroup) => layout === 'list'
     ? <CompanyCard key={group.company.id} {...group} portalId={portalId} pin={pinFor(group.company.id)} />
     : <CompanyTile key={group.company.id} {...group} portalId={portalId} pin={pinFor(group.company.id)} />;
@@ -472,6 +486,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const [layout, setLayout] = useState<typeof layouts[number]['id']>(layouts[0].id);
   const pins = useClientProgressPins();
   const [companyLayout, setCompanyLayout] = useState<CompanyLayout>('cards');
+  const [companyListSort, setCompanyListSort] = useState<CompanyListSort>('name-asc');
   const [companyHealthSource, setCompanyHealthSource] = useState<CompanyHealthSource>('cs');
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [metric, setMetric] = useState(0);
@@ -699,13 +714,18 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
             <Icon aria-hidden="true" />{label}
           </button>)}
         </div>
+        {companyLayout === 'list' && <label className="cp-health-select cp-list-sort" title="Las empresas fijadas permanecen arriba">Ordenar por
+          <select value={companyListSort} onChange={event => setCompanyListSort(event.target.value as CompanyListSort)}>
+            {companyListSortOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>}
         {companyLayout === 'board' && <label className="cp-health-select">Agrupar por
           <select value={companyHealthSource} onChange={event => setCompanyHealthSource(event.target.value as CompanyHealthSource)}>
             {healthSources.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>}
       </div>
-      <CompanyPortfolio companies={companies} portalId={portalId} pinFor={companyPin} layout={companyLayout} source={companyHealthSource} />
+      <CompanyPortfolio companies={companies} portalId={portalId} pinFor={companyPin} layout={companyLayout} source={companyHealthSource} listSort={companyListSort} />
       {!companies.length && <p className="empty-state">No hay clientes en servicio para estos filtros.</p>}
     </>}
   </Root>;
