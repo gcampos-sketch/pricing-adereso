@@ -33,7 +33,32 @@ export function portfolioMrr(rows: readonly { id: string; stage: ClientProgressS
   return pending.reduce((sum, deal) => sum + (active.delete(deal.id) ? deal.mrr : 0), 0);
 }
 
+export const implementationKeys = [
+  'adobo_salud_implementacion', 'adobo_nivel_de_riesgo_implementacion',
+  'adobo_motivo_salud_implementacion', 'adobo_tendencia_salud_implementacion',
+  'adobo_motivo_cambio_salud_implementacion',
+  'adobo_salud_implementacion_basada_en_diio', 'motivo_del_score_de_implementacion',
+  'ultima_actualizacion_de_salud', 'adobo_tendencia_salud_implementacion_diio',
+  'adobo_motivo_cambio_salud_implementacion_diio', 'score_de_salud_de_implementacion',
+] as const;
+export type ImplementationHealth = Partial<Record<typeof implementationKeys[number], string>>;
+
+export function implementationHealth(read: (key: string) => string | null | undefined) {
+  const values: ImplementationHealth = {};
+  for (const key of implementationKeys) {
+    const raw = read(key)?.trim();
+    if (!raw) continue;
+    if (key === 'adobo_salud_implementacion' || key === 'adobo_salud_implementacion_basada_en_diio'
+      || key === 'score_de_salud_de_implementacion') {
+      if (!Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 100) continue;
+    }
+    values[key] = raw;
+  }
+  return values;
+}
+
 export type ClientProgressProject = {
+  implementation?: ImplementationHealth;
   opportunity?: {label:string; value:string}[];
   useCases?: string | null;
   diio?: import('./diio-use-cases').DiioSummary;
@@ -65,6 +90,8 @@ export type ClientProgressProject = {
 };
 
 export type ClientProgressCompany = {
+  diioHealthReason?: string | null;
+  diioHealthChange?: string | null;
   channels?: string[];
   opportunity?: {label:string; value:string}[];
   adoption?: string | null;
