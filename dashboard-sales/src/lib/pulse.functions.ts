@@ -1,3 +1,4 @@
+import { DEAL_ACTIVITY_BATCH_SIZE } from "./deal-owner-activity";
 import { LOSS_CLUSTER_VERSION } from "./loss-monthly-clusters";
 import { createServerFn } from "@tanstack/react-start";
 import { requireMfa } from "@/lib/require-mfa";
@@ -211,16 +212,17 @@ export const addDealTask = createServerFn({ method: "POST" })
     return createDealTask(data.dealId, data.subject, data.body, data.dueDate);
   });
 
-/** Conteos de actividades registradas y asociadas al negocio. */
+/** Actividades registradas del propietario actual de cada negocio. */
 export const getDealActivityCounts = createServerFn({ method: "POST" })
   .middleware([requireMfa])
-  .inputValidator((input: { id: string }) => {
-    if (typeof input?.id !== "string" || !/^\d{1,20}$/.test(input.id)) throw new Error("Negocio inválido");
-    return { id: input.id };
+  .inputValidator((input: { ids: string[] }) => {
+    if (!Array.isArray(input?.ids) || !input.ids.length || input.ids.length > DEAL_ACTIVITY_BATCH_SIZE ||
+        input.ids.some(id => typeof id !== "string" || !/^\d{1,20}$/.test(id))) throw new Error("Selección de negocios inválida");
+    return { ids: [...new Set(input.ids)] };
   })
   .handler(async ({ data }) => {
     const { readDealActivityCounts } = await import("./deal-activity-associations.server");
-    return readDealActivityCounts(data.id);
+    return readDealActivityCounts(data.ids);
   });
 
 /** Contactos y estado de secuencia por deal (panel Fix). */
