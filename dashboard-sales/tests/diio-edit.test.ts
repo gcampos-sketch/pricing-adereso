@@ -5,7 +5,10 @@ const input = { dealId: '123', field: 'diio_caso_de_uso_alternativas', before: '
 const multi: Control = { kind: 'multi', options: ['A','B'].map(value => ({ label: value, value })) };
 test('only exact business and company fields and positive native ids', () => {
   expect(fieldsOf(input)).toHaveLength(26);
-  expect(fieldsOf({ dealId: '1', companyId: '2' })).toHaveLength(6);
+  expect(fieldsOf({ dealId: '1', companyId: '2' })).toHaveLength(15);
+  expect(editSchema.safeParse({ ...input, companyId: '2', field: 'diio__salud_de_la_cuenta_estado' }).success).toBe(true);
+  expect(editSchema.safeParse({ ...input, companyId: '2', field: 'diio__ultima_actualizacion' }).success).toBe(false);
+  expect(editSchema.safeParse({ ...input, companyId: '2', field: 'adobo_salud_empresa' }).success).toBe(false);
   for (const patch of [{ field: 'salud', companyId: '2' }, { field: 'pipeline' }, { field: 'toString' },
     { companyId: '2' }, { field: 'adopcion_observada' }, { dealId: '1/notes' }, { companyId: '' }, { properties: {} }])
     expect(editSchema.safeParse({ ...input, ...patch }).success).toBe(false);

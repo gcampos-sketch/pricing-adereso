@@ -38,7 +38,7 @@ export async function detail(t: Target) {
   const fields = fieldsOf(t);
   const row = await scopedRead(t, fields);
   const object = objectOf(t);
-  const controls = await getCached('diio-controls:' + object, 300_000, async () => {
+  const controls = await getCached('diio-controls/v2:' + object, 300_000, async () => {
     const metadata = await gateway<{ results: Property[] }>('/crm/v3/properties/' + object);
     return Object.fromEntries(metadata.results.filter(p => fields.includes(p.name)).map(p => [p.name, controlOf(p)]));
   });
