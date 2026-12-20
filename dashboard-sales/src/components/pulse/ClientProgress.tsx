@@ -271,10 +271,12 @@ function AdoboScore({ score, risk, prefix = false }: { score?: string | undefine
   </span>;
 }
 
-function AdoboRiskLabel({ risk }: { risk?: string | undefined }) {
+function AdoboRiskLabel({ risk, primary = false }: { risk?: string | undefined; primary?: boolean }) {
   const indicator = adoboRiskIndicator(risk);
-  return <small className="cp-adobo-risk-label" data-health-tone={indicator.tone}
-    title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo">{indicator.label}</small>;
+  return <small className={'cp-adobo-risk-label' + (primary ? ' cp-adobo-risk-primary' : '')} data-health-tone={indicator.tone}
+    title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo">
+    {primary && <span className="cp-adobo-light" aria-hidden="true" />}{indicator.label}
+  </small>;
 }
 
 function AdoboTrend({ trend }: { trend?: string | undefined }) {
@@ -410,9 +412,13 @@ function CompanyTile({ company, rows, products, portalId, pin }: AccountGroup & 
           <span className="cp-company-health-grid">
             <span><small>Salud CS</small><b data-health-tone={healthTone(cs, 'cs')}>{cs}</b></span>
             <span><small>Diio</small><b data-health-tone={healthTone(diio, 'diio')}>{diio}</b></span>
-            <span><small>Adobo</small><AdoboScore score={score} risk={risk} /><AdoboRiskLabel risk={risk} /></span>
+            <span className="cp-adobo-card-metric">
+              <small>Adobo</small>
+              <AdoboRiskLabel risk={risk} primary />
+              <small className="cp-adobo-card-score" title="Adobo · Salud empresa · Empresa: adobo_salud_empresa">{score ?? 'Sin calcular'}</small>
+              {trend && <AdoboTrend trend={trend} />}
+            </span>
           </span>
-          {trend && <span className="cp-company-risk"><small>Tendencia Adobo</small><AdoboTrend trend={trend} /></span>}
           {company.criticalIncident === 'Sí' && <small className="cp-company-incident" data-signal="critical">Incidencia crítica</small>}
           <CompanyReasonPreview company={company} />
           <CompanyOfferings company={company} products={products} />
