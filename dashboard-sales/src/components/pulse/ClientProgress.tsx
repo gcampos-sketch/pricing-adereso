@@ -19,7 +19,7 @@ import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import { deliveryOverdue, developmentHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
 import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { companyHealthTone as healthTone, compareCompanyHealth, companyListSortOptions, compareCompanyList, type CompanyHealthSource, type CompanyListSort } from '@/lib/company-health-view';
+import { companyHealthTone as healthTone, adoboRiskIndicator, compareCompanyHealth, companyListSortOptions, compareCompanyList, type CompanyHealthSource, type CompanyListSort } from '@/lib/company-health-view';
 import './ClientProgress.css';
 
 const stageById = new Map(CLIENT_PROGRESS_STAGES.map(stage => [stage.id, stage]));
@@ -262,6 +262,51 @@ function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId
   </details>;
 }
 
+function AdoboScore({ score, risk, prefix = false }: { score?: string | undefined; risk?: string | undefined; prefix?: boolean }) {
+  const indicator = adoboRiskIndicator(risk);
+  return <span className="cp-adobo-score" data-health-tone={indicator.tone}
+    title={'Adobo · Salud empresa: adobo_salud_empresa; semáforo: adobo_nivel_de_riesgo · ' + indicator.label}>
+    <span className="cp-adobo-light" aria-hidden="true" />
+    <b>{prefix ? 'Adobo · ' : ''}{score ?? 'Sin calcular'}</b>
+  </span>;
+}
+
+function AdoboRiskLabel({ risk }: { risk?: string | undefined }) {
+  const indicator = adoboRiskIndicator(risk);
+  return <small className="cp-adobo-risk-label" data-health-tone={indicator.tone}
+    title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo">{indicator.label}</small>;
+}
+
+function AdoboTrend({ trend }: { trend?: string | undefined }) {
+  if (!trend) return null;
+  return <small className="adobo-pill cp-adobo-trend" data-state={trend}
+    title="Adobo · Tendencia salud · Empresa: adobo_tendencia_salud">{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>;
+}
+
+function CompanyReasonPreview({ company }: { company: ClientProgressCompany }) {
+  const adoboReason = company.adobo?.find(item => item.label === 'Motivos de riesgo')?.value;
+  const adoboChange = company.adobo?.find(item => item.label === 'Motivo del último cambio de salud')?.value;
+  const groups = [
+    { source: 'Adobo · Salud independiente', reason: adoboReason, change: adoboChange,
+      reasonField: 'adobo_motivos_de_riesgo', changeField: 'adobo_motivo_cambio_salud_empresa' },
+    { source: 'Diio · Síntesis de Adobo', reason: company.diioHealthReason, change: company.diioHealthChange,
+      reasonField: 'diio_motivo_salud_de_la_cuenta', changeField: 'adobo_motivo_cambio_salud_cuenta_diio' },
+  ];
+  return <span className="cp-company-reason-preview">
+    {groups.map(group => <span className="cp-company-reason-group" key={group.source}>
+      <small className="cp-company-reason-source">{group.source}</small>
+      {group.reason || group.change ? <>
+        <span className="cp-company-reason-item" title={group.reasonField + ' · ' + (group.reason || 'Sin motivo registrado')}>
+          <small>Motivo de salud</small><span>{group.reason || 'Sin motivo registrado'}</span>
+        </span>
+        <span className="cp-company-reason-item" title={group.changeField + ' · ' + (group.change || 'Sin cambio documentado')}>
+          <small>Último cambio</small><span>{group.change || 'Sin cambio documentado'}</span>
+        </span>
+      </> : <small className="cp-company-reason-empty">Sin motivos registrados</small>}
+    </span>)}
+  </span>;
+}
+
 function CompanyCard({ company, rows, products, portalId, expanded, pin }: AccountGroup & {
   portalId: string; expanded?: boolean; pin?: PinControl;
 }) {
@@ -284,9 +329,9 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
       <span className="cp-company-tags">
         <small data-health-tone={healthTone(company.health || 'Sin dato', 'cs')}>Salud CS · {company.health || 'Sin dato'}</small>
         {diio && <small title="Empresa · diio__salud_de_la_cuenta_estado">Diio · {diio}</small>}
-        <small title="Adobo · Salud empresa · Empresa: adobo_salud_empresa">Adobo · {score ?? 'Sin calcular'}</small>
-        {risk && <small className="adobo-pill" data-state={risk} title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo">{risk === 'Por validar' ? risk : 'Riesgo '+risk.toLowerCase()}</small>}
-        {trend && <small className="adobo-pill" data-state={trend} title="Adobo · Tendencia salud · Empresa: adobo_tendencia_salud">{trend === 'Mejora' ? '↗ ' : trend === 'Empeora' ? '↘ ' : '→ '}{trend}</small>}
+        <AdoboScore score={score} risk={risk} prefix />
+        <AdoboRiskLabel risk={risk} />
+        <AdoboTrend trend={trend} />
         {company.criticalIncident === 'Sí' && <small data-signal="critical">Incidencia crítica<DiioSource /></small>}
         {company.retention && <small>Retención · {company.retention}<DiioSource /></small>}
         {company.adoption && <small>Adopción · {company.adoption}<DiioSource /></small>}
@@ -295,7 +340,7 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
     </summary>
     <div className="client-progress-body">
       <section className="cp-opportunity" aria-label="Adobo Salud empresa">
-        <header><strong>Adobo Salud empresa</strong><span>{score ?? 'Sin calcular'}</span></header>
+        <header><strong>Adobo Salud empresa</strong><span className="cp-adobo-header"><AdoboScore score={score} risk={risk} /><AdoboRiskLabel risk={risk} /><AdoboTrend trend={trend} /></span></header>
         {action && <div className="adobo-action"><strong>Acción recomendada</strong><p>{action}</p></div>}
         <dl className="client-progress-signals">
           <div><dt title="Adobo · Empresa: adobo_motivos_de_riesgo">Motivos de riesgo</dt><dd>{riskReason ?? 'Sin dato en HubSpot'}</dd></div>
@@ -354,6 +399,7 @@ function CompanyTile({ company, rows, products, portalId, pin }: AccountGroup & 
   const cs = companyHealth(company, 'cs');
   const diio = companyHealth(company, 'diio');
   const risk = companyHealth(company, 'adobo');
+  const trend = company.adobo?.find(item => item.label === 'Tendencia salud')?.value;
   return <article className="cp-company-tile">
     <PinButton pin={pin} name={company.name} />
     <Popover modal open={open} onOpenChange={setOpen}>
@@ -364,10 +410,11 @@ function CompanyTile({ company, rows, products, portalId, pin }: AccountGroup & 
           <span className="cp-company-health-grid">
             <span><small>Salud CS</small><b data-health-tone={healthTone(cs, 'cs')}>{cs}</b></span>
             <span><small>Diio</small><b data-health-tone={healthTone(diio, 'diio')}>{diio}</b></span>
-            <span><small>Adobo</small><b>{score ?? 'Sin calcular'}</b></span>
+            <span><small>Adobo</small><AdoboScore score={score} risk={risk} /><AdoboRiskLabel risk={risk} /></span>
           </span>
-          <span className="cp-company-risk"><small>Riesgo Adobo</small><b title="Adobo · Nivel de riesgo · Empresa: adobo_nivel_de_riesgo" data-health-tone={healthTone(risk, 'adobo')}>{risk}</b></span>
+          {trend && <span className="cp-company-risk"><small>Tendencia Adobo</small><AdoboTrend trend={trend} /></span>}
           {company.criticalIncident === 'Sí' && <small className="cp-company-incident" data-signal="critical">Incidencia crítica</small>}
+          <CompanyReasonPreview company={company} />
           <CompanyOfferings company={company} products={products} />
         </button>
       </PopoverTrigger>

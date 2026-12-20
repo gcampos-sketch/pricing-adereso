@@ -16,6 +16,15 @@ export function companyHealthTone(value: string, source: CompanyHealthSource): C
     : ['alto', 'sana', 'sano', 'green'].includes(key) ? 'ok' : 'neutral';
 }
 
+/** The indicator follows the native risk selector, never an invented score threshold. */
+export function adoboRiskIndicator(risk?: string | null): { label: string; tone: CompanyHealthTone } {
+  const value = risk?.trim() || 'Sin dato';
+  const tone = companyHealthTone(value, 'adobo');
+  const label = tone === 'critical' ? 'Riesgo alto' : tone === 'warning' ? 'Riesgo medio'
+    : tone === 'ok' ? 'Riesgo bajo' : value;
+  return { label, tone };
+}
+
 const healthOrder: Record<CompanyHealthTone, number> = {
   churn: 0, 'flight-risk': 1, critical: 2, warning: 3, ok: 4, neutral: 5,
 };

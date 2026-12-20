@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { companyHealthTone, compareCompanyHealth, compareCompanyList, type CompanyListSortRecord } from '../src/lib/company-health-view';
+import { companyHealthTone, adoboRiskIndicator, compareCompanyHealth, compareCompanyList, type CompanyListSortRecord } from '../src/lib/company-health-view';
 
 describe('customer health board', () => {
   test('prioritizes Churn and Riesgo Fuga before healthy CS accounts', () => {
@@ -18,6 +18,17 @@ describe('customer health board', () => {
     expect(companyHealthTone('Alto', 'adobo')).toBe('critical');
     expect(companyHealthTone('Riesgo Fuga', 'diio')).toBe('neutral');
     expect(companyHealthTone('Por validar', 'adobo')).toBe('neutral');
+  });
+});
+
+describe('Adobo risk semaphore', () => {
+  test('uses the native risk selector and remains neutral for unknown/unvalidated status', () => {
+    expect(adoboRiskIndicator('Bajo')).toEqual({ label: 'Riesgo bajo', tone: 'ok' });
+    expect(adoboRiskIndicator('Medio')).toEqual({ label: 'Riesgo medio', tone: 'warning' });
+    expect(adoboRiskIndicator('Alto')).toEqual({ label: 'Riesgo alto', tone: 'critical' });
+    expect(adoboRiskIndicator('Por validar')).toEqual({ label: 'Por validar', tone: 'neutral' });
+    expect(adoboRiskIndicator(undefined)).toEqual({ label: 'Sin dato', tone: 'neutral' });
+    expect(adoboRiskIndicator('Texto no reconocido').tone).toBe('neutral');
   });
 });
 

@@ -494,3 +494,27 @@
 .cp-product-chip { color:var(--foreground); background:color-mix(in srgb,#7895e8 13%,transparent); border-color:color-mix(in srgb,#7895e8 25%,transparent); }
 .cp-company-tile-trigger .cp-account-offerings { margin-top:3px; padding-top:7px; border-top:1px solid var(--border); }
 .cp-customers .client-progress-item > summary > .cp-account-offerings { padding-top:4px; }
+
+/* Adobo risk semaphore: risk selector is the colour authority; the score stays numeric. */
+.client-progress :is(.cp-adobo-score,.cp-adobo-risk-label)[data-health-tone=ok] { --adobo-tone:#43b98a; }
+.client-progress :is(.cp-adobo-score,.cp-adobo-risk-label)[data-health-tone=warning] { --adobo-tone:#e8ad52; }
+.client-progress :is(.cp-adobo-score,.cp-adobo-risk-label)[data-health-tone=critical] { --adobo-tone:#ef7373; }
+.client-progress :is(.cp-adobo-score,.cp-adobo-risk-label)[data-health-tone=neutral] { --adobo-tone:var(--muted-foreground); }
+.client-progress .cp-adobo-score { display:inline-flex; align-items:center; gap:5px; font-variant-numeric:tabular-nums; color:var(--adobo-tone); min-width:0; }
+.client-progress .cp-adobo-score b { color:inherit; font-weight:650; }
+.client-progress .cp-adobo-light { flex:none; width:8px; height:8px; border-radius:50%; background:var(--adobo-tone); box-shadow:0 0 0 3px color-mix(in srgb,var(--adobo-tone) 15%,transparent); }
+.client-progress .cp-adobo-risk-label { font-size:.71rem; color:var(--adobo-tone); overflow-wrap:anywhere; }
+.client-progress .cp-adobo-header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.client-progress .cp-adobo-trend { --tone:var(--muted-foreground); display:inline-flex; align-items:center; gap:5px; border-radius:999px; color:var(--tone); padding:3px 7px; font-size:.7rem; font-weight:600; background:color-mix(in srgb,var(--tone) 8%,transparent); border:1px solid color-mix(in srgb,var(--tone) 35%,transparent); }
+.client-progress .cp-adobo-trend[data-state="Mejora"] { --tone:#43b98a; }
+.client-progress .cp-adobo-trend[data-state="Estable"] { --tone:#e8ad52; }
+.client-progress .cp-adobo-trend[data-state="Empeora"] { --tone:#ef7373; }
+.cp-company-reason-preview { display:grid; gap:8px; min-width:0; padding-top:8px; border-top:1px solid var(--border); }
+.cp-company-reason-group { display:grid; gap:5px; min-width:0; }
+.cp-company-reason-source { font-size:.71rem; font-weight:650; }
+.cp-company-reason-item { display:grid; gap:2px; min-width:0; padding:6px 8px; background:color-mix(in srgb,var(--foreground) 4%,transparent); border-radius:7px; }
+.cp-company-reason-item > small,.cp-company-reason-empty { color:var(--muted-foreground); font-size:.66rem; }
+.cp-company-reason-item > span { font-size:.73rem; line-height:1.4; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+.client-progress .cp-opportunity > header .cp-adobo-score { color:var(--adobo-tone); }
+.client-progress .cp-company-tags .cp-adobo-risk-label { display:inline-flex; border-radius:999px; padding:3px 7px; border:1px solid color-mix(in srgb,var(--adobo-tone) 35%,transparent); background:color-mix(in srgb,var(--adobo-tone) 7%,transparent); }
