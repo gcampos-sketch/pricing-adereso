@@ -34,11 +34,11 @@ export function plan(rows,ds,cs,today) {
   for(const row of rows){
     const id=String(row.crm_deal_id),d=ds.get(id)
     if(!allowed(d)&&!row.accountOnly) continue
-    if(allowed(d)&&['sale','expansion'].includes(row.goal)) group(sales,id,row)
+    if(allowed(d)&&d.dealstage!=='173990327'&&['sale','expansion'].includes(row.goal)) group(sales,id,row)
     if(!['retention','expansion'].includes(row.goal)) continue
     const cid=String(row.accountOnly||d.hs_primary_associated_company),company=cs.get(cid)
     const primary=primaryCompany(row.companies)
-    if(company?.domain && primary && domain(primary.domain)===domain(company.domain)) group(clients,cid,row)
+    if(company?.domain && primary && (domain(primary.domain)===domain(company.domain)|| (row.accountOnly===cid && row.verifiedAlias===domain(primary.domain) && row.verifiedAlias))) group(clients,cid,row)
   }
   for(const [id,list] of sales){
     if(list.length!==1) continue
@@ -100,8 +100,8 @@ async function diio(path){
 const hs=(path,body,method)=>request('https://api.hubapi.com/crm/v3/objects/'+path,body,env.HUBSPOT_ACCESS_TOKEN,method)
 async function read(type,ids,properties){
   const result=new Map(),keys=[...new Set(ids.filter(valid).map(String))]
-  for(let i=0;i<keys.length;i+=100){
-    const page=await hs(type+'/batch/read',{inputs:keys.slice(i,i+100).map(id=>({id})),properties})
+  for(let i=0;i<keys.length;i+=50){
+    const page=await hs(type+'/batch/read',{inputs:keys.slice(i,i+50).map(id=>({id})),properties})
     for(const row of page.results) result.set(String(row.id),row.properties)
   }
   return result
@@ -131,7 +131,27 @@ export async function resolve(all,ds,cs){
     const found=await search('companies',[{propertyName:'domain',operator:'IN',values}],['domain',...accounts.map(key)])
     for(const row of found) group(byHost,domain(row.properties.domain),row)
   }
-  const ids=[...byHost.values()].filter(a=>a.length===1).map(a=>String(a[0].id))
+  // Index alternate domains separately. Never use these to infer a deal.
+  const aliases=new Map()
+  const wanted=new Set(missing.filter(o=>o.goal==='retention'&&o.stage==='open').map(hostOf))
+  if(wanted.size){
+    const extras=await search('companies',[{propertyName:'hs_additional_domains',operator:'HAS_PROPERTY'}],['domain','hs_additional_domains'])
+    for(const row of extras){
+      for(const host of new Set((row.properties.hs_additional_domains||'').split(';').map(domain))){
+        if(!wanted.has(host)||host===domain(row.properties.domain)) continue
+        group(aliases,host,row)
+      }
+    }
+  }
+  // copec.cl is also listed under tur.com; unresolved cross-brand association.
+  const candidates=[...aliases].filter(([host,list])=>!byHost.has(host)&&list.length===1&&host!=='copec.cl'&&corporate(domain(list[0].properties.domain)))
+  const details=await read('companies',candidates.map(([,list])=>list[0].id),['domain','hs_additional_domains',...accounts.map(key)])
+  for(const [host,[row]] of candidates){
+    const properties=details.get(String(row.id))
+    if(properties?.domain===row.properties.domain && properties.hs_additional_domains?.split(';').map(domain).includes(host))
+      group(byHost,host,{id:row.id,properties,alias:true})
+  }
+  const ids=[...new Set([...byHost.values()].filter(a=>a.length===1).map(a=>String(a[0].id)))]
   for(let i=0;i<ids.length;i+=40){
     const found=await search('deals',[
       {propertyName:'pipeline',operator:'IN',values:['93085851','701738377']},
@@ -144,6 +164,11 @@ export async function resolve(all,ds,cs){
     if(companies?.length!==1) continue
     const company=companies[0],cid=String(company.id),links=byCompany.get(cid)||[]
     if(!links.length) continue
+    if(company.alias){
+      if(o.goal!=='retention'||o.stage!=='open'||!health.includes(o.health_status)) continue
+      if(!links.some(l=>l.properties.pipeline==='93085851'&&l.properties.dealstage==='173990327')) continue
+      o.verifiedAlias=host
+    }else if(aliases.has(host)&&o.goal==='retention') continue
     cs.set(cid,company.properties)
     if(['retention','expansion'].includes(o.goal)&&links.some(l=>l.properties.pipeline==='93085851'&&l.properties.dealstage==='173990327')) o.accountOnly=cid
     if(o.goal==='retention'||o.stage!=='open') continue
@@ -154,7 +179,7 @@ export async function resolve(all,ds,cs){
       ds.set(id,matches[0].properties);o.crm_deal_id=id
     }
   }
-  return {domains:hosts.length,unique:ids.length,linked:byCompany.size,accountOnly:missing.filter(o=>o.accountOnly).length}
+  return {alternateMatches:missing.filter(o=>o.verifiedAlias).length,domains:hosts.length,unique:ids.length,linked:byCompany.size,accountOnly:missing.filter(o=>o.accountOnly).length}
 }
 let cache=new Map(),since,previousDay,running=false
 // Aggregate type checks only. Never log free text, names or IDs.
@@ -213,7 +238,7 @@ async function sync(){
   let written=0
   if(full||received){
     const all=[...rows.values()].map(o=>({...o}))
-    const ds=await read('deals',all.map(o=>o.crm_deal_id),['pipeline','hs_primary_associated_company',...deals.map(key)])
+    const ds=await read('deals',all.map(o=>o.crm_deal_id),['pipeline','dealstage','hs_primary_associated_company',...deals.map(key)])
     const cs=await read('companies',[...ds.values()].filter(d=>['93085851','701738377'].includes(d.pipeline)).map(d=>d.hs_primary_associated_company),['domain',...accounts.map(key)])
     const count=f=>all.filter(f).length
     const stats={total:all.length,ids:count(o=>!!o.crm_deal_id),missing:count(o=>o.unlinked),primary:count(o=>!!primaryCompany(o.companies)?.domain),deals:ds.size,companies:cs.size,sales:count(o=>o.goal==='sale'),retention:count(o=>o.goal==='retention'),expansion:count(o=>o.goal==='expansion'),health:count(o=>!!o.health_status)}

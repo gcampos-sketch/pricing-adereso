@@ -54,3 +54,22 @@ assert.equal(account.properties.diio__salud_de_la_cuenta_estado,'red')
 assert(!('diio__salud_de_la_cuenta' in account.properties))
 assert(!('salud' in account.properties))
 assert(!('diio__salud_de_la_cuenta_estado' in run(rows.map(o=>({...o,health_status:'unknown'})))[1].properties))
+
+for(const mode of ['unique','duplicate','primaryConflict','outside','blocked']){
+ const host=mode==='blocked'?'copec.cl':'alt.example.com'
+ const props={...c,hs_additional_domains:'other.example.com;'+host}
+ const company={id:'7',properties:props}
+ globalThis.fetch=async(url,opts)=>{
+   const body=JSON.parse(opts.body)
+   const results=url.includes('companies/search')?
+     body.filterGroups[0].filters[0].operator==='HAS_PROPERTY'?
+       [company,...(mode==='duplicate'?[{...company,id:'8'}]:[])]:
+       mode==='primaryConflict'?[{id:'9',properties:{domain:host}}]:[]:
+     url.includes('companies/batch')?[company]:
+     [{id:'1',properties:{...d,dealstage:mode==='outside'?'171385868':'173990327'}}]
+   return Response.json({results})
+ }
+ const a=[{...rows[1],companies:[{primary:true,domain:host}],unlinked:true,crm_deal_id:undefined}],ds=new Map(),cs=new Map()
+ await resolve(a,ds,cs)
+ assert.deepEqual(plan(a,ds,cs,'2026-12-16').map(x=>[x.type,x.id]),mode==='unique'?[['companies','7']]:[],mode)
+}
