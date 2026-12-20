@@ -33,6 +33,7 @@ export const HUB_FILES: Record<string, string> = {
   'assets/brochure-credentials/iqnet-recognized-certification.png': 'image/png',
   'assets/brochure-credentials/insight-soc2-type1.png': 'image/png',
 
+  'assets/brochure-logos/studio-integrations.webp': 'image/webp',
   'assets/brochure-logos/walmart.svg': 'image/svg+xml',
   'assets/brochure-logos/cencosud.svg': 'image/svg+xml',
   'assets/brochure-logos/falabella.svg': 'image/svg+xml',

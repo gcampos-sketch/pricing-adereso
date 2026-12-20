@@ -868,7 +868,8 @@
 .br-sd-source{width:100%;cursor:pointer}
 .br-sd-source:hover,.br-sd-source[aria-pressed=true]{background:#93d3ac10;border-color:#93d3ac60}
 .br-sd-source:focus-visible,.br-sd-filters input:focus-visible{outline:2px solid #dccc8a;outline-offset:2px}
-.br-sd-mark{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 10%,transparent);flex:none}
+.br-sd-mark.br-sd-brand{background:#fff url("./assets/brochure-logos/studio-integrations.webp") no-repeat;background-size:800% 700%}
+.br-sd-mark{color:#a5cfbb;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 10%,transparent);flex:none}
 .br-sd-source b,.br-sd-connector b{display:block;font:500 14px/1.35 var(--font-head);color:#e1ebe6;margin-bottom:3px}
 .br-sd-source span,.br-sd-connector p,.br-sd-custom,[data-sd-empty]{font:400 12px/1.55 var(--font-body);color:#acbcc4;margin:0}
 .br-sd-group h4{margin:20px 0 9px;font:500 16px/1.4 var(--font-head);color:#eef5f0}
