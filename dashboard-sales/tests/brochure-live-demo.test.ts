@@ -34,7 +34,11 @@ test('the product mockups keep one continuous Studio handoff instead of a duplic
  expect(new Set(catalog.find('.br-sd-connector b').map((_,el)=>$(el).text()).get()).size).toBe(60);
  expect(tabs.first().attr('aria-selected')).toBe('true');
  expect(tabs.first().attr('aria-controls')).toBe(catalog.attr('id'));
- expect(catalog.find('.br-sd-connector svg').length).toBe(60);
+ expect(catalog.find('.br-sd-connector svg').length).toBe(2);
+ const logos=catalog.find('.br-sd-brand');
+ expect(logos.length).toBe(58);
+ expect(new Set(logos.map((_,el)=>$(el).attr('style')).get()).size).toBe(55);
+ expect(catalog.find('[data-brand="slack"]').siblings('div').find('b').text()).toBe('Slack');
  for(const name of ['Shippify','RD Station Marketing','Stripe · Payment Links','Google Sheets · Leads','PostgreSQL','Zapier'])expect(catalog.text()).toContain(name);
  expect(catalog.find('.br-sd-connector svg path[d=undefined]').length).toBe(0);
  expect(studio.find('[data-studio-source] b').map((_,el)=>$(el).text()).get()).toEqual(['Archivos','Google Drive','Página web','Texto plano']);
