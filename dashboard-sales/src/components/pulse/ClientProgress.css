@@ -518,3 +518,7 @@
 
 .client-progress .cp-opportunity > header .cp-adobo-score { color:var(--adobo-tone); }
 .client-progress .cp-company-tags .cp-adobo-risk-label { display:inline-flex; border-radius:999px; padding:3px 7px; border:1px solid color-mix(in srgb,var(--adobo-tone) 35%,transparent); background:color-mix(in srgb,var(--adobo-tone) 7%,transparent); }
+
+/* Card hierarchy: native risk first; independent numerical health score below. */
+.client-progress .cp-company-health-grid .cp-adobo-risk-primary { display:flex; align-items:center; gap:5px; font-size:.76rem; line-height:1.35; font-weight:650; }
+.client-progress .cp-company-health-grid .cp-adobo-card-score { font-size:.75rem; line-height:1.35; font-weight:600; font-variant-numeric:tabular-nums; color:var(--muted-foreground); }
