@@ -522,3 +522,6 @@
 /* Card hierarchy: native risk first; independent numerical health score below. */
 .client-progress .cp-company-health-grid .cp-adobo-risk-primary { display:flex; align-items:center; gap:5px; font-size:.76rem; line-height:1.35; font-weight:650; }
 .client-progress .cp-company-health-grid .cp-adobo-card-score { font-size:.75rem; line-height:1.35; font-weight:600; font-variant-numeric:tabular-nums; color:var(--muted-foreground); }
+
+.client-progress .cp-adobo-card-metric { gap:5px; }
+.client-progress .cp-adobo-card-metric .cp-adobo-trend { justify-self:start; max-width:100%; padding:0; border:0; border-radius:0; background:transparent; font-size:.68rem; line-height:1.3; overflow-wrap:anywhere; }
