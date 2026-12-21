@@ -58,9 +58,9 @@ export type CommissionEvidence = {
 };
 
 export const commissionMilestones = [
+  { key: "firstMrr", label: "Primer MRR pagado", weight: 15 },
   { key: "projectType", label: "Proyecto Solución", weight: 5 },
   { key: "contract", label: "Contrato firmado de 12 meses o más", weight: 80 },
-  { key: "firstMrr", label: "Primer MRR pagado", weight: 15 },
 ] as const;
 
 type MilestoneState = "Cumple" | "Pendiente" | "Sin dato" | "Por verificar";
@@ -103,9 +103,10 @@ export function evaluateCommission(evidence?: CommissionEvidence) {
     firstMrr: milestone(firstMrr, firstMrr === "5. Pago recibido" || firstMrr === "Pagado MRR anticipado", pendingMrr.has(firstMrr ?? "")),
   };
   const progress = commissionMilestones.reduce((sum, item) => sum + (states[item.key] === "Cumple" ? item.weight : 0), 0);
+  const unlockedWeight = states.firstMrr === "Cumple" ? progress : 0;
   const group = progress === 100 ? "ready" : states.firstMrr === "Cumple" ? "paidWithGaps"
     : states.firstMrr === "Pendiente" ? "awaitingPayment" : "unverifiedPayment";
-  return { states, progress, group } as const;
+  return { states, progress, unlockedWeight, group } as const;
 }
 
 export function shouldTrackServiceCommission(
@@ -127,17 +128,17 @@ export function estimatedCommissionArr(financials?: CommissionFinancials, verifi
   return { arr: financials?.currency === "USD" && mrr != null && Number.isFinite(mrr) && mrr >= 0 ? mrr * 12 : null, verified: false };
 }
 
-/** Potential is hypothetical; amounts unlocked only with all three milestones plus eligibility evidence.
+/** Potential is hypothetical; MRR payment gates all milestone payouts, plus eligibility evidence.
  * Round totals in cents; pending is strictly the residual of the estimated potential. */
 export function commissionSummary(
-  rows: { arr: number | null; verified: boolean; ready: boolean; eligibilityConfirmed: boolean }[],
+  rows: { arr: number | null; verified: boolean; unlockedWeight: number; eligibilityConfirmed: boolean }[],
   attainment: number | null,
   target: number | null,
 ) {
   const rate = commissionForecast([], attainment, target);
   const known = rows.filter(row => row.arr !== null && Number.isFinite(row.arr) && row.arr >= 0);
   const base = known.length ? known.reduce((sum, row) => sum + row.arr!, 0) : null;
-  const unlockedBase = known.filter(row => row.ready && row.eligibilityConfirmed).reduce((sum, row) => sum + row.arr!, 0);
+  const unlockedBase = known.filter(row => row.eligibilityConfirmed).reduce((sum, row) => sum + row.arr! * row.unlockedWeight / 100, 0);
   const cents = (arr: number) => Math.round(arr * rate.appliedRate! + Number.EPSILON);
   const possible = rate.appliedRate !== null && base !== null ? cents(base) : null;
   const unlocked = possible === null ? null : cents(unlockedBase);
@@ -145,4 +146,19 @@ export function commissionSummary(
     potential: possible === null ? null : possible / 100,
     unlocked: unlocked === null ? null : unlocked / 100,
     pending: possible === null || unlocked === null ? null : (possible - unlocked) / 100 };
+}
+
+/** Sum individual settlements, never calculate the team's payout from the team attainment. */
+export function aggregateCommissionSummaries(summaries: ReturnType<typeof commissionSummary>[]) {
+  const sum = (key: "base" | "potential" | "unlocked" | "pending") => {
+    const known = summaries.flatMap(item => item[key] === null ? [] : [item[key]!]);
+    return known.length ? Math.round(known.reduce((total, amount) => total + amount, 0) * 100) / 100 : null;
+  };
+  const priced = summaries.filter(item => item.potential !== null);
+  const base = sum("base"), potential = sum("potential");
+  return { base, potential, unlocked: sum("unlocked"), pending: sum("pending"),
+    known: summaries.reduce((total, item) => total + item.known, 0),
+    verified: summaries.reduce((total, item) => total + item.verified, 0),
+    missingGroups: summaries.length - priced.length,
+    effectiveRate: priced.length === summaries.length && base && potential !== null ? potential / base * 100 : null };
 }

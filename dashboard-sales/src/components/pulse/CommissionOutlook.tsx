@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { CommissionRate } from "./CommissionRate";
-import { useCommissionTarget } from "@/hooks/use-commission-preference";
+import { useCommissionTarget, useCommissionTargets } from "@/hooks/use-commission-preference";
 import type { DealDTO } from "@/lib/pulse-types";
 import { classifyQuotaDeal, periodOfDate } from "@/lib/quota-eligibility";
-import { commissionForecast, commissionNumber, evaluateCommission, estimatedCommissionArr, commissionSummary, type CommissionBases } from "@/lib/won-commission";
+import { aggregateCommissionSummaries, commissionNumber, evaluateCommission, estimatedCommissionArr, commissionSummary, type CommissionBases } from "@/lib/won-commission";
+import { roleOfOwner, type RoleFilter } from "@/lib/owner-roles";
 
 export type CommissionRow = { deal: DealDTO } & ReturnType<typeof evaluateCommission>;
 
@@ -12,6 +13,19 @@ const currencyAmount = (value: number, currency = "USD") => new Intl.NumberForma
 }).format(value);
 const percent = (value: number) => `${value.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%`;
 const factor = (value: number) => `×${value.toLocaleString("es-CL", { maximumFractionDigits: 5 })}`;
+
+function eligibilityConfirmed(deal: DealDTO) {
+  const classification = classifyQuotaDeal(deal);
+  return classification.counts && !classification.review && Boolean(deal.dealType?.trim()) && Boolean(deal.productToHire?.trim());
+}
+
+function summaryRows(rows: CommissionRow[], amounts: Map<string, number | null>, verifiedOnly = false) {
+  return rows.map(row => ({
+    ...(verifiedOnly ? { arr: amounts.get(row.deal.id) ?? null, verified: amounts.get(row.deal.id) != null } : estimatedCommissionArr(row.deal.commissionFinancials, amounts.get(row.deal.id))),
+    unlockedWeight: row.unlockedWeight,
+    eligibilityConfirmed: eligibilityConfirmed(row.deal),
+  }));
+}
 
 export function ContractTotals({ rows }: { rows: CommissionRow[] }) {
   const totals = new Map<string, number>();
@@ -106,8 +120,8 @@ function OwnerCommission({ id, name, quarters, attainmentByQuarter, amounts, onS
     {error && <p className="pulse-section-context" role="alert">{error}</p>}
     {[...quarters].sort(([a], [b]) => b.localeCompare(a)).map(([period, rows]) => {
       const attainment = attainmentByQuarter[period]?.[id] ?? null;
-      const result = commissionForecast(rows.map(row => ({ ready: row.group === "ready", arr: amounts.get(row.deal.id) ?? null })), attainment, commissionNumber(target));
-      const total = result.estimate && (result.estimate.ready ?? 0) + (result.estimate.pending ?? 0);
+      const result = commissionSummary(summaryRows(rows, amounts, true), attainment, commissionNumber(target));
+      const total = result.potential;
       return <div className="commission-owner-quarter" key={period}>
         <div className="commission-owner-period">
           <button className="cell-button" type="button" onClick={() => onShowDeals(id, period)}
@@ -121,9 +135,9 @@ function OwnerCommission({ id, name, quarters, attainmentByQuarter, amounts, onS
           {result.band && <> · {factor(result.band.factor)}{result.band.asterisk && "*"}</>}
           {result.appliedRate !== null && <> · {percent(result.appliedRate)} aplicado</>}
         </p>
-        {result.estimate ? <dl className="commission-owner-breakdown">
-          <div><dt>Lista</dt><dd>{result.estimate.ready === null ? "—" : currencyAmount(result.estimate.ready)}</dd></div>
-          <div><dt>Pendiente</dt><dd>{result.estimate.pending === null ? "—" : currencyAmount(result.estimate.pending)}</dd></div>
+        {result.potential !== null ? <dl className="commission-owner-breakdown">
+          <div><dt>Desbloqueada</dt><dd>{result.unlocked === null ? "—" : currencyAmount(result.unlocked)}</dd></div>
+          <div><dt>Pendiente</dt><dd>{result.pending === null ? "—" : currencyAmount(result.pending)}</dd></div>
           </dl> : <p className="commission-owner-rate">{result.band && result.appliedRate === null
             ? "Define la comisión base"
             : !result.known ? "Falta ARR comisionable" : "Estimación sin cuota disponible"}</p>}
@@ -164,84 +178,76 @@ export function CommissionOutlook({ rows, attainmentByQuarter, amounts, onShowDe
 export const commissionQuarter = (deal: DealDTO) => Number.isFinite(Date.parse(deal.closeDateValue)) ? periodOfDate(deal.closeDateValue) : "";
 
 
-/** One compact quarter/owner summary, even when the master view contains the entire team or year. */
-export function CommissionHeadline({ rows, amounts, bases }: { rows: CommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases }) {
-  const [choice, setChoice] = useState("");
+/** Summary follows the shared dashboard scope; each seller/quarter is priced independently. */
+export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, role }: { rows: CommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; role: RoleFilter }) {
   const groups = new Map<string, { id: string; name: string; period: string; rows: CommissionRow[] }>();
   for (const row of rows) {
     const { deal } = row;
     const period = commissionQuarter(deal);
-    if (!period || !deal.ownerId) continue;
     const key = JSON.stringify([deal.ownerId, period]);
     const group = groups.get(key) ?? { id: deal.ownerId, name: deal.owner, period, rows: [] };
     group.rows.push(row);
     groups.set(key, group);
   }
-  const entries = [...groups].sort(([, a], [, b]) => b.period.localeCompare(a.period) || a.name.localeCompare(b.name, "es"));
-  const picked = groups.has(choice) ? choice : entries[0]?.[0] ?? "";
-  const group = groups.get(picked);
-  const [target, saveTarget] = useCommissionTarget(group?.id ?? "");
+  const entries = [...groups.values()];
+  const team = ownerId === "team";
+  const single = !team && periods.length === 1;
+  const [target, saveTarget] = useCommissionTarget(ownerId);
+  const targets = useCommissionTargets([...new Set(entries.map(group => group.id).filter(Boolean))]);
   const [error, setError] = useState("");
-  if (!group) return null;
-  const basis = bases[group.period]?.[group.id];
-  const result = commissionSummary(group.rows.map(row => {
-    const deal = row.deal;
-    const classification = classifyQuotaDeal(deal);
-    return {
-      ...estimatedCommissionArr(deal.commissionFinancials, amounts.get(deal.id)),
-      ready: row.group === "ready",
-      eligibilityConfirmed: classification.counts && !classification.review && Boolean(deal.dealType?.trim()) && Boolean(deal.productToHire?.trim()),
-    };
-  }), basis?.attainment ?? null, commissionNumber(target));
-  const partial = result.known < group.rows.length;
+  const quotaParts = periods.flatMap(period => Object.entries(bases[period] ?? {}).filter(([id]) => (team ? id !== "team" && (role === "all" || roleOfOwner(id) === role) : id === ownerId)).map(([, basis]) => basis));
+  const basis = quotaParts.length ? quotaParts.reduce((sum, item) => ({quota:sum.quota + item.quota, mrr:sum.mrr + item.mrr, otf:sum.otf + item.otf}), {quota:0,mrr:0,otf:0}) : null;
+  const attainment = basis && basis.quota > 0 ? (basis.mrr + basis.otf / 12) / basis.quota * 100 : null;
+  const summaries = entries.map(group => commissionSummary(summaryRows(group.rows, amounts), bases[group.period]?.[group.id]?.attainment ?? null, group.id ? targets[group.id] ?? null : null));
+  const combined = aggregateCommissionSummaries(summaries);
+  const individual = single ? commissionSummary(summaryRows(rows, amounts), attainment, commissionNumber(target)) : null;
+  const result = individual ?? combined;
+  const partial = result.known < rows.length || combined.missingGroups > 0;
   const money = (value: number | null) => value === null ? "—" : currencyAmount(value);
-  const rate = result.appliedRate;
+  const rate = single ? individual!.appliedRate : combined.effectiveRate;
   const baseRate = commissionNumber(target);
-  const bandText = result.band ? result.band.asterisk ? "Tasa base; aceleradores aparte" :
-    `Desde ${result.band.from}% hasta < ${result.band.to}% de cumplimiento` : "Sin cuota trimestral";
+  const band = individual?.band;
+  const bandText = band ? band.asterisk ? "Tasa base; aceleradores aparte" : `Desde ${band.from}% hasta < ${band.to}% de cumplimiento` : "Sin cuota trimestral";
+  const scopeName = team ? role === "all" ? "Equipo" : `Equipo ${role}` : owner ?? "Comercial";
+  const scopePeriod = periods.length === 1 ? periods[0] : `${periods[0]?.split("-Q")[0] ?? ""} · todos los trimestres`;
   return <section className="commission-headline" aria-labelledby="commission-headline-title">
     <header className="commission-headline-header">
       <div>
-        <h3 className="pulse-h3" id="commission-headline-title">Comisión posible del trimestre</h3>
-        <p className="pulse-section-context">{group.name} · {group.period} · {group.rows.length} negocios ganados · USD</p>
+        <h3 className="pulse-h3" id="commission-headline-title">Comisión posible {periods.length === 1 ? "del trimestre" : "del año"}</h3>
+        <p className="pulse-section-context">{scopeName} · {scopePeriod} · {rows.length} negocios ganados · USD</p>
       </div>
       <div className="commission-headline-controls">
-        {entries.length > 1 && <label>Comercial y trimestre
-          <select value={picked} onChange={event => { setChoice(event.target.value); setError(""); }}>
-            {entries.map(([key, item]) => <option key={key} value={key}>{item.name} · {item.period}</option>)}
-          </select>
-        </label>}
-        <label>Comisión base
+        {!team && <label>Comisión base
           <span><input type="number" min="0" max="100" step=".01" placeholder="—" value={target}
-            aria-label={`Comisión base de ${group.name}`} onChange={event => {
+            aria-label={`Comisión base de ${scopeName}`} onChange={event => {
               if (event.target.validity.rangeOverflow || event.target.validity.rangeUnderflow) return;
               try { saveTarget(event.target.value); setError(""); } catch { setError("No se pudo guardar la tasa."); }
             }} /> %</span>
-        </label>
+        </label>}
       </div>
     </header>
     {error && <p role="alert" className="pulse-section-context">{error}</p>}
     <div className="commission-headline-grid">
       <article>
         <h4>Cumplimiento de meta</h4>
-        <strong>{basis?.attainment == null ? "—" : percent(basis.attainment)}</strong>
+        <strong>{attainment == null ? "—" : percent(attainment)}</strong>
         <small>{basis ? `${money(basis.mrr + basis.otf / 12)} de ${money(basis.quota)} computable` : "Cuota trimestral sin dato"}</small>
         {basis && <dl><div><dt>MRR recurrente ganado</dt><dd>{money(basis.mrr)}</dd></div><div><dt>Setup ÷ 12</dt><dd>{money(basis.otf / 12)}</dd></div></dl>}
       </article>
       <article>
-        <h4>Tasa sobre ARR</h4>
+        <h4>{single ? "Tasa sobre ARR" : "Tasa efectiva sobre ARR"}</h4>
         <strong>{rate === null ? "—" : percent(rate)}</strong>
-        <CommissionRate attainment={basis?.attainment ?? null} scope={group.id} chipLabel="F. Com." />
-        {rate !== null && baseRate !== null && result.band && <small className="commission-headline-formula">
-          {percent(baseRate)} {factor(result.band.asterisk ? 1 : result.band.factor)} = {percent(rate)}
+        {single && <CommissionRate attainment={attainment} scope={ownerId} chipLabel="F. Com." />}
+        {rate !== null && baseRate !== null && band && <small className="commission-headline-formula">
+          {percent(baseRate)} {factor(band.asterisk ? 1 : band.factor)} = {percent(rate)}
         </small>}
-        <small>{rate === null && result.band ? "Ingresa la comisión base" : bandText}</small>
+        <small>{single ? rate === null && band ? "Ingresa la comisión base" : bandText : "Cada comercial y trimestre utiliza su propia tasa y factor. Define las tasas en el desglose por comercial."}</small>
       </article>
       <article>
         <h4>Base ARR estimada</h4>
         <strong>{money(result.base)}</strong>
         <small>MRR recurrente × 12; ARR validado reemplaza estimación cuando existe</small>
-        {partial && <small>{result.known} de {group.rows.length} con base disponible</small>}
+        {result.known < rows.length && <small>{result.known} de {rows.length} con base disponible</small>}
       </article>
       <article data-highlight="potential">
         <h4>Potencial{partial ? " parcial" : ""}</h4>
@@ -249,16 +255,16 @@ export function CommissionHeadline({ rows, amounts, bases }: { rows: CommissionR
         <small>Base ARR × tasa aplicada · todos los hitos cumplidos</small>
       </article>
       <article data-highlight="unlocked">
-        <h4>Desbloqueada estimada</h4>
+        <h4>Desbloqueada estimada{partial ? " parcial" : ""}</h4>
         <strong>{money(result.unlocked)}</strong>
-        <small>Tres hitos cumplidos y elegibilidad sin observaciones</small>
+        <small>Primer MRR pagado + hitos cumplidos y elegibilidad sin observaciones</small>
       </article>
       <article>
-        <h4>Por desbloquear o validar</h4>
+        <h4>Por desbloquear o validar{partial ? " · parcial" : ""}</h4>
         <strong>{money(result.pending)}</strong>
         <small>Potencial menos desbloqueada</small>
       </article>
     </div>
-    <p className="pulse-section-context">Cumplimiento del trimestre completo; ARR del corte visible. {result.verified} de {group.rows.length} bases validadas manualmente. {partial ? "Estimación parcial; faltan bases USD. " : ""}Estimación comercial, no liquidación de Finanzas.</p>
+    <p className="pulse-section-context">Cumplimiento del período completo; ARR del corte visible. {result.verified} de {rows.length} bases validadas manualmente. {result.known < rows.length ? "Faltan bases USD. " : ""}{combined.missingGroups > 0 ? `${combined.missingGroups} grupos comercial/trimestre sin cálculo disponible por tasa, cuota o ARR. ` : ""}Estimación comercial, no liquidación de Finanzas.</p>
   </section>;
 }

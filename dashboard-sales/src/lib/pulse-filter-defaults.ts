@@ -13,6 +13,7 @@ export function defaultPulseOwner(
   accountEmail: string | null,
   ownerEmails: Record<string, string> | undefined,
   role: RoleFilter,
+  includeManager = false,
 ) {
   const email = accountEmail?.trim().toLowerCase();
   if (!email || !ownerEmails) return "team";
@@ -22,7 +23,7 @@ export function defaultPulseOwner(
 
   const ownerId = matches[0]![0];
   const ownerRole = roleOfOwner(ownerId);
-  return ownerId !== GONZA_OWNER_ID && ownerRole && (role === "all" || ownerRole === role)
+  return (includeManager || ownerId !== GONZA_OWNER_ID) && ownerRole && (role === "all" || ownerRole === role)
     ? ownerId
     : "team";
 }
