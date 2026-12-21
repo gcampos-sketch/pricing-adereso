@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { commissionFinancialsOf, commissionForecast, evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
+import { commissionFinancialsOf, commissionForecast, commissionSummary, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -50,12 +50,12 @@ describe("won deal commission milestones", () => {
 });
 
 describe("commission outlook", () => {
-  test("keeps an explicit zero contract and excludes a CRM-marked noncommissionable deal", () => {
+  test("keeps an explicit zero contract and ignores the SDR commission property", () => {
     expect(commissionFinancialsOf({
       hs_tcv: "0", deal_currency_code: "clp", comisionable_: "false", motivo_de_no_comisionabilidad: "Renovación",
-    })).toEqual({ contractValue: 0, currency: "CLP", eligible: false, exclusionReason: "Renovación" });
+    })).toEqual({ contractValue: 0, recurringMrr: null, currency: "CLP" });
     expect(commissionFinancialsOf({ amount: "500", hs_tcv: " ", deal_currency_code: "" }))
-      .toEqual({ contractValue: null, currency: null, eligible: null, exclusionReason: null });
+      .toEqual({ contractValue: null, recurringMrr: 500, currency: null });
   });
 
   test("uses the upper attainment band at the threshold and applies it only to verified ARR", () => {
@@ -82,4 +82,37 @@ describe("commission outlook", () => {
       estimate: { ready: null, pending: 1170 },
     });
   });
+});
+
+
+describe("quarter commission headline", () => {
+  test("annualizes USD recurring MRR, never setup, and retains a verified override", () => {
+    const finance = commissionFinancialsOf({amount:"4750", otf:"2400", deal_currency_code:"USD"});
+    expect(estimatedCommissionArr(finance)).toEqual({arr:57000, verified:false});
+    expect(estimatedCommissionArr(finance, 56000)).toEqual({arr:56000, verified:true});
+    expect(estimatedCommissionArr(commissionFinancialsOf({amount:"100",deal_currency_code:"CLP"})).arr).toBeNull();
+    expect(estimatedCommissionArr(commissionFinancialsOf({deal_currency_code:"USD"})).arr).toBeNull();
+  });
+  test("calculates from rate and annual base, with three milestones and eligibility gating unlock", () => {
+    const result = commissionSummary([
+      {arr:36000,verified:false,ready:true,eligibilityConfirmed:true},
+      {arr:12000,verified:true,ready:true,eligibilityConfirmed:false},
+      {arr:9000,verified:false,ready:false,eligibilityConfirmed:true},
+    ],90.02,9.09);
+    expect(result).toMatchObject({base:57000,known:3,verified:1,appliedRate:7.27,potential:4143.9,unlocked:2617.2,pending:1526.7});
+  });
+  test("does not invent rates, bases or a payable commission", () => {
+    const rows = [{arr:12000,verified:false,ready:false,eligibilityConfirmed:true}, {arr:null,verified:false,ready:true,eligibilityConfirmed:true}];
+    expect(commissionSummary(rows,80,null)).toMatchObject({base:12000,known:1,potential:null,unlocked:null,pending:null});
+    expect(commissionSummary(rows,80,6.5)).toMatchObject({potential:624,unlocked:0,pending:624});
+    expect(commissionSummary([{arr:null,verified:false,ready:true,eligibilityConfirmed:true}],80,6.5)).toMatchObject({base:null,potential:null,unlocked:null,pending:null});
+  });
+});
+
+test("headline uses the same exact attainment bands as the existing factor chip", () => {
+  const rows = [{arr:12000,verified:true,ready:true,eligibilityConfirmed:true}];
+  expect(commissionSummary(rows,50,9.09)).toMatchObject({band:{factor:0.512},appliedRate:4.65,potential:558});
+  expect(commissionSummary(rows,60,9.09)).toMatchObject({band:{factor:0.64},appliedRate:5.82,potential:698.4});
+  expect(commissionSummary(rows,50,null)).toMatchObject({band:{factor:0.512},appliedRate:null,potential:null});
+  expect(commissionSummary(rows,120,9.09)).toMatchObject({band:{factor:1.2,asterisk:true},appliedRate:9.09,potential:1090.8});
 });

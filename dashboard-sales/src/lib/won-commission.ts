@@ -1,22 +1,20 @@
 import { SERVICE_STARTED_STAGE } from "./commercial-outcomes";
 import { commissionRate } from "./quarter-performance";
 
-export const WON_COMMISSION_VERSION = 3;
+export const WON_COMMISSION_VERSION = 5;
 
 export type CommissionFinancials = {
   contractValue: number | null;
+  recurringMrr: number | null;
   currency: string | null;
-  eligible: boolean | null;
-  exclusionReason: string | null;
 };
 
 export function commissionFinancialsOf(properties: Record<string, string | null | undefined>): CommissionFinancials {
   const currency = properties["deal_currency_code"]?.trim().toUpperCase();
   return {
     contractValue: commissionNumber(properties["hs_tcv"]),
+    recurringMrr: commissionNumber(properties["amount"]),
     currency: currency && /^[A-Z]{3}$/.test(currency) ? currency : null,
-    eligible: properties["comisionable_"] === "true" ? true : properties["comisionable_"] === "false" ? false : null,
-    exclusionReason: properties["motivo_de_no_comisionabilidad"]?.trim() || null,
   };
 }
 
@@ -115,4 +113,36 @@ export function shouldTrackServiceCommission(
   group: ReturnType<typeof evaluateCommission>["group"],
 ) {
   return group === "ready" && (deal.stageId === SERVICE_STARTED_STAGE || Boolean(deal.serviceStartDate));
+}
+
+
+/** Same quarter-wide quota basis as the commercial dashboard; never a partial filtered rate. */
+export type CommissionQuarterBasis = { quota: number; mrr: number; otf: number; attainment: number | null };
+export type CommissionBases = Record<string, Record<string, CommissionQuarterBasis>>;
+
+/** A user-verified USD ARR supersedes reported MRR; never assume currency or a missing amount. */
+export function estimatedCommissionArr(financials?: CommissionFinancials, verified?: number | null) {
+  if (verified != null && Number.isFinite(verified) && verified >= 0) return { arr: verified, verified: true };
+  const mrr = financials?.recurringMrr;
+  return { arr: financials?.currency === "USD" && mrr != null && Number.isFinite(mrr) && mrr >= 0 ? mrr * 12 : null, verified: false };
+}
+
+/** Potential is hypothetical; amounts unlocked only with all three milestones plus eligibility evidence.
+ * Round totals in cents; pending is strictly the residual of the estimated potential. */
+export function commissionSummary(
+  rows: { arr: number | null; verified: boolean; ready: boolean; eligibilityConfirmed: boolean }[],
+  attainment: number | null,
+  target: number | null,
+) {
+  const rate = commissionForecast([], attainment, target);
+  const known = rows.filter(row => row.arr !== null && Number.isFinite(row.arr) && row.arr >= 0);
+  const base = known.length ? known.reduce((sum, row) => sum + row.arr!, 0) : null;
+  const unlockedBase = known.filter(row => row.ready && row.eligibilityConfirmed).reduce((sum, row) => sum + row.arr!, 0);
+  const cents = (arr: number) => Math.round(arr * rate.appliedRate! + Number.EPSILON);
+  const possible = rate.appliedRate !== null && base !== null ? cents(base) : null;
+  const unlocked = possible === null ? null : cents(unlockedBase);
+  return { ...rate, base, known: known.length, verified: known.filter(row => row.verified).length,
+    potential: possible === null ? null : possible / 100,
+    unlocked: unlocked === null ? null : unlocked / 100,
+    pending: possible === null || unlocked === null ? null : (possible - unlocked) / 100 };
 }

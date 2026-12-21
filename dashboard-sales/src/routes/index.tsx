@@ -387,7 +387,7 @@ function Index({ embedded = false }: { embedded?: boolean }) {
 
   const loadingMessages: Record<View, string> = {
     comercial: 'Consultando pipeline comercial', proyectos: 'Consultando proyectos', embudo: 'Consultando el embudo comercial',
-    partners: 'Consultando datos de Partners', equipo: 'Consultando resultados del equipo', crecimiento: 'Consultando crecimiento',
+    partners: 'Consultando datos de Partners', equipo: 'Consultando resultados del equipo', crecimiento: 'Consultando crecimiento', comisiones: 'Consultando hitos de comisión',
     simulador: 'Preparando datos del simulador', perdidos: 'Consultando negocios perdidos', calidad: 'Consultando calidad comercial',
     contactabilidad: 'Consultando actividad comercial en HubSpot',
     diagnostico: 'Consultando las ediciones del diagnóstico comercial',
