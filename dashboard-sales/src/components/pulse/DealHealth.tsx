@@ -48,7 +48,7 @@ export function ProjectHealthDetail({ deal }: { deal: DealDTO }) {
       <dl><Field label="Motivo de salud" value={h.adobo_motivo_salud_implementacion || 'Sin motivo registrado'}/><Field label="Motivo del último cambio" value={h.adobo_motivo_cambio_salud_implementacion}/></dl>
     </section>
     <section><h4>Adobo basado en DIIO</h4><div className="deal-health-line"><strong>{h.adobo_salud_implementacion_basada_en_diio != null ? h.adobo_salud_implementacion_basada_en_diio + '/100' : 'Sin score'}</strong><span data-tone={trendTone(h.adobo_tendencia_salud_implementacion_diio)}>{trendLabel(h.adobo_tendencia_salud_implementacion_diio)}</span></div>
-      <dl><Field label="Motivo de salud" value={h.motivo_del_score_de_implementacion || 'Sin motivo registrado'}/><Field label="Motivo del último cambio" value={h.adobo_motivo_cambio_salud_implementacion_diio}/><Field label="Reunión evaluada" value={dateLabel(h.ultima_actualizacion_de_salud)}/><Field label="Score nativo DIIO" value={h.score_de_salud_de_implementacion != null ? h.score_de_salud_de_implementacion + '/100' : undefined}/></dl>
+      <dl><Field label="Motivo de salud" value={h.motivo_del_score_de_implementacion || 'Sin motivo registrado'}/><Field label="Motivo del último cambio" value={h.adobo_motivo_cambio_salud_implementacion_diio}/><Field label="Fecha informada por Diio" value={dateLabel(h.ultima_actualizacion_de_salud)}/><Field label="Score nativo DIIO" value={h.score_de_salud_de_implementacion != null ? h.score_de_salud_de_implementacion + '/100' : undefined}/></dl>
     </section>
   </div>;
 }
