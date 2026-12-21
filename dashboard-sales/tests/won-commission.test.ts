@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -186,4 +186,16 @@ test("manual paid tracking only moves confirmed marks, is reversible, and freeze
   expect(commissionPaymentKey("one@adere.so", "1", "a")).not.toBe(commissionPaymentKey("two@adere.so", "1", "a"));
   expect(commissionPaymentKey("one@adere.so", "1", "a")).not.toBe(commissionPaymentKey("one@adere.so", "1", "b"));
   expect(commissionPaymentKey(null,"1","a")).toBeNull();
+});
+
+
+test("historical factor uses former seller's won deals and never assumes missing history means zero", () => {
+  const deal = {id:"old",ownerId:"former",stageId:SERVICE_STARTED_STAGE,closeDateValue:"2025-10-01",amountValue:400,otfValue:1200,dealType:"Nuevo negocio",productToHire:"Studio",segment:"Inbound"} as import("../src/lib/pulse-types").DealDTO;
+  const quotas = {"2025-Q4": { former: 1000, unknown: 1000, current: 1000 }};
+  const data = {"2025-Q4": {owners:{current:{wonDeals:[]}}}};
+  const result = historicalCommissionBases(quotas, data, [deal, deal]);
+  expect(result["2025-Q4"]?.former).toEqual({quota:1000,mrr:400,otf:1200,attainment:50});
+  expect(result["2025-Q4"]?.unknown?.attainment).toBeNull();
+  expect(result["2025-Q4"]?.current?.attainment).toBe(0);
+  expect(historicalCommissionBases({}, {}, [deal])["2025-Q4"]?.former?.attainment).toBeNull();
 });
