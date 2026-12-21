@@ -25,6 +25,7 @@ const groups = [
   ] },
   { id: "crecimiento", label: "Resultados", icon: BarChart3, children: [
     { id: "crecimiento", label: "Expansión vs Venta Nueva" },
+    { id: "comisiones", label: "Comisiones" },
     { id: "perdidos", label: "Deals Perdidos" },
     { id: "calidad", label: "Calidad Comercial" },
     { id: "diagnostico", label: "Diagnóstico comercial" },

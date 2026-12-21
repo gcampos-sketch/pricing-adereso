@@ -209,8 +209,6 @@ function commercialProps(managedStageIds: string[]): string[] {
     "tipo_de_proyecto",
     "tipo_proyecto",
     "hs_tcv",
-    "comisionable_",
-    "motivo_de_no_comisionabilidad",
     "tamano_de_empresa_deal",
     "tamano_empresa_empleados",
     "deal_currency_code",

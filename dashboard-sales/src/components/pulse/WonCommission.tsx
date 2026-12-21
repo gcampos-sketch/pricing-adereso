@@ -1,45 +1,53 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lucide-react";
 import { MARCHA_BLANCA_STAGE, WON_STAGES } from "@/lib/commercial-outcomes";
+import { classifyQuotaDeal } from "@/lib/quota-eligibility";
 import type { DealDTO } from "@/lib/pulse-types";
-import { commissionGroups, commissionMilestones, evaluateCommission, shouldTrackServiceCommission } from "@/lib/won-commission";
+import { commissionGroups, commissionMilestones, evaluateCommission, shouldTrackServiceCommission, type CommissionBases } from "@/lib/won-commission";
 import { useVerifiedCommissionArr } from "@/hooks/use-commission-preference";
-import { CommissionDealAmount, CommissionOutlook, ContractTotals, commissionQuarter } from "./CommissionOutlook";
+import { CommissionDealAmount, CommissionOutlook, ContractTotals, commissionQuarter, CommissionHeadline } from "./CommissionOutlook";
 import { CopySectionButton } from "./CopyControls";
 import { ReportTitleScope } from "./ReportTitleScope";
 import "./WonCommission.css";
 
 type Group = (typeof commissionGroups)[number]["key"];
 const readiness = [
-  { key: "ready", label: "Listo para comisionar" },
+  { key: "ready", label: "3 hitos cumplidos" },
   { key: "pending", label: "Por comisionar" },
-  { key: "total", label: "Valor total de contratos" },
+  { key: "total", label: "Todos los negocios" },
 ] as const;
 type Selection = { stage?: string; group?: Group; readiness?: (typeof readiness)[number]["key"]; ownerId?: string; quarter?: string };
 const sameSelection = (a: Selection | null, b: Selection) => !!a && a.stage === b.stage && a.group === b.group &&
   a.readiness === b.readiness && a.ownerId === b.ownerId && a.quarter === b.quarter;
 const serviceDateFormat = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
 
-export function WonCommission({ deals, period, owner, attainmentByQuarter }: {
+export function WonCommission({ deals, earlierDeals = [], period, owner, commissionBases }: {
   deals: DealDTO[];
+  earlierDeals?: DealDTO[];
   period: string;
   owner?: string;
-  attainmentByQuarter: Record<string, Record<string, number | null>>;
+  commissionBases: CommissionBases;
 }) {
   const [selection, setSelection] = useState<Selection | null>(null);
   const detail = useRef<HTMLElement>(null);
-  const { amounts, save } = useVerifiedCommissionArr(deals.map(deal => deal.id));
+  const [includeEarlier, setIncludeEarlier] = useState(false);
+  const previous = earlierDeals.filter(deal => classifyQuotaDeal(deal).counts && evaluateCommission(deal.commissionEvidence).group !== "ready" && !deals.some(current => current.id === deal.id));
+  const activeDeals = includeEarlier ? [...deals, ...previous] : deals;
+  const { amounts, save } = useVerifiedCommissionArr(activeDeals.map(deal => deal.id));
   useEffect(() => {
-    if (selection?.readiness || selection?.quarter !== undefined)
+    if (selection)
       detail.current?.scrollIntoView({ block: "nearest" });
   }, [selection]);
-  const rows = deals.map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }));
+  const excludedDeals = activeDeals.filter(deal => !classifyQuotaDeal(deal).counts);
+  const rows = activeDeals.filter(deal => classifyQuotaDeal(deal).counts)
+    .map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }))
+    .sort((a, b) => a.progress - b.progress || b.deal.closeDateValue.localeCompare(a.deal.closeDateValue));
   const stages = new Map([...WON_STAGES].map(stage => [stage, rows.filter(({ deal }) => deal.stageId === stage)]));
-  const outlookRows = rows.filter(({ deal }) => deal.commissionFinancials?.eligible !== false);
+  const outlookRows = rows;
   const ready = outlookRows.filter(row => row.group === "ready");
   const pending = outlookRows.filter(row => row.group !== "ready");
   const readinessRows = { ready, pending, total: outlookRows };
-  const excluded = rows.length - outlookRows.length;
+
   const serviceRows = rows.filter(({ deal, group }) => shouldTrackServiceCommission(deal, group))
     .map(({ deal }) => deal)
     .sort((a, b) => (b.serviceStartDate ?? "").localeCompare(a.serviceStartDate ?? "") || a.name.localeCompare(b.name, "es"));
@@ -48,9 +56,8 @@ export function WonCommission({ deals, period, owner, attainmentByQuarter }: {
     (!selection.group || row.group === selection.group) &&
     (selection.ownerId === undefined || row.deal.ownerId === selection.ownerId) &&
     (selection.quarter === undefined || commissionQuarter(row.deal) === selection.quarter) &&
-    (!selection.readiness || (row.deal.commissionFinancials?.eligible !== false &&
-      (selection.readiness === "total" || (row.group === "ready") === (selection.readiness === "ready")))),
-  ) : [];
+    (!selection.readiness || selection.readiness === "total" || (row.group === "ready") === (selection.readiness === "ready")),
+  ) : rows;
   const selectedLabel = selection && [
     selection.stage && stages.get(selection.stage)?.[0]?.deal.stageFull,
     selection.group && commissionGroups.find(item => item.key === selection.group)?.label,
@@ -77,36 +84,88 @@ export function WonCommission({ deals, period, owner, attainmentByQuarter }: {
     <section className="won-commission">
       <header className="pulse-section-head" data-section-head="">
         <div>
-          <h2 className="pulse-h2">Proyectos ganados <ReportTitleScope period={period} owner={owner} /></h2>
+          <h2 className="pulse-h2">Comisiones <ReportTitleScope period={period} owner={owner} /></h2>
           <p className="pulse-section-context">
-            Proyecto Solución 5% · Contrato firmado de 12 meses o más 80% · Primer MRR pagado 15%. El primer pago habilita el pago de la comisión.
+            Estado actual de los deals ganados. Solución 5% · Contrato firmado de 12 meses o más 80% · Primer MRR pagado 15%. No acredita una comisión ya liquidada.
           </p>
         </div>
         <CopySectionButton />
       </header>
 
-      <div className="won-commission-overview" aria-label="Resumen de comisión">
-        {readiness.map(({ key, label }) => (
+      <CommissionHeadline rows={deals.filter(deal => classifyQuotaDeal(deal).counts).map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }))} amounts={amounts} bases={commissionBases} />
+      <label className="commission-earlier"><input type="checkbox" checked={includeEarlier} onChange={event => {setIncludeEarlier(event.target.checked); setSelection(null);}} /> Incluir pendientes de períodos anteriores ({previous.length})</label>
+      <div className="commission-detail-filters" role="group" aria-label="Filtrar detalle por hitos">
+        {[readiness[2], readiness[0], readiness[1]].map(({ key, label }) => (
           <button key={key} type="button" onClick={() => select({ readiness: key })}
-            data-ready={key === "ready"} aria-pressed={selection?.readiness === key && selection.ownerId === undefined}
-            disabled={!readinessRows[key].length}>
-            <span>{label}</span>
-            <ContractTotals rows={readinessRows[key]} />
-          </button>
+            aria-pressed={key === "total" ? !selection || selection.readiness === "total" && selection.ownerId === undefined : selection?.readiness === key && selection.ownerId === undefined}
+            disabled={!readinessRows[key].length}>{label} <strong>{readinessRows[key].length}</strong></button>
         ))}
       </div>
-      {excluded > 0 && <p className="pulse-section-context">
-        {excluded} {excluded === 1 ? "negocio marcado como no comisionable" : "negocios marcados como no comisionables"} en HubSpot.
-      </p>}
-      {outlookRows.length > 0 && <CommissionOutlook rows={outlookRows} amounts={amounts} attainmentByQuarter={attainmentByQuarter}
-        onShowDeals={(ownerId, quarter) => select({ ownerId, quarter, readiness: "total" })} />}
-
+      {excludedDeals.length > 0 && <details className="won-operations">
+        <summary>{excludedDeals.length} negocios fuera de la base de cuota · tratamiento de comisión por validar <ChevronDown size={16}/></summary>
+        <ul>{excludedDeals.map(deal => <li key={deal.id}><a href={deal.url} target="_blank" rel="noreferrer">{deal.name}</a> · {classifyQuotaDeal(deal).reason}</li>)}</ul>
+      </details>}
       {rows.some(({ deal }) => !deal.commissionEvidence) && (
         <p className="pulse-section-context" role="status">
           Este informe se generó antes de incorporar los hitos. Actualízalo para consultar los estados.
         </p>
       )}
 
+      {!rows.length && <p className="empty-state">Sin negocios en la base de cuota para este corte.</p>}
+      {rows.length > 0 && (
+        <section ref={detail} className="won-commission-detail" aria-label="Detalle por deal">
+          <header className="pulse-section-head">
+            <div>
+              <h3 className="pulse-h3">{selectedLabel || "Detalle por negocio"}</h3>
+              <p className="pulse-section-context">{selectedRows.length} deals · hitos registrados en HubSpot</p>
+            </div>
+            {selection && <button type="button" className="cell-button" onClick={() => setSelection(null)}>Ver todos</button>}
+          </header>
+          <div className="table-wrap">
+            <table className="pulse-table">
+              <thead><tr>
+                <th scope="col">Deal</th>
+                {commissionMilestones.map(({ key, label, weight }) => (
+                  <th scope="col" key={key}>{label}<small>{weight}%{key === "firstMrr" ? " · gatillo de pago" : ""}</small></th>
+                ))}
+                <th scope="col">Pendiente / avance</th>
+                <th scope="col">Valor de contrato y base</th>
+              </tr></thead>
+              <tbody>
+                {selectedRows.map(({ deal, states, progress, group }) => (
+                  <tr key={deal.id}>
+                    <th scope="row">
+                      <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={13} aria-hidden="true" /></a>
+                      <small>{deal.stageFull} · {deal.owner} · {commissionQuarter(deal)}</small>
+                    </th>
+                    {commissionMilestones.map(({ key }) => (
+                      <td key={key}>
+                        <span className="commission-milestone" data-state={states[key]}>
+                          {states[key] === "Cumple" ? <CheckCircle2 size={16}/> : states[key] === "Pendiente" ? <CircleX size={16}/> : <CircleHelp size={16}/>} {states[key]}
+                        </span>
+                        <small>{(key === "contract" ? deal.contractStatus : null) ?? deal.commissionEvidence?.[key]}</small>
+                      </td>
+                    ))}
+                    <td><strong>{progress}%</strong><div className="commission-progress" role="progressbar" aria-label="Avance de hitos" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{width: `${progress}%`}} /></div><small>{group === "ready" ? "Hitos cumplidos" : commissionMilestones.filter(m => states[m.key] !== "Cumple").map(m => m.key === "projectType" ? "Solución" : m.key === "contract" ? "Contrato" : "Pago MRR").join(" · ")}</small></td>
+                    <td><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      <details className="won-operations"><summary>Desglose por etapa y previsión de comisión <ChevronDown size={16}/></summary>
+      <div className="won-commission-overview" aria-label="Valor total de contratos">
+        {readiness.map(({ key, label }) => (
+          <button key={key} type="button" onClick={() => select({ readiness: key })}
+            data-ready={key === "ready"} aria-pressed={selection?.readiness === key && selection.ownerId === undefined}
+            disabled={!readinessRows[key].length}>
+            <span>{label} · TCV</span><ContractTotals rows={readinessRows[key]} />
+          </button>
+        ))}
+      </div>
+      <p className="pulse-section-context">Valor de contrato (TCV), no importe de comisión.</p>
       {rows.length ? (
         <>
           <h3 className="pulse-h3">Etapa actual y estado para comisionar</h3>
@@ -136,52 +195,12 @@ export function WonCommission({ deals, period, owner, attainmentByQuarter }: {
         </>
       ) : <p className="empty-state">Sin deals ganados en este corte.</p>}
 
-      {selection && (
-        <section ref={detail} className="won-commission-detail" aria-label="Detalle por deal">
-          <header className="pulse-section-head">
-            <div>
-              <h3 className="pulse-h3">{selectedLabel || "Todos los deals ganados"}</h3>
-              <p className="pulse-section-context">{selectedRows.length} deals · hitos registrados en HubSpot</p>
-            </div>
-            <button type="button" className="cell-button" onClick={() => setSelection(null)}>Cerrar detalle</button>
-          </header>
-          <div className="table-wrap">
-            <table className="pulse-table">
-              <thead><tr>
-                <th scope="col">Deal</th>
-                {commissionMilestones.map(({ key, label, weight }) => (
-                  <th scope="col" key={key}>{label}<small>{weight}%{key === "firstMrr" ? " · gatillo de pago" : ""}</small></th>
-                ))}
-                <th scope="col">Avance de hitos</th>
-                <th scope="col">Valor de contrato y base</th>
-              </tr></thead>
-              <tbody>
-                {selectedRows.map(({ deal, states, progress }) => (
-                  <tr key={deal.id}>
-                    <th scope="row">
-                      <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={13} aria-hidden="true" /></a>
-                      <small>{deal.stageFull} · {deal.owner}</small>
-                    </th>
-                    {commissionMilestones.map(({ key }) => (
-                      <td key={key}>
-                        <span className="chip" data-tone={states[key] === "Cumple" ? "ok" : states[key] === "Pendiente" ? "warn" : "neutral"}>
-                          {states[key]}
-                        </span>
-                        <small>{(key === "contract" ? deal.contractStatus : null) ?? deal.commissionEvidence?.[key]}</small>
-                      </td>
-                    ))}
-                    <td><strong>{progress}%</strong><small>{states.firstMrr === "Cumple" ? "Gatillo cumplido" : "Pago de comisión sin habilitar"}</small></td>
-                    <td><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      {outlookRows.length > 0 && <CommissionOutlook rows={outlookRows} amounts={amounts} attainmentByQuarter={Object.fromEntries(Object.entries(commissionBases).map(([period, owners]) => [period, Object.fromEntries(Object.entries(owners).map(([id, basis]) => [id, basis.attainment]))]))}
+        onShowDeals={(ownerId, quarter) => select({ ownerId, quarter, readiness: "total" })} />}
+      </details>
       <section className="won-commission-detail" aria-labelledby="won-commission-service-title">
         <h3 id="won-commission-service-title" className="pulse-h3">Inicio de servicio y comisión</h3>
-        <p className="pulse-section-context">Negocios del período con los tres hitos cumplidos que tienen fecha de inicio registrada o están en etapa 8.</p>
+        <p className="pulse-section-context">Negocios de la selección con los tres hitos cumplidos que tienen fecha de inicio registrada o están en etapa 8.</p>
         {serviceRows.length ? (
           <div className="table-wrap">
             <table className="pulse-table">

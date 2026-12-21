@@ -830,13 +830,13 @@ export function PulseDashboard({
     .flatMap(p => report.drilldowns[p.wonModal]?.deals ?? [])
     .filter(d => (ownerFilter === 'team' || d.ownerId === ownerFilter) && (role === 'all' || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
     .map(d => [d.id,d])).values()], [deliveryScope,selectedPeriods,report.drilldowns,ownerFilter,role,matchesType,stageFilter]);
-  const commissionAttainment = useMemo(() => Object.fromEntries(selectedPeriods.map(period => [
+  const commissionBases = useMemo(() => Object.fromEntries(Object.keys(report.periods.quotas).map(period => [
     period, Object.fromEntries(Object.entries(report.periods.quotas[period] ?? {}).map(([id, quota]) => {
       const stats = quotaStats(report.periods.data[period]?.owners[id]?.wonDeals ?? []);
       const attained = (stats.wonAmount + stats.wonOtf / 12) / quota * 100;
-      return [id, quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null];
+      return [id, { quota, mrr: stats.wonAmount, otf: stats.wonOtf, attainment: quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null }];
     })),
-  ])), [selectedPeriods, report.periods.quotas, report.periods.data]);
+  ])), [report.periods.quotas, report.periods.data]);
 
   // Snapshot de pipeline abierto (siempre la foto actual, independiente del año/Q).
   const openAmount = isTeam ? report.team.openAmount : ownerRow?.openAmount ?? 0;
@@ -1283,7 +1283,20 @@ export function PulseDashboard({
         </div>
       )}
 
-      {projectsOnly ? (
+      {section === "comisiones" ? (
+        <WonCommission
+          key={JSON.stringify([year, quarter, ownerFilter, role, dealType, stageFilter])}
+          deals={adoboProjects}
+          earlierDeals={Array.from(new Map((deliveryScope?.periods ?? [])
+            .filter(p => selectedPeriods.length > 0 && p.period < [...selectedPeriods].sort()[0]!)
+            .flatMap(p => report.drilldowns[p.wonModal]?.deals ?? [])
+            .filter(d => (ownerFilter === "team" || d.ownerId === ownerFilter) && (role === "all" || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
+            .map(d => [d.id, d])).values())}
+          commissionBases={commissionBases}
+          period={titlePeriod}
+          {...(titleOwner ? { owner: titleOwner } : {})}
+        />
+      ) : projectsOnly ? (
         <>
           <a className="project-delivery-back" href={WON_SERVICE_HASH}
             onClick={event => {
@@ -1295,13 +1308,6 @@ export function PulseDashboard({
             <ArrowLeft size={14} aria-hidden="true" /> Volver a visión general
           </a>
           <ProjectDelivery owner={ownerFilter} ownerName={ownerName} role={role} matchesType={matchesType} />
-          <WonCommission
-            key={JSON.stringify([year, quarter, ownerFilter, role, dealType, stageFilter])}
-            deals={adoboProjects}
-            attainmentByQuarter={commissionAttainment}
-            period={titlePeriod}
-            {...(titleOwner ? { owner: titleOwner } : {})}
-          />
           <WonOperations>
             <AdoboQuality deals={adoboProjects} readAt={report.generatedAt} year={year} quarter={quarter} delivery/>
             {deliveryScope ? (

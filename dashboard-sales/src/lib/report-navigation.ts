@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export const REPORT_VIEWS = ['comercial', 'proyectos', 'avance-clientes', 'partners', 'equipo', 'crecimiento', 'simulador', 'embudo', 'perdidos', 'calidad', 'diagnostico', 'pipeline', 'perfil-pipeline', 'contactabilidad', 'actividades', 'forecast', 'conversion', 'scenarios'] as const;
+export const REPORT_VIEWS = ['comercial', 'proyectos', 'avance-clientes', 'partners', 'equipo', 'crecimiento', 'comisiones', 'simulador', 'embudo', 'perdidos', 'calidad', 'diagnostico', 'pipeline', 'perfil-pipeline', 'contactabilidad', 'actividades', 'forecast', 'conversion', 'scenarios'] as const;
 export type ReportView = typeof REPORT_VIEWS[number];
 const KEY = 'adereso_report_view_v1';
 const DEFAULT_REPORT_VIEW = 'comercial';
@@ -79,7 +79,7 @@ export function useReportView(embedded: boolean) {
 }
 
 /** These views reuse one mounted Pulse report, its filters and its query cache. */
-const PULSE_SECTIONS = { comercial: 'general', proyectos: 'proyectos', embudo: 'embudo', pipeline: 'pipeline', 'perfil-pipeline': 'perfil-pipeline', actividades: 'actividades', forecast: 'forecast', conversion: 'conversion', scenarios: 'scenarios' } as const;
+const PULSE_SECTIONS = { comercial: 'general', proyectos: 'proyectos', comisiones: 'comisiones', embudo: 'embudo', pipeline: 'pipeline', 'perfil-pipeline': 'perfil-pipeline', actividades: 'actividades', forecast: 'forecast', conversion: 'conversion', scenarios: 'scenarios' } as const;
 export type PulseSection = typeof PULSE_SECTIONS[keyof typeof PULSE_SECTIONS];
 export function isPulseReportView(view: ReportView): view is keyof typeof PULSE_SECTIONS {
   return Object.prototype.hasOwnProperty.call(PULSE_SECTIONS, view);

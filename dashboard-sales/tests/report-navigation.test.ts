@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ACTIVE_IMPLEMENTATIONS_HASH, readReportView, saveReportView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
+import { ACTIVE_IMPLEMENTATIONS_HASH, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
@@ -11,7 +11,7 @@ test('new destinations and existing saved destinations survive a page refresh', 
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); },
   }});
-  for (const view of ['pipeline', 'perfil-pipeline', 'contactabilidad', 'forecast', 'conversion', 'comercial', 'proyectos', 'diagnostico'] as const) {
+  for (const view of ['pipeline', 'perfil-pipeline', 'contactabilidad', 'forecast', 'conversion', 'comercial', 'proyectos', 'comisiones', 'diagnostico'] as const) {
     saveReportView(view);
     expect(readReportView()).toBe(view);
     expect(readReportView(true)).toBe('comercial');
@@ -39,4 +39,9 @@ test('the won service link opens the overview even when won projects was saved',
   expect(readReportView(false, '#other-section')).toBe('proyectos');
   expect(readReportView(false, WON_SERVICE_HASH)).toBe('comercial');
   expect(readReportView(true, WON_SERVICE_HASH)).toBe('comercial');
+});
+
+test('commission report reuses the authenticated Pulse report and the shared filters', () => {
+  expect(isPulseReportView('comisiones')).toBe(true);
+  expect(pulseSectionForView('comisiones')).toBe('comisiones');
 });
