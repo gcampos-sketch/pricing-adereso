@@ -4,15 +4,17 @@ import { useCommissionTarget, useCommissionTargets } from "@/hooks/use-commissio
 import type { DealDTO } from "@/lib/pulse-types";
 import { classifyQuotaDeal, periodOfDate } from "@/lib/quota-eligibility";
 import { aggregateCommissionSummaries, commissionNumber, evaluateCommission, estimatedCommissionArr, commissionSummary, validCommissionTarget, type CommissionBases } from "@/lib/won-commission";
+import { commissionRate } from "@/lib/quarter-performance";
 import { roleOfOwner, type RoleFilter } from "@/lib/owner-roles";
 
 export type CommissionRow = { deal: DealDTO } & ReturnType<typeof evaluateCommission>;
+type QuarterCommissionRow = CommissionRow & { period: string };
 
 export const currencyAmount = (value: number, currency = "USD") => new Intl.NumberFormat("es-CL", {
   style: "currency", currency, currencyDisplay: "code", maximumFractionDigits: currency === "CLP" ? 0 : 2,
 }).format(value);
 const percent = (value: number) => `${value.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%`;
-const factor = (value: number) => `×${value.toLocaleString("es-CL", { maximumFractionDigits: 5 })}`;
+export const formatCommissionFactor = (value: number) => `×${value.toLocaleString("es-CL", { maximumFractionDigits: 5 })}`;
 
 export function eligibilityConfirmed(deal: DealDTO) {
   const classification = classifyQuotaDeal(deal);
@@ -91,7 +93,7 @@ export function CommissionDealAmount({ deal, arr, save }: {
   </>;
 }
 
-type QuarterRows = Map<string, CommissionRow[]>;
+type QuarterRows = Map<string, QuarterCommissionRow[]>;
 type OutlookOwner = { name: string; quarters: QuarterRows };
 
 function OwnerCommission({ id, name, quarters, attainmentByQuarter, amounts }: OutlookOwner & {
@@ -123,12 +125,12 @@ function OwnerCommission({ id, name, quarters, attainmentByQuarter, amounts }: O
       const total = result.potential;
       return <div className="commission-owner-quarter" key={period}>
         <div className="commission-owner-period">
-          <span>{period || "Sin trimestre"} · {rows.length} {rows.length === 1 ? "negocio" : "negocios"}</span>
+          <span>{period || "Sin entrada a 6.2"} · {rows.length} {rows.length === 1 ? "negocio" : "negocios"}</span>
           {total !== null && <strong title={result.known < rows.length ? "Estimación parcial" : "Estimación total"}>{currencyAmount(total)}{result.known < rows.length && <span> parcial</span>}</strong>}
         </div>
         <p className="commission-owner-rate">
           {attainment === null ? "Sin cuota trimestral" : `${percent(attainment)} de cuota`}
-          {result.band && <> · {factor(result.band.factor)}{result.band.asterisk && "*"}</>}
+          {result.band && <> · {formatCommissionFactor(result.band.factor)}{result.band.asterisk && "*"}</>}
           {result.appliedRate !== null && <> · {percent(result.appliedRate)} aplicado</>}
         </p>
         {result.potential !== null ? <dl className="commission-owner-breakdown">
@@ -144,15 +146,14 @@ function OwnerCommission({ id, name, quarters, attainmentByQuarter, amounts }: O
 }
 
 export function CommissionOutlook({ rows, attainmentByQuarter, amounts }: {
-  rows: CommissionRow[];
+  rows: QuarterCommissionRow[];
   attainmentByQuarter: Record<string, Record<string, number | null>>;
   amounts: Map<string, number | null>;
 }) {
   const owners = new Map<string, OutlookOwner>();
   for (const row of rows) {
-    const { deal } = row;
+    const { deal, period } = row;
     const owner = owners.get(deal.ownerId) ?? { name: deal.owner, quarters: new Map() };
-    const period = commissionQuarter(deal);
     const group = owner.quarters.get(period) ?? [];
     group.push(row);
     owner.quarters.set(period, group);
@@ -170,15 +171,14 @@ export function CommissionOutlook({ rows, attainmentByQuarter, amounts }: {
   </section>;
 }
 
-export const commissionQuarter = (deal: DealDTO) => Number.isFinite(Date.parse(deal.closeDateValue)) ? periodOfDate(deal.closeDateValue) : "";
+export const commissionQuarter = (stageEntry?: string) => stageEntry && Number.isFinite(Date.parse(stageEntry)) ? periodOfDate(stageEntry) : "";
 
 
 /** Summary follows the shared dashboard scope; each seller/quarter is priced independently. */
-export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, role, draft, setDraft, paidTotals, onPaidClick }: { rows: CommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; paidTotals: { count: number; amount: number | null; missing: number }; onPaidClick: () => void }) {
-  const groups = new Map<string, { id: string; name: string; period: string; rows: CommissionRow[] }>();
+export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, quarter, role, draft, setDraft, paidTotals, onPaidClick }: { rows: QuarterCommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; quarter: string | null; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; paidTotals: { count: number; amount: number | null; missing: number }; onPaidClick: () => void }) {
+  const groups = new Map<string, { id: string; name: string; period: string; rows: QuarterCommissionRow[] }>();
   for (const row of rows) {
-    const { deal } = row;
-    const period = commissionQuarter(deal);
+    const { deal, period } = row;
     const key = JSON.stringify([deal.ownerId, period]);
     const group = groups.get(key) ?? { id: deal.ownerId, name: deal.owner, period, rows: [] };
     group.rows.push(row);
@@ -214,7 +214,8 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
   const money = (value: number | null) => value === null ? "—" : currencyAmount(value);
   const rate = combined.effectiveRate;
   const scopeName = team ? role === "all" ? "Equipo" : `Equipo ${role}` : owner ?? "Comercial";
-  const scopePeriod = "Todos los períodos disponibles";
+  const scopePeriod = quarter === null ? "Todos los Q" : quarter || "Sin entrada a 6.2";
+  const selectedBand = !team && quarter ? commissionRate(bases[quarter]?.[ownerId]?.attainment ?? null, 0) : null;
   return <section className="commission-headline" aria-labelledby="commission-headline-title">
     <header className="commission-headline-header">
       <div>
@@ -236,15 +237,16 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
     </form>}
     <div className="commission-headline-grid">
       <article>
-        <h4>Cumplimiento histórico con cuota</h4>
+        <h4>{quarter ? `Cumplimiento ${quarter}` : "Cumplimiento histórico con cuota"}</h4>
         <strong>{attainment == null ? "—" : percent(attainment)}</strong>
-        <small>{basis ? `${money(basis.mrr + basis.otf / 12)} de ${money(basis.quota)} computable` : "Cuota trimestral sin dato"}</small>
+        <small>{basis ? `${money(basis.mrr + basis.otf / 12)} de ${money(basis.quota)} computable` : quarter === "" ? "Sin trimestre asignado" : "Cuota trimestral sin dato"}</small>
+        {selectedBand && <small>Factor del Q <strong className="text-sm">{formatCommissionFactor(selectedBand.factor)}{selectedBand.asterisk && "*"}</strong></small>}
         {basis && <dl><div><dt>MRR recurrente ganado</dt><dd>{money(basis.mrr)}</dd></div><div><dt>Setup ÷ 12</dt><dd>{money(basis.otf / 12)}</dd></div></dl>}
       </article>
       <article>
         <h4>Tasa efectiva sobre ARR</h4>
         <strong>{rate === null ? "—" : percent(rate)}</strong>
-        <small>Cada negocio usa la tasa base y factor de su trimestre de cierre. {team ? "Define las tasas en el desglose por comercial." : "Consulta el factor de cada trimestre en el desglose."}</small>
+        <small>Cada negocio usa la tasa base y factor de su Q de entrada a 6.2. {team ? "Define las tasas en el desglose por comercial." : "Consulta el factor de cada trimestre en el desglose."}</small>
       </article>
       <article>
         <h4>Base ARR estimada</h4>
@@ -274,6 +276,8 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
         <button type="button" className="cell-button" onClick={onPaidClick}>Ver comisionados</button>
       </article>
     </div>
+    {summaries.some(summary => summary.band?.asterisk) &&
+      <p className="pulse-section-context">* Desde 120% se estima con la tasa base por negocio. Finanzas liquida los aceleradores sobre el excedente.</p>}
     <p className="pulse-section-context">Cada negocio conserva su factor del trimestre de cierre. {result.verified} de {rows.length} bases validadas manualmente. {result.known < rows.length ? "Faltan bases USD. " : ""}{combined.missingGroups > 0 ? `${combined.missingGroups} grupos comercial/trimestre sin cálculo disponible por tasa, cuota o ARR. ` : ""}Estimación comercial, no liquidación de Finanzas.</p>
   </section>;
 }
