@@ -411,13 +411,13 @@ function CompanyTile({ company, rows, products, portalId, pin }: AccountGroup & 
           <small className="cp-company-owner">{company.csm || 'Sin CS'} · {rows.length} {rows.length === 1 ? 'negocio' : 'negocios'}</small>
           <span className="cp-company-health-grid">
             <span><small>Salud CS</small><b data-health-tone={healthTone(cs, 'cs')}>{cs}</b></span>
-            <span><small>Diio</small><b data-health-tone={healthTone(diio, 'diio')}>{diio}</b></span>
             <span className="cp-adobo-card-metric">
               <small>Adobo</small>
               <AdoboRiskLabel risk={risk} primary />
               <small className="cp-adobo-card-score" title="Adobo · Salud empresa · Empresa: adobo_salud_empresa">{score ?? 'Sin calcular'}</small>
               {trend && <AdoboTrend trend={trend} />}
             </span>
+            <span><small>Diio</small><b data-health-tone={healthTone(diio, 'diio')}>{diio}</b></span>
           </span>
           {company.criticalIncident === 'Sí' && <small className="cp-company-incident" data-signal="critical">Incidencia crítica</small>}
           <CompanyReasonPreview company={company} />
