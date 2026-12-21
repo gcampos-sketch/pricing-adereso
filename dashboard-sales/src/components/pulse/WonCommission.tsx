@@ -3,9 +3,9 @@ import { ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lu
 import { MARCHA_BLANCA_STAGE, WON_STAGES } from "@/lib/commercial-outcomes";
 import { classifyQuotaDeal } from "@/lib/quota-eligibility";
 import type { DealDTO } from "@/lib/pulse-types";
-import { commissionGroups, commissionMilestones, evaluateCommission, shouldTrackServiceCommission, type CommissionBases } from "@/lib/won-commission";
-import { useVerifiedCommissionArr } from "@/hooks/use-commission-preference";
-import { CommissionDealAmount, CommissionOutlook, ContractTotals, commissionQuarter, CommissionHeadline } from "./CommissionOutlook";
+import { commissionGroups, commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, type CommissionBases } from "@/lib/won-commission";
+import { useVerifiedCommissionArr, useCommissionTarget, useCommissionTargets } from "@/hooks/use-commission-preference";
+import { CommissionDealAmount, CommissionOutlook, ContractTotals, commissionQuarter, CommissionHeadline, currencyAmount, eligibilityConfirmed } from "./CommissionOutlook";
 import { CopySectionButton } from "./CopyControls";
 import { ReportTitleScope } from "./ReportTitleScope";
 import type { RoleFilter } from "@/lib/owner-roles";
@@ -38,6 +38,11 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
   const previous = earlierDeals.filter(deal => classifyQuotaDeal(deal).counts && evaluateCommission(deal.commissionEvidence).group !== "ready" && !deals.some(current => current.id === deal.id));
   const activeDeals = includeEarlier ? [...deals, ...previous] : deals;
   const { amounts, save } = useVerifiedCommissionArr(activeDeals.map(deal => deal.id));
+  const [draft, setDraft] = useState<string | null>(null);
+  const [savedTarget] = useCommissionTarget(ownerId);
+  const targets = useCommissionTargets([...new Set(activeDeals.map(deal => deal.ownerId).filter(Boolean))]);
+  const target = draft ?? savedTarget;
+  const preview = validCommissionTarget(target) ? commissionNumber(target) : null;
   useEffect(() => {
     if (selection)
       detail.current?.scrollIntoView({ block: "nearest" });
@@ -62,6 +67,16 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
     (selection.quarter === undefined || commissionQuarter(row.deal) === selection.quarter) &&
     (!selection.readiness || selection.readiness === "total" || (row.group === "ready") === (selection.readiness === "ready")),
   ) : rows;
+  const detailRows = selectedRows.map(row => {
+    const { deal, unlockedWeight } = row;
+    const rate = deal.ownerId ? ownerId !== "team" && ownerId === deal.ownerId ? preview : targets[deal.ownerId] ?? null : null;
+    const eligible = eligibilityConfirmed(deal);
+    const summary = commissionSummary([{ ...estimatedCommissionArr(deal.commissionFinancials, amounts.get(deal.id)), unlockedWeight, eligibilityConfirmed: eligible }],
+      commissionBases[commissionQuarter(deal)]?.[deal.ownerId]?.attainment ?? null, rate);
+    return { ...row, summary, eligible };
+  });
+  const totals = commissionDetailTotals(detailRows.map(row => row.summary));
+  const money = (amount: number | null) => amount === null ? "—" : currencyAmount(amount);
   const selectedLabel = selection && [
     selection.stage && stages.get(selection.stage)?.[0]?.deal.stageFull,
     selection.group && commissionGroups.find(item => item.key === selection.group)?.label,
@@ -96,7 +111,7 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
         <CopySectionButton />
       </header>
 
-      <CommissionHeadline rows={deals.filter(deal => classifyQuotaDeal(deal).counts).map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }))} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner} periods={selectedPeriods} role={role} />
+      <CommissionHeadline rows={deals.filter(deal => classifyQuotaDeal(deal).counts).map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }))} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner} periods={selectedPeriods} role={role} draft={draft} setDraft={setDraft} />
       <label className="commission-earlier"><input type="checkbox" checked={includeEarlier} onChange={event => {setIncludeEarlier(event.target.checked); setSelection(null);}} /> Incluir pendientes de períodos anteriores ({previous.length})</label>
       <div className="commission-detail-filters" role="group" aria-label="Filtrar detalle por hitos">
         {[readiness[2], readiness[0], readiness[1]].map(({ key, label }) => (
@@ -132,11 +147,11 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
                 {commissionMilestones.map(({ key, label, weight }) => (
                   <th scope="col" key={key} data-payment-gate={key === "firstMrr" ? "true" : undefined}>{label}<small>{weight}%{key === "firstMrr" ? " · condición de pago" : ""}</small></th>
                 ))}
-                <th scope="col">% desbloqueado<small>Por hitos</small></th>
-                <th scope="col">Valor de contrato y base</th>
+                <th scope="col" className="commission-money">ARR</th>
+                <th scope="col" className="commission-money">Comisión estimada</th>
               </tr></thead>
               <tbody>
-                {selectedRows.map(({ deal, states, unlockedWeight, group }) => (
+                {detailRows.map(({ deal, states, summary, eligible }) => (
                   <tr key={deal.id}>
                     <th scope="row">
                       <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={13} aria-hidden="true" /></a>
@@ -150,11 +165,20 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
                         <small>{(key === "contract" ? deal.contractStatus : null) ?? deal.commissionEvidence?.[key]}</small>
                       </td>
                     ))}
-                    <td><strong>{unlockedWeight}%</strong><div className="commission-progress" role="progressbar" aria-label="Porcentaje desbloqueado por hitos" aria-valuenow={unlockedWeight} aria-valuemin={0} aria-valuemax={100}><span style={{width: `${unlockedWeight}%`}} /></div><small>{states.firstMrr !== "Cumple" ? "Bloqueado hasta el primer pago" : group === "ready" ? "Hitos cumplidos" : commissionMilestones.filter(m => states[m.key] !== "Cumple").map(m => m.key === "projectType" ? "Solución pendiente" : "Contrato pendiente").join(" · ")}{classifyQuotaDeal(deal).review || !deal.dealType?.trim() || !deal.productToHire?.trim() ? " · Elegibilidad por validar" : ""}</small></td>
-                    <td><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
+                    <td className="commission-money"><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
+                    <td className="commission-money">
+                      <strong>{money(summary.potential)}</strong>
+                      <small>Desbloqueada: <span className="commission-money-value">{money(summary.unlocked)}</span></small>
+                      {!eligible && <small>Elegibilidad por validar</small>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot><tr>
+                <th scope="row" colSpan={4}>Total · {selectedRows.length} negocios</th>
+                <td className="commission-money"><strong>{money(totals.base.value)}</strong>{totals.base.missing > 0 && <small>{totals.base.missing} sin ARR</small>}</td>
+                <td className="commission-money"><strong>{money(totals.potential.value)}</strong>{totals.potential.missing > 0 && <small>{totals.potential.missing} sin cálculo</small>}<small>Desbloqueada: <span className="commission-money-value">{money(totals.unlocked.value)}</span></small></td>
+              </tr></tfoot>
             </table>
           </div>
         </section>

@@ -9,13 +9,13 @@ import { roleOfOwner, type RoleFilter } from "@/lib/owner-roles";
 
 export type CommissionRow = { deal: DealDTO } & ReturnType<typeof evaluateCommission>;
 
-const currencyAmount = (value: number, currency = "USD") => new Intl.NumberFormat("es-CL", {
+export const currencyAmount = (value: number, currency = "USD") => new Intl.NumberFormat("es-CL", {
   style: "currency", currency, currencyDisplay: "code", maximumFractionDigits: currency === "CLP" ? 0 : 2,
 }).format(value);
 const percent = (value: number) => `${value.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%`;
 const factor = (value: number) => `×${value.toLocaleString("es-CL", { maximumFractionDigits: 5 })}`;
 
-function eligibilityConfirmed(deal: DealDTO) {
+export function eligibilityConfirmed(deal: DealDTO) {
   const classification = classifyQuotaDeal(deal);
   return classification.counts && !classification.review && Boolean(deal.dealType?.trim()) && Boolean(deal.productToHire?.trim());
 }
@@ -56,8 +56,8 @@ export function CommissionDealAmount({ deal, arr, save }: {
 }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
-  const data = deal.commissionFinancials;
-  const value = data?.currency && data.contractValue !== null ? currencyAmount(data.contractValue, data.currency) : "Sin dato";
+  const estimated = estimatedCommissionArr(deal.commissionFinancials, arr);
+  const value = estimated.arr === null ? "—" : currencyAmount(estimated.arr);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const raw = String(new FormData(event.currentTarget).get("arr") ?? "");
@@ -83,11 +83,11 @@ export function CommissionDealAmount({ deal, arr, save }: {
         </div>
         {error && <small role="alert">{error}</small>}
       </form> : <small>
-        {arr !== null && <>{currencyAmount(arr)} de ARR · </>}
+        {estimated.verified ? "Validado · " : estimated.arr !== null ? "Estimado · " : ""}
         <button type="button" className="cell-button" aria-label={`${arr === null ? "Ingresar" : "Editar"} ARR de ${deal.name}`} onClick={() => {
           setError("");
           setEditing(true);
-        }}>{arr === null ? "Ingresar ARR verificado" : "Editar base"}</button>
+        }}>{arr === null ? "Validar ARR" : "Editar"}</button>
       </small>}
   </>;
 }
@@ -180,7 +180,7 @@ export const commissionQuarter = (deal: DealDTO) => Number.isFinite(Date.parse(d
 
 
 /** Summary follows the shared dashboard scope; each seller/quarter is priced independently. */
-export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, role }: { rows: CommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; role: RoleFilter }) {
+export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, role, draft, setDraft }: { rows: CommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void }) {
   const groups = new Map<string, { id: string; name: string; period: string; rows: CommissionRow[] }>();
   for (const row of rows) {
     const { deal } = row;
@@ -194,10 +194,9 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
   const team = ownerId === "team";
   const single = !team && periods.length === 1;
   const [savedTarget, saveTarget] = useCommissionTarget(ownerId);
-  const [draft, setDraft] = useState<string | null>(null);
   const target = draft ?? savedTarget;
-  const parsedTarget = commissionNumber(target);
   const validTarget = validCommissionTarget(target);
+  const parsedTarget = validTarget ? commissionNumber(target) : null;
   const dirty = target !== savedTarget;
   const targets = useCommissionTargets([...new Set(entries.map(group => group.id).filter(Boolean))]);
   const [error, setError] = useState("");
