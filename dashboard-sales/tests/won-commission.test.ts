@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -140,4 +140,19 @@ test("headline uses the same exact attainment bands as the existing factor chip"
   expect(commissionSummary(rows,60,9.09)).toMatchObject({band:{factor:0.64},appliedRate:5.82,potential:698.4});
   expect(commissionSummary(rows,50,null)).toMatchObject({band:{factor:0.512},appliedRate:null,potential:null});
   expect(commissionSummary(rows,120,9.09)).toMatchObject({band:{factor:1.2,asterisk:true},appliedRate:9.09,potential:1090.8});
+});
+
+test("detail totals sum the visible rounded amounts and expose missing estimates", () => {
+  const rows = [
+    { base: 1200, potential: 36.86, unlocked: 7.37 },
+    { base: 2000, potential: 61.44, unlocked: 0 },
+    { base: 300, potential: null, unlocked: null },
+    { base: null, potential: null, unlocked: null },
+  ];
+  expect(commissionDetailTotals(rows)).toEqual({
+    base: { value: 3500, missing: 1 },
+    potential: { value: 98.30, missing: 2 },
+    unlocked: { value: 7.37, missing: 2 },
+  });
+  expect(commissionDetailTotals([]).potential.value).toBeNull();
 });

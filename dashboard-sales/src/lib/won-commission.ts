@@ -171,3 +171,13 @@ export function aggregateCommissionSummaries(summaries: ReturnType<typeof commis
     missingGroups: summaries.length - priced.length,
     effectiveRate: priced.length === summaries.length && base && potential !== null ? potential / base * 100 : null };
 }
+
+/** Sum the exact rounded values displayed per visible deal; unknown amounts remain unknown. */
+export function commissionDetailTotals(rows: Pick<ReturnType<typeof commissionSummary>, "base" | "potential" | "unlocked">[]) {
+  const total = (key: "base" | "potential" | "unlocked") => {
+    const known = rows.filter(row => row[key] !== null);
+    return { value: known.length ? known.reduce((sum, row) => sum + Math.round(row[key]! * 100), 0) / 100 : null,
+      missing: rows.length - known.length };
+  };
+  return { base: total("base"), potential: total("potential"), unlocked: total("unlocked") };
+}
