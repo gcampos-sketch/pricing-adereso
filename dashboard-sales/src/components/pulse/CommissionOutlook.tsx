@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { Check, Save } from "lucide-react";
 import { CommissionRate } from "./CommissionRate";
 import { useCommissionTarget, useCommissionTargets } from "@/hooks/use-commission-preference";
 import type { DealDTO } from "@/lib/pulse-types";
 import { classifyQuotaDeal, periodOfDate } from "@/lib/quota-eligibility";
-import { aggregateCommissionSummaries, commissionNumber, evaluateCommission, estimatedCommissionArr, commissionSummary, type CommissionBases } from "@/lib/won-commission";
+import { aggregateCommissionSummaries, commissionNumber, evaluateCommission, estimatedCommissionArr, commissionSummary, validCommissionTarget, type CommissionBases } from "@/lib/won-commission";
 import { roleOfOwner, type RoleFilter } from "@/lib/owner-roles";
 
 export type CommissionRow = { deal: DealDTO } & ReturnType<typeof evaluateCommission>;
@@ -192,20 +193,36 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
   const entries = [...groups.values()];
   const team = ownerId === "team";
   const single = !team && periods.length === 1;
-  const [target, saveTarget] = useCommissionTarget(ownerId);
+  const [savedTarget, saveTarget] = useCommissionTarget(ownerId);
+  const [draft, setDraft] = useState<string | null>(null);
+  const target = draft ?? savedTarget;
+  const parsedTarget = commissionNumber(target);
+  const validTarget = validCommissionTarget(target);
+  const dirty = target !== savedTarget;
   const targets = useCommissionTargets([...new Set(entries.map(group => group.id).filter(Boolean))]);
   const [error, setError] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  function commitTarget(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!validTarget && target.trim()) return;
+    try {
+      saveTarget(target);
+      setDraft(null);
+      setError("");
+      setConfirmation(target.trim() ? "Comisión base guardada" : "Comisión base eliminada");
+    } catch { setError("No se pudo guardar la tasa. Intenta nuevamente."); setConfirmation(""); }
+  }
   const quotaParts = periods.flatMap(period => Object.entries(bases[period] ?? {}).filter(([id]) => (team ? id !== "team" && (role === "all" || roleOfOwner(id) === role) : id === ownerId)).map(([, basis]) => basis));
   const basis = quotaParts.length ? quotaParts.reduce((sum, item) => ({quota:sum.quota + item.quota, mrr:sum.mrr + item.mrr, otf:sum.otf + item.otf}), {quota:0,mrr:0,otf:0}) : null;
   const attainment = basis && basis.quota > 0 ? (basis.mrr + basis.otf / 12) / basis.quota * 100 : null;
-  const summaries = entries.map(group => commissionSummary(summaryRows(group.rows, amounts), bases[group.period]?.[group.id]?.attainment ?? null, group.id ? targets[group.id] ?? null : null));
+  const summaries = entries.map(group => commissionSummary(summaryRows(group.rows, amounts), bases[group.period]?.[group.id]?.attainment ?? null, group.id ? !team && group.id === ownerId ? parsedTarget : targets[group.id] ?? null : null));
   const combined = aggregateCommissionSummaries(summaries);
-  const individual = single ? commissionSummary(summaryRows(rows, amounts), attainment, commissionNumber(target)) : null;
+  const individual = single ? commissionSummary(summaryRows(rows, amounts), attainment, parsedTarget) : null;
   const result = individual ?? combined;
   const partial = result.known < rows.length || combined.missingGroups > 0;
   const money = (value: number | null) => value === null ? "—" : currencyAmount(value);
   const rate = single ? individual!.appliedRate : combined.effectiveRate;
-  const baseRate = commissionNumber(target);
+  const baseRate = parsedTarget;
   const band = individual?.band;
   const bandText = band ? band.asterisk ? "Tasa base; aceleradores aparte" : `Desde ${band.from}% hasta < ${band.to}% de cumplimiento` : "Sin cuota trimestral";
   const scopeName = team ? role === "all" ? "Equipo" : `Equipo ${role}` : owner ?? "Comercial";
@@ -216,17 +233,19 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
         <h3 className="pulse-h3" id="commission-headline-title">Comisión posible {periods.length === 1 ? "del trimestre" : "del año"}</h3>
         <p className="pulse-section-context">{scopeName} · {scopePeriod} · {rows.length} negocios ganados · USD</p>
       </div>
-      <div className="commission-headline-controls">
-        {!team && <label>Comisión base
-          <span><input type="number" min="0" max="100" step=".01" placeholder="—" value={target}
-            aria-label={`Comisión base de ${scopeName}`} onChange={event => {
-              if (event.target.validity.rangeOverflow || event.target.validity.rangeUnderflow) return;
-              try { saveTarget(event.target.value); setError(""); } catch { setError("No se pudo guardar la tasa."); }
-            }} /> %</span>
-        </label>}
-      </div>
     </header>
-    {error && <p role="alert" className="pulse-section-context">{error}</p>}
+    {!team && <form className="commission-base-form" onSubmit={commitTarget}>
+      <label className="commission-base-label">Comisión base
+        <span className="commission-base-input"><input type="number" min="0" max="100" step=".01" placeholder="—" value={target}
+          aria-label={`Comisión base de ${scopeName}`} onChange={event => {
+            setDraft(event.target.value); setConfirmation(""); setError("");
+          }} /><span>%</span></span>
+      </label>
+      <button type="submit" className="commission-base-save" disabled={!dirty || (!!target.trim() && !validTarget)}>
+        {!dirty && !!savedTarget ? <><Check size={14} aria-hidden="true" /> Guardada</> : <><Save size={14} aria-hidden="true" /> Guardar</>}
+      </button>
+      <small className="commission-base-status" role={error ? "alert" : "status"}>{error || confirmation || (dirty ? "Vista previa · guarda para futuras visitas" : "Se recuerda en este navegador para tu cuenta")}</small>
+    </form>}
     <div className="commission-headline-grid">
       <article>
         <h4>Cumplimiento de meta</h4>
@@ -237,7 +256,7 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
       <article>
         <h4>{single ? "Tasa sobre ARR" : "Tasa efectiva sobre ARR"}</h4>
         <strong>{rate === null ? "—" : percent(rate)}</strong>
-        {single && <CommissionRate attainment={attainment} scope={ownerId} chipLabel="F. Com." />}
+        {single && <CommissionRate attainment={attainment} scope={ownerId} chipLabel="F. Com." targetPreview={target} />}
         {rate !== null && baseRate !== null && band && <small className="commission-headline-formula">
           {percent(baseRate)} {factor(band.asterisk ? 1 : band.factor)} = {percent(rate)}
         </small>}

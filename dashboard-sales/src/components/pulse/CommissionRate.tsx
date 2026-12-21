@@ -9,8 +9,9 @@ import { COMMISSIONS_HASH } from '@/lib/report-navigation';
 const percent = (value: number) => `${value.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const factor = (value: number) => `×${value.toLocaleString('es-CL', { maximumFractionDigits: 5 })}`;
 
-export function CommissionRate({ attainment, scope, simulated = false, chipLabel, showReportLink = false }: { attainment: number | null; scope: string; simulated?: boolean; chipLabel?: string; showReportLink?: boolean }) {
-  const [target, setTarget] = useCommissionTarget(scope);
+export function CommissionRate({ attainment, scope, simulated = false, chipLabel, showReportLink = false, targetPreview }: { attainment: number | null; scope: string; simulated?: boolean; chipLabel?: string; showReportLink?: boolean; targetPreview?: string }) {
+  const [savedTarget, setTarget] = useCommissionTarget(scope);
+  const target = targetPreview ?? savedTarget;
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const targetId = useId();
@@ -48,7 +49,8 @@ export function CommissionRate({ attainment, scope, simulated = false, chipLabel
           </div>
           <div className="commission-target">
             <label htmlFor={targetId}>Tu comisión objetivo</label>
-            <div><input id={targetId} aria-label={`Comisión objetivo de ${scope}`} type="number" min="0" max="100" step=".01" placeholder="Sin definir" value={target} onChange={e => {
+            <div><input id={targetId} aria-label={`Comisión objetivo de ${scope}`} type="number" min="0" max="100" step=".01" placeholder="Sin definir" value={target} readOnly={targetPreview !== undefined} onChange={e => {
+              if (targetPreview !== undefined) return;
               try { setTarget(e.target.value); } catch { /* optional preference */ }
             }} /><span>%</span></div>
           </div>
@@ -68,7 +70,7 @@ export function CommissionRate({ attainment, scope, simulated = false, chipLabel
           </table>
           {!validTarget ? <p className="commission-note">9,09% es solo un ejemplo. Define tu objetivo para calcular tu porcentaje.</p> : null}
           <p className="commission-note">En un límite exacto se aplica el tramo superior. * Las condiciones de los tramos desde 120% están pendientes de especificar.</p>
-          <p className="commission-note">Porcentaje orientativo; no calcula pago monetario. Tu objetivo se guarda en este navegador para tu cuenta y el comercial seleccionado.</p>
+          <p className="commission-note">Porcentaje orientativo; no calcula pago monetario. {targetPreview !== undefined ? 'Edita y guarda la comisión base en el resumen.' : 'Tu objetivo se guarda en este navegador para tu cuenta y el comercial seleccionado.'}</p>
         </PopoverContent>
       </Popover>
       {showReportLink && <a className="exec-implementations-link" href={COMMISSIONS_HASH} style={{ fontSize: 10 }} title="Resultados → Comisiones">Ir a ver comisiones <ArrowRight size={11} aria-hidden="true" /></a>}

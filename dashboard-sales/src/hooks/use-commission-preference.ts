@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useAccountEmail } from "@/components/AuthGate";
-import { commissionNumber } from "@/lib/won-commission";
+import { commissionNumber, commissionTargetKey, validCommissionTarget } from "@/lib/won-commission";
 
 const eventName = "commission-target-changed";
 
@@ -17,13 +17,14 @@ const empty = () => "";
 
 export function useCommissionTarget(scope: string) {
   const account = useAccountEmail();
-  const key = account ? `commission-target/v1:${account}:${scope}` : null;
+  const key = commissionTargetKey(account, scope);
   const value = useSyncExternalStore(subscribe, () => {
     try { return key ? localStorage.getItem(key) ?? "" : ""; }
     catch { return ""; }
   }, empty);
   function save(next: string) {
-    if (!key) return;
+    if (!key) throw new Error("Cuenta no disponible");
+    if (next.trim() && !validCommissionTarget(next)) throw new Error("Comisión base inválida");
     if (next) localStorage.setItem(key, next);
     else localStorage.removeItem(key);
     window.dispatchEvent(new Event(eventName));
@@ -35,7 +36,7 @@ export function useCommissionTarget(scope: string) {
 export function useCommissionTargets(scopes: string[]) {
   const account = useAccountEmail();
   const snapshot = useSyncExternalStore(subscribe, () => {
-    try { return account ? JSON.stringify(scopes.map(scope => localStorage.getItem(`commission-target/v1:${account}:${scope}`))) : ""; }
+    try { return account ? JSON.stringify(scopes.map(scope => localStorage.getItem(commissionTargetKey(account, scope)!))) : ""; }
     catch { return ""; }
   }, empty);
   const values: (string | null)[] = snapshot ? JSON.parse(snapshot) : [];
