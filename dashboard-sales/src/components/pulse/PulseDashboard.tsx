@@ -1284,7 +1284,7 @@ export function PulseDashboard({
           deals={historicalCommissionDeals}
           commissionBases={commissionBases}
           ownerId={ownerFilter}
-          selectedPeriods={Object.keys(commissionBases).sort()}
+          stageJourneys={report.stageJourneys ?? []}
           role="all"
           {...(titleOwner ? { owner: titleOwner } : {})}
         />
