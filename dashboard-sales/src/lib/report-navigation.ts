@@ -18,10 +18,10 @@ function reportViewForHash(hash: string): ReportView | undefined {
   return undefined;
 }
 
-export function readReportView(embedded = false, hash = typeof window === 'undefined' ? '' : window.location.hash): ReportView {
+export function readReportView(embedded = false, hash = typeof window === 'undefined' ? '' : window.location.hash, defaultView: ReportView = DEFAULT_REPORT_VIEW): ReportView {
   const linkedView = reportViewForHash(hash);
   if (linkedView) return linkedView;
-  if (embedded) return DEFAULT_REPORT_VIEW;
+  if (embedded || defaultView !== DEFAULT_REPORT_VIEW) return defaultView;
   try {
     const saved = sessionStorage.getItem(KEY);
     if (saved === 'avance-proyectos') return 'proyectos';
@@ -33,11 +33,11 @@ export function saveReportView(view: ReportView) {
   try { sessionStorage.setItem(KEY, view); } catch { /* Navigation still works without storage. */ }
 }
 
-export function useReportView(embedded: boolean) {
+export function useReportView(embedded: boolean, defaultView: ReportView = DEFAULT_REPORT_VIEW) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(!embedded);
   // The Hub flag can arrive after hydration. Keep manual changes until the next entry.
   useEffect(() => { if (embedded) setSidebarCollapsed(false); }, [embedded]);
-  const [view, setView] = useState<ReportView>(() => readReportView(embedded));
+  const [view, setView] = useState<ReportView>(() => readReportView(embedded, undefined, defaultView));
   const selectView = useCallback((next: ReportView) => {
     const linkedView = reportViewForHash(window.location.hash);
     if (linkedView && next !== linkedView) {
@@ -65,12 +65,12 @@ export function useReportView(embedded: boolean) {
     const onHubEntry = (event: MessageEvent) => {
       if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== HUB_DASHBOARD_ENTER) return;
       setSidebarCollapsed(false);
-      selectView(DEFAULT_REPORT_VIEW);
+      selectView(defaultView);
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
     window.addEventListener('message', onHubEntry);
     return () => window.removeEventListener('message', onHubEntry);
-  }, [embedded, selectView]);
+  }, [embedded, selectView, defaultView]);
 
   useEffect(() => {
     if (!embedded || window.parent === window) return;
