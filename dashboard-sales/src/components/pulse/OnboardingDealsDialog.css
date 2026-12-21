@@ -240,15 +240,16 @@
       gap: .9rem;
       align-items: start;
     }
-    .warning-cards-grid > .warning-card { grid-row: span 6; }
-    .warning-card > .onboarding-row-wrap { grid-row: 1 / 6; align-self: stretch; }
+    .warning-cards-grid > .warning-card { grid-row: span 7; }
+    .warning-card > .onboarding-row-wrap { grid-row: 1 / 7; align-self: stretch; }
     .warning-card-content { grid-row: 1 / -1; align-self: stretch; }
     .warning-card-status { grid-row: 1; }
     .warning-card-content > .development-identity { grid-row: 2; }
     .warning-card-unblock { grid-row: 3; align-self: stretch; align-content: start; }
-    .warning-card-content > .deal-card-operations { grid-row: 4; }
-    .warning-card-details { grid-row: 5; }
-    .warning-card > .onboarding-details { grid-row: 6; }
+    .warning-card-content > :is(.deal-health-card-trigger, .deal-health-empty) { grid-row: 4; }
+    .warning-card-content > .deal-card-operations { grid-row: 5; }
+    .warning-card-details { grid-row: 6; }
+    .warning-card > .onboarding-details { grid-row: 7; }
   }
 }
 
