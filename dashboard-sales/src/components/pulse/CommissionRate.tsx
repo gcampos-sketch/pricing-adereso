@@ -1,14 +1,15 @@
 import { useId, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import { useCommissionTarget } from '@/hooks/use-commission-preference';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { COMMISSION_BANDS, commissionRate } from '@/lib/quarter-performance';
+import { COMMISSIONS_HASH } from '@/lib/report-navigation';
 
 const percent = (value: number) => `${value.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const factor = (value: number) => `×${value.toLocaleString('es-CL', { maximumFractionDigits: 5 })}`;
 
-export function CommissionRate({ attainment, scope, simulated = false, chipLabel }: { attainment: number | null; scope: string; simulated?: boolean; chipLabel?: string }) {
+export function CommissionRate({ attainment, scope, simulated = false, chipLabel, showReportLink = false }: { attainment: number | null; scope: string; simulated?: boolean; chipLabel?: string; showReportLink?: boolean }) {
   const [target, setTarget] = useCommissionTarget(scope);
   const [open, setOpen] = useState(false);
   const titleId = useId();
@@ -28,7 +29,7 @@ export function CommissionRate({ attainment, scope, simulated = false, chipLabel
     </PopoverTrigger>
   );
 
-  return <div className="commission-inline" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+  return <div className="commission-inline" style={showReportLink ? { flexDirection: 'column', alignItems: 'flex-end', gap: 4 } : undefined} onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
       <Popover open={open} onOpenChange={setOpen}>
         {chipLabel ? <TooltipProvider delayDuration={150}>
           <Tooltip>
@@ -70,5 +71,6 @@ export function CommissionRate({ attainment, scope, simulated = false, chipLabel
           <p className="commission-note">Porcentaje orientativo; no calcula pago monetario. Tu objetivo se guarda en este navegador para tu cuenta y el comercial seleccionado.</p>
         </PopoverContent>
       </Popover>
+      {showReportLink && <a className="exec-implementations-link" href={COMMISSIONS_HASH} style={{ fontSize: 10 }} title="Resultados → Comisiones">Ir a ver comisiones <ArrowRight size={11} aria-hidden="true" /></a>}
   </div>;
 }
