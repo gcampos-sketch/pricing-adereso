@@ -38,5 +38,5 @@ export function isPrimaryCustomerSuccess(email: string, owners: readonly {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return false;
   const matches = owners.filter(owner => !owner.archived && owner.email?.trim().toLowerCase() === normalized);
-  return matches.length === 1 && matches[0].teams?.some(team => team.id === CUSTOMER_SUCCESS_TEAM_ID && team.primary === true) === true;
+  return matches.length === 1 && matches[0]?.teams?.some(team => team.id === CUSTOMER_SUCCESS_TEAM_ID && team.primary === true) === true;
 }
