@@ -1,5 +1,5 @@
 import { ClientProgress } from '@/components/pulse/ClientProgress';
-import { getClientProgress } from '@/lib/client-progress.functions';
+import { getClientProgress, getDashboardEntryView } from '@/lib/client-progress.functions';
 import { DashboardPopupContext } from "@/contexts/DashboardPopupContext";
 import { HubEntryTracker } from "@/components/HubEntryTracker";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
@@ -27,7 +27,8 @@ import { LoadingProgress } from "@/components/pulse/LoadingProgress";
 import { useSharedReportLoading } from '@/components/useSharedReportLoading';
 import { useReportPhase } from '@/components/useReportPhase';
 import { fetchPulseStream } from '@/lib/pulse-stream-client';
-import { AuthGate } from "@/components/AuthGate";
+import { AuthGate, useAccountEmail } from "@/components/AuthGate";
+import { HubLoading } from "@/components/HubLoading";
 import { HubPortal } from "@/components/HubPortal";
 import { RefreshProvider, useRegisterRefresh } from "@/contexts/RefreshContext";
 import {
@@ -174,7 +175,7 @@ function IndexRoute() {
       <AuthGate>
         <HubEntryTracker />
         {dashboard ? <DashboardPopupContext.Provider value={true}>
-          <Index embedded={embedded} />
+          <DashboardEntry embedded={embedded} />
         </DashboardPopupContext.Provider> : <HubPortal />}
       </AuthGate>
     </RefreshProvider>
@@ -193,8 +194,22 @@ function ago(iso: string | undefined) {
   return `hace ${hours} h`;
 }
 
-function Index({ embedded = false }: { embedded?: boolean }) {
-  const [view, setView, sidebarCollapsed, setSidebarCollapsed] = useReportView(embedded);
+/** Resolve the role before mounting any report, avoiding a flash/fetch of Comercial for CS. */
+function DashboardEntry({ embedded }: { embedded: boolean }) {
+  const email = useAccountEmail();
+  const entry = useQuery({
+    queryKey: ['dashboard-entry-view', email],
+    queryFn: () => getDashboardEntryView(),
+    staleTime: 5 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  if (entry.isPending) return <HubLoading message="Preparando tu dashboard" />;
+  return <Index embedded={embedded} defaultView={entry.data ?? 'comercial'} />;
+}
+
+function Index({ embedded = false, defaultView = 'comercial' }: { embedded?: boolean; defaultView?: ReportView }) {
+  const [view, setView, sidebarCollapsed, setSidebarCollapsed] = useReportView(embedded, defaultView);
   const [simulateOwner, setSimulateOwner] = useState<string | undefined>(undefined);
   /** Rol comercial para todo el tablero: todos (predeterminado), AE o KAM. */
   const [roleFilter, setRoleFilter] = useState<"all" | "AE" | "KAM">("all");
