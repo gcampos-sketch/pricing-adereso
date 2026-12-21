@@ -16,6 +16,12 @@ const readiness = [
   { key: "paid", label: "Comisionados" },
 ] as const;
 type Readiness = (typeof readiness)[number]["key"];
+const quickFilters = [
+  { key: "firstMrr", label: "Primer MRR pendiente" },
+  { key: "contract", label: "Contrato pendiente" },
+  { key: "validation", label: "Datos por validar" },
+] as const;
+type QuickFilter = (typeof quickFilters)[number]["key"];
 const serviceDateFormat = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
 
 type CommissionColumn = "deal" | (typeof commissionMilestones)[number]["key"] | "arr" | "estimate" | "paid";
@@ -40,6 +46,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
   role: RoleFilter;
 }) {
   const [selection, setSelection] = useState<Readiness>("pending");
+  const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
   const [sort, setSort] = useState<CommissionSort | null>(null);
   const [paymentError, setPaymentError] = useState("");
   const { payments, save: savePayment } = useCommissionPayments(deals);
@@ -69,8 +76,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
   const serviceRows = rows.filter(({ deal, group }) => shouldTrackServiceCommission(deal, group))
     .map(({ deal }) => deal)
     .sort((a, b) => (b.serviceStartDate ?? "").localeCompare(a.serviceStartDate ?? "") || a.name.localeCompare(b.name, "es"));
-  const selectedRows = readinessRows[selection];
-  const detailRows = selectedRows.map(row => {
+  const selectedRows = readinessRows[selection].map(row => {
     const { deal, unlockedWeight } = row;
     const rate = deal.ownerId ? ownerId !== "team" && ownerId === deal.ownerId ? preview : targets[deal.ownerId] ?? null : null;
     const eligible = eligibilityConfirmed(deal);
@@ -78,6 +84,15 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
       commissionBases[commissionQuarter(deal)]?.[deal.ownerId]?.attainment ?? null, rate);
     return { ...row, summary, eligible, estimate: row.payment ? row.payment.estimatedAmount : summary.potential };
   });
+  const matchesQuickFilter = (row: typeof selectedRows[number], filter: QuickFilter) => {
+    if (row.payment) return false;
+    if (filter !== "validation") return row.states[filter] === "Pendiente";
+    return !row.eligible || row.estimate === null ||
+      Object.values(row.states).some(state => state === "Sin dato" || state === "Por verificar");
+  };
+  const detailRows = quickFilter
+    ? selectedRows.filter(row => matchesQuickFilter(row, quickFilter))
+    : selectedRows;
   const activeSort = selection === "pending" && sort?.column === "paid" ? null : sort;
   const sortValue = (row: typeof detailRows[number], column: CommissionColumn) => {
     switch (column) {
@@ -97,6 +112,12 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
   } : row.summary));
   const money = (amount: number | null) => amount === null ? "—" : currencyAmount(amount);
   const selectedLabel = readiness.find(item => item.key === selection)?.label;
+  function selectReadiness(next: Readiness) {
+    if (next === selection) return;
+    setSelection(next);
+    setQuickFilter(null);
+  }
+
   function sortHeader(column: CommissionColumn, label: string, options?: { className?: string; hint?: string }) {
     const direction = activeSort?.column === column ? activeSort.direction : undefined;
     const Icon = direction === "ascending" ? ArrowUp : direction === "descending" ? ArrowDown : ArrowUpDown;
@@ -136,10 +157,10 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
       </header>
 
       <CommissionHeadline rows={outlookRows} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner} periods={selectedPeriods} role={role} draft={draft} setDraft={setDraft}
-        paidTotals={paidTotals} onPaidClick={() => setSelection("paid")} />
+        paidTotals={paidTotals} onPaidClick={() => selectReadiness("paid")} />
       <div className="commission-detail-filters" role="group" aria-label="Filtrar detalle por estado de comisión">
         {readiness.map(({ key, label }) => (
-          <button key={key} type="button" onClick={() => setSelection(key)}
+          <button key={key} type="button" onClick={() => selectReadiness(key)}
             aria-pressed={selection === key}>{label} <strong>{readinessRows[key].length}</strong></button>
         ))}
       </div>
@@ -161,10 +182,24 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
           <header className="pulse-section-head">
             <div>
               <h3 className="pulse-h3">{selectedLabel}</h3>
-              <p className="pulse-section-context">{selectedRows.length} deals · hitos registrados en HubSpot</p>
+              <p className="pulse-section-context">{detailRows.length} {detailRows.length === 1 ? "deal" : "deals"} · hitos registrados en HubSpot</p>
             </div>
           </header>
-          {!selectedRows.length ? <p className="empty-state">No hay negocios en esta vista.</p> : <div className="table-wrap">
+          {selection !== "paid" && selectedRows.length > 0 && (
+            <div className="commission-detail-filters" role="group" aria-label="Filtros rápidos de comisiones">
+              {quickFilters.map(({ key, label }) => {
+                const count = selectedRows.filter(row => matchesQuickFilter(row, key)).length;
+                const active = quickFilter === key;
+                return (
+                  <button key={key} type="button" aria-pressed={active} disabled={count === 0 && !active}
+                    onClick={() => setQuickFilter(active ? null : key)}>
+                    {label} <strong>{count}</strong>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {!detailRows.length ? <p className="empty-state">No hay negocios en esta vista.</p> : <div className="table-wrap">
             <table className="pulse-table commission-deal-table">
               <thead><tr>
                 {sortHeader("deal", "Deal")}
@@ -202,7 +237,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
                 ); })}
               </tbody>
               <tfoot><tr>
-                <th scope="row" colSpan={4}>Total · {selectedRows.length} negocios</th>
+                <th scope="row" colSpan={4}>Total · {detailRows.length} {detailRows.length === 1 ? "negocio" : "negocios"}</th>
                 <td className="commission-money"><strong>{money(totals.base.value)}</strong>{totals.base.missing > 0 && <small>{totals.base.missing} sin ARR</small>}</td>
                 <td className="commission-money"><strong>{money(totals.potential.value)}</strong>{totals.potential.missing > 0 && <small>{totals.potential.missing} sin cálculo</small>}{selection !== "paid" && <small>{selection === "total" ? "Desbloqueada o marcada: " : "Desbloqueada: "}<span className="commission-money-value">{money(totals.unlocked.value)}</span></small>}</td>
                 {selection !== "pending" && <td className="commission-paid-cell" />}
