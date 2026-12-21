@@ -10,6 +10,24 @@ test('transport preserves all metrics and exact deal variants, with one copy per
   expect(unpackReport(JSON.parse(JSON.stringify(packed)))).toEqual(input);
   expect(unpackReport(input)).toEqual(input);
 });
+test('transport preserves nested opportunity and implementation health, including zero scores', () => {
+  const health = {
+    opportunity: { diio__salud_de_la_oportunidad: 'red', diio__probabilidad_de_cierre: '0' },
+    implementation: { adobo_salud_implementacion: '0', adobo_salud_implementacion_basada_en_diio: '82' },
+  };
+  const assessed = { ...deal, health };
+  const unevaluated = { ...assessed, health: { opportunity: {}, implementation: {} } };
+  const input = { dealHealthVersion: 1, lists: [[assessed, { ...assessed }], [unevaluated]] };
+  const packed = packReport(input);
+  const decoded = unpackReport<typeof input>(JSON.parse(JSON.stringify(packed)));
+  expect(packed.deals).toHaveLength(2);
+  expect(decoded).toEqual(input);
+  expect(decoded.lists[0]?.[0]).toHaveProperty('health.implementation.adobo_salud_implementacion', '0');
+  expect(decoded.lists[0]?.[0]).toHaveProperty('health.opportunity.diio__probabilidad_de_cierre', '0');
+  expect(decoded.lists[0]?.[0]?.health.opportunity).toEqual(health.opportunity);
+  expect(decoded.lists[0]?.[0]?.health.implementation).toEqual(health.implementation);
+  expect(decoded.lists[1]?.[0]?.health).toEqual({ opportunity: {}, implementation: {} });
+});
 test('repeated deal payload is materially smaller without losing fields', () => {
   const input = { lists: Array.from({ length: 50 }, () => [{ ...deal, name: 'x'.repeat(1000) }]) };
   expect(JSON.stringify(packReport(input)).length).toBeLessThan(JSON.stringify(input).length / 10);

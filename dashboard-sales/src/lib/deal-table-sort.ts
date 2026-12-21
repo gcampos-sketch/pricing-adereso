@@ -1,8 +1,9 @@
+import { implementationScore, implementationStage, opportunityStatus } from './deal-health';
 import { ownerActivityTotal, type DealOwnerActivity } from "./deal-owner-activity";
 import type { DealDTO } from './pulse-types';
 import { dealAgeDays } from './deal-age';
 
-export type SortKey = 'financeAlert' | 'ssppAlert' | 'name' | 'owner' | 'closeDate' | 'amount' | 'probability' | 'score' | 'adobo' | 'nextActivity' | 'activities' | 'setup' | 'age' | 'stage' | 'reason' | 'source' | 'country' | 'sequence' | 'contact' | 'signal';
+export type SortKey = 'financeAlert' | 'ssppAlert' | 'name' | 'owner' | 'closeDate' | 'amount' | 'probability' | 'score' | 'adobo' | 'nextActivity' | 'activities' | 'setup' | 'age' | 'stage' | 'reason' | 'source' | 'country' | 'sequence' | 'contact' | 'signal' | 'opportunityHealth' | 'projectHealth';
 export type DealSort = { key: SortKey; dir: 'asc' | 'desc' };
 export type DealKind = 'opportunity' | 'upsell' | 'crossSell';
 type ContactSortData = { contactName: string | null; contactEmail: string | null; contactCount: number; sequenceActive: boolean | null; sequenceEver: boolean | null };
@@ -43,6 +44,8 @@ function value(deal: DealDTO, key: SortKey, contacts: Record<string, ContactSort
     case 'probability': return deal.probabilityValue;
     case 'score': return deal.scoreValue;
     case 'adobo': return deal.adoboScoreValue;
+    case 'opportunityHealth': return opportunityStatus(deal.health?.opportunity.diio__salud_de_la_oportunidad).rank;
+    case 'projectHealth': return implementationStage(deal.stageId) ? implementationScore(deal.health?.implementation) : null;
     case 'nextActivity': return calendarDay(deal.nextActivityValue);
     case 'activities': return ownerActivities ? ownerActivityTotal(ownerActivities[deal.id]) : deal.activities ?? null;
     case 'setup': return deal.otfValue;

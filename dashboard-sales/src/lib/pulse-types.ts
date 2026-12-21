@@ -31,6 +31,8 @@ export type DealDTO = {
   scoreValue: number;
   adoboScore: string;
   adoboScoreValue: number;
+  /** Deal-level health, independent from company health. */
+  health?: import("./deal-health").DealHealth;
   nextActivity: string;
   nextActivityValue: string;
   /** actividades de venta registradas (num_contacted_notes) */
@@ -586,6 +588,7 @@ export type ContactTempScope = {
 
 export type PulseReport = {
   diioCasesVersion?: 1;
+  dealHealthVersion?: 1;
   wonCommissionVersion?: 1 | 2 | 3 | 4 | 5;
   adoboQualityVersion?: "adobo-quality/v1";
   /** Global executive cards, independent of the report's selected role. */

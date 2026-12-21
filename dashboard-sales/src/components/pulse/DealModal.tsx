@@ -1,3 +1,4 @@
+import { DealHealthCell } from './DealHealth';
 import { useQuery } from "@tanstack/react-query";
 import { DEAL_ACTIVITY_BATCH_SIZE, type DealOwnerActivity } from "@/lib/deal-owner-activity";
 import { DealActivityCell } from "./DealActivityCell";
@@ -1229,7 +1230,7 @@ function WonDealAlerts({ deal }: { deal: DealDTO }) {
 }
 
 const WON_OMITTED_COLUMNS = new Set<SortKey>(['probability', 'adobo', 'activities', 'age', 'nextActivity']);
-const COMPACT_WON_COLUMNS = new Set<SortKey>(["name", "owner", "closeDate", "amount", "setup", "stage"]);
+const COMPACT_WON_COLUMNS = new Set<SortKey>(["name", "owner", "closeDate", "amount", "setup", "stage", "projectHealth"]);
 const modalInitialSort = (requested: DealSort | undefined, won: boolean) => initialDealSort(requested).filter(sort => !won || !WON_OMITTED_COLUMNS.has(sort.key));
 
 export function DealModal({
@@ -1763,6 +1764,20 @@ export function DealModal({
         caption: () => "",
       },
     ];
+    if (quarterPipeline) {
+      base.splice(base.findIndex(column => column.key === "adobo") + 1, 0, {
+        key: "opportunityHealth", label: "Salud DIIO", width: 126,
+        render: deal => <DealHealthCell deal={deal} kind="opportunity" />,
+        caption: () => "",
+      });
+    }
+    if (isWonView) {
+      base.splice(base.findIndex(column => column.key === "stage") + 1, 0, {
+        key: "projectHealth", label: "Salud proyecto", width: 184, grow: 1,
+        render: deal => <DealHealthCell deal={deal} kind="implementation" />,
+        caption: () => "",
+      });
+    }
     if (hasLost) {
       base.push({
         key: "reason",

@@ -1,3 +1,4 @@
+import { DealHealthCell } from './DealHealth';
 import { DiioSource } from './DiioSource';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter, DiioCase } from './UseCases';
@@ -87,6 +88,7 @@ function DevelopmentDealCard({ deal, signals, activity, loadingContact, health, 
     {focus && <div className="development-signals">
       <div><h4>{focusLabel}<DiioSource /></h4><p className={longFocus ? 'development-reason-preview' : undefined}>{focus}</p></div>
     </div>}
+    <DealHealthCell deal={deal} kind="implementation" card />
     <DealCardOperations billing={signals?.billing} contact={activity?.contact} portal={signals?.portal} portalNotes={activity?.portalNotes}
       dealUrl={deal.url} loadingContact={loadingContact} fallbackFinanceAlert={deal.financeAlert} />
     {more.length > 0 && <details className="development-more">

@@ -7185,3 +7185,38 @@ button.won-card-mix-chip:focus-visible { outline:2px solid var(--brand); outline
     transition: none;
   }
 }
+
+/* Deal-level commercial and project health: compact read-only summaries. */
+.deal-health-trigger { display:inline-flex; align-items:center; gap:7px; max-width:100%; border:0; padding:3px 5px; background:transparent; color:inherit; text-align:left; border-radius:7px; cursor:pointer; font:inherit; }
+.deal-health-trigger:hover { background:var(--glass-track-hover); }
+.deal-health-trigger:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.deal-health-summary { display:inline-flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; line-height:1.3; }
+.deal-health-line { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; font-size:12px; }
+.deal-health-line strong { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:13px; }
+.deal-health-line strong small { color:var(--muted); font-size:10px; font-weight:400; }
+.deal-health-tag { display:inline-flex; align-items:center; padding:3px 7px; border-radius:999px; background:var(--glass-track); color:var(--muted); font-weight:600; font-size:10px; white-space:nowrap; line-height:1.25; }
+.deal-health-tag[data-tone=ok] { color:var(--success); background:color-mix(in srgb,var(--success) 12%,transparent); }
+.deal-health-tag[data-tone=warn] { color:var(--warning); background:color-mix(in srgb,var(--warning) 12%,transparent); }
+.deal-health-tag[data-tone=bad] { color:var(--danger); background:color-mix(in srgb,var(--danger) 12%,transparent); }
+:is(.deal-health-trend,.deal-health-secondary,.deal-health-detail) [data-tone=ok],.deal-health-trend[data-tone=ok] {color:var(--success);}
+:is(.deal-health-trend,.deal-health-secondary,.deal-health-detail) [data-tone=bad],.deal-health-trend[data-tone=bad],.deal-health-secondary[data-tone=bad] {color:var(--danger);}
+.deal-health-secondary[data-tone=warn] {color:var(--warning);}
+.deal-health-trend,.deal-health-secondary,.deal-health-empty {font-size:11px;color:var(--muted);}
+.deal-health-secondary {display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;}
+.deal-health-chevron {color:var(--muted);flex-shrink:0;}
+.deal-health-card-trigger {display:flex;width:100%;justify-content:space-between;padding:9px 10px;background:var(--glass-track);gap:8px;flex-wrap:wrap;}
+.deal-health-card-label {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:600;}
+.deal-health-popup {width:min(430px,calc(100vw - 28px));z-index:1450;overflow-wrap:anywhere;}
+.deal-health-detail {display:grid;gap:12px;margin-top:12px;font-size:12px;}
+.deal-health-detail section {border:1px solid var(--border-subtle);border-radius:12px;padding:12px;min-width:0;}
+.deal-health-detail h4 {font-size:12px;margin:0 0 8px;color:var(--foreground);font-weight:650;}
+.deal-health-detail section > .deal-health-line + h4 {margin-top:14px;}
+.deal-health-detail dl {display:grid;gap:9px;margin:10px 0 0;}
+.deal-health-field dt {font-weight:600;color:var(--muted);font-size:11px;}
+.deal-health-field dd {margin:3px 0 0;white-space:pre-line;line-height:1.5;overflow-wrap:anywhere;}
+.deal-health-risks {display:grid;gap:8px;}
+.deal-health-risks > div {display:grid;grid-template-columns:max-content 1fr;align-items:start;gap:9px;border-top:1px solid var(--border-subtle);padding-top:8px;}
+.deal-health-risks p {margin:0;line-height:1.5;color:var(--foreground);}
+.won-stage-deal-identity {display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;}
+.won-stage-deal-identity .deal-health-trigger {padding-left:0;}
+.onboarding-project-health {margin:8px 0 12px;}.onboarding-project-health h4 {font-size:13px;}
