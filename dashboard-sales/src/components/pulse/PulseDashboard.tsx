@@ -524,7 +524,7 @@ export function PulseDashboard({
   const { activeMrr: headerMrr } = useRefreshMenu();
   const accountEmail = useAccountEmail();
   const [selectedOwner, setOwnerFilter] = useState<string | null>(null);
-  const ownerFilter = selectedOwner ?? defaultPulseOwner(accountEmail, report.periods.ownerEmails, role);
+  const ownerFilter = selectedOwner ?? defaultPulseOwner(accountEmail, report.periods.ownerEmails, role, section === "comisiones");
   const [stageFilter, setStageFilter] = useState<string[]>([]);
   /** Tipo de deal: todo (predeterminado), inbound, outbound, upsell o cross sell. */
   const [dealType, setDealType] = useState<string>("all");
@@ -830,8 +830,9 @@ export function PulseDashboard({
     .flatMap(p => report.drilldowns[p.wonModal]?.deals ?? [])
     .filter(d => (ownerFilter === 'team' || d.ownerId === ownerFilter) && (role === 'all' || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
     .map(d => [d.id,d])).values()], [deliveryScope,selectedPeriods,report.drilldowns,ownerFilter,role,matchesType,stageFilter]);
-  const commissionBases = useMemo(() => Object.fromEntries(Object.keys(report.periods.quotas).map(period => [
-    period, Object.fromEntries(Object.entries(report.periods.quotas[period] ?? {}).map(([id, quota]) => {
+  const commissionBases = useMemo(() => Object.fromEntries([...new Set([...Object.keys(report.periods.quotas), ...Object.keys(report.periods.data)])].map(period => [
+    period, Object.fromEntries([...new Set([...Object.keys(report.periods.quotas[period] ?? {}), ...Object.keys(report.periods.data[period]?.owners ?? {})])].map(id => {
+      const quota = report.periods.quotas[period]?.[id] ?? 0;
       const stats = quotaStats(report.periods.data[period]?.owners[id]?.wonDeals ?? []);
       const attained = (stats.wonAmount + stats.wonOtf / 12) / quota * 100;
       return [id, { quota, mrr: stats.wonAmount, otf: stats.wonOtf, attainment: quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null }];
@@ -1293,6 +1294,9 @@ export function PulseDashboard({
             .filter(d => (ownerFilter === "team" || d.ownerId === ownerFilter) && (role === "all" || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
             .map(d => [d.id, d])).values())}
           commissionBases={commissionBases}
+          ownerId={ownerFilter}
+          selectedPeriods={selectedPeriods}
+          role={role}
           period={titlePeriod}
           {...(titleOwner ? { owner: titleOwner } : {})}
         />

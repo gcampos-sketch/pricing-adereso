@@ -31,6 +31,17 @@ export function useCommissionTarget(scope: string) {
   return [value, save] as const;
 }
 
+/** Read each owner's own rate for team totals; never apply one team's rate to all sellers. */
+export function useCommissionTargets(scopes: string[]) {
+  const account = useAccountEmail();
+  const snapshot = useSyncExternalStore(subscribe, () => {
+    try { return account ? JSON.stringify(scopes.map(scope => localStorage.getItem(`commission-target/v1:${account}:${scope}`))) : ""; }
+    catch { return ""; }
+  }, empty);
+  const values: (string | null)[] = snapshot ? JSON.parse(snapshot) : [];
+  return Object.fromEntries(scopes.map((scope, index) => [scope, commissionNumber(values[index])]));
+}
+
 export function useVerifiedCommissionArr(dealIds: string[]) {
   const account = useAccountEmail();
   const key = (id: string) => `commission-arr/v1:${account}:${id}`;

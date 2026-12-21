@@ -22,6 +22,12 @@ test("uses Equipo when account identity is missing or ambiguous", () => {
   expect(defaultPulseOwner("ae@example.com", { ...owners, "123": "ae@example.com" }, "all")).toBe("team");
 });
 
+test("Comisiones defaults Gonza to his own owner while the general report remains team", () => {
+  expect(defaultPulseOwner("gonza@example.com", owners, "all", true)).toBe("331766554");
+  expect(defaultPulseOwner("gonza@example.com", owners, "KAM", true)).toBe("team");
+  expect(defaultPulseOwner("gonza@example.com", owners, "all")).toBe("team");
+});
+
 test("starts in the current calendar quarter in America/Coyhaique", () => {
   expect(defaultPulsePeriod(Date.parse("2026-11-25T12:00:00Z"))).toEqual({ year: "2026", quarter: "4" });
   expect(defaultPulsePeriod(Date.parse("2027-01-01T02:59:59Z"))).toEqual({ year: "2026", quarter: "4" });

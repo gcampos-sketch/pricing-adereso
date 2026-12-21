@@ -8,6 +8,7 @@ import { useVerifiedCommissionArr } from "@/hooks/use-commission-preference";
 import { CommissionDealAmount, CommissionOutlook, ContractTotals, commissionQuarter, CommissionHeadline } from "./CommissionOutlook";
 import { CopySectionButton } from "./CopyControls";
 import { ReportTitleScope } from "./ReportTitleScope";
+import type { RoleFilter } from "@/lib/owner-roles";
 import "./WonCommission.css";
 
 type Group = (typeof commissionGroups)[number]["key"];
@@ -21,12 +22,15 @@ const sameSelection = (a: Selection | null, b: Selection) => !!a && a.stage === 
   a.readiness === b.readiness && a.ownerId === b.ownerId && a.quarter === b.quarter;
 const serviceDateFormat = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
 
-export function WonCommission({ deals, earlierDeals = [], period, owner, commissionBases }: {
+export function WonCommission({ deals, earlierDeals = [], period, owner, commissionBases, ownerId, selectedPeriods, role }: {
   deals: DealDTO[];
   earlierDeals?: DealDTO[];
   period: string;
   owner?: string;
   commissionBases: CommissionBases;
+  ownerId: string;
+  selectedPeriods: string[];
+  role: RoleFilter;
 }) {
   const [selection, setSelection] = useState<Selection | null>(null);
   const detail = useRef<HTMLElement>(null);
@@ -41,7 +45,7 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
   const excludedDeals = activeDeals.filter(deal => !classifyQuotaDeal(deal).counts);
   const rows = activeDeals.filter(deal => classifyQuotaDeal(deal).counts)
     .map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }))
-    .sort((a, b) => a.progress - b.progress || b.deal.closeDateValue.localeCompare(a.deal.closeDateValue));
+    .sort((a, b) => a.unlockedWeight - b.unlockedWeight || a.progress - b.progress || b.deal.closeDateValue.localeCompare(a.deal.closeDateValue));
   const stages = new Map([...WON_STAGES].map(stage => [stage, rows.filter(({ deal }) => deal.stageId === stage)]));
   const outlookRows = rows;
   const ready = outlookRows.filter(row => row.group === "ready");
@@ -86,13 +90,13 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
         <div>
           <h2 className="pulse-h2">Comisiones <ReportTitleScope period={period} owner={owner} /></h2>
           <p className="pulse-section-context">
-            Estado actual de los deals ganados. Solución 5% · Contrato firmado de 12 meses o más 80% · Primer MRR pagado 15%. No acredita una comisión ya liquidada.
+            Primer MRR pagado (15%) habilita el pago: Solución suma 5% y contrato firmado de 12 meses o más suma 80%. Sin primer pago, 0% desbloqueado. No acredita una comisión ya liquidada.
           </p>
         </div>
         <CopySectionButton />
       </header>
 
-      <CommissionHeadline rows={deals.filter(deal => classifyQuotaDeal(deal).counts).map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }))} amounts={amounts} bases={commissionBases} />
+      <CommissionHeadline rows={deals.filter(deal => classifyQuotaDeal(deal).counts).map(deal => ({ deal, ...evaluateCommission(deal.commissionEvidence) }))} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner} periods={selectedPeriods} role={role} />
       <label className="commission-earlier"><input type="checkbox" checked={includeEarlier} onChange={event => {setIncludeEarlier(event.target.checked); setSelection(null);}} /> Incluir pendientes de períodos anteriores ({previous.length})</label>
       <div className="commission-detail-filters" role="group" aria-label="Filtrar detalle por hitos">
         {[readiness[2], readiness[0], readiness[1]].map(({ key, label }) => (
@@ -122,31 +126,31 @@ export function WonCommission({ deals, earlierDeals = [], period, owner, commiss
             {selection && <button type="button" className="cell-button" onClick={() => setSelection(null)}>Ver todos</button>}
           </header>
           <div className="table-wrap">
-            <table className="pulse-table">
+            <table className="pulse-table commission-deal-table">
               <thead><tr>
                 <th scope="col">Deal</th>
                 {commissionMilestones.map(({ key, label, weight }) => (
-                  <th scope="col" key={key}>{label}<small>{weight}%{key === "firstMrr" ? " · gatillo de pago" : ""}</small></th>
+                  <th scope="col" key={key} data-payment-gate={key === "firstMrr" ? "true" : undefined}>{label}<small>{weight}%{key === "firstMrr" ? " · condición de pago" : ""}</small></th>
                 ))}
-                <th scope="col">Pendiente / avance</th>
+                <th scope="col">% desbloqueado<small>Por hitos</small></th>
                 <th scope="col">Valor de contrato y base</th>
               </tr></thead>
               <tbody>
-                {selectedRows.map(({ deal, states, progress, group }) => (
+                {selectedRows.map(({ deal, states, unlockedWeight, group }) => (
                   <tr key={deal.id}>
                     <th scope="row">
                       <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={13} aria-hidden="true" /></a>
                       <small>{deal.stageFull} · {deal.owner} · {commissionQuarter(deal)}</small>
                     </th>
                     {commissionMilestones.map(({ key }) => (
-                      <td key={key}>
+                      <td key={key} data-payment-gate={key === "firstMrr" ? "true" : undefined}>
                         <span className="commission-milestone" data-state={states[key]}>
-                          {states[key] === "Cumple" ? <CheckCircle2 size={16}/> : states[key] === "Pendiente" ? <CircleX size={16}/> : <CircleHelp size={16}/>} {states[key]}
+                          {states[key] === "Cumple" ? <CheckCircle2 size={16}/> : states[key] === "Pendiente" ? <CircleX size={16}/> : <CircleHelp size={16}/>} {states[key] === "Cumple" && key === "firstMrr" ? "OK · pagado" : states[key]}
                         </span>
                         <small>{(key === "contract" ? deal.contractStatus : null) ?? deal.commissionEvidence?.[key]}</small>
                       </td>
                     ))}
-                    <td><strong>{progress}%</strong><div className="commission-progress" role="progressbar" aria-label="Avance de hitos" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{width: `${progress}%`}} /></div><small>{group === "ready" ? "Hitos cumplidos" : commissionMilestones.filter(m => states[m.key] !== "Cumple").map(m => m.key === "projectType" ? "Solución" : m.key === "contract" ? "Contrato" : "Pago MRR").join(" · ")}</small></td>
+                    <td><strong>{unlockedWeight}%</strong><div className="commission-progress" role="progressbar" aria-label="Porcentaje desbloqueado por hitos" aria-valuenow={unlockedWeight} aria-valuemin={0} aria-valuemax={100}><span style={{width: `${unlockedWeight}%`}} /></div><small>{states.firstMrr !== "Cumple" ? "Bloqueado hasta el primer pago" : group === "ready" ? "Hitos cumplidos" : commissionMilestones.filter(m => states[m.key] !== "Cumple").map(m => m.key === "projectType" ? "Solución pendiente" : "Contrato pendiente").join(" · ")}{classifyQuotaDeal(deal).review || !deal.dealType?.trim() || !deal.productToHire?.trim() ? " · Elegibilidad por validar" : ""}</small></td>
                     <td><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
                   </tr>
                 ))}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { commissionFinancialsOf, commissionForecast, commissionSummary, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionForecast, commissionSummary, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -9,6 +9,7 @@ describe("won deal commission milestones", () => {
     expect(evaluateCommission(complete)).toEqual({
       group: "ready",
       progress: 100,
+      unlockedWeight: 100,
       states: { projectType: "Cumple", contract: "Cumple", firstMrr: "Cumple" },
     });
     expect(evaluateCommission({ ...complete, firstMrr: "Pagado MRR anticipado" }).group).toBe("ready");
@@ -17,22 +18,23 @@ describe("won deal commission milestones", () => {
   test("does not unlock payment for invoicing or partial payment at 85% progress", () => {
     for (const firstMrr of ["Facturado MRR anticipado", "3.1 Pago parcial recibido", "MRR 0"]) {
       expect(evaluateCommission({ ...complete, firstMrr })).toMatchObject({
-        progress: 85, group: "awaitingPayment", states: { firstMrr: "Pendiente" },
+        progress: 85, unlockedWeight: 0, group: "awaitingPayment", states: { firstMrr: "Pendiente" },
       });
     }
   });
 
   test("separates a paid deal with other requirements outstanding from a ready deal", () => {
     expect(evaluateCommission({ ...complete, projectType: "Piloto", contract: "Firmado 30 dias" }))
-      .toMatchObject({ progress: 15, group: "paidWithGaps" });
+      .toMatchObject({ progress: 15, unlockedWeight: 15, group: "paidWithGaps" });
     expect(evaluateCommission({ ...complete, contract: "Firmado + Anexo Firmado" }))
-      .toMatchObject({ progress: 20, states: { contract: "Por verificar" }, group: "paidWithGaps" });
+      .toMatchObject({ progress: 20, unlockedWeight: 20, states: { contract: "Por verificar" }, group: "paidWithGaps" });
+    expect(evaluateCommission({ ...complete, projectType: "Piloto" }).unlockedWeight).toBe(95);
   });
 
   test("keeps missing or unrecognized payment evidence separate from known pending payments", () => {
     expect(evaluateCommission()).toMatchObject({ progress: 0, group: "unverifiedPayment", states: { firstMrr: "Sin dato" } });
     expect(evaluateCommission({ ...complete, firstMrr: "Pago no verificado" }))
-      .toMatchObject({ progress: 85, group: "unverifiedPayment", states: { firstMrr: "Por verificar" } });
+      .toMatchObject({ progress: 85, unlockedWeight: 0, group: "unverifiedPayment", states: { firstMrr: "Por verificar" } });
   });
 
   test("tracks deals with all three milestones and either a service date or stage 8", () => {
@@ -93,24 +95,37 @@ describe("quarter commission headline", () => {
     expect(estimatedCommissionArr(commissionFinancialsOf({amount:"100",deal_currency_code:"CLP"})).arr).toBeNull();
     expect(estimatedCommissionArr(commissionFinancialsOf({deal_currency_code:"USD"})).arr).toBeNull();
   });
-  test("calculates from rate and annual base, with three milestones and eligibility gating unlock", () => {
+  test("calculates from rate and annual base, with payment and eligibility gating unlock", () => {
     const result = commissionSummary([
-      {arr:36000,verified:false,ready:true,eligibilityConfirmed:true},
-      {arr:12000,verified:true,ready:true,eligibilityConfirmed:false},
-      {arr:9000,verified:false,ready:false,eligibilityConfirmed:true},
+      {arr:36000,verified:false,unlockedWeight:100,eligibilityConfirmed:true},
+      {arr:12000,verified:true,unlockedWeight:100,eligibilityConfirmed:false},
+      {arr:9000,verified:false,unlockedWeight:20,eligibilityConfirmed:true},
     ],90.02,9.09);
-    expect(result).toMatchObject({base:57000,known:3,verified:1,appliedRate:7.27,potential:4143.9,unlocked:2617.2,pending:1526.7});
+    expect(result).toMatchObject({base:57000,known:3,verified:1,appliedRate:7.27,potential:4143.9,unlocked:2748.06,pending:1395.84});
   });
   test("does not invent rates, bases or a payable commission", () => {
-    const rows = [{arr:12000,verified:false,ready:false,eligibilityConfirmed:true}, {arr:null,verified:false,ready:true,eligibilityConfirmed:true}];
+    const rows = [{arr:12000,verified:false,unlockedWeight:0,eligibilityConfirmed:true}, {arr:null,verified:false,unlockedWeight:100,eligibilityConfirmed:true}];
     expect(commissionSummary(rows,80,null)).toMatchObject({base:12000,known:1,potential:null,unlocked:null,pending:null});
     expect(commissionSummary(rows,80,6.5)).toMatchObject({potential:624,unlocked:0,pending:624});
-    expect(commissionSummary([{arr:null,verified:false,ready:true,eligibilityConfirmed:true}],80,6.5)).toMatchObject({base:null,potential:null,unlocked:null,pending:null});
+    expect(commissionSummary([{arr:null,verified:false,unlockedWeight:100,eligibilityConfirmed:true}],80,6.5)).toMatchObject({base:null,potential:null,unlocked:null,pending:null});
+  });
+  test("a paid solution unlocks 20% without contract; contract alone unlocks zero without payment", () => {
+    const rows = [
+      {arr:12000,verified:false,unlockedWeight:evaluateCommission({...complete, contract:null}).unlockedWeight,eligibilityConfirmed:true},
+      {arr:12000,verified:false,unlockedWeight:evaluateCommission({...complete, firstMrr:null}).unlockedWeight,eligibilityConfirmed:true},
+    ];
+    expect(commissionSummary(rows,80,6.5)).toMatchObject({potential:1248,unlocked:124.8,pending:1123.2});
+  });
+  test("team totals sum per-seller settlement and reveal missing rates", () => {
+    const rows = [{arr:12000,verified:false,unlockedWeight:20,eligibilityConfirmed:true}];
+    const a = commissionSummary(rows,80,6.5), b = commissionSummary(rows,100,10), missing = commissionSummary(rows,80,null);
+    expect(aggregateCommissionSummaries([a,b])).toMatchObject({base:24000,potential:1824,unlocked:364.8,pending:1459.2,effectiveRate:7.6,missingGroups:0});
+    expect(aggregateCommissionSummaries([a,b,missing])).toMatchObject({base:36000,potential:1824,missingGroups:1,effectiveRate:null});
   });
 });
 
 test("headline uses the same exact attainment bands as the existing factor chip", () => {
-  const rows = [{arr:12000,verified:true,ready:true,eligibilityConfirmed:true}];
+  const rows = [{arr:12000,verified:true,unlockedWeight:100,eligibilityConfirmed:true}];
   expect(commissionSummary(rows,50,9.09)).toMatchObject({band:{factor:0.512},appliedRate:4.65,potential:558});
   expect(commissionSummary(rows,60,9.09)).toMatchObject({band:{factor:0.64},appliedRate:5.82,potential:698.4});
   expect(commissionSummary(rows,50,null)).toMatchObject({band:{factor:0.512},appliedRate:null,potential:null});
