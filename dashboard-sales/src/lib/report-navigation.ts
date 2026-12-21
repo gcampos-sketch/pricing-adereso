@@ -9,10 +9,12 @@ export const ACTIVE_IMPLEMENTATIONS_ID = 'project-delivery-title';
 export const ACTIVE_IMPLEMENTATIONS_HASH = '#' + ACTIVE_IMPLEMENTATIONS_ID;
 export const WON_SERVICE_ID = 'ganados-servicio';
 export const WON_SERVICE_HASH = '#' + WON_SERVICE_ID;
+export const COMMISSIONS_HASH = '#comisiones';
 
 function reportViewForHash(hash: string): ReportView | undefined {
   if (hash === ACTIVE_IMPLEMENTATIONS_HASH) return 'proyectos';
   if (hash === WON_SERVICE_HASH) return 'comercial';
+  if (hash === COMMISSIONS_HASH) return 'comisiones';
   return undefined;
 }
 
@@ -50,7 +52,7 @@ export function useReportView(embedded: boolean) {
       const linkedView = reportViewForHash(window.location.hash);
       if (!linkedView) return;
       selectView(linkedView);
-      if (linkedView === 'proyectos') {
+      if (linkedView === 'proyectos' || linkedView === 'comisiones') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     };

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ACTIVE_IMPLEMENTATIONS_HASH, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
+import { ACTIVE_IMPLEMENTATIONS_HASH, COMMISSIONS_HASH, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
@@ -44,4 +44,6 @@ test('the won service link opens the overview even when won projects was saved',
 test('commission report reuses the authenticated Pulse report and the shared filters', () => {
   expect(isPulseReportView('comisiones')).toBe(true);
   expect(pulseSectionForView('comisiones')).toBe('comisiones');
+  expect(readReportView(false, COMMISSIONS_HASH)).toBe('comisiones');
+  expect(readReportView(true, COMMISSIONS_HASH)).toBe('comisiones');
 });
