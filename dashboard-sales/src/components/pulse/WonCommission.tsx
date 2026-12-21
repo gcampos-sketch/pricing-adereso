@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lucide-react";
 import { classifyQuotaDeal } from "@/lib/quota-eligibility";
 import type { DealDTO } from "@/lib/pulse-types";
 import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionPaidTotals, commissionHistoryDeals, type CommissionBases } from "@/lib/won-commission";
@@ -18,6 +18,19 @@ const readiness = [
 type Readiness = (typeof readiness)[number]["key"];
 const serviceDateFormat = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "UTC" });
 
+type CommissionColumn = "deal" | (typeof commissionMilestones)[number]["key"] | "arr" | "estimate" | "paid";
+type CommissionSort = { column: CommissionColumn; direction: "ascending" | "descending" };
+const milestoneOrder = { Pendiente: 0, Cumple: 1, "Sin dato": null, "Por verificar": null };
+const dealNameOrder = new Intl.Collator("es-CL", { sensitivity: "base", numeric: true });
+
+function compareCommissionValues(a: string | number | null, b: string | number | null, direction: CommissionSort["direction"]) {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  const difference = typeof a === "number" && typeof b === "number" ? a - b : dealNameOrder.compare(String(a), String(b));
+  return direction === "ascending" ? difference : -difference;
+}
+
 export function WonCommission({ deals, owner, commissionBases, ownerId, selectedPeriods, role }: {
   deals: DealDTO[];
   owner?: string;
@@ -27,6 +40,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
   role: RoleFilter;
 }) {
   const [selection, setSelection] = useState<Readiness>("pending");
+  const [sort, setSort] = useState<CommissionSort | null>(null);
   const [paymentError, setPaymentError] = useState("");
   const { payments, save: savePayment } = useCommissionPayments(deals);
   const activeDeals = commissionHistoryDeals(deals, ownerId, new Set([...payments].filter(([, payment]) => payment).map(([id]) => id)));
@@ -62,13 +76,44 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
     const eligible = eligibilityConfirmed(deal);
     const summary = commissionSummary([{ ...estimatedCommissionArr(deal.commissionFinancials, amounts.get(deal.id)), unlockedWeight, eligibilityConfirmed: eligible }],
       commissionBases[commissionQuarter(deal)]?.[deal.ownerId]?.attainment ?? null, rate);
-    return { ...row, summary, eligible };
+    return { ...row, summary, eligible, estimate: row.payment ? row.payment.estimatedAmount : summary.potential };
   });
+  const activeSort = selection === "pending" && sort?.column === "paid" ? null : sort;
+  const sortValue = (row: typeof detailRows[number], column: CommissionColumn) => {
+    switch (column) {
+      case "deal": return row.deal.name;
+      case "arr": return row.summary.base;
+      case "estimate": return row.estimate;
+      case "paid": return row.status === "pending" ? null : Number(Boolean(row.payment));
+      default: return milestoneOrder[row.states[column]];
+    }
+  };
+  if (activeSort) {
+    const { column, direction } = activeSort;
+    detailRows.sort((a, b) => compareCommissionValues(sortValue(a, column), sortValue(b, column), direction));
+  }
   const totals = commissionDetailTotals(detailRows.map(row => row.payment ? {
     base: row.summary.base, potential: row.payment.estimatedAmount, unlocked: row.payment.estimatedAmount,
   } : row.summary));
   const money = (amount: number | null) => amount === null ? "—" : currencyAmount(amount);
   const selectedLabel = readiness.find(item => item.key === selection)?.label;
+  function sortHeader(column: CommissionColumn, label: string, options?: { className?: string; hint?: string }) {
+    const direction = activeSort?.column === column ? activeSort.direction : undefined;
+    const Icon = direction === "ascending" ? ArrowUp : direction === "descending" ? ArrowDown : ArrowUpDown;
+    return (
+      <th key={column} scope="col" className={options?.className} aria-sort={direction}
+        data-payment-gate={column === "firstMrr" ? "true" : undefined}>
+        <button type="button"
+          className="inline-flex w-full cursor-pointer items-center gap-1.5 rounded-sm text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          onClick={() => setSort({ column, direction: direction === "ascending" ? "descending" : "ascending" })}>
+          <span>{label}</span>
+          <Icon size={13} className={direction ? "shrink-0" : "shrink-0 opacity-50"} aria-hidden="true" />
+        </button>
+        {options?.hint && <small>{options.hint}</small>}
+      </th>
+    );
+  }
+
   function togglePaid(row: typeof detailRows[number]) {
     if (!row.payment && row.status !== "ready") return;
     try {
@@ -122,13 +167,13 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
           {!selectedRows.length ? <p className="empty-state">No hay negocios en esta vista.</p> : <div className="table-wrap">
             <table className="pulse-table commission-deal-table">
               <thead><tr>
-                <th scope="col">Deal</th>
-                {commissionMilestones.map(({ key, label, weight }) => (
-                  <th scope="col" key={key} data-payment-gate={key === "firstMrr" ? "true" : undefined}>{label}<small>{weight}%{key === "firstMrr" ? " · condición de pago" : ""}</small></th>
-                ))}
-                <th scope="col" className="commission-money">ARR</th>
-                <th scope="col" className="commission-money">Comisión estimada</th>
-                {selection !== "pending" && <th scope="col" className="commission-paid-cell">Comisionado</th>}
+                {sortHeader("deal", "Deal")}
+                {commissionMilestones.map(({ key, label, weight }) => sortHeader(key, label, {
+                  hint: `${weight}%${key === "firstMrr" ? " · condición de pago" : ""}`,
+                }))}
+                {sortHeader("arr", "ARR", { className: "commission-money" })}
+                {sortHeader("estimate", "Comisión estimada", { className: "commission-money" })}
+                {selection !== "pending" && sortHeader("paid", "Comisionado", { className: "commission-paid-cell" })}
               </tr></thead>
               <tbody>
                 {detailRows.map(row => { const { deal, states, summary, eligible, payment, status } = row; return (
@@ -147,7 +192,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
                     ))}
                     <td className="commission-money"><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
                     <td className="commission-money">
-                      <strong title={!payment && summary.appliedRate !== null ? `Tasa aplicada: ${summary.appliedRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })}% · factor del trimestre de cierre` : undefined}>{money(payment ? payment.estimatedAmount : summary.potential)}</strong>
+                      <strong title={!payment && summary.appliedRate !== null ? `Tasa aplicada: ${summary.appliedRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })}% · factor del trimestre de cierre` : undefined}>{money(row.estimate)}</strong>
                       {payment ? <small>Estimación al marcar · {serviceDateFormat.format(new Date(payment.markedAt))}</small> : <small>Desbloqueada: <span className="commission-money-value">{money(summary.unlocked)}</span></small>}
                       {!eligible && !payment && <small>Elegibilidad por validar</small>}
                     </td>
