@@ -1,8 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionForecast, commissionSummary, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
+
+test("saved commission base is isolated per account and seller, not per quarter", () => {
+  const key = commissionTargetKey("seller@example.com", "123");
+  expect(key).toBe("commission-target/v1:seller@example.com:123");
+  expect(commissionTargetKey("seller@example.com", "456")).not.toBe(key);
+  expect(commissionTargetKey("other@example.com", "123")).not.toBe(key);
+  expect(commissionTargetKey(null, "123")).toBeNull();
+  for (const raw of ["0", "6.25", "100"]) expect(validCommissionTarget(raw)).toBe(true);
+  for (const raw of ["", "-1", "101", "NaN"]) expect(validCommissionTarget(raw)).toBe(false);
+});
 
 describe("won deal commission milestones", () => {
   test("awards 100% for the three verified milestones, including an advance payment", () => {

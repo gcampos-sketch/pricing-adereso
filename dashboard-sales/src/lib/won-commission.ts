@@ -24,6 +24,15 @@ export function commissionNumber(raw?: string | null): number | null {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+export function commissionTargetKey(account: string | null, scope: string): string | null {
+  return account ? `commission-target/v1:${account}:${scope}` : null;
+}
+
+export function validCommissionTarget(raw: string) {
+  const rate = commissionNumber(raw);
+  return rate !== null && rate <= 100;
+}
+
 export function commissionForecast(
   deals: { ready: boolean; arr: number | null }[],
   attainment: number | null,
