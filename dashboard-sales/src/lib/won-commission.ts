@@ -1,4 +1,4 @@
-import { SERVICE_STARTED_STAGE } from "./commercial-outcomes";
+import { SERVICE_STARTED_STAGE, WON_STAGES } from "./commercial-outcomes";
 import { commissionRate } from "./quarter-performance";
 
 export const WON_COMMISSION_VERSION = 5;
@@ -180,4 +180,30 @@ export function commissionDetailTotals(rows: Pick<ReturnType<typeof commissionSu
       missing: rows.length - known.length };
   };
   return { base: total("base"), potential: total("potential"), unlocked: total("unlocked") };
+}
+
+/** The current won-stage population is independent of close dates and dashboard filters. */
+export function commissionHistoryDeals<T extends { id: string; ownerId: string; stageId: string }>(deals: readonly T[], ownerId: string, paidIds: ReadonlySet<string> = new Set()): T[] {
+  return [...new Map(deals.filter(deal => (WON_STAGES.has(deal.stageId) || paidIds.has(deal.id)) &&
+    (ownerId === "team" || deal.ownerId === ownerId)).map(deal => [deal.id, deal])).values()];
+}
+
+export type CommissionPayment = { markedAt: string; estimatedAmount: number | null };
+export function commissionPaymentKey(account: string | null, dealId: string, ownerId: string) {
+  return account ? `commission-paid/v1:${encodeURIComponent(account)}:${encodeURIComponent(ownerId)}:${encodeURIComponent(dealId)}` : null;
+}
+export function readCommissionPayment(raw: string | null): CommissionPayment | null {
+  try {
+    if (!raw) return null;
+    const item = JSON.parse(raw) as CommissionPayment;
+    return typeof item.markedAt === "string" && Number.isFinite(Date.parse(item.markedAt)) &&
+      (item.estimatedAmount === null || typeof item.estimatedAmount === "number" && Number.isFinite(item.estimatedAmount) && item.estimatedAmount >= 0) ? item : null;
+  } catch { return null; }
+}
+export function commissionReadiness(group: ReturnType<typeof evaluateCommission>["group"], payment: CommissionPayment | null): "pending" | "ready" | "paid" {
+  return payment ? "paid" : group === "ready" ? "ready" : "pending";
+}
+export function commissionPaidTotals(payments: readonly CommissionPayment[]) {
+  const available = payments.filter(payment => payment.estimatedAmount !== null);
+  return { count: payments.length, amount: available.length ? available.reduce((sum, item) => sum + Math.round(item.estimatedAmount! * 100), 0) / 100 : null, missing: payments.length - available.length };
 }

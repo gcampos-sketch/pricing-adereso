@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useAccountEmail } from "@/components/AuthGate";
-import { commissionNumber, commissionTargetKey, validCommissionTarget } from "@/lib/won-commission";
+import { commissionNumber, commissionTargetKey, validCommissionTarget, commissionPaymentKey, readCommissionPayment, type CommissionPayment } from "@/lib/won-commission";
 
 const eventName = "commission-target-changed";
 
@@ -59,4 +59,24 @@ export function useVerifiedCommissionArr(dealIds: string[]) {
     window.dispatchEvent(new Event(eventName));
   }
   return { amounts, save };
+}
+
+/** Personal manual tracking; no CRM/Finance writes or cross-account state. */
+export function useCommissionPayments(deals: readonly { id: string; ownerId: string }[]) {
+  const account = useAccountEmail();
+  const key = (deal: { id: string; ownerId: string }) => commissionPaymentKey(account, deal.id, deal.ownerId);
+  const snapshot = useSyncExternalStore(subscribe, () => {
+    try { return account ? JSON.stringify(deals.map(deal => localStorage.getItem(key(deal)!))) : ""; }
+    catch { return ""; }
+  }, empty);
+  const stored: (string | null)[] = snapshot ? JSON.parse(snapshot) : [];
+  const payments = new Map(deals.map((deal, index) => [deal.id, readCommissionPayment(stored[index] ?? null)]));
+  function save(deal: { id: string; ownerId: string }, payment: CommissionPayment | null) {
+    const storageKey = key(deal);
+    if (!storageKey) throw new Error("Cuenta no disponible");
+    if (payment) localStorage.setItem(storageKey, JSON.stringify(payment));
+    else localStorage.removeItem(storageKey);
+    window.dispatchEvent(new Event(eventName));
+  }
+  return { payments, save };
 }

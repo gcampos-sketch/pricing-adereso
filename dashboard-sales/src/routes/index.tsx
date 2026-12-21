@@ -201,7 +201,8 @@ function Index({ embedded = false }: { embedded?: boolean }) {
 
   const insightsEnabled = view === "crecimiento" || view === "simulador" || view === "perdidos";
   const queryClient = useQueryClient();
-  const pulseDefs = useMemo(() => pulseQFor(roleFilter), [roleFilter]);
+  const pulseRole = view === "comisiones" ? "all" : roleFilter;
+  const pulseDefs = useMemo(() => pulseQFor(pulseRole), [pulseRole]);
   const pulse = useReport(pulseDefs, isPulseReportView(view));
   useEffect(() => {
     if (!isPulseReportView(view)) return;
@@ -395,7 +396,7 @@ function Index({ embedded = false }: { embedded?: boolean }) {
     'perfil-pipeline': 'Preparando perfil del pipeline',
     actividades: 'Preparando actividades por deal', scenarios: 'Preparando escenarios guardados', pipeline: 'Preparando pipeline y reuniones', forecast: 'Preparando forecast y prioridades', conversion: 'Preparando resultados y conversión',
   };
-  const reportPhase = useReportPhase(`pulse-report-${roleFilter.toLowerCase()}`);
+  const reportPhase = useReportPhase(`pulse-report-${pulseRole.toLowerCase()}`);
   const pulseView = isPulseReportView(view);
   const loadingMessage = pulseView && !active.data && reportPhase ? reportPhase : loadingMessages[view];
   useSharedReportLoading(!active.data && !active.error, !!active.data, loadingMessage);
@@ -526,7 +527,7 @@ function Index({ embedded = false }: { embedded?: boolean }) {
       tabs={tabs}
       section={pulseSectionForView(view)}
       onNavigate={setView}
-      role={roleFilter}
+      role={pulseRole}
       onRole={setRoleFilter}
       onSimulate={(ownerId) => {
         setSimulateOwner(ownerId);

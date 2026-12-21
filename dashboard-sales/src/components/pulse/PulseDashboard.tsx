@@ -46,6 +46,7 @@ import { TimeToService } from "./TimeToService";
 import { PlanBotWon } from "./PlanBotWon";
 import { Delivery } from "./Delivery";
 import { ProjectDelivery } from "./ProjectDelivery";
+import { commissionHistoryDeals } from "@/lib/won-commission";
 import { WonCommission, WonOperations } from "./WonCommission";
 import { PipelineFunnel } from "./PipelineFunnel";
 import { StageVelocity } from "./StageVelocity";
@@ -814,7 +815,7 @@ export function PulseDashboard({
     null;
   const ownerRow = isTeam ? null : report.ownerRows.find((r) => r.id === ownerFilter) ?? null;
   const quotaRow = isTeam ? null : report.quotaRows.find((r) => r.id === ownerFilter) ?? null;
-  const ownerName = isTeam ? "Equipo" : report.periods.owners[ownerFilter] ?? "Comercial";
+  const ownerName = isTeam ? "Equipo" : report.periods.owners[ownerFilter] ?? (section === "comisiones" ? report.stageJourneys?.find(j => j.deal.ownerId === ownerFilter)?.deal.owner : undefined) ?? "Comercial";
   const titleOwner = isTeam ? undefined : ownerName;
   const scopeId = isTeam ? "team" : ownerFilter;
   const warningScope =
@@ -830,12 +831,13 @@ export function PulseDashboard({
     .flatMap(p => report.drilldowns[p.wonModal]?.deals ?? [])
     .filter(d => (ownerFilter === 'team' || d.ownerId === ownerFilter) && (role === 'all' || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
     .map(d => [d.id,d])).values()], [deliveryScope,selectedPeriods,report.drilldowns,ownerFilter,role,matchesType,stageFilter]);
+  const historicalCommissionDeals = useMemo(() => [...new Map((report.stageJourneys ?? []).map(j => j.deal).filter(d => ownerFilter === "team" || d.ownerId === ownerFilter).map(d => [d.id, d])).values()], [report.stageJourneys, ownerFilter]);
   const commissionBases = useMemo(() => Object.fromEntries([...new Set([...Object.keys(report.periods.quotas), ...Object.keys(report.periods.data)])].map(period => [
     period, Object.fromEntries([...new Set([...Object.keys(report.periods.quotas[period] ?? {}), ...Object.keys(report.periods.data[period]?.owners ?? {})])].map(id => {
       const quota = report.periods.quotas[period]?.[id] ?? 0;
       const stats = quotaStats(report.periods.data[period]?.owners[id]?.wonDeals ?? []);
       const attained = (stats.wonAmount + stats.wonOtf / 12) / quota * 100;
-      return [id, { quota, mrr: stats.wonAmount, otf: stats.wonOtf, attainment: quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null }];
+      return [id, { quota, mrr: stats.wonAmount, otf: stats.wonOtf, attainment: report.periods.data[period] && quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null }];
     })),
   ])), [report.periods.quotas, report.periods.data]);
 
@@ -1175,7 +1177,7 @@ export function PulseDashboard({
   });
 
   // Lista de comerciales recortada al rol elegido (AE o KAM) para el selector.
-  const ownerOptions = (
+  const ownerOptions = section === "comisiones" ? [...new Map([...Object.entries(report.periods.owners), ...commissionHistoryDeals((report.stageJourneys ?? []).map(j => j.deal), "team").filter(d => d.ownerId).map(d => [d.ownerId, d.owner] as [string, string])]).entries()].sort((a,b) => a[1].localeCompare(b[1], "es")) : (
     Object.entries(report.periods.owners) as [string, string][]
   ).filter(([id]) => role === "all" || roleOfOwner(id) === role);
 
@@ -1223,7 +1225,7 @@ export function PulseDashboard({
   return (
     <main className="pulse-main">
       {tabs ? <div className="dashboard-tabs-wrap">{tabs}</div> : null}
-      {assistantScope && assistantScope.success && onNavigate && (
+      {section !== "comisiones" && assistantScope && assistantScope.success && onNavigate && (
         <DashboardAssistant
           scope={assistantScope.data}
           ownerName={ownerName}
@@ -1245,14 +1247,13 @@ export function PulseDashboard({
         ownerId={ownerFilter}
         stages={stageFilter}
         showStages={false}
+        showPeriod={section !== "comisiones"}
         onYear={year => setPeriod(current => ({ ...current, year }))}
         onQuarter={quarter => setPeriod(current => ({ ...current, quarter }))}
         onOwner={setOwnerFilter}
         onStages={setStageFilter}
         role={role}
-        onRole={handleRole}
-        dealType={dealType}
-        onDealType={setDealType}
+        {...(section === "comisiones" ? {} : { onRole: handleRole, dealType, onDealType: setDealType })}
         ago={ago}
         isRefreshing={isRefreshing}
         onRefresh={onRefresh}
@@ -1286,18 +1287,12 @@ export function PulseDashboard({
 
       {section === "comisiones" ? (
         <WonCommission
-          key={JSON.stringify([year, quarter, ownerFilter, role, dealType, stageFilter])}
-          deals={adoboProjects}
-          earlierDeals={Array.from(new Map((deliveryScope?.periods ?? [])
-            .filter(p => selectedPeriods.length > 0 && p.period < [...selectedPeriods].sort()[0]!)
-            .flatMap(p => report.drilldowns[p.wonModal]?.deals ?? [])
-            .filter(d => (ownerFilter === "team" || d.ownerId === ownerFilter) && (role === "all" || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
-            .map(d => [d.id, d])).values())}
+          key={ownerFilter}
+          deals={historicalCommissionDeals}
           commissionBases={commissionBases}
           ownerId={ownerFilter}
-          selectedPeriods={selectedPeriods}
-          role={role}
-          period={titlePeriod}
+          selectedPeriods={Object.keys(commissionBases).sort()}
+          role="all"
           {...(titleOwner ? { owner: titleOwner } : {})}
         />
       ) : projectsOnly ? (
