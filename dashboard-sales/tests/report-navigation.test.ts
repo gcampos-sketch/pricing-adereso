@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { ACTIVE_IMPLEMENTATIONS_HASH, COMMISSIONS_HASH, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
+import { isPrimaryCustomerSuccess } from '../src/lib/owner-roles';
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
@@ -46,4 +47,25 @@ test('commission report reuses the authenticated Pulse report and the shared fil
   expect(pulseSectionForView('comisiones')).toBe('comisiones');
   expect(readReportView(false, COMMISSIONS_HASH)).toBe('comisiones');
   expect(readReportView(true, COMMISSIONS_HASH)).toBe('comisiones');
+});
+
+test('CS entry opens Clientes instead of a previously selected report, while explicit links win', () => {
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => 'pipeline' } });
+  expect(readReportView(true, '', 'avance-clientes')).toBe('avance-clientes');
+  expect(readReportView(false, '', 'avance-clientes')).toBe('avance-clientes');
+  expect(readReportView(false, '', 'comercial')).toBe('pipeline');
+  expect(readReportView(true, '', 'comercial')).toBe('comercial');
+  expect(readReportView(true, COMMISSIONS_HASH, 'avance-clientes')).toBe('comisiones');
+  expect(readReportView(true, ACTIVE_IMPLEMENTATIONS_HASH, 'avance-clientes')).toBe('proyectos');
+  expect(readReportView(true, WON_SERVICE_HASH, 'avance-clientes')).toBe('comercial');
+});
+
+test('only a uniquely matched active owner with primary Customer Success membership qualifies', () => {
+  const primary = { email: 'cs@example.test', teams: [{ id: '32616421', primary: true }] };
+  const secondary = { email: 'manager@example.test', teams: [{ id: '32616421', primary: false }, { id: '32616415', primary: true }] };
+  expect(isPrimaryCustomerSuccess(' CS@example.test ', [primary, secondary])).toBe(true);
+  expect(isPrimaryCustomerSuccess(secondary.email, [primary, secondary])).toBe(false);
+  expect(isPrimaryCustomerSuccess('missing@example.test', [primary])).toBe(false);
+  expect(isPrimaryCustomerSuccess(primary.email, [{ ...primary, archived: true }])).toBe(false);
+  expect(isPrimaryCustomerSuccess(primary.email, [primary, primary])).toBe(false);
 });
