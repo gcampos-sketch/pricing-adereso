@@ -255,6 +255,7 @@ export type FilterBarProps = {
   stages: string[];
   /** muestra el selector de etapa; ocultarlo cuando no filtra la página completa */
   showStages?: boolean;
+  showPeriod?: boolean;
   onYear: (value: string) => void;
   onQuarter: (value: string) => void;
   onOwner: (value: string) => void;
@@ -284,6 +285,7 @@ export function CompactFilterBar({
   ownerId,
   stages,
   showStages = true,
+  showPeriod = true,
   onYear,
   onQuarter,
   onOwner,
@@ -348,6 +350,7 @@ export function CompactFilterBar({
       aria-label={label}
     >
       <div className="filter-row filter-row-inline" ref={rowRef}>
+        {showPeriod && <>
         <div className="filter-control-group filter-control-expandable">
           <SingleFilterMenu
             label="Año"
@@ -378,6 +381,7 @@ export function CompactFilterBar({
             }}
           />
         </div>
+        </>}
         {onRole ? (
           <div className="filter-control-group filter-control-expandable">
             <RoleFilterMenu

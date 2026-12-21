@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
+import { DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -155,4 +155,35 @@ test("detail totals sum the visible rounded amounts and expose missing estimates
     unlocked: { value: 7.37, missing: 2 },
   });
   expect(commissionDetailTotals([]).potential.value).toBeNull();
+});
+
+test("historical commissions carry won deals in all stages without a close date or quarter filter", () => {
+  const deals = [
+    { id:"1", ownerId:"a", stageId: DEAL_WARNING_STAGE, closeDateValue:"2025-02-01" },
+    { id:"2", ownerId:"a", stageId: PROJECT_DEVELOPMENT_STAGE, closeDateValue:"" },
+    { id:"3", ownerId:"a", stageId: MARCHA_BLANCA_STAGE, closeDateValue:"2025-10-01" },
+    { id:"4", ownerId:"a", stageId: SERVICE_STARTED_STAGE, closeDateValue:"2024-10-01" },
+    { id:"5", ownerId:"b", stageId: SERVICE_STARTED_STAGE, closeDateValue:"2026-12-01" },
+    { id:"6", ownerId:"a", stageId:"lost", closeDateValue:"2025-01-01" },
+  ];
+  expect(commissionHistoryDeals([...deals, deals[0]!], "a").map(x=>x.id)).toEqual(["1","2","3","4"]);
+  expect(commissionHistoryDeals(deals, "team").map(x=>x.id)).toEqual(["1","2","3","4","5"]);
+  expect(commissionHistoryDeals(deals, "a", new Set(["6"])).map(x=>x.id)).toEqual(["1","2","3","4","6"]);
+});
+
+test("manual paid tracking only moves confirmed marks, is reversible, and freezes an estimated amount", () => {
+  const payment = {markedAt:"2026-12-21T15:00:00Z", estimatedAmount:123.45};
+  expect(commissionReadiness("awaitingPayment", null)).toBe("pending");
+  expect(commissionReadiness("paidWithGaps", null)).toBe("pending");
+  expect(commissionReadiness("ready", null)).toBe("ready");
+  expect(commissionReadiness("ready", payment)).toBe("paid");
+  expect(commissionReadiness("awaitingPayment", payment)).toBe("paid");
+  expect(commissionReadiness("ready", null)).toBe("ready");
+  expect(readCommissionPayment(JSON.stringify(payment))).toEqual(payment);
+  expect(readCommissionPayment('{"markedAt":"invalid","estimatedAmount":0}')).toBeNull();
+  expect(readCommissionPayment('{"markedAt":"2026-12-21","estimatedAmount":-1}')).toBeNull();
+  expect(commissionPaidTotals([payment, {...payment, estimatedAmount:null}])).toEqual({count:2, amount:123.45, missing:1});
+  expect(commissionPaymentKey("one@adere.so", "1", "a")).not.toBe(commissionPaymentKey("two@adere.so", "1", "a"));
+  expect(commissionPaymentKey("one@adere.so", "1", "a")).not.toBe(commissionPaymentKey("one@adere.so", "1", "b"));
+  expect(commissionPaymentKey(null,"1","a")).toBeNull();
 });
