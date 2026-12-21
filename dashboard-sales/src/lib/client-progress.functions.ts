@@ -1,6 +1,16 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireMfa } from './require-mfa';
 
+/** Resolve only the authenticated account's default destination; not an access rule. */
+export const getDashboardEntryView = createServerFn({ method: 'GET' })
+  .middleware([requireMfa])
+  .handler(async ({ context }): Promise<'avance-clientes' | 'comercial'> => {
+    const { getOwners } = await import('./hubspot.server');
+    const { isPrimaryCustomerSuccess } = await import('./owner-roles');
+    const email = String(context.claims.email ?? '');
+    return isPrimaryCustomerSuccess(email, await getOwners()) ? 'avance-clientes' : 'comercial';
+  });
+
 export const getClientProgress = createServerFn({ method: 'GET' })
   .middleware([requireMfa])
   .inputValidator((input: { fresh?: boolean }) => ({ fresh: input?.fresh === true }))
