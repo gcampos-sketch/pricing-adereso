@@ -46,7 +46,7 @@ import { TimeToService } from "./TimeToService";
 import { PlanBotWon } from "./PlanBotWon";
 import { Delivery } from "./Delivery";
 import { ProjectDelivery } from "./ProjectDelivery";
-import { commissionHistoryDeals } from "@/lib/won-commission";
+import { commissionHistoryDeals, historicalCommissionBases } from "@/lib/won-commission";
 import { WonCommission, WonOperations } from "./WonCommission";
 import { PipelineFunnel } from "./PipelineFunnel";
 import { StageVelocity } from "./StageVelocity";
@@ -832,14 +832,7 @@ export function PulseDashboard({
     .filter(d => (ownerFilter === 'team' || d.ownerId === ownerFilter) && (role === 'all' || roleOfOwner(d.ownerId) === role) && matchesType(d) && (!stageFilter.length || stageFilter.includes(d.stage)))
     .map(d => [d.id,d])).values()], [deliveryScope,selectedPeriods,report.drilldowns,ownerFilter,role,matchesType,stageFilter]);
   const historicalCommissionDeals = useMemo(() => [...new Map((report.stageJourneys ?? []).map(j => j.deal).filter(d => ownerFilter === "team" || d.ownerId === ownerFilter).map(d => [d.id, d])).values()], [report.stageJourneys, ownerFilter]);
-  const commissionBases = useMemo(() => Object.fromEntries([...new Set([...Object.keys(report.periods.quotas), ...Object.keys(report.periods.data)])].map(period => [
-    period, Object.fromEntries([...new Set([...Object.keys(report.periods.quotas[period] ?? {}), ...Object.keys(report.periods.data[period]?.owners ?? {})])].map(id => {
-      const quota = report.periods.quotas[period]?.[id] ?? 0;
-      const stats = quotaStats(report.periods.data[period]?.owners[id]?.wonDeals ?? []);
-      const attained = (stats.wonAmount + stats.wonOtf / 12) / quota * 100;
-      return [id, { quota, mrr: stats.wonAmount, otf: stats.wonOtf, attainment: report.periods.data[period] && quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null }];
-    })),
-  ])), [report.periods.quotas, report.periods.data]);
+  const commissionBases = useMemo(() => section === "comisiones" ? historicalCommissionBases(report.periods.quotas, report.periods.data, (report.stageJourneys ?? []).map(j => j.deal)) : {}, [section, report.periods.quotas, report.periods.data, report.stageJourneys]);
 
   // Snapshot de pipeline abierto (siempre la foto actual, independiente del año/Q).
   const openAmount = isTeam ? report.team.openAmount : ownerRow?.openAmount ?? 0;

@@ -1,5 +1,7 @@
 import { SERVICE_STARTED_STAGE, WON_STAGES } from "./commercial-outcomes";
 import { commissionRate } from "./quarter-performance";
+import { quotaStats, periodOfDate } from "./quota-eligibility";
+import type { DealDTO } from "./pulse-types";
 
 export const WON_COMMISSION_VERSION = 5;
 
@@ -206,4 +208,35 @@ export function commissionReadiness(group: ReturnType<typeof evaluateCommission>
 export function commissionPaidTotals(payments: readonly CommissionPayment[]) {
   const available = payments.filter(payment => payment.estimatedAmount !== null);
   return { count: payments.length, amount: available.length ? available.reduce((sum, item) => sum + Math.round(item.estimatedAmount! * 100), 0) / 100 : null, missing: payments.length - available.length };
+}
+
+/** Retain exactly the dashboard quota basis for current sellers; recover dated history
+ * for former sellers not represented in the current-owner report buckets. */
+export function historicalCommissionBases(
+  quotas: Record<string, Record<string, number>>,
+  data: Record<string, { owners: Record<string, { wonDeals: DealDTO[] }> }>,
+  history: readonly DealDTO[],
+): CommissionBases {
+  const historyByPeriod = new Map<string, Map<string, DealDTO[]>>();
+  for (const deal of commissionHistoryDeals(history, "team")) {
+    if (!deal.ownerId || !Number.isFinite(Date.parse(deal.closeDateValue))) continue;
+    const period = periodOfDate(deal.closeDateValue);
+    const owners = historyByPeriod.get(period) ?? new Map<string, DealDTO[]>();
+    const items = owners.get(deal.ownerId) ?? [];
+    items.push(deal);
+    owners.set(deal.ownerId, items);
+    historyByPeriod.set(period, owners);
+  }
+  return Object.fromEntries([...new Set([...Object.keys(quotas), ...Object.keys(data), ...historyByPeriod.keys()])].map(period => {
+    const former = historyByPeriod.get(period);
+    const ownerIds = new Set([...Object.keys(quotas[period] ?? {}), ...Object.keys(data[period]?.owners ?? {}), ...(former?.keys() ?? [])]);
+    return [period, Object.fromEntries([...ownerIds].map(id => {
+      const quota = quotas[period]?.[id] ?? 0;
+      const population = data[period]?.owners[id]?.wonDeals ?? former?.get(id);
+      const stats = quotaStats(population ?? []);
+      const attained = (stats.wonAmount + stats.wonOtf / 12) / quota * 100;
+      return [id, {quota, mrr:stats.wonAmount, otf:stats.wonOtf,
+        attainment: population && quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null}];
+    }))];
+  }));
 }
