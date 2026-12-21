@@ -27,3 +27,16 @@ export const ROLE_OPTIONS: { value: RoleFilter; label: string }[] = [
   { value: "AE", label: "AE" },
   { value: "KAM", label: "KAM" },
 ];
+
+/** Presentation-only role, derived from the current primary HubSpot team.
+ *  Secondary CS membership (e.g. managers on multiple teams) is not a CS role.
+ */
+const CUSTOMER_SUCCESS_TEAM_ID = "32616421";
+export function isPrimaryCustomerSuccess(email: string, owners: readonly {
+  email?: string; archived?: boolean; teams?: readonly { id: string; primary?: boolean }[];
+}[]): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+  const matches = owners.filter(owner => !owner.archived && owner.email?.trim().toLowerCase() === normalized);
+  return matches.length === 1 && matches[0].teams?.some(team => team.id === CUSTOMER_SUCCESS_TEAM_ID && team.primary === true) === true;
+}
