@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lucide-react";
 import { classifyQuotaDeal } from "@/lib/quota-eligibility";
-import type { DealDTO } from "@/lib/pulse-types";
+import type { DealDTO, StageJourney } from "@/lib/pulse-types";
 import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionPaidTotals, commissionHistoryDeals, type CommissionBases } from "@/lib/won-commission";
 import { useVerifiedCommissionArr, useCommissionTarget, useCommissionTargets, useCommissionPayments } from "@/hooks/use-commission-preference";
-import { CommissionDealAmount, CommissionOutlook, commissionQuarter, CommissionHeadline, currencyAmount, eligibilityConfirmed } from "./CommissionOutlook";
+import { CommissionDealAmount, CommissionOutlook, commissionQuarter, CommissionHeadline, currencyAmount, eligibilityConfirmed, formatCommissionFactor } from "./CommissionOutlook";
 import { CopySectionButton } from "./CopyControls";
 import type { RoleFilter } from "@/lib/owner-roles";
 import "./WonCommission.css";
@@ -37,14 +37,15 @@ function compareCommissionValues(a: string | number | null, b: string | number |
   return direction === "ascending" ? difference : -difference;
 }
 
-export function WonCommission({ deals, owner, commissionBases, ownerId, selectedPeriods, role }: {
+export function WonCommission({ deals, owner, commissionBases, ownerId, stageJourneys, role }: {
   deals: DealDTO[];
   owner?: string;
   commissionBases: CommissionBases;
   ownerId: string;
-  selectedPeriods: string[];
+  stageJourneys: readonly StageJourney[];
   role: RoleFilter;
 }) {
+  const [quarter, setQuarter] = useState<string | null>(null);
   const [selection, setSelection] = useState<Readiness>("pending");
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
   const [sort, setSort] = useState<CommissionSort | null>(null);
@@ -57,14 +58,24 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
   const targets = useCommissionTargets([...new Set(activeDeals.map(deal => deal.ownerId).filter(Boolean))]);
   const target = draft ?? savedTarget;
   const preview = validCommissionTarget(target) ? commissionNumber(target) : null;
-  const excludedDeals = activeDeals.filter(deal => !classifyQuotaDeal(deal).counts && !payments.get(deal.id));
-  const rows = activeDeals.filter(deal => classifyQuotaDeal(deal).counts || payments.get(deal.id))
+  const stageDates = new Map(stageJourneys.map(({ deal, entered }) => [deal.id, entered["E6.2"]]));
+  const inQuarter = (period: string) => quarter === null || period === quarter;
+  const excludedDeals = activeDeals.filter(deal => inQuarter(commissionQuarter(stageDates.get(deal.id))) &&
+    !classifyQuotaDeal(deal).counts && !payments.get(deal.id));
+  const history = activeDeals.filter(deal => classifyQuotaDeal(deal).counts || payments.get(deal.id))
     .map(deal => {
       const assessment = evaluateCommission(deal.commissionEvidence);
       const payment = payments.get(deal.id) ?? null;
-      return { deal, ...assessment, payment, status: commissionReadiness(assessment.group, payment) };
+      const entry = stageDates.get(deal.id);
+      const period = commissionQuarter(entry);
+      return { deal, entry, period, ...assessment, payment, status: commissionReadiness(assessment.group, payment) };
     })
     .sort((a, b) => a.unlockedWeight - b.unlockedWeight || a.progress - b.progress || a.deal.closeDateValue.localeCompare(b.deal.closeDateValue));
+  const quotaPeriods = Object.keys(commissionBases).filter(period =>
+    ownerId === "team" || (commissionBases[period]?.[ownerId]?.quota ?? 0) > 0);
+  const quarters = [...new Set([...quotaPeriods, ...history.map(row => row.period)].filter(Boolean))].sort().reverse();
+  const hasUnknownQuarter = history.some(row => !row.period);
+  const rows = history.filter(row => inQuarter(row.period));
   const outlookRows = rows.filter(row => row.status !== "paid");
   const readinessRows = {
     pending: rows.filter(row => row.status === "pending"),
@@ -77,11 +88,11 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
     .map(({ deal }) => deal)
     .sort((a, b) => (b.serviceStartDate ?? "").localeCompare(a.serviceStartDate ?? "") || a.name.localeCompare(b.name, "es"));
   const selectedRows = readinessRows[selection].map(row => {
-    const { deal, unlockedWeight } = row;
+    const { deal, period, unlockedWeight } = row;
     const rate = deal.ownerId ? ownerId !== "team" && ownerId === deal.ownerId ? preview : targets[deal.ownerId] ?? null : null;
     const eligible = eligibilityConfirmed(deal);
     const summary = commissionSummary([{ ...estimatedCommissionArr(deal.commissionFinancials, amounts.get(deal.id)), unlockedWeight, eligibilityConfirmed: eligible }],
-      commissionBases[commissionQuarter(deal)]?.[deal.ownerId]?.attainment ?? null, rate);
+      commissionBases[period]?.[deal.ownerId]?.attainment ?? null, rate);
     return { ...row, summary, eligible, estimate: row.payment ? row.payment.estimatedAmount : summary.potential };
   });
   const matchesQuickFilter = (row: typeof selectedRows[number], filter: QuickFilter) => {
@@ -112,6 +123,11 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
   } : row.summary));
   const money = (amount: number | null) => amount === null ? "—" : currencyAmount(amount);
   const selectedLabel = readiness.find(item => item.key === selection)?.label;
+  function selectQuarter(next: string | null) {
+    setQuarter(next);
+    setQuickFilter(null);
+  }
+
   function selectReadiness(next: Readiness) {
     if (next === selection) return;
     setSelection(next);
@@ -150,13 +166,23 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
         <div>
           <h2 className="pulse-h2">Comisiones{owner ? ` · ${owner}` : " · Equipo"}</h2>
           <p className="pulse-section-context">
-            Primer MRR pagado (15%) habilita el pago: Solución suma 5% y contrato firmado de 12 meses o más suma 80%. Sin primer pago, 0% desbloqueado. Todos los períodos disponibles, sin filtro de trimestre.
+            Primer MRR pagado (15%) habilita el pago: Solución suma 5% y contrato firmado de 12 meses o más suma 80%. Sin primer pago, 0% desbloqueado. El trimestre de comisión se determina por la entrada a etapa 6.2.
           </p>
         </div>
         <CopySectionButton />
       </header>
 
-      <CommissionHeadline rows={outlookRows} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner} periods={selectedPeriods} role={role} draft={draft} setDraft={setDraft}
+      <div className="commission-detail-filters" role="group" aria-label="Trimestre de comisión según entrada a etapa 6.2">
+        <button type="button" aria-pressed={quarter === null} onClick={() => selectQuarter(null)}>Todos los Q</button>
+        {quarters.map(period => (
+          <button key={period} type="button" aria-pressed={quarter === period} onClick={() => selectQuarter(period)}>{period}</button>
+        ))}
+        {hasUnknownQuarter && (
+          <button type="button" aria-pressed={quarter === ""} onClick={() => selectQuarter("")}>Sin entrada a 6.2</button>
+        )}
+      </div>
+      <CommissionHeadline rows={outlookRows} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner}
+        periods={quarter === null ? quotaPeriods : quarter ? [quarter] : []} quarter={quarter} role={role} draft={draft} setDraft={setDraft}
         paidTotals={paidTotals} onPaidClick={() => selectReadiness("paid")} />
       <div className="commission-detail-filters" role="group" aria-label="Filtrar detalle por estado de comisión">
         {readiness.map(({ key, label }) => (
@@ -176,7 +202,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
         </p>
       )}
 
-      {!rows.length && <p className="empty-state">Sin negocios en la base de cuota del historial.</p>}
+      {!rows.length && <p className="empty-state">Sin negocios en la vista seleccionada.</p>}
       {rows.length > 0 && (
         <section className="won-commission-detail" aria-label="Detalle por deal">
           <header className="pulse-section-head">
@@ -211,11 +237,11 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
                 {selection !== "pending" && sortHeader("paid", "Comisionado", { className: "commission-paid-cell" })}
               </tr></thead>
               <tbody>
-                {detailRows.map(row => { const { deal, states, summary, eligible, payment, status } = row; return (
+                {detailRows.map(row => { const { deal, entry, period, states, summary, eligible, payment, status } = row; return (
                   <tr key={deal.id} data-commission-paid={payment ? "true" : undefined}>
                     <th scope="row">
                       <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={13} aria-hidden="true" /></a>
-                      <small>{deal.stageFull} · {deal.owner} · {commissionQuarter(deal) || "Sin fecha de cierre"}</small>
+                      <small>{deal.stageFull} · {deal.owner} · {period && entry ? `${period} · Entrada 6.2 ${serviceDateFormat.format(new Date(entry))}` : "Sin entrada a 6.2"}</small>
                     </th>
                     {commissionMilestones.map(({ key }) => (
                       <td key={key} data-payment-gate={key === "firstMrr" ? "true" : undefined}>
@@ -227,8 +253,9 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
                     ))}
                     <td className="commission-money"><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
                     <td className="commission-money">
-                      <strong title={!payment && summary.appliedRate !== null ? `Tasa aplicada: ${summary.appliedRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })}% · factor del trimestre de cierre` : undefined}>{money(row.estimate)}</strong>
+                      <strong title={!payment && summary.appliedRate !== null ? `Tasa aplicada: ${summary.appliedRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })}% · factor del Q de entrada a 6.2` : undefined}>{money(row.estimate)}</strong>
                       {payment ? <small>Estimación al marcar · {serviceDateFormat.format(new Date(payment.markedAt))}</small> : <small>Desbloqueada: <span className="commission-money-value">{money(summary.unlocked)}</span></small>}
+                      {!payment && summary.band && <small>Factor {formatCommissionFactor(summary.band.factor)}{summary.band.asterisk && "*"}</small>}
                       {!eligible && !payment && <small>Elegibilidad por validar</small>}
                     </td>
                     {selection !== "pending" && <td className="commission-paid-cell">{status === "ready" || status === "paid" ?
@@ -247,11 +274,11 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, selected
         </section>
       )}
       {outlookRows.length > 0 && <details className="won-operations"><summary>Desglose por comercial y trimestre <ChevronDown size={16}/></summary>
-        <CommissionOutlook rows={outlookRows} amounts={amounts} attainmentByQuarter={Object.fromEntries(Object.entries(commissionBases).map(([period, owners]) => [period, Object.fromEntries(Object.entries(owners).map(([id, basis]) => [id, basis.attainment]))]))} />
+        <CommissionOutlook rows={outlookRows} amounts={amounts} attainmentByQuarter={Object.fromEntries(Object.entries(commissionBases).filter(([period]) => inQuarter(period)).map(([period, owners]) => [period, Object.fromEntries(Object.entries(owners).map(([id, basis]) => [id, basis.attainment]))]))} />
       </details>}
       <section className="won-commission-detail" aria-labelledby="won-commission-service-title">
         <h3 id="won-commission-service-title" className="pulse-h3">Inicio de servicio y comisión</h3>
-        <p className="pulse-section-context">Negocios del historial con los tres hitos cumplidos que tienen fecha de inicio registrada o están en etapa 8.</p>
+        <p className="pulse-section-context">Negocios de la vista seleccionada con los tres hitos cumplidos que tienen fecha de inicio registrada o están en etapa 8.</p>
         {serviceRows.length ? (
           <div className="table-wrap">
             <table className="pulse-table">
