@@ -1,3 +1,4 @@
+import { DealHealthCell } from './DealHealth';
 import { DiioDetail } from './DiioDetail';
 import { DiioCase } from './UseCases';
 import { ArrowUpRight, ChevronDown, TriangleAlert } from "lucide-react";
@@ -42,6 +43,7 @@ export function WarningDealCard({ deal, info, owner, age, priority, loading, exp
         <ul className="development-tags" aria-label="Alertas de Finanzas">{financeAlerts.map(alert => <li key={alert}>{alert}</li>)}</ul>
       </div>}
     </section>
+    <DealHealthCell deal={deal} kind="implementation" card />
     <DealCardOperations billing={info} contact={info?.warningContact} portal={info?.portal} portalNotes={info?.portalNotes}
       dealUrl={deal.url} loadingBilling={loading} loadingContact={loading}
       fallbackFinanceAlert={deal.financeAlert} financePromoted={financeAlerts.length > 0} />

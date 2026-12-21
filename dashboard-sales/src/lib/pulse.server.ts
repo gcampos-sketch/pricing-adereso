@@ -1,3 +1,4 @@
+import { readDealHealth } from './deal-health';
 import { diioSummary, DIIO_USE_CASES } from './diio-use-cases';
 import { WON_STAGES, LOST_STAGES, SERVICE_STARTED_STAGE as SERVICE_STAGE } from "./commercial-outcomes";
 import { calendarDate } from "./service-overview";
@@ -376,7 +377,7 @@ export function toDTO(deal: RawDeal, ownerNames: Map<string, string>, now: numbe
         firstMrr: p["status_cobranzofacturacion"]?.trim() || null,
       },
     } : {}),
-    ...(p["pipeline"] === COMMERCIAL_PIPELINE ? { diio: diioSummary(p), useCases: p[DIIO_USE_CASES]?.trim() || null } : {}),
+    ...(p["pipeline"] === COMMERCIAL_PIPELINE ? { health: readDealHealth(key => p[key]), diio: diioSummary(p), useCases: p[DIIO_USE_CASES]?.trim() || null } : {}),
     productToHire: p["productos_a_contratar"]?.trim() || null,
     dealType: p["dealtype"]?.trim() || null,
     lostReason: p["closed_lost_reason"]?.trim() ? p["closed_lost_reason"]!.trim() : null,
@@ -2023,6 +2024,7 @@ export async function buildPulseReport(previous?: PulseReport, role?: RoleFilter
     monthly,
     stageJourneys,
     diioCasesVersion: 1,
+    dealHealthVersion: 1,
     generatedAt: new Date(now).toISOString(),
     wonCommissionVersion: WON_COMMISSION_VERSION,
     adoboQualityVersion: "adobo-quality/v1",

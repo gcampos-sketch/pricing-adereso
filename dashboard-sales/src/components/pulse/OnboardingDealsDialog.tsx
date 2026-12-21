@@ -1,3 +1,5 @@
+import { ProjectHealthSummary, ProjectHealthDetail } from './DealHealth';
+import { implementationStage } from '@/lib/deal-health';
 import { DiioDetail } from './DiioDetail';
 import { CaseFilter, DiioCase } from './UseCases';
 import { matchesCase } from '@/lib/diio-use-cases';
@@ -323,6 +325,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
                       {!!projectAlerts && <small>Con alertas del proyecto</small>}
                     </> : <>
                       <strong>{stage}</strong>
+                      {implementationStage(deal.stageId) && <ProjectHealthSummary deal={deal} />}
                       <small>{info ? `Datos fiscales · ${fiscalLabels[info.fiscal]}` : "Datos fiscales · —"}</small>
                       {fastTrack && <span className="onboarding-fast-track" data-delayed={fastTrack.overOneDay || undefined}>
                         <strong>Candidato E8</strong><small>{fastTrackLabels[fastTrack.kind]}{fastTrack.overOneDay && " · más de 24 h"}</small>
@@ -366,6 +369,7 @@ export function OnboardingDealsDialog({ payload, mode, readAt, ownerLabels, onCl
               {!warning && <DiioCase deal={deal} />}
               {open && <div className="onboarding-details">
                 <DiioDetail id={deal.id} name={deal.name} />
+                {!warning && !rollout && implementationStage(deal.stageId) && <section className="onboarding-project-health"><h4>Salud del proyecto</h4><ProjectHealthDetail deal={deal} /></section>}
                 {rollout && <ol className="rollout-path" aria-label="Hitos hacia el inicio de servicio">
                   {progress?.milestones.map(event => <li key={event.label}><small>{event.label}</small><strong>{dateLabel(event.at)}</strong></li>)}
                   <li aria-current="step"><small>Marcha blanca · E7</small><strong>{dateLabel(progress?.enteredAt ?? null)}</strong></li>

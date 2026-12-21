@@ -1,3 +1,4 @@
+import { dealHealthProperties } from './deal-health';
 import { levelField } from './discovery-flow';
 import { analysisFields } from './diio-use-cases';
 /**
@@ -233,6 +234,7 @@ function commercialProps(managedStageIds: string[]): string[] {
     "candidato_perdido_prioridad",
     "candidato_perdido_competencia",
     ...ADOBO_INTELLIGENCE_PROPS,
+    ...dealHealthProperties,
   ];
   for (const id of managedStageIds) {
     base.push(`hs_v2_date_entered_${id}`, `hs_v2_cumulative_time_in_${id}`);

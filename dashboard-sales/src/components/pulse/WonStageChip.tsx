@@ -1,3 +1,5 @@
+import { DealHealthCell } from './DealHealth';
+import { implementationStage } from '@/lib/deal-health';
 import { useId, useState } from 'react';
 import { Info } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -18,7 +20,7 @@ export function WonStageChip({ label, value, tone, detail }: { label: string; va
       <div className="won-stage-description"><Info size={15} aria-hidden="true" /><p>{detail.description}</p></div>
       <div className="won-stage-totals"><strong>{money(detail.mrr)} MRR</strong><span>{detail.historical ? 'NO SUMA AL PERÍODO' : detail.quota > 0 ? `${(detail.mrr / detail.quota * 100).toFixed(1)}% ${detail.countsOfficially === false ? 'EQUIVALENTE DE CUOTA · AÚN NO OFICIAL' : 'DE CUOTA'}` : 'SIN CUOTA'} · {detail.deals.length} deals</span></div>
       <p className="won-stage-formula">{detail.historical ? "Referencia histórica, fuera del cumplimiento actual." : `Ganados elegibles de ${detail.period}. MRR del grupo ÷ cuota del período (${money(detail.quota)}).`} OTF/12 del grupo: {money(detail.otfMonthly)}{detail.historical ? "." : ", separado de este porcentaje."}</p>
-      <ul>{detail.deals.map(d => <li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer">{d.name}</a><strong>{money(d.amountValue || 0)}</strong></li>)}</ul>
+      <ul>{detail.deals.map(d => <li key={d.id}><div className="won-stage-deal-identity"><a href={d.url} target="_blank" rel="noopener noreferrer">{d.name}</a>{implementationStage(d.stageId) && <DealHealthCell deal={d} kind="implementation" />}</div><strong>{money(d.amountValue || 0)}</strong></li>)}</ul>
       {!detail.deals.length ? <p>No hay deals de este período en esta etapa.</p> : null}
     </PopoverContent></Popover>
     {!detail.historical ? <TooltipProvider delayDuration={150}><Tooltip open={infoOpen} onOpenChange={setInfoOpen}>
