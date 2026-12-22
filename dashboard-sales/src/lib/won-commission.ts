@@ -1,5 +1,6 @@
 import { SERVICE_STARTED_STAGE, WON_STAGES } from "./commercial-outcomes";
 import { commissionRate } from "./quarter-performance";
+import { defaultPulsePeriod } from "./pulse-filter-defaults";
 import { quotaStats, periodOfDate } from "./quota-eligibility";
 import type { DealDTO } from "./pulse-types";
 
@@ -239,4 +240,36 @@ export function historicalCommissionBases(
         attainment: population && quota > 0 && Number.isFinite(attained) && attained >= 0 ? attained : null}];
     }))];
   }));
+}
+
+/** Commissions use only the recorded entry period to E6.2. Keep undated rows separate
+ *  from annual selections, while preserving the all-history view.
+ */
+export type CommissionPeriodFilter = { year: string; quarter: string };
+
+export function defaultCommissionPeriod(now: number): CommissionPeriodFilter {
+  return defaultPulsePeriod(now);
+}
+
+export function commissionPeriodYear(filter: CommissionPeriodFilter, year: string, now: number): CommissionPeriodFilter {
+  if (year === "all") return { year, quarter: "all" };
+  return { year, quarter: filter.year === "all" ? defaultCommissionPeriod(now).quarter : filter.quarter };
+}
+
+export function commissionPeriodQuarter(filter: CommissionPeriodFilter, quarter: string): CommissionPeriodFilter {
+  return quarter === "unknown" ? { year: "all", quarter } : { ...filter, quarter };
+}
+
+export function commissionPeriodYears(periods: readonly string[], now: number, selectedYear: string): string[] {
+  const current = defaultCommissionPeriod(now).year;
+  return [...new Set([current, selectedYear, ...periods.filter(period => /^\d{4}-Q[1-4]$/.test(period)).map(period => period.slice(0, 4))].filter(year => /^\d{4}$/.test(year)))].sort().reverse();
+}
+
+export function commissionPeriodScope(filter: CommissionPeriodFilter) {
+  const { year, quarter: choice } = filter;
+  const quarter = choice === "unknown" ? "" : year !== "all" && choice !== "all" ? `${year}-Q${choice}` : null;
+  const label = quarter === "" ? "Sin entrada a 6.2" : quarter ?? (year === "all" ? "Todos los Q" : `Año ${year}`);
+  const matches = (period: string): boolean => quarter !== null ? period === quarter : year === "all" || period.startsWith(`${year}-Q`);
+  const quotaPeriods = (periods: readonly string[]) => quarter === "" ? [] : quarter !== null ? [quarter] : periods.filter(matches);
+  return { quarter, label, matches, quotaPeriods };
 }

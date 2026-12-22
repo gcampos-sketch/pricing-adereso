@@ -175,7 +175,7 @@ export const commissionQuarter = (stageEntry?: string) => stageEntry && Number.i
 
 
 /** Summary follows the shared dashboard scope; each seller/quarter is priced independently. */
-export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, quarter, role, draft, setDraft, paidTotals, onPaidClick }: { rows: QuarterCommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; quarter: string | null; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; paidTotals: { count: number; amount: number | null; missing: number }; onPaidClick: () => void }) {
+export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, quarter, scopePeriod, role, draft, setDraft, paidTotals, onPaidClick }: { rows: QuarterCommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; quarter: string | null; scopePeriod: string; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; paidTotals: { count: number; amount: number | null; missing: number }; onPaidClick: () => void }) {
   const groups = new Map<string, { id: string; name: string; period: string; rows: QuarterCommissionRow[] }>();
   for (const row of rows) {
     const { deal, period } = row;
@@ -214,7 +214,6 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
   const money = (value: number | null) => value === null ? "—" : currencyAmount(value);
   const rate = combined.effectiveRate;
   const scopeName = team ? role === "all" ? "Equipo" : `Equipo ${role}` : owner ?? "Comercial";
-  const scopePeriod = quarter === null ? "Todos los Q" : quarter || "Sin entrada a 6.2";
   const selectedBand = !team && quarter ? commissionRate(bases[quarter]?.[ownerId]?.attainment ?? null, 0) : null;
   return <section className="commission-headline" aria-labelledby="commission-headline-title">
     <header className="commission-headline-header">
@@ -237,7 +236,7 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
     </form>}
     <div className="commission-headline-grid">
       <article>
-        <h4>{quarter ? `Cumplimiento ${quarter}` : "Cumplimiento histórico con cuota"}</h4>
+        <h4>{quarter ? `Cumplimiento ${quarter}` : quarter === null && scopePeriod !== "Todos los Q" ? `Cumplimiento ${scopePeriod.toLowerCase()}` : "Cumplimiento histórico con cuota"}</h4>
         <strong>{attainment == null ? "—" : percent(attainment)}</strong>
         <small>{basis ? `${money(basis.mrr + basis.otf / 12)} de ${money(basis.quota)} computable` : quarter === "" ? "Sin trimestre asignado" : "Cuota trimestral sin dato"}</small>
         {selectedBand && <small>Factor del Q <strong className="text-sm">{formatCommissionFactor(selectedBand.factor)}{selectedBand.asterisk && "*"}</strong></small>}
