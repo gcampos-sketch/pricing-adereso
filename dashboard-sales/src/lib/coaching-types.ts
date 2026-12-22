@@ -26,6 +26,9 @@ export type CoachingRow = {
   classification?: string;
   sourceDocument?: string;
   persisted?: boolean;
+  /** Native archived read; historical coaching, never a current active deal. */
+  dealArchived?: true;
+  dealArchivedCheckedAt?: string;
 };
 
 export type CoachingReport = {

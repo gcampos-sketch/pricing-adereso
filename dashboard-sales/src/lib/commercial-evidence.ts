@@ -1,6 +1,6 @@
 /** Whitelisted private edition: no transcripts, raw Memory documents or unassociated calendars. */
 import { z } from "zod";
-import type { CoachingCandidate } from "./coaching-evidence";
+import type { CoachingCandidate, CoachingQuarantinedSource } from "./coaching-evidence";
 import type { MeetingReport } from "./meeting-metrics";
 import { roleOwnerIds, type RoleFilter } from "./owner-roles";
 export const EVIDENCE_PREFIX = "commercial-evidence/v1/";
@@ -122,12 +122,14 @@ const candidate = z
     categoryKey: z.string(),
     evidence: z.string().nullable(),
     sourceDocument: z.string().optional(),
+    nativeDealArchived: z.literal(true).optional(),
+    nativeDealCheckedAt: stamp.optional(),
     persisted: z.literal(false),
   })
   .refine(
     (row) => row.eventKey === `coaching-improvement/${row.meetingId}`,
     "Identidad de coaching inválida",
-  );
+  ).refine(row => Boolean(row.nativeDealArchived) === Boolean(row.nativeDealCheckedAt), 'Estado archivado sin lectura nativa fechada');
 export const commercialEvidenceSchema = z
   .object({
     schema: z.literal("commercial-evidence/v1"),
@@ -137,6 +139,12 @@ export const commercialEvidenceSchema = z
       fetchedAt: stamp,
       candidates: z.array(candidate),
       rejectedDocuments: count,
+      quarantine: z.array(z.object({
+        sourceDocument: z.string().uuid(),
+        eventKey: z.string().regex(/^coaching-improvement\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+        reason: z.enum(['outside_commercial_pipeline', 'native_deal_unavailable', 'native_scope_unverifiable', 'event_scope_conflict']),
+        checkedAt: stamp,
+      }).strict()).optional(),
       memoryCapture: z
         .object({
           schema: z.literal("coaching-memory-verification/v1"),
@@ -153,11 +161,15 @@ export const commercialEvidenceSchema = z
   })
   .superRefine((edition, ctx) => {
     const capture = edition.coaching.memoryCapture;
+    const quarantine = edition.coaching.quarantine ?? [];
+    const identities = [...edition.coaching.candidates.map(row => row.sourceDocument), ...quarantine.map(row => row.sourceDocument)];
+    if ((quarantine.length && !capture) || (capture && (identities.some(id => !id) || new Set(identities).size !== identities.length)))
+      ctx.addIssue({ code: 'custom', message: 'Las identidades Memory de candidatos y cuarentena no cierran' });
     if (
       capture &&
       (capture.checkedAt !== edition.coaching.fetchedAt ||
         Date.parse(capture.startedAt) > Date.parse(capture.checkedAt) ||
-        capture.documents !== edition.coaching.candidates.length ||
+        capture.documents !== edition.coaching.candidates.length + quarantine.length ||
         edition.coaching.rejectedDocuments !== 0)
     )
       ctx.addIssue({
@@ -185,6 +197,7 @@ export type CommercialEvidence = {
     fetchedAt: string;
     candidates: CoachingCandidate[];
     rejectedDocuments: number;
+    quarantine?: CoachingQuarantinedSource[];
     memoryCapture?: {
       schema: "coaching-memory-verification/v1";
       provider: "adereso-memory-mcp";

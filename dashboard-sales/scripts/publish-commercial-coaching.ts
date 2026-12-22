@@ -2,12 +2,15 @@
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { PrivateMeetingStore } from "./diio/meetings";
-import {
-  coachingEditionDealIds,
-  refreshCoachingMemoryEvidence,
-} from "../src/lib/coaching-memory-capture.server";
+import { refreshCoachingMemoryEvidence } from "../src/lib/coaching-memory-capture.server";
 import { reconcileCoachingEvents, type CoachingOwner } from "../src/lib/coaching-evidence";
-import { gateway, COMMERCIAL_PIPELINE, getPropertyOptionLabels } from "../src/lib/hubspot.server";
+import { scopeCoachingDealEvidence } from "../src/lib/coaching-deal-scope.server";
+import {
+  gateway,
+  COMMERCIAL_PIPELINE,
+  HubSpotRequestError,
+  getPropertyOptionLabels,
+} from "../src/lib/hubspot.server";
 
 const args = process.argv.slice(2),
   file = args.find((arg) => !arg.startsWith("--"));
@@ -57,38 +60,34 @@ async function readOwners(): Promise<CoachingOwner[]> {
   }
   return [...owners.values()];
 }
-async function verifyDeals(ids: string[]) {
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const batch = ids.slice(offset, offset + 100);
-    const page = await gateway<{
-      results: { id: string; properties: { pipeline?: string } }[];
-      errors?: unknown[];
-      numErrors?: number;
-    }>("/crm/v3/objects/deals/batch/read", {
+const scopeReads = {
+  batch: (ids: string[]) =>
+    gateway("/crm/v3/objects/deals/batch/read", {
       method: "POST",
-      body: JSON.stringify({ properties: ["pipeline"], inputs: batch.map((id) => ({ id })) }),
-    });
-    if (
-      page.errors?.length ||
-      page.numErrors ||
-      !Array.isArray(page.results) ||
-      page.results.length !== batch.length ||
-      new Set(page.results.map((row) => row.id)).size !== batch.length ||
-      page.results.some(
-        (row) => !batch.includes(row.id) || row.properties.pipeline !== COMMERCIAL_PIPELINE,
-      )
-    )
-      throw Error("Asociaciones comerciales cambiadas o incompletas; conserva la edición vigente");
-  }
-}
+      body: JSON.stringify({ properties: ["pipeline"], inputs: ids.map((id) => ({ id })) }),
+    }),
+  async exact(id: string, archived: boolean): Promise<unknown | null> {
+    try {
+      return await gateway(
+        "/crm/v3/objects/deals/" + id + "?properties=pipeline&archived=" + archived,
+      );
+    } catch (error) {
+      if (error instanceof HubSpotRequestError && error.status === 404) return null;
+      throw error;
+    }
+  },
+};
 const [owners, labels] = await Promise.all([
   readOwners(),
   getPropertyOptionLabels("adobo_oportunidad_de_mejora"),
 ]);
 const previous = await store.latest();
 if (!previous) throw Error("No existe una edición verificada de reuniones");
-let edition = refreshCoachingMemoryEvidence(previous, capture, Date.now(), owners);
-await verifyDeals(coachingEditionDealIds(edition));
+let edition = await scopeCoachingDealEvidence(
+  refreshCoachingMemoryEvidence(previous, capture, Date.now(), owners),
+  scopeReads,
+  COMMERCIAL_PIPELINE,
+);
 if (args.includes("--publish")) {
   // Deploy the updated reader first; the central publisher owns release and authenticated readback.
   if (!(await store.claim()))
@@ -96,8 +95,11 @@ if (args.includes("--publish")) {
   try {
     const current = await store.latest();
     if (!current) throw Error("Desapareció la edición vigente");
-    edition = refreshCoachingMemoryEvidence(current, capture, Date.now(), owners);
-    await verifyDeals(coachingEditionDealIds(edition));
+    edition = await scopeCoachingDealEvidence(
+      refreshCoachingMemoryEvidence(current, capture, Date.now(), owners),
+      scopeReads,
+      COMMERCIAL_PIPELINE,
+    );
     await store.insert(edition);
   } finally {
     await store.renew(true);
@@ -108,6 +110,7 @@ const validation = reconcileCoachingEvents(
   edition.meetings,
   owners,
   labels,
+  edition.coaching.quarantine,
 );
 console.log(
   JSON.stringify({
@@ -119,6 +122,7 @@ console.log(
     crmSourceAt: edition.meetings.coverage?.checkedAt ?? null,
     documents: edition.coaching.memoryCapture?.documents,
     candidates: edition.coaching.candidates.length,
+    quarantined: edition.coaching.quarantine?.length ?? 0,
     verified: validation.rows.length,
     pending: validation.pending.length,
     partial: true,

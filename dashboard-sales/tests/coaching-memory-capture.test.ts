@@ -176,6 +176,9 @@ test("a removed old source or ambiguous native owner blocks replacement rather t
       { ...matched[0]!, id: "999" },
     ]),
   ).toThrow("identidad");
+  const quarantined = baseline();
+  quarantined.coaching.quarantine = [{ sourceDocument: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', eventKey: 'coaching-improvement/' + id, reason: 'outside_commercial_pipeline', checkedAt: startedAt }];
+  expect(() => refreshCoachingMemoryEvidence(quarantined, capture(), now, matched)).toThrow('fuentes históricas');
 });
 test("older or occupied source cuts require real recapture and cannot be renewed by publish time", () => {
   const matched = owners.map((owner) => ({ ...owner, name: "Gonza" })),
@@ -200,6 +203,19 @@ test("verified source metadata cannot be attached to another cut or incomplete c
   );
   edition.coaching.memoryCapture!.checkedAt = "2026-12-22T02:27:00Z";
   expect(() => parseCommercialEvidence(edition)).toThrow();
+});
+test('the next full real capture retains a quarantined document identity without duplicating or deleting it', () => {
+  const matched=owners.map(owner=>({...owner,name:'Gonza'}));
+  const previous=refreshCoachingMemoryEvidence(baseline(),capture(),now,matched);
+  const removed=previous.coaching.candidates.pop()!;
+  previous.coaching.quarantine=[{sourceDocument:removed.sourceDocument!,eventKey:removed.eventKey,reason:'outside_commercial_pipeline',checkedAt}];
+  const current=parseCommercialEvidence(previous), next=capture();
+  next.startedAt='2026-12-22T02:30:00Z';next.checkedAt='2026-12-22T02:32:00Z';
+  next.documents.forEach(row=>row.readAt='2026-12-22T02:31:00Z');
+  const result=refreshCoachingMemoryEvidence(current,next,now,matched);
+  expect(result.coaching.candidates).toHaveLength(2);
+  expect(new Set(result.coaching.candidates.map(row=>row.sourceDocument)).size).toBe(2);
+  expect(result.coaching.memoryCapture?.documents).toBe(2);
 });
 test("a capture begun before a concurrent coaching correction cannot replace the newer body even when it finishes later", () => {
   const previous = baseline();
