@@ -85,22 +85,27 @@ test('returning to the same Dashboard frame opens the overview without a reload'
 });
 
 
-test('Brochure stays visibly under construction while its published content remains accessible', () => {
+test('Brochure is marked NEW on Home and the rail, stays accessible and supports deal sharing', () => {
   const toolSource = html.match(/\{k:'brochure',name:'Brochure'[^\n]+/)! [0].replace(/,$/, '');
   const brochure = runInNewContext('(' + toolSource + ')');
-  expect(brochure.construction).toBe(true);
-  expect(brochure.openWhileBuilding).toBe(true);
+  expect(brochure.construction).toBeUndefined();
+  expect(brochure.shareDeal).toBe(true);
   const grid = { innerHTML: '', addEventListener() {} };
+  const rail = { innerHTML: '', querySelector: () => ({scrollTop:0}) };
+  const labels = html.slice(html.indexOf('function toolLabel('), html.indexOf('function positionRailTooltip('));
   const renderStart = html.indexOf('function homeCard(');
   const render = html.slice(renderStart, html.indexOf('function setView(', renderStart));
-  runInNewContext(render + ';renderHome();', {
-    document: { getElementById: () => grid }, TOOLS: [{g:'Para reunión',items:[brochure]}],
-    hgClosed: () => [], tIco: () => '', paintIcons: () => {}, homeConstruction: () => '<span>worksite</span>'
+  runInNewContext(labels + render + ';renderHome();renderAppRail();', {
+    document: { getElementById: (id:string) => id==='apprail'?rail:grid }, TOOLS: [{g:'Para reunión',items:[brochure]}],
+    hgClosed: () => [], tIco: () => '', paintIcons: () => {}, curView:'home'
   });
-  expect(grid.innerHTML).toContain('hg-card  construction');
-  expect(grid.innerHTML).toContain('worksite');
-  expect(grid.innerHTML).toContain('En construcción');
-  expect(grid.innerHTML).not.toContain('aria-disabled');
+  for(const {innerHTML} of [grid,rail]){
+    expect(innerHTML).toContain('Brochure<span class="hub-new-tag">NEW</span>');
+    expect(innerHTML).not.toContain('construction');
+    expect(innerHTML).not.toContain('En construcción');
+    expect(innerHTML).not.toContain('aria-disabled');
+  }
+  expect(grid.innerHTML).toContain('Compartir Brochure vinculado a un deal');
   const start = html.indexOf("document.addEventListener('click',e=>{const b=e.target.closest('button[data-tool]')");
   const listener = html.slice(start, html.indexOf('});', start)+3);
   let click: any; const opened: string[] = [];
