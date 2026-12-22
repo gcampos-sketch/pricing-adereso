@@ -1154,7 +1154,9 @@ function createShoppingDemo(node){
    visuals.add(el.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],motion));
   });
  }
- const intakeDelay=950,intakeDuration=4600,handoffDuration=3900;
+ const connections=['ecommerce','políticas','web','ERP','CRM'];
+ const intakeDelay=950,openMs=1100,wordMs=1050,handoffDuration=3900;
+ const intakeDuration=openMs*2+connections.length*wordMs;
  const bar=node.querySelector('[data-studio-timeline]');
  const marker=node.querySelector('[data-studio-start]');
  const counter=node.querySelector('[data-studio-count]');
@@ -1291,9 +1293,9 @@ function createShoppingDemo(node){
   function draw(){
    frame=null;
    const t=(surface.currentTime-intakeDelay)/intakeDuration;
-   if(t>.86||surface.playState==='finished')return;
+   if(t>.93||surface.playState==='finished')return;
    frame=requestAnimationFrame(draw);
-   if(t<.1||t-last<1000/(30*intakeDuration))return;
+   if(t<.07||t-last<1000/(30*intakeDuration))return;
    last=t;
    ctx.clearRect(-54,-54,108,108);
    const angle=t*1.65,cos=Math.cos(angle),sin=Math.sin(angle);
@@ -1327,28 +1329,49 @@ function createShoppingDemo(node){
   const current=human?'✦ Agente IA':'Sin asignar',assigned=human?executive():'✦ Agente IA';
   const focus=human
    ? `<small>DERIVANDO A EJECUTIVO</small><span class="br-owner-pair"><i>✦</i>→<i>${assigned[0]}</i></span><strong>${assigned}</strong><em>${recruiting()?'Recibe el CV y la postulación':assisted()?'Recibe la cotización y los datos':'Recibe el pedido y el historial'}</em>`
-   : '<canvas class="br-ai-sphere" width="324" height="324" aria-hidden="true"></canvas><strong>Agente IA</strong><small>Asignando ticket '+(scenario.ticket||'#1042')+'</small>';
+   : '<canvas class="br-ai-sphere" width="324" height="324" aria-hidden="true"></canvas><strong class="br-connecting" aria-label="Conectando fuentes del agente IA"><span aria-hidden="true">Conectando</span><span class="br-connection-words" aria-hidden="true">'+connections.map(word=>'<span>'+word+'</span>').join('')+'</span></strong><small>Asignando ticket '+(scenario.ticket||'#1042')+'</small>';
   chip.innerHTML='<span class="br-owner-compact">'+current+'</span><span class="br-owner-focus">'+focus+
    '</span><span class="br-owner-compact">'+assigned+'</span>';
-  const surface=chip.animate([{...closed,easing:ease},{...open,offset:.24},{...open,offset:.76,easing:ease},closed],timing);
+  const opened=human ? .24 : openMs/intakeDuration;
+  const surface=chip.animate([{...closed,easing:ease},{...open,offset:opened},{...open,offset:1-opened,easing:ease},closed],timing);
   const effects=[surface];
   const [before,detail,after]=chip.children;
   const reveal=(el,frames)=>effects.push(el.animate(frames,timing));
-  reveal(before,[{opacity:1},{opacity:0,offset:.06},{opacity:0}]);
-  reveal(detail,[{opacity:0},{opacity:0,offset:.13},{opacity:1,offset:.22},{opacity:1,offset:.76},{opacity:0,offset:.83},{opacity:0}]);
-  reveal(after,[{opacity:0},{opacity:0,offset:.91},{opacity:1}]);
+  const edge=opened/.24;
+  reveal(before,[{opacity:1},{opacity:0,offset:.06*edge},{opacity:0}]);
+  reveal(detail,[{opacity:0},{opacity:0,offset:.13*edge},{opacity:1,offset:.22*edge},{opacity:1,offset:1-opened},{opacity:0,offset:1-.17*edge},{opacity:0}]);
+  reveal(after,[{opacity:0},{opacity:0,offset:1-.09*edge},{opacity:1}]);
   if(human){
    const badge=detail.querySelector('.br-owner-pair i:last-child');
    reveal(badge,[{transform:'scale(1)'},{transform:'scale(1)',offset:.24},
     {transform:'scale(1.07)',boxShadow:'0 0 24px var(--owner-light)',offset:.47},
     {transform:'scale(1)',offset:.72},{transform:'scale(1)'}]);
   }else{
+   // Keep the prefix stationary and drive the words and shimmer from the same playback clock.
+   const prefix=detail.querySelector('.br-connecting > span:first-child');
+   const words=detail.querySelector('.br-connection-words').children;
+   const sweep=(el,start,end)=>effects.push(el.animate([
+    {backgroundPosition:'100% 0',offset:0},{backgroundPosition:'100% 0',offset:start},
+    {backgroundPosition:'0% 0',offset:end},{backgroundPosition:'0% 0',offset:1}
+   ],{delay:intakeDelay,duration:intakeDuration/3,iterations:3,fill:'both'}));
+   sweep(prefix,0,.56);
+   Array.from(words).forEach((el,i)=>{
+    const start=(openMs+i*wordMs)/intakeDuration,end=start+wordMs/intakeDuration;
+    const half=130/intakeDuration;
+    const frames=[];
+    if(i)frames.push({opacity:0,offset:0},{opacity:0,transform:'translateY(5px)',offset:start-half,easing:'ease-out'});
+    frames.push({opacity:1,transform:'none',offset:i?start+half:0},
+     {opacity:1,transform:'none',offset:i===connections.length-1?1:end-half,easing:'ease-in'});
+    if(i<connections.length-1)frames.push({opacity:0,transform:'translateY(-5px)',offset:end+half},{opacity:0,offset:1});
+    reveal(el,frames);
+    sweep(el,.44,1);
+   });
    const canvas=detail.querySelector('.br-ai-sphere');
    const sphere=studioSphere(canvas,surface);
    if(sphere){
     effects.push(sphere);
-    reveal(canvas,[{transform:'scale(.76)',offset:.13,easing:ease},{transform:'none',offset:.3},
-     {transform:'none',offset:.73,easing:ease},{transform:'scale(.7)',offset:.84}]);
+    reveal(canvas,[{transform:'scale(.76)',offset:.13*edge,easing:ease},{transform:'none',offset:.3*edge},
+     {transform:'none',offset:1-.27*edge,easing:ease},{transform:'scale(.7)',offset:1-.16*edge}]);
    }
   }
   effects.forEach(effect=>visuals.add(effect));

@@ -42,7 +42,7 @@ function setupAssignment(){
   effects.push(effect);return effect;
  };
  const rect=(left:number,top:number,width:number,height:number)=>({left,top,width,height,right:left+width,bottom:top+height});
- const chip:any={textContent:'',animate,children:[{animate},{animate,querySelector:()=>({animate})},{animate}],getBoundingClientRect:()=>rect(50,200,106,26)};
+ const chip:any={textContent:'',animate,children:[{animate},{animate,querySelector:(q:string)=>q==='.br-connection-words'?{children:Array.from({length:5},()=>({animate}))}:{animate}},{animate}],getBoundingClientRect:()=>rect(50,200,106,26)};
  const ai={animate,querySelector:()=>chip,getBoundingClientRect:()=>rect(30,100,160,140)};
  const human={animate,getBoundingClientRect:()=>rect(30,116,160,140)};
  const aiCount={textContent:''},humanCount={textContent:''},owner={textContent:''};
@@ -81,6 +81,15 @@ test('Studio receives the ticket first, expands inside the demo and returns to t
  expect(assignment.options.delay).toBeGreaterThan(c.effects.find((e:any)=>e.frames[0].transform==='translateY(-14px)').options.duration);
  expect(c.chip.innerHTML).toContain('br-ai-sphere');
  expect(c.chip.innerHTML).toContain('Asignando ticket #1042');
+ expect(c.chip.innerHTML).toContain('Conectando</span>');
+ expect(c.chip.innerHTML).toContain('<span>ecommerce</span><span>políticas</span><span>web</span><span>ERP</span><span>CRM</span>');
+ const sweeps=c.effects.filter((e:any)=>e.frames[0].backgroundPosition);
+ expect(sweeps).toHaveLength(6);
+ const words=c.effects.filter((e:any)=>e.frames.some((f:any)=>f.transform==='translateY(5px)'||f.transform==='translateY(-5px)'));
+ expect(words.map((e:any)=>e.frames[0].opacity)).toEqual([1,0,0,0,0]);
+ expect(words.map((e:any)=>e.frames.at(-1).opacity)).toEqual([0,0,0,0,1]);
+ expect(sweeps[0].options.duration*sweeps[0].options.iterations).toBeCloseTo(assignment.options.duration);
+ expect(assignment.options.duration*(assignment.frames[2].offset-assignment.frames[1].offset)).toBeGreaterThanOrEqual(5000);
  expect(assignment.frames[1].transform).toBe('translate(90px,-10px)');
  expect(assignment.frames[0]).toMatchObject(assignment.frames.at(-1));
  assignment.finish();await Promise.resolve();
