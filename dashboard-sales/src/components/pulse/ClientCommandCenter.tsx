@@ -134,7 +134,7 @@ export function ClientPriorityTable({ groups, filter, onReset, isPinned, renderD
         <td>{c.health || 'Sin dato'}</td>
         <td><span className="cc-score">{scoreLabel(score)}</span>{score !== null && <Meter value={score} total={100} tone={riskTone(risk)}/>}<small>{trend === 'Sin evaluar' ? 'Sin tendencia' : trend}</small></td>
         <td><span className="cc-tag" data-tone={riskTone(risk)}>{risk}</span><HealthReason reason={companyValue(c,'adobo','Motivos de riesgo')} label="Motivo Adobo" companyName={c.name} /></td>
-        <td>{companyValue(c,'opportunity','Salud de la cuenta') ?? 'Sin evaluar'}<small>Críticos: {companyNumber(c,'opportunity','Riesgos críticos abiertos') ?? '—'}</small><small>Vencidos: {companyNumber(c,'opportunity','Vencidos de Adereso') ?? '—'} / {companyNumber(c,'opportunity','Vencidos del cliente') ?? '—'}</small><HealthReason reason={c.diioHealthReason} label="Motivo Diio" companyName={c.name} /></td>
+        <td>{companyValue(c,'opportunity','Salud de la cuenta') ?? 'Sin evaluar'}<small>Críticos: {companyNumber(c,'opportunity','Riesgos críticos abiertos') ?? '—'}</small><small>Vencidos: {companyNumber(c,'opportunity','Vencidos de Adereso') ?? '—'} / {companyNumber(c,'opportunity','Vencidos del cliente') ?? '—'}</small><HealthReason reason={c.diioHealthReason ?? null} label="Motivo Diio" companyName={c.name} /></td>
         <td>{c.mrrUsd === null ? '—' : fmt.format(c.mrrUsd)}</td><td>{companyValue(c,'adobo','Acción recomendada') ?? 'Sin recomendación'}</td><td>{renderDetail(group)}</td></tr>;
     })}</tbody></table></div>
     {!rows.length && <p className="cc-empty">No hay empresas para este filtro.</p>}
