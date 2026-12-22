@@ -112,7 +112,8 @@ export async function fetchNotionSnapshot(token: string, fetcher = fetch, now = 
     const body = await children(id, depth, id, guideBlocks);
     // Database rows may intentionally contain only their title, e.g. a weekly topic.
     const text = databaseRow ? title + (body ? '\n' + body : '') : body;
-    if ((!databaseRow && text.trim().length < 30) || !text.trim() || text.length > 250_000) throw new AcademySyncError('notion_content_invalid');
+    // Bound page text in UTF-16 units independently of each response's byte limit.
+    if ((!databaseRow && text.trim().length < 30) || !text.trim() || text.length > 300_000) throw new AcademySyncError('notion_content_invalid');
     const url = 'https://www.notion.so/' + id.replaceAll('-', '');
     const sourceEditedAt = iso(meta.last_edited_time);
     documents.push({ id, source: 'notion', title, url, text, sourceEditedAt, hash: digest(title + '\n' + text) });
