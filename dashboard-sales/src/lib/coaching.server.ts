@@ -200,8 +200,12 @@ export async function buildCoachingReport(fresh = false): Promise<CoachingReport
     coverage: {
       partial: true,
       source: published
-        ? `Memory + Diio · edición del ${published.coaching.fetchedAt.slice(0, 10)} · actualización manual`
-        : edition ? "Memory + Diio · validación local" : "Histórico pendiente de conciliación",
+        ? published.coaching.memoryCapture
+          ? `Memory verificado · lectura del ${published.coaching.fetchedAt.slice(0, 10)} · ${published.coaching.memoryCapture.documents} documentos · cruce Diio independiente`
+          : `Memory + Diio · edición del ${published.coaching.fetchedAt.slice(0, 10)} · actualización manual`
+        : edition
+          ? "Memory + Diio · validación local"
+          : "Histórico pendiente de conciliación",
       candidates: candidates.length + rejectedDocuments,
       verified: rows.length,
       pending: pending.length + rejectedDocuments,
