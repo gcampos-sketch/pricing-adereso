@@ -14,7 +14,7 @@ test('new destinations and existing saved destinations survive a page refresh', 
   }});
   for (const view of ['pipeline', 'perfil-pipeline', 'contactabilidad', 'forecast', 'conversion', 'comercial', 'proyectos', 'comisiones', 'diagnostico'] as const) {
     saveReportView(view);
-    expect(readReportView()).toBe(view);
+    expect(readReportView(false, '', 'comercial', true)).toBe(view);
     expect(readReportView(true)).toBe('comercial');
   }
   values.set('adereso_report_view_v1', 'avance-proyectos');
