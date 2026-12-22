@@ -9,6 +9,7 @@ ARG VITE_SUPABASE_PROJECT_ID
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY VITE_SUPABASE_PROJECT_ID=$VITE_SUPABASE_PROJECT_ID
 COPY starfield.js starfield.d.ts logoadereso.webp /app/
 RUN npm run build
+RUN npm exec bun -- build scripts/diio/meetings.ts --target=node --outfile=diio-meetings.mjs
 WORKDIR /app
 COPY index.html case-hub.html starfield.js roi-standalone.js roi-share.js wallet-standalone.js wallet-share.js brand-system.css chapter-index.js academy-sync.js academy-missions.js academy-curriculum.js academy-missions.css commercial-guides.js dashboard-settings.js logoadereso.webp e6e8672e.webp ./private-hub/
 COPY assets/adereso-symbol.svg ./private-hub/assets/adereso-symbol.svg
@@ -30,6 +31,7 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/dashboard-sales/.output ./.output
 COPY --from=build --chown=node:node /app/private-hub ./private-hub
 COPY --chown=node:node dashboard-sales/scripts/diio/sync.mjs ./diio-sync.mjs
+COPY --from=build --chown=node:node /app/dashboard-sales/diio-meetings.mjs ./diio-meetings.mjs
 USER node
 EXPOSE 3000
 CMD ["node", "--import", "./diio-sync.mjs", ".output/server/index.mjs"]

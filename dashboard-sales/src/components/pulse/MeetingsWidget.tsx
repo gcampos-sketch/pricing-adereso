@@ -665,7 +665,7 @@ export function MeetingsWidget({
                 ? "Fuente actual del deal; comercial participante en la grabación."
                 : "Fuente y comercial actuales del deal."}{" "}
               {report?.source === "diio-hubspot"
-                ? "Edición verificada del " + new Date(report.fetchedAt).toLocaleString("es-CL") + ". Cobertura parcial; actualización manual."
+                ? "Lectura Diio del " + new Date(report.fetchedAt).toLocaleString("es-CL") + (report.nativeSync ? ". Revisión automática del trimestre y reuniones de coaching; el resto conserva su fecha histórica. Cobertura parcial." + (report.nativeSync.unlistedInWindow ? ` ${report.nativeSync.unlistedInWindow} reuniones anteriores no reaparecieron en el inventario y se conservan con su corte original.` : "") : ". Cobertura parcial; actualización manual.")
                 : "Pendiente completar el registro de reuniones."}
             </footer>
           </PopoverContent>

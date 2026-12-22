@@ -2,9 +2,10 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
-import { parseCommercialEvidence, EVIDENCE_PREFIX } from "../src/lib/commercial-evidence";
+import { parseCommercialEvidence } from "../src/lib/commercial-evidence";
 import { buildMeetingCoverage } from "../src/lib/meeting-coverage";
 import { coachingCandidateFromMemory, reconcileCoachingEvents } from "../src/lib/coaching-evidence";
+import { PrivateMeetingStore } from "./diio/meetings";
 import {
   getOwners,
   getPropertyOptionLabels,
@@ -60,7 +61,7 @@ const candidates = coaching.documents.flatMap((document: { documentId: string; t
 const edition = parseCommercialEvidence({
   schema: "commercial-evidence/v1",
   sourceAt: new Date(
-    Math.max(Date.parse(report.fetchedAt), Date.parse(coaching.fetchedAt)),
+    Math.max(Date.parse(report.fetchedAt), Date.parse(coaching.fetchedAt), Date.parse(calendar.checkedAt)),
   ).toISOString(),
   meetings: report,
   coaching: { fetchedAt: coaching.fetchedAt, candidates, rejectedDocuments },
@@ -99,18 +100,11 @@ const validation = reconcileCoachingEvents(
 const payload = JSON.stringify(edition),
   hash = createHash("sha256").update(payload).digest("hex");
 if (args.includes("--publish")) {
-  const { supabaseAdmin: client } = await import("../src/integrations/supabase/client.server");
-  const key = EVIDENCE_PREFIX + edition.sourceAt;
-  const result = await client
-    .from("report_cache")
-    .insert({ key, payload: edition as never, build_ms: 0, generated_at: edition.sourceAt });
-  if (result.error && result.error.code !== "23505")
-    throw Error("No se pudo publicar la edición privada.");
-  const check = await client.from("report_cache").select("payload").eq("key", key).single();
-  if (check.error) throw Error("No se pudo verificar la edición.");
-  const saved = parseCommercialEvidence(check.data.payload);
-  if (JSON.stringify(saved) !== payload)
-    throw Error("Existe otra edición para esa fecha; no se reemplazó.");
+  const origin=process.env["SUPABASE_URL"],key=process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if(!origin||!key)throw Error("Falta la configuración privada existente del Hub");
+  const store=new PrivateMeetingStore(origin,key);
+  if(!await store.claim())throw Error("Hay otro lector/publicador activo; conserva el pendiente");
+  try{await store.insert(edition);}finally{await store.renew(true);}
 }
 console.log(
   JSON.stringify({
