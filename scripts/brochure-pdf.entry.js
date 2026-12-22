@@ -26,7 +26,7 @@ window.createBrochurePdf=async(root,onProgress)=>{
   {title:'Cómo funciona Adereso',parts:['.br-journey-intro','.br-journey-index']},
   ...[0,1,3,4].map(i=>({title:['Desk · Atención omnicanal','Studio · Agentes de IA','Desk + Studio · Atención humana','Engage · Seguimiento proactivo','Experience · Satisfacción'][i],parts:['#br-journey-'+i]})),
   {title:'Una operación conectada, mejoras que puedes medir',parts:['.br-journey-conclusion','#br-impact']},
-  {title:'Implementación y acompañamiento',parts:['#br-implementation > .br-section-head','.br-accompany-value','.br-delivery-steps','.br-portal-payoff','.br-delivery-scope','.br-delivery-cta']},
+  {title:'Implementación y acompañamiento',parts:['#br-implementation > .br-section-head','.br-accompany-value','.br-delivery-steps','.br-portal-payoff','.br-delivery-scope']},
   {title:'Tu portal cliente · Ejemplo ilustrativo',parts:['.br-delivery-layout']}
  ];
  let releaseData=null;
