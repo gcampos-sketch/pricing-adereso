@@ -251,7 +251,7 @@ const coffeeCards=[['Compacta','Aura Mini','Depósito de 600 ml','$49.990'],['Re
 const studioIndustries={
  ecommerce:{
   name:'Ecommerce',executive:'Sofía · Logística',service:'Venta y postventa',intro:'Dos casos de ecommerce. Juan elige una cafetera y Martín consulta su pedido.',
-  labels:['Agente IA','Consulta','Preferencias','Recomendación','Comparar','Carrito','Checkout','Postventa','Ejecutivo','Reasignar','Entrega'],
+  labels:['Agente IA','Consulta','Preferencias','Recomendación','Seguimiento','Carrito','Checkout','Postventa','Ejecutivo','Reasignar','Entrega'],
   preview:['Busco una cafetera de cápsulas.','Aura Pro · Carrito','Aura Pro · Enlace de pago enviado','Pedido #1087 · En preparación','Pedido #1087 · Solicita un ejecutivo.'],
   question:'Somos cuatro en casa. ¿Qué cafetera me recomiendas?',
   reply:'Juan, ¿cuántos cafés preparan al día entre los cuatro?',
@@ -336,7 +336,7 @@ function shoppingMessages(key='ecommerce'){
  if(assisted)html+=user(2,'Somos ocho y la usamos todas las mañanas.','10:32')+tool+
   ai(3,'Para ocho personas te recomiendo la Aura Pro. Su depósito de un litro permite preparar más cafés antes de rellenarlo.','10:33');
  else if(sale)html+=user(2,'Unos seis. Idealmente, sin tener que rellenar el depósito a cada rato.','10:32')+tool+
-  ai(3,'Para seis cafés al día, te recomiendo la Aura Pro. Con su depósito de un litro, tendrás que rellenarlo menos.','10:33');
+  ai(3,'Para seis cafés al día, te recomiendo la Aura Pro. Te dejo los dos modelos para que compares.','10:33');
  if(s.cards){
   html+=`<div class="br-shopping-carousel" data-demo-show="${visibleFrom(3)}" data-shopping-turn="3"><div class="br-shopping-products">${s.cards.map(([tag,name,desc,value],i)=>`<article><div class="br-shopping-product-art">${art(i)}<small>${tag}</small></div><b>${name}</b><span>${desc}</span><strong>${value}</strong></article>`).join('')}</div><small>Catálogo de ejemplo</small></div>`;
  }else{
@@ -355,17 +355,19 @@ function shoppingMessages(key='ecommerce'){
   '<div class="br-shopping-handoff-note" data-demo-show="9,10" data-shopping-turn="9">✓ Tomás · Ventas<br><small>Cotización #2048 · 1 Aura Pro · <span data-delivery-value></span><br>Juan Pérez · juan@example.com · RUT ••.•••.•••-K</small></div>'+
   bubble(10,false,'Hola, Juan. Ya tengo la cotización #2048. ¿Confirmamos la compra de tu Aura Pro?','10:36','','Tomás · Ventas');
  if(sale)return html+
-  ai(4,'¿Te preparo el carrito con la Aura Pro?','10:33')+
-  user(5,'Quiero una Aura Pro. ¿Cómo pago?','10:33')+
+  ai(4,'<span class="br-followup-label"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>Seguimiento de la IA · 10 min después</span>'+
+   'Juan, para esos seis cafés diarios, la Aura Pro te ahorra recargas. Su depósito tiene 400 ml más que el de la Mini. ¿Te preparo el carrito con la Pro?','10:43','data-sale-followup')+
+  user(5,'Quiero una Aura Pro. ¿Cómo pago?','10:44')+
   card(5,'Carrito creado · 1 producto','Cafetera Aura Pro × 1','Retiro en tienda · Sin costo','Total $84.990')+
   ai(6,'Listo, Juan. Te dejo el enlace para pagar tu Aura Pro.'+
-   '<span class="br-checkout-link"><b>Ir al checkout ↗</b><span>tienda.example/checkout/aura-pro</span></span>','10:34')+
+   '<span class="br-checkout-link"><b>Ir al checkout ↗</b><span>tienda.example/checkout/aura-pro</span></span>','10:44')+
   user(7,'Hola, ¿cómo va mi pedido #1087?','11:10')+
   '<div class="br-studio-tool" data-demo-show="7" data-order-lookup><b data-studio-query-pending>Consultando el pedido #1087…</b><b data-studio-query-result>Pedido encontrado</b></div>'+
   ai(7,'Martín, tu pedido #1087 está en preparación. Podrás retirarlo el sábado en tienda.','11:11','data-studio-query-result')+
   user(8,'Quiero hablar con un ejecutivo para cambiar el día.','11:12')+
   ai(8,'Claro, Martín. Te paso con Sofía de Logística y le envío los datos del pedido.','11:12')+
-  '<div class="br-shopping-handoff-note" data-demo-show="9,10" data-shopping-turn="9">✓ Sofía · Logística<br><small>Pedido #1087 · Cambio de fecha de retiro</small></div><div class="br-shopping-handoff-note" data-demo-show="10" data-shopping-turn="10">Sofía recibe el ticket #1043 con su historial.</div>';
+  '<div class="br-shopping-handoff-note" data-demo-show="9,10" data-shopping-turn="9">✓ Sofía · Logística<br><small>Pedido #1087 · Cambio de fecha de retiro</small></div>'+
+  bubble(10,false,'Hola, Martín. Soy Sofía de Logística. ¿Te acomoda retirar tu pedido #1087 el lunes en vez del sábado?','11:13','data-executive-reply','Sofía · Logística');
  return html+user(5,s.request,'10:34')+
   ai(6,'Tengo estas horas disponibles para el viernes. ¿Cuál prefieres?','10:34')+
   card(6,'Agenda conectada',s.place,'Viernes · Horas disponibles',s.time+'　 ·　 '+s.alternative)+
@@ -699,7 +701,7 @@ ${deskAnalytics()}</div></div></div><div class="br-inframe-transport"><nav aria-
 </div>
 <div id="br-shopping-team-panel" role="region" aria-label="Cola de IA y conversación" data-shopping-panel="team"><div class="br-ticket-demo br-studio-desk-product"><div class="br-desk-rail" aria-hidden="true"><span>＋</span><span>▦</span><span>⌕</span><span>⚙</span><b>✦</b></div><div class="br-desk-shell"><header class="br-desk-header"><img src="logoadereso.webp" alt="Adereso"><b><i></i> Bandeja de entrada</b><span>Analítica⌄</span><span>Módulos</span><span>Administrador</span><small>Ejemplo ilustrativo</small></header><div class="br-desk-session-note"><b>Vista de administrador</b><span>La IA atiende desde la misma bandeja de Desk.</span></div><div class="br-ticket-inside">
 <aside class="br-ticket-list br-studio-ai-queue"><header><b>${icon('ai')} Agente IA</b><span data-studio-ai-count>3</span></header><small><span data-industry-service>Venta y postventa</span> · Atención automática</small><article data-studio-ai-card data-demo-show="0,1,2,3,4,5,6,7,8,9"><div><i class="br-desk-avatar"><span data-case-initial>J</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Juan</span><small>WhatsApp · <span data-case-id>#1042</span></small></b></div><p data-studio-ticket-preview>Busco una cafetera de cápsulas.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-studio-ticket-owner>✦ Agente IA</span></footer></article><article class="br-studio-seed" data-other-ticket><b>Martín</b><p>¿Dónde está mi pedido?</p><small>IA · Consulta de pedido</small></article><article class="br-studio-seed"><b>Elena</b><p>¿Tienen stock disponible?</p><small>IA · Catálogo y stock</small></article></aside>
-<aside class="br-ticket-list br-studio-human-queue"><header><b>Nueva conversación <small>(ejecutivo)</small></b><span data-studio-human-count>1</span></header><small>Conversaciones asignadas</small><article data-studio-human-card data-demo-show="10"><div><i class="br-desk-avatar"><span data-case-initial>M</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Martín</span><small>WhatsApp · <span data-case-id>#1043</span></small></b></div><p data-human-preview>Pedido #1087 · Solicita un ejecutivo.</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-human-owner>Sofía · Logística</span></footer></article><article class="br-studio-seed"><b>Paula</b><p>Necesito un cambio.</p><small>Pedro · Postventa</small></article></aside>
+<aside class="br-ticket-list br-studio-human-queue"><header><b>Nueva conversación <small>(ejecutivo)</small></b><span data-studio-human-count>1</span></header><small>Conversaciones asignadas</small><article data-studio-human-card data-demo-show="10"><div><i class="br-desk-avatar"><span data-case-initial>M</span><em>${channelIcon('whatsapp')}</em></i><b><span data-case-name>Martín</span><small>WhatsApp · <span data-case-id>#1043</span></small></b></div><p data-human-preview>Pedido #1087 · Cambio de fecha de retiro</p><footer><span data-studio-state>Abierto</span><span class="br-studio-owner-chip" data-human-owner>Sofía · Logística</span></footer></article><article class="br-studio-seed"><b>Paula</b><p>Necesito un cambio.</p><small>Pedro · Postventa</small></article></aside>
 <section class="br-ticket-thread"><header><i data-case-initial>J</i><div><b><span data-case-name>Juan</span> <small data-case-id>#1042</small></b><span>${channelIcon('whatsapp')} WhatsApp · <span data-studio-owner>Agente IA</span></span></div><strong class="br-case-label" data-case-label>Ecommerce · Venta</strong></header><div class="br-shopping-chatbody br-ticket-chat">${shoppingMessages()}</div><footer><span data-studio-state>◷ Abierto</span><b data-studio-owner>Agente IA</b><span data-industry-service>Venta y postventa</span></footer></section>
 <aside class="br-ticket-properties" hidden aria-hidden="true"><nav aria-label="Información del ticket"><span>▣ Perfil</span><b>◇ Tipificación</b></nav><div class="br-ticket-tag-area"><b>Etiquetas</b><div class="br-ticket-tag-input">Selecciona las etiquetas <span>⌄</span></div><small data-shopping-empty-tags>No se han ingresado etiquetas</small><div class="br-shopping-tags br-shopping-tagged">${['Venta asistida','Estado de pedido','Solicita ejecutivo'].map((label,i)=>`<span data-shopping-tag="${i}" hidden>${label}</span>`).join('')}</div></div>
 <div class="br-ticket-field"><label>Nombre</label><div data-shopping-value="Juan" data-shopping-field="0">—</div></div><div class="br-ticket-field"><label>Producto cotizado</label><div data-shopping-value="Aura Pro" data-shopping-field="1">—</div></div><div class="br-ticket-field"><label>Motivo de consulta</label><div data-shopping-value="Venta asistida" data-shopping-field="2">—</div></div><div class="br-ticket-field"><label>Próximo paso</label><div data-shopping-value="Checkout" data-shopping-field="3">—</div></div><div class="br-ticket-field br-ticket-summary"><label>Resumen de atención</label><div data-shopping-summary>La IA dejará el contexto de la conversación.</div></div><div class="br-ticket-saved" data-demo-show="7,8,9,10">✓ Tipificación lista para continuar</div></aside>
@@ -1184,7 +1186,7 @@ function createShoppingDemo(node){
     add(i+2,0,first);add(i+2,1,last);
    });
   }else if(sale){
-   [[3600,1200],[5200,2000],[2200,2700],[2600,1900]].forEach(([first,last],i)=>{
+   [[3600,1200],[5200,2000],[2800,8000],[2600,1900]].forEach(([first,last],i)=>{
     add(i+2,0,first);add(i+2,1,last);
    });
    for(let n=0;n<=fieldLength;n++)add(6,n,46);
@@ -1430,14 +1432,14 @@ function createShoppingDemo(node){
    node.querySelectorAll('[data-delivery-value]').forEach(el=>el.textContent=delivery);
   }
   node.querySelectorAll('[data-human-owner]').forEach(el=>el.textContent=executive());
-  node.querySelectorAll('[data-human-preview]').forEach(el=>el.textContent=recruiting()?'Soporte · 2 años · CV recibido':assisted()?'Cotización #2048 · Aura Pro · '+delivery:'Pedido #1087 · Solicita un ejecutivo.');
+  node.querySelectorAll('[data-human-preview]').forEach(el=>el.textContent=recruiting()?'Soporte · 2 años · CV recibido':assisted()?'Cotización #2048 · Aura Pro · '+delivery:'Pedido #1087 · Cambio de fecha de retiro');
   if(commerce){
   const cart=node.querySelector('.br-studio-receipt[data-shopping-turn="5"]');
   if(cart&&phase===5)cart.hidden=progress===0;
   tags.forEach((tag,index)=>{tag.hidden=!(index===0?!post&&(phase>5||phase===5&&progress>0):index===1?post:phase>=8);if(index===2)tag.textContent='Solicita ejecutivo';});node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent='Abierto');node.querySelector('[data-shopping-empty-tags]').hidden=phase>5||phase===5&&progress>0;
   let remaining=phase>6?fieldLength:phase===6?progress:0;
   fields.forEach((field,index)=>{const length=field.dataset.shoppingValue.length,typed=Math.max(0,Math.min(length,remaining));field.textContent=index===3&&phase<8?'—':phase===finalPhase&&index===3?'Sofía · Logística':typed?field.dataset.shoppingValue.slice(0,typed):'—';field.classList.toggle('is-filling',phase===6&&remaining>=0&&remaining<length);remaining-=length+12;});
-  node.querySelector('[data-shopping-summary]').textContent=phase===finalPhase?'Sofía recibe el ticket #1043 con el pedido #1087, su estado y la conversación completa. Pendiente de atención humana.':phase>=8?summary:phase>=7?'Pedido #1087 en preparación. Retiro previsto para el sábado. La IA respondió con los datos de la tienda.':phase===6?'La IA envió a Juan el enlace de pago de su Aura Pro.':phase===5&&progress>0?'Carrito creado con una Aura Pro.':phase===5?'Juan quiere comprar una Aura Pro.':'La IA dejará el contexto de la conversación.';
+  node.querySelector('[data-shopping-summary]').textContent=phase===finalPhase?'Sofía de Logística propone retirar el pedido #1087 el lunes. Falta que Martín confirme.':phase>=8?summary:phase>=7?'Pedido #1087 en preparación. Retiro previsto para el sábado. La IA respondió con los datos de la tienda.':phase===6?'La IA envió a Juan el enlace de pago de su Aura Pro.':phase===5&&progress>0?'Carrito creado con una Aura Pro.':phase===5?'Juan quiere comprar una Aura Pro.':'La IA dejará el contexto de la conversación.';
   node.querySelector('.br-ticket-tag-area').classList.toggle('is-filling',phase===5);
   }else{
    node.querySelectorAll('[data-studio-state]').forEach(el=>el.textContent=phase===10&&!hasHandoff()?'Confirmado':'Abierto');
@@ -1487,7 +1489,13 @@ function createShoppingDemo(node){
    node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1},{opacity:0}],{...timing,duration:300,delay:questionMs+lookupMs-300})));
    node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate(reveal,{...timing,duration:600,delay:questionMs+lookupMs})));
   }
-  if(hasHandoff()&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);
+  if(hasHandoff()&&next===finalPhase&&animate&&!reduce.matches){
+   moveTicket(sourceRect);
+   if(industry==='ecommerce')node.querySelector('[data-executive-reply]')?.animate?.(
+    [{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],
+    {delay:950,duration:400,easing:'ease-out',fill:'backwards'}
+   );
+  }
  }
  function schedule(){clear();paint();for(const effect of visuals){if(effect.playState==='finished')continue;if(active())effect.play?.();else effect.pause?.();}if(!active()||phase===finalPhase){updateBar();return;}
   const wait=remainingDelay??currentCue().ms;
