@@ -251,7 +251,7 @@ const coffeeCards=[['Compacta','Aura Mini','Depósito de 600 ml','$49.990'],['Re
 const studioIndustries={
  ecommerce:{
   name:'Ecommerce',executive:'Sofía · Logística',service:'Venta y postventa',intro:'Dos casos de ecommerce. Juan elige una cafetera y Martín consulta su pedido.',
-  labels:['Agente IA','Consulta','Preferencias','Recomendación','Comparar','Carrito','Checkout','Postventa','Ejecutivo','Reasignar','Entrega'],
+  labels:['Agente IA','Consulta','Preferencias','Recomendación','Seguimiento','Carrito','Checkout','Postventa','Ejecutivo','Reasignar','Entrega'],
   preview:['Busco una cafetera de cápsulas.','Aura Pro · Carrito','Aura Pro · Enlace de pago enviado','Pedido #1087 · En preparación','Pedido #1087 · Solicita un ejecutivo.'],
   question:'Somos cuatro en casa. ¿Qué cafetera me recomiendas?',
   reply:'Juan, ¿cuántos cafés preparan al día entre los cuatro?',
@@ -336,7 +336,7 @@ function shoppingMessages(key='ecommerce'){
  if(assisted)html+=user(2,'Somos ocho y la usamos todas las mañanas.','10:32')+tool+
   ai(3,'Para ocho personas te recomiendo la Aura Pro. Su depósito de un litro permite preparar más cafés antes de rellenarlo.','10:33');
  else if(sale)html+=user(2,'Unos seis. Idealmente, sin tener que rellenar el depósito a cada rato.','10:32')+tool+
-  ai(3,'Para seis cafés al día, te recomiendo la Aura Pro. Con su depósito de un litro, tendrás que rellenarlo menos.','10:33');
+  ai(3,'Para seis cafés al día, te recomiendo la Aura Pro. Te dejo los dos modelos para que compares.','10:33');
  if(s.cards){
   html+=`<div class="br-shopping-carousel" data-demo-show="${visibleFrom(3)}" data-shopping-turn="3"><div class="br-shopping-products">${s.cards.map(([tag,name,desc,value],i)=>`<article><div class="br-shopping-product-art">${art(i)}<small>${tag}</small></div><b>${name}</b><span>${desc}</span><strong>${value}</strong></article>`).join('')}</div><small>Catálogo de ejemplo</small></div>`;
  }else{
@@ -355,11 +355,12 @@ function shoppingMessages(key='ecommerce'){
   '<div class="br-shopping-handoff-note" data-demo-show="9,10" data-shopping-turn="9">✓ Tomás · Ventas<br><small>Cotización #2048 · 1 Aura Pro · <span data-delivery-value></span><br>Juan Pérez · juan@example.com · RUT ••.•••.•••-K</small></div>'+
   bubble(10,false,'Hola, Juan. Ya tengo la cotización #2048. ¿Confirmamos la compra de tu Aura Pro?','10:36','','Tomás · Ventas');
  if(sale)return html+
-  ai(4,'¿Te preparo el carrito con la Aura Pro?','10:33')+
-  user(5,'Quiero una Aura Pro. ¿Cómo pago?','10:33')+
+  ai(4,'<span class="br-followup-label"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>Seguimiento de la IA · 10 min después</span>'+
+   'Juan, para esos seis cafés diarios, la Aura Pro te ahorra recargas. Su depósito tiene 400 ml más que el de la Mini. ¿Te preparo el carrito con la Pro?','10:43','data-sale-followup')+
+  user(5,'Quiero una Aura Pro. ¿Cómo pago?','10:44')+
   card(5,'Carrito creado · 1 producto','Cafetera Aura Pro × 1','Retiro en tienda · Sin costo','Total $84.990')+
   ai(6,'Listo, Juan. Te dejo el enlace para pagar tu Aura Pro.'+
-   '<span class="br-checkout-link"><b>Ir al checkout ↗</b><span>tienda.example/checkout/aura-pro</span></span>','10:34')+
+   '<span class="br-checkout-link"><b>Ir al checkout ↗</b><span>tienda.example/checkout/aura-pro</span></span>','10:44')+
   user(7,'Hola, ¿cómo va mi pedido #1087?','11:10')+
   '<div class="br-studio-tool" data-demo-show="7" data-order-lookup><b data-studio-query-pending>Consultando el pedido #1087…</b><b data-studio-query-result>Pedido encontrado</b></div>'+
   ai(7,'Martín, tu pedido #1087 está en preparación. Podrás retirarlo el sábado en tienda.','11:11','data-studio-query-result')+
@@ -1184,7 +1185,7 @@ function createShoppingDemo(node){
     add(i+2,0,first);add(i+2,1,last);
    });
   }else if(sale){
-   [[3600,1200],[5200,2000],[2200,2700],[2600,1900]].forEach(([first,last],i)=>{
+   [[3600,1200],[5200,2000],[2800,8000],[2600,1900]].forEach(([first,last],i)=>{
     add(i+2,0,first);add(i+2,1,last);
    });
    for(let n=0;n<=fieldLength;n++)add(6,n,46);
