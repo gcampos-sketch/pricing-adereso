@@ -68,7 +68,7 @@ export function ClientCommandCenter({ groups, filter, onFilter, asOf }: {
   </section>;
 }
 
-export function CompanySentimentBadge({ value, prefix = true }: { value?: string | null; prefix?: boolean }) {
+export function CompanySentimentBadge({ value, prefix = true }: { value?: string | null | undefined; prefix?: boolean }) {
   const { label, tone } = companySentimentIndicator(value);
   return <small className="cp-sentiment-chip" data-sentiment-tone={tone} title="Último sentimiento válido registrado en HubSpot · Diio (no equivale a salud de la cuenta)">{prefix ? 'Sentimiento Diio · ' : ''}{label}</small>;
 }
