@@ -31,6 +31,7 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/dashboard-sales/.output ./.output
 COPY --from=build --chown=node:node /app/private-hub ./private-hub
 COPY --chown=node:node dashboard-sales/scripts/diio/sync.mjs ./diio-sync.mjs
+COPY --chown=node:node dashboard-sales/scripts/diio/sentiment.mjs ./sentiment.mjs
 COPY --from=build --chown=node:node /app/dashboard-sales/diio-meetings.mjs ./diio-meetings.mjs
 USER node
 EXPOSE 3000
