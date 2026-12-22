@@ -387,7 +387,7 @@ function walkthrough(product,title,steps){
  <nav class="br-dd-tabs" role="tablist" aria-label="Explorar Adereso ${product}">${steps.map(([label],i)=>`<button type="button" role="tab" id="${id}-tab-${i}" aria-controls="${id}-panel-${i}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${label}</button>`).join('')}</nav>
  <div class="br-dd-body">${steps.map(([,heading,copy,example],i)=>`<section role="tabpanel" tabindex="0" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" ${i?'hidden':''}><div class="br-dd-section-title"><h3>${heading}</h3><p>${copy}</p></div><blockquote>${example}</blockquote></section>`).join('')}</div></dialog>`;
 }
-function studioDetailsMarkup(){
+const integrationMark=(()=>{
  // Row order in studio-integrations.webp. Product icons from brand sites,
  // Iconify Logos and Simple Icons (Magento and Dynamics 365).
  const brands=[
@@ -406,11 +406,13 @@ function studioDetailsMarkup(){
   web:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M2 12h20M12 2Q4 12 12 22Q20 12 12 2',
   text:'M4 5h16v3M12 5v14m-4 0h8'
  };
- const mark=key=>{
+ return key=>{
   const index=brands.indexOf(key);
   if(index>=0)return `<i class="br-sd-mark br-sd-brand" aria-hidden="true" data-brand="${key}" style="background-position:${index%8*100/7}% ${Math.floor(index/8)*100/6}%"></i>`;
   return `<i class="br-sd-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21"><path fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" d="${lines[key]}"/></svg></i>`;
  };
+})();
+function studioDetailsMarkup(){
  const sources=[
   ['file','Archivos','Sube documentos PDF, Word o Excel.','¿Cuándo puedo retirar mi compra?','Puedes retirarla de lunes a sábado.','Política de retiro.pdf'],
   ['googledrive','Google Drive','Selecciona archivos o carpetas y sincroniza los cambios.','¿Qué incluye la cafetera?','La caja incluye la cafetera y un paquete de diez cápsulas.','Ficha de la Aura Pro · Google Drive'],
@@ -568,7 +570,7 @@ function studioDetailsMarkup(){
  ${panel('knowledge','Base de conocimiento','Elige una fuente para ver cómo la usa el agente al responder.',`
   <div class="br-sd-grid">
    <div class="br-sd-choices" role="group" aria-label="Fuentes de conocimiento">
-    ${sources.map(([key,name,detail],i)=>`<button type="button" class="br-sd-source" data-studio-source="${key}" aria-pressed="${!i}">${mark(key)}<span><b>${name}</b>${detail}</span></button>`).join('')}
+    ${sources.map(([key,name,detail],i)=>`<button type="button" class="br-sd-source" data-studio-source="${key}" aria-pressed="${!i}">${integrationMark(key)}<span><b>${name}</b>${detail}</span></button>`).join('')}
    </div>
    <article class="br-sd-widget br-sd-preview"><small>EJEMPLO DE RESPUESTA</small>
     <div aria-live="polite">${sources.map(([key,,,question,answer,ref],i)=>`<div data-studio-source-answer="${key}" ${i?'hidden':''}><h4>${question}</h4><div class="br-sd-answer">${answer}<small>Fuente · ${ref}</small></div></div>`).join('')}</div>
@@ -586,7 +588,7 @@ function studioDetailsMarkup(){
    <input type="search" data-sd-search aria-label="Buscar integraciones" placeholder="Buscar integraciones">
   </div>
   ${catalog.map(([group,items],i)=>`<div class="br-sd-group" data-sd-group="${i+1}"><h4>${group}</h4><div class="br-sd-grid">
-   ${items.map(([name,key,detail])=>`<article class="br-sd-connector">${mark(key)}<div><b>${name}</b><p>${detail}</p></div></article>`).join('')}
+   ${items.map(([name,key,detail])=>`<article class="br-sd-connector">${integrationMark(key)}<div><b>${name}</b><p>${detail}</p></div></article>`).join('')}
   </div></div>`).join('')}
   <p data-sd-empty role="status" hidden>Sin resultados. Prueba con otro nombre o selecciona Todas.</p>
   <p class="br-sd-custom">¿Usas otro sistema? Puedes configurar herramientas HTTP y webhooks. Las consultas SQL dependen del plan y los permisos.</p>`)}
@@ -645,14 +647,14 @@ ${[['1,2,3,4,5,6,7,8,9','1','J','Juan','¿Puedo retirarla el domingo?','1042','w
 <section class="br-ticket-facts" data-demo-show="0,1,2,3,4,10,11,12,13"><header>Datos del cliente</header>
 <dl class="br-client-details"><dt>Nombre</dt><dd>Juan Pérez</dd><dt>Teléfono</dt><dd>+56 9 •••• 1042</dd><dt>Correo</dt><dd>juan@example.com</dd></dl>
 <header>Tipificación del ticket</header><div class="br-human-tags" data-demo-show="13"><b>Retiro en tienda</b><b>Cambio de fecha</b></div><dl class="br-human-fields"><div><dt>Producto</dt><dd><span data-demo-show="0,1,2,3,4,10,11,12" class="br-field-pending">Por completar</span><span data-demo-show="13" data-human-value>Cafetera Aura</span></dd></div><div><dt>Número de pedido</dt><dd><span data-demo-show="0,1,2,3,4,10,11,12" class="br-field-pending">Por completar</span><span data-demo-show="13" data-human-value>#1061</span></dd></div><div><dt>Motivo de contacto</dt><dd><span data-demo-show="0,1,2,3,4,10,11,12" class="br-field-pending">Por completar</span><span data-demo-show="13" data-human-value>Cambiar fecha de retiro</span></dd></div><div><dt>Resumen de atención</dt><dd><span data-demo-show="0,1,2,3,4,10,11,12" class="br-field-pending">Por completar</span><span data-demo-show="13" data-human-value>Sofía confirmó el cambio de retiro del sábado al domingo.</span></dd></div></dl>
-<div class="br-crm-note" data-demo-show="13">Integra Desk con tu CRM<div class="br-crm-brands"><!-- Simple Icons 13.21.0, CC0 -->
-<b><svg viewBox="0 0 24 24" width="18" height="18" fill="#ff7a59" aria-hidden="true"><path d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"/></svg>HubSpot</b>
-<b><svg viewBox="0 0 24 24" width="18" height="18" fill="#19b5f1" aria-hidden="true"><path d="M10.006 5.415a4.195 4.195 0 013.045-1.306c1.56 0 2.954.9 3.69 2.205.63-.3 1.35-.45 2.1-.45 2.85 0 5.159 2.34 5.159 5.22s-2.31 5.22-5.176 5.22c-.345 0-.69-.044-1.02-.104a3.75 3.75 0 01-3.3 1.95c-.6 0-1.155-.15-1.65-.375A4.314 4.314 0 018.88 20.4a4.302 4.302 0 01-4.05-2.82c-.27.062-.54.076-.825.076-2.204 0-4.005-1.8-4.005-4.05 0-1.5.811-2.805 2.01-3.51-.255-.57-.39-1.2-.39-1.846 0-2.58 2.1-4.65 4.65-4.65 1.53 0 2.85.705 3.72 1.8"/></svg>Salesforce</b>
+<div class="br-crm-note" data-demo-show="13">Integra Desk con tu CRM<div class="br-crm-brands">
+<b>${integrationMark('hubspot')}HubSpot</b>
+<b>${integrationMark('salesforce')}Salesforce</b>
 <span>y otros</span></div></div></section>
 <section data-demo-show="14"><header>Pedidos de Juan</header>
 <div class="br-store-link">
  <div class="br-store-route">
-  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l2 15H2Z" fill="#99c752"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#99c752" stroke-width="2"/><path d="M15 12c-5-2-7 1-3 3s1 4-3 2" stroke="#142810" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>Shopify</span>
+  <span>${integrationMark('shopify')}Shopify</span>
   <span class="br-store-path" aria-hidden="true"><i></i><i></i></span>
   <span>${icon('inbox')} Desk</span>
  </div>
