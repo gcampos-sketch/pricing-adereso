@@ -232,7 +232,7 @@ export async function runMeetingCycle({
   owners,
   verifyDeals,
   clock = Date.now,
-  budgetMs = 80_000,
+  budgetMs = 220_000,
 }: Dependencies) {
   const startTime = clock(),
     previous = await store.latest();
@@ -269,7 +269,7 @@ export async function runMeetingCycle({
     await store.checkpoint(state);
   }
   let processed = 0;
-  while (state.next < state.inventory.length && processed < 100 && clock() - startTime < budgetMs) {
+  while (state.next < state.inventory.length && processed < 250 && clock() - startTime < budgetMs) {
     const row = state.inventory[state.next]!;
     try {
       state.proofs.push(await readNativeMeeting(read, row, new Date(clock()).toISOString()));

@@ -263,3 +263,66 @@ test("a newer native Diio edition also restarts an older completed checkpoint in
   expect(c.getState().restartRequested).toBe(true);
   expect((await runMeetingCycle(options)).state).toBe("published");
 });
+test("cold backfill respects both the 250-detail cap and 220-second tick budget without publishing partial evidence", async () => {
+  const entries = Array.from({ length: 251 }, (_, index) => ({
+    id: `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`,
+    scheduled_at: scheduledAt,
+  }));
+  const makeRead = (advance: () => void) => async (path: string) => {
+    if (path.startsWith("/v1/meetings?")) {
+      const start = Number(new URLSearchParams(path.split("?")[1]).get("cursor") || "0");
+      return {
+        meetings: entries.slice(start, start + 100),
+        next_cursor: start + 100 < entries.length ? String(start + 100) : null,
+      };
+    }
+    advance();
+    if (path.startsWith("/v1/meetings/")) {
+      const suffix = path.slice(-12);
+      return {
+        name: "Reunión",
+        scheduled_at: scheduledAt,
+        last_transcript_id: `22222222-2222-4222-8222-${suffix}`,
+        analyzed_status: "finished",
+        participants: [],
+      };
+    }
+    const transcriptId = new URLSearchParams(path.split("?")[1]).get("transcript_id")!;
+    return {
+      id: `33333333-3333-4333-8333-${transcriptId.slice(-12)}`,
+      transcript_id: transcriptId,
+      status: "finished",
+      playbook: proof().analysis!.playbook,
+    };
+  };
+  const capped = cycle();
+  const first = await runMeetingCycle({
+    ...capped,
+    read: makeRead(() => {}),
+    owners: async () => [],
+    verifyDeals: async () => {
+      throw Error("partial cycle must not publish");
+    },
+    clock: () => Date.parse(now),
+  });
+  expect(first.state).toBe("pending");
+  expect(capped.getState().next).toBe(250);
+  expect(capped.insertions).toHaveLength(0);
+  const bounded = cycle();
+  let time = Date.parse(now);
+  const second = await runMeetingCycle({
+    ...bounded,
+    read: makeRead(() => {
+      time += 1000;
+    }),
+    owners: async () => [],
+    verifyDeals: async () => {
+      throw Error("partial cycle must not publish");
+    },
+    clock: () => time,
+  });
+  expect(second.state).toBe("pending");
+  expect(bounded.getState().next).toBe(110);
+  expect(time - Date.parse(now)).toBe(220_000);
+  expect(bounded.insertions).toHaveLength(0);
+});
