@@ -41,7 +41,7 @@ import {
 import type { PulseReport } from "@/lib/pulse-types";
 import { unpackReport } from '@/lib/report-wire';
 import { supabase } from "@/integrations/supabase/client";
-import { isPulseReportView, pulseSectionForView, useReportView } from '@/lib/report-navigation';
+import { isPulseReportView, pulseSectionForView, reportLoadingMessage, useReportView } from '@/lib/report-navigation';
 
 /**
  * Cada reporte tiene dos consultas: la copia guardada (respuesta inmediata) y
@@ -182,9 +182,6 @@ function IndexRoute() {
   );
 }
 
-type View = ReportView;
-
-
 function ago(iso: string | undefined) {
   if (!iso) return undefined;
   const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
@@ -205,7 +202,7 @@ function DashboardEntry({ embedded }: { embedded: boolean }) {
     retry: false,
     refetchOnWindowFocus: true,
   });
-  if (entry.isPending) return <HubLoading message="Preparando tu dashboard" />;
+  if (entry.isPending) return <HubLoading message="Identificando tu vista inicial" />;
   return <Index embedded={embedded} defaultView={entry.data?.defaultView ?? 'comercial'} canViewCommissions={entry.data?.canViewCommissions === true && !entry.isError} />;
 }
 
@@ -402,19 +399,9 @@ function Index({ embedded = false, defaultView = 'comercial', canViewCommissions
   }, [pulse.data]);
   useRegisterRefresh(active.refetch, active.isRefreshing, activeMrr);
 
-  const loadingMessages: Record<View, string> = {
-    comercial: 'Consultando pipeline comercial', proyectos: 'Consultando proyectos', embudo: 'Consultando el embudo comercial',
-    partners: 'Consultando datos de Partners', equipo: 'Consultando resultados del equipo', crecimiento: 'Consultando crecimiento', comisiones: 'Consultando hitos de comisión',
-    simulador: 'Preparando datos del simulador', perdidos: 'Consultando negocios perdidos', calidad: 'Consultando calidad comercial',
-    contactabilidad: 'Consultando actividad comercial en HubSpot',
-    diagnostico: 'Consultando las ediciones del diagnóstico comercial',
-    'avance-clientes': 'Consultando proyectos e incidencias de clientes',
-    'perfil-pipeline': 'Preparando perfil del pipeline',
-    actividades: 'Preparando actividades por deal', scenarios: 'Preparando escenarios guardados', pipeline: 'Preparando pipeline y reuniones', forecast: 'Preparando forecast y prioridades', conversion: 'Preparando resultados y conversión',
-  };
   const reportPhase = useReportPhase(`pulse-report-${pulseRole.toLowerCase()}`);
   const pulseView = isPulseReportView(view);
-  const loadingMessage = pulseView && !active.data && reportPhase ? reportPhase : loadingMessages[view];
+  const loadingMessage = reportLoadingMessage(view, pulseView && !active.data ? reportPhase : undefined);
   useSharedReportLoading(!active.data && !active.error, !!active.data, loadingMessage);
 
   const stamp = active.data ? ago(active.data.generatedAt) : undefined;

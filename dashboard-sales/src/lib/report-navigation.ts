@@ -2,6 +2,34 @@ import { useCallback, useEffect, useState } from 'react';
 
 export const REPORT_VIEWS = ['comercial', 'proyectos', 'avance-clientes', 'partners', 'equipo', 'crecimiento', 'comisiones', 'simulador', 'embudo', 'perdidos', 'calidad', 'diagnostico', 'pipeline', 'perfil-pipeline', 'contactabilidad', 'actividades', 'forecast', 'conversion', 'scenarios'] as const;
 export type ReportView = typeof REPORT_VIEWS[number];
+/** Keep the destination visible even while shared Pulse reports advance through server phases. */
+const REPORT_LOADING_LABELS: Record<ReportView, string> = {
+  comercial: 'vista general del pipeline',
+  proyectos: 'proyectos en curso',
+  'avance-clientes': 'clientes',
+  partners: 'negocios de partners',
+  equipo: 'rendimiento del equipo',
+  crecimiento: 'expansión y venta nueva',
+  comisiones: 'comisiones',
+  simulador: 'simulador de cumplimiento de cuota',
+  embudo: 'simulador de pipeline comercial',
+  perdidos: 'negocios perdidos',
+  calidad: 'calidad comercial',
+  diagnostico: 'diagnóstico comercial',
+  pipeline: 'generación de pipeline',
+  'perfil-pipeline': 'perfil e ICP',
+  contactabilidad: 'contactabilidad',
+  actividades: 'actividades por deal',
+  forecast: 'forecast y prioridades',
+  conversion: 'conversión del pipeline',
+  scenarios: 'simulaciones de escenarios',
+};
+export function reportLoadingMessage(view: ReportView, phase?: string): string {
+  const destination = `Cargando ${REPORT_LOADING_LABELS[view]}`;
+  const detail = phase?.trim();
+  return detail ? `${destination} · ${detail}` : destination;
+}
+
 const KEY = 'adereso_report_view_v1';
 const DEFAULT_REPORT_VIEW = 'comercial';
 const HUB_DASHBOARD_ENTER = 'adereso:dashboard-enter/v1';

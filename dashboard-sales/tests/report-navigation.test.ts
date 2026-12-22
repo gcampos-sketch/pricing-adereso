@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ACTIVE_IMPLEMENTATIONS_HASH, COMMISSIONS_HASH, canShowReport, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
+import { REPORT_VIEWS, reportLoadingMessage, ACTIVE_IMPLEMENTATIONS_HASH, COMMISSIONS_HASH, canShowReport, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
 import { isPrimaryCustomerSuccess, canViewCommercialCommissions } from '../src/lib/owner-roles';
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 afterEach(() => {
@@ -91,4 +91,15 @@ test('commission access uses an exact active corporate owner with primary AE or 
   expect(canViewCommercialCommissions('unknown@example.test', [ae])).toBe(false);
   expect(canViewCommercialCommissions(ae.email, [{ ...ae, archived: true }])).toBe(false);
   expect(canViewCommercialCommissions(ae.email, [ae, ae])).toBe(false);
+});
+
+
+test('all dashboard destinations have distinct contextual loading text, including the shared Pulse phases', () => {
+  const labels = REPORT_VIEWS.map(view => reportLoadingMessage(view));
+  expect(new Set(labels).size).toBe(REPORT_VIEWS.length);
+  expect(labels.every(label => label.startsWith('Cargando ') && label.length > 'Cargando '.length)).toBe(true);
+  expect(reportLoadingMessage('avance-clientes')).toBe('Cargando clientes');
+  expect(reportLoadingMessage('comisiones', 'Calculando pipeline e indicadores')).toBe('Cargando comisiones · Calculando pipeline e indicadores');
+  expect(reportLoadingMessage('proyectos', 'Revisando MRR y proyectos')).toBe('Cargando proyectos en curso · Revisando MRR y proyectos');
+  expect(reportLoadingMessage('calidad', ' ')).toBe('Cargando calidad comercial');
 });
