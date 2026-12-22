@@ -300,6 +300,7 @@ const studioIndustries={
  }
 };
 const studioFrom=(n,end=10)=>Array.from({length:end+1-n},(_,i)=>n+i).join(',');
+const productArt=(key,i)=>key==='auto'?`<svg viewBox="0 0 220 110" aria-hidden="true"><ellipse cx="110" cy="93" rx="96" ry="5" fill="#15262933"/><path d="${i?'M16 74L22 47L55 33H130L163 54L198 60L206 79L196 85H14Z':'M18 82V61L49 54Q95 12 155 54L193 63L202 82Z'}" fill="${i?'#536978':'#b38761'}"/><path d="${i?'M34 52L59 37H95V53ZM100 37H128L153 54H100Z':'M58 54Q74 39 97 39V54ZM102 39Q126 39 146 54H102Z'}" fill="#25363d"/><path d="M23 62H36M184 67H199M76 77H142" stroke="#faf5dc" stroke-width="3"/>${[51,165].map(x=>`<circle cx="${x}" cy="81" r="16" fill="#20262b"/><circle cx="${x}" cy="81" r="9" fill="#c1c9c6"/><circle cx="${x}" cy="81" r="4" fill="#657377"/>`).join('')}</svg>`:`<svg viewBox="0 0 180 120" aria-hidden="true"><ellipse cx="90" cy="110" rx="49" ry="5" fill="#0003"/><path d="M62 18h50l12 16v68H50V34z" fill="${i?'#7d8582':'#c0c4b5'}"/><rect x="55" y="34" width="64" height="61" rx="6" fill="#222923"/><rect x="60" y="39" width="54" height="18" rx="4" fill="#414c42"/><circle cx="105" cy="48" r="3" fill="#dbd8a4"/><path d="M81 57h12v13H81z" fill="#afb7a7"/><path d="M75 78h27v20H75zM102 81q15-2 11 10h-11" fill="#e9e7d7"/><rect x="50" y="102" width="74" height="5" rx="2" fill="#77836f"/></svg>`;
 function shoppingMessages(key='ecommerce'){
  const s=studioIndustries[key];
  // The second ecommerce ticket has its own message history.
@@ -309,7 +310,7 @@ function shoppingMessages(key='ecommerce'){
  const ai=(n,text,time,attrs)=>bubble(n,false,text,time,attrs);
  const card=(n,label,title,detail,action)=>`<div class="br-studio-receipt" data-demo-show="${visibleFrom(n)}" data-shopping-turn="${n}"><small>${label}</small><strong>${title}</strong><span>${detail}</span><b>${action}</b></div>`;
  const later=(n,label)=>`<div class="br-shopping-timejump" data-demo-show="${visibleFrom(n)}">${label}</div>`;
- const art=i=>key==='auto'?`<svg viewBox="0 0 220 110" aria-hidden="true"><ellipse cx="110" cy="93" rx="96" ry="5" fill="#15262933"/><path d="${i?'M16 74L22 47L55 33H130L163 54L198 60L206 79L196 85H14Z':'M18 82V61L49 54Q95 12 155 54L193 63L202 82Z'}" fill="${i?'#536978':'#b38761'}"/><path d="${i?'M34 52L59 37H95V53ZM100 37H128L153 54H100Z':'M58 54Q74 39 97 39V54ZM102 39Q126 39 146 54H102Z'}" fill="#25363d"/><path d="M23 62H36M184 67H199M76 77H142" stroke="#faf5dc" stroke-width="3"/>${[51,165].map(x=>`<circle cx="${x}" cy="81" r="16" fill="#20262b"/><circle cx="${x}" cy="81" r="9" fill="#c1c9c6"/><circle cx="${x}" cy="81" r="4" fill="#657377"/>`).join('')}</svg>`:`<svg viewBox="0 0 180 120" aria-hidden="true"><ellipse cx="90" cy="110" rx="49" ry="5" fill="#0003"/><path d="M62 18h50l12 16v68H50V34z" fill="${i?'#7d8582':'#c0c4b5'}"/><rect x="55" y="34" width="64" height="61" rx="6" fill="#222923"/><rect x="60" y="39" width="54" height="18" rx="4" fill="#414c42"/><circle cx="105" cy="48" r="3" fill="#dbd8a4"/><path d="M81 57h12v13H81z" fill="#afb7a7"/><path d="M75 78h27v20H75zM102 81q15-2 11 10h-11" fill="#e9e7d7"/><rect x="50" y="102" width="74" height="5" rx="2" fill="#77836f"/></svg>`;
+
  const attachment=(file,detail)=>`<span class="br-studio-file"><b>PDF</b><span>${file}<small>${detail}</small></span></span>`;
  if(key==='hr')return user(0,s.question,'09:10')+
   ai(1,`<span data-shopping-reply>${s.reply}</span><i class="br-shopping-caret" aria-hidden="true"></i>`,'09:10')+
@@ -338,7 +339,7 @@ function shoppingMessages(key='ecommerce'){
  else if(sale)html+=user(2,'Unos seis. Idealmente, sin tener que rellenar el depósito a cada rato.','10:32')+tool+
   ai(3,'Para seis cafés al día, te recomiendo la Aura Pro. Te dejo los dos modelos para que compares.','10:33');
  if(s.cards){
-  html+=`<div class="br-shopping-carousel" data-demo-show="${visibleFrom(3)}" data-shopping-turn="3"><div class="br-shopping-products">${s.cards.map(([tag,name,desc,value],i)=>`<article><div class="br-shopping-product-art">${art(i)}<small>${tag}</small></div><b>${name}</b><span>${desc}</span><strong>${value}</strong></article>`).join('')}</div><small>Catálogo de ejemplo</small></div>`;
+  html+=`<div class="br-shopping-carousel" data-demo-show="${visibleFrom(3)}" data-shopping-turn="3"><div class="br-shopping-products">${s.cards.map(([tag,name,desc,value],i)=>`<article><div class="br-shopping-product-art">${productArt(key,i)}<small>${tag}</small></div><b>${name}</b><span>${desc}</span><strong>${value}</strong></article>`).join('')}</div><small>Catálogo de ejemplo</small></div>`;
  }else{
   html+=card(3,'Primera visita','Evaluación facial','Consulta presencial · 30 minutos','Clínica Las Condes')+ai(4,'La evaluación es solo una consulta. ¿Quieres que busque una hora para ti?','10:33');
  }
@@ -376,6 +377,46 @@ function shoppingMessages(key='ecommerce'){
   later(9,'JUEVES · UN DÍA ANTES')+
   ai(9,'Hola, Juan. Te recuerdo '+s.reminder+' mañana a las '+s.time+' en '+s.place+'. ¿Confirmas tu asistencia?','09:00')+
   user(10,'Sí, ahí estaré. ¡Gracias!','09:03')+ai(10,'¡Perfecto! Tu asistencia quedó confirmada.','09:03');
+}
+function engageMarkup(){
+ const cases=[
+  {name:'Recuperación de carrito',when:'1 hora sin completar la compra',brand:'Casa Aura',time:'10:30',symbol:'M2 3h3l3 13h11l3-9H6M9 20h.01M18 20h.01',art:productArt('ecommerce',1),tone:'#e2c9a4',
+   title:'Tu Aura Pro sigue en el carrito',body:'Juan, guardamos tu cafetera de 1 litro. Puedes retomar la compra donde la dejaste.',actions:[['Retomar compra','Carrito de Juan · Aura Pro · $84.990'],['Tengo una duda','¿En qué te puedo ayudar con la Aura Pro?']]},
+  {name:'Seguimiento de pedido',when:'Al salir a reparto',brand:'Casa Aura',time:'09:15',symbol:'M2 5h12v12H8m-4 0H2V5m12 4h4l4 5v3h-2m-6 0h2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+   title:'Tu pedido va en camino',body:'Martín, tu pedido #1087 salió a reparto. Hoy llegará entre las 14:00 y las 17:00.',actions:[['Seguir mi pedido','Pedido #1087 · En reparto desde las 09:15.'],['Hablar con logística','Sofía de Logística recibe tu consulta sobre el pedido #1087.']]},
+  {name:'Promoción de producto',when:'Al iniciar la oferta',brand:'Casa Aura',time:'12:00',symbol:'M3 3h10l9 9-10 10-9-9ZM8 8h.1',
+   art:productArt('ecommerce',0),tone:'#b7d6c8',title:'20% de descuento en la Aura Mini',body:'Paula, hoy la Aura Mini está a $39.992. Antes $49.990. Oferta válida hasta medianoche.',actions:[['Ver la oferta','Aura Mini · 600 ml · Precio con descuento $39.992'],['Dejar de recibir ofertas','Listo, Paula. Desactivamos las promociones en este ejemplo.']]},
+  {name:'Recordatorio de cita',when:'24 horas antes de la cita',brand:'Clínica Los Andes',time:'16:00',symbol:'M4 5h16v16H4ZM8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4',
+   title:'Tu cita es mañana',body:'Hola, Camila. Te esperamos a las 16:00 en nuestra sede de Las Condes para tu evaluación. ¿Nos confirmas tu asistencia?',actions:[['Confirmar cita','¡Gracias, Camila! Tu cita quedó confirmada.'],['Reagendar','Tenemos cupos el jueves a las 10:00 y a las 15:30. ¿Cuál prefieres?']]},
+  {name:'Recordatorio de test drive',when:'2 horas antes de la prueba',brand:'Ruta Motor',time:'09:00',symbol:'M3 11l3-6h12l3 6v8h-2v-2H5v2H3ZM3 11h18m-15 3h1m10 0h1',art:productArt('auto',1),tone:'#b5c9dd',
+   title:'¿Listo para probar el Sierra?',body:'Diego, tu test drive es hoy a las 11:00 en Ruta Motor Providencia. Recuerda traer tu licencia de conducir.',actions:[['Confirmar asistencia','¡Te esperamos a las 11:00, Diego!'],['Ver ubicación','Ruta Motor · Av. Providencia 1200, Santiago.']]}
+ ];
+ const glyph=c=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${c.symbol}"/></svg>`;
+ return `<article class="br-journey-panel br-desk-reference br-engage" id="br-journey-3">
+ <div class="br-journey-explain"><span class="br-chapter-number">03</span><span class="br-product">ADERESO ENGAGE · CONTACTO PROACTIVO</span>
+ <h3>Elige cuándo escribir.<br><em>Engage envía el mensaje.</em></h3>
+ ${exploreProduct('Engage','send','Audiencias, envíos y respuestas')}</div>
+ <div class="br-live-demo eg-demo" data-br-live-demo="followup" data-demo-step="0">
+  <div class="eg-events"><div class="eg-label">01 · Elige un evento</div>
+   ${cases.map((c,i)=>`<button type="button" data-demo-phase="${i}" aria-pressed="${!i}">${glyph(c)}<span><b>${c.name}</b><small>${c.when}</small></span></button>`).join('')}
+  </div>
+  <div class="eg-route"><div class="eg-label">02 · Canal</div><div class="eg-channels">
+   <span>${channelIcon('whatsapp')}WhatsApp</span><span>${channelIcon('email')}Correo</span>
+  </div></div>
+  <div class="eg-output"><div class="eg-label">03 · Vista previa de WhatsApp</div>
+   <div class="eg-deck">${cases.map((c,i)=>`<section class="eg-chat" aria-label="${c.name}" ${i?'hidden':''}>
+    <header><i>${glyph(c)}</i><span><b>${c.brand}</b><small>Cuenta de empresa</small></span>${channelIcon('whatsapp')}</header>
+    <div class="eg-thread"><span class="eg-day">HOY</span>
+     <div class="eg-message">${c.art?`<div class="eg-media" style="--tone:${c.tone}">${c.art}</div>`:''}
+      <div class="eg-copy"><b>${c.title}</b>${c.body}<time>${c.time}</time></div>
+      ${c.actions.map(([label,result])=>`<button type="button" data-eg-response="${result}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7v-5c5 0 8 1 11 5-1-7-4-10-11-10Z" fill="currentColor"/></svg>${label}</button>`).join('')}
+     </div>
+     <div class="eg-answer" role="status" hidden><span></span><span></span></div>
+    </div></section>`).join('')}
+   </div>
+   <div class="eg-player"><button type="button" data-eg-prev aria-label="Plantilla anterior">‹</button><button type="button" data-demo-replay aria-label="Pausar">Ⅱ</button><span data-eg-count>1 / ${cases.length}</span><button type="button" data-eg-next aria-label="Plantilla siguiente">›</button></div>
+  </div>
+ </div><small class="eg-foot">Ejemplos simulados · Solo para contactos con autorización. En WhatsApp se aplican las reglas de Meta.</small></article>`;
 }
 function exploreProduct(product,symbol,caption){
  const key=product.toLowerCase();
@@ -709,7 +750,7 @@ ${deskAnalytics()}</div></div></div><div class="br-inframe-transport"><nav aria-
 <div class="br-inframe-transport br-studio-transport"><nav aria-label="Capítulos de Studio" data-industry-controls>${studioChapters('ecommerce')}</nav><input type="range" min="0" max="10000" value="0" data-studio-timeline aria-label="Avance de Studio"></div></div>
 <p class="br-shopping-demo-note">Ejemplo ilustrativo con datos ficticios. Las acciones y los recordatorios dependen de las integraciones, los permisos y la configuración del canal.</p></div></div></div></article>
 
-<article class="br-journey-panel" id="br-journey-3"><div class="br-journey-explain"><span class="br-chapter-number">03</span><span class="br-product">ADERESO ENGAGE · CONTACTO PROACTIVO</span><h3>El caso no termina<br><em>cuando el cliente deja de escribir.</em></h3><p>Envía campañas, avisos y recordatorios por WhatsApp según tus reglas y las integraciones acordadas. Si el cliente responde, la conversación vuelve a tu IA o a tu equipo para continuar la atención.</p>${exploreProduct('Engage','send','Audiencias, envíos y respuestas')}</div><div class="br-product-scene br-engage-scene"><div class="br-parallel-case"><small>EJEMPLO · RECORDATORIO DE RETIRO</small><p>Con el retiro confirmado, Juan recibe un recordatorio por WhatsApp. Su respuesta vuelve a la atención.</p></div><div class="br-app-window br-live-demo br-live-followup" data-br-live-demo="followup" data-demo-step="0"><div class="br-app-top"><span class="br-app-symbol">a</span><b>Engage</b><span>Campañas y notificaciones</span><small>Ejemplo ilustrativo</small></div><div class="br-engage-layout"><div class="br-campaign-setup" data-demo-source="1"><small>EL MENSAJE CORRECTO, A TIEMPO</small><h4>Recordatorio de retiro</h4><dl><div><dt>Audiencia</dt><dd>Retiros confirmados</dd></div><div><dt>Cuándo</dt><dd>El día anterior</dd></div><div><dt>Canal</dt><dd>WhatsApp</dd></div><div><dt>Plantilla</dt><dd><span>✓ Aprobada por Meta</span></dd></div></dl><div class="br-template-scope">Contactos con autorización.<br>Reglas y condiciones de Meta aplican.</div></div><div class="br-phone-preview"><span>WhatsApp · Tu empresa</span><div class="br-followup-waiting" data-demo-show="0"><i>◷</i><b>Recordatorio programado</b><span>Retiro confirmado · Juan</span></div><div class="br-demo-bubble br-demo-agent" data-demo-show="1,2" data-demo-target="1">Hola, Juan. Tu retiro está confirmado para mañana a las 11:00. ¿Necesitas cambiarlo?<small>Recordatorio de retiro · Ejemplo</small></div><div class="br-demo-bubble br-demo-customer" data-demo-show="2" data-demo-source="2">¡Confirmado!</div><div class="br-response-return" data-demo-show="2" data-demo-target="2">↩ La respuesta vuelve a tu atención</div></div></div><div class="br-demo-caption"><span data-demo-show="0">El retiro confirmado activa el recordatorio configurado.</span><span data-demo-show="1">Juan recibe el aviso por WhatsApp.</span><span data-demo-show="2">Su respuesta vuelve al mismo flujo de atención.</span></div>${demoControls(['Programa','Envía','Continúa'])}</div><div class="br-scene-result"><i></i> Avisos, confirmaciones y campañas conectados con la atención.</div></div></article>
+${engageMarkup()}
 <article class="br-journey-panel" id="br-journey-4"><div class="br-journey-explain"><span class="br-chapter-number">04</span><span class="br-product">ADERESO EXPERIENCE · SATISFACCIÓN</span><h3>Escucha a tus clientes.<br><em>Decide qué mejorar.</em></h3><p>Recoge la evaluación del cliente después de atenderlo, en el mismo canal. Revisa sus comentarios y compara resultados por departamento, personas y bots para priorizar mejoras.</p>${exploreProduct('Experience','chart','Encuestas, comentarios y resultados')}</div><div class="br-product-scene br-experience-scene"><div class="br-parallel-case"><small>EJEMPLO · ENCUESTA DESPUÉS DE ATENDER</small><p>Juan evalúa la atención recibida. Su respuesta permite revisar cómo fue la experiencia en este caso.</p></div><div class="br-app-window"><div class="br-app-top"><span class="br-app-symbol">a</span><b>Experience</b><span>La voz de tu cliente después de atenderlo</span><small>Ejemplo ilustrativo</small></div><div class="br-experience-layout"><div class="br-survey-preview"><span>ENCUESTA POST-ATENCIÓN</span><h4>Juan, ¿cómo fue<br>tu experiencia?</h4><div class="br-survey-scores"><span>1</span><span>2</span><span>3</span><span>4</span><b>5</b></div><small>Muy mala <i></i> Muy buena</small><p>«Me ayudaron con el retiro y no tuve que explicar todo de nuevo.»</p></div><div class="br-feedback-preview"><small>RESULTADO DE ESTE EJEMPLO</small><strong>5<span>/5</span></strong><b>Juan · Caso #1042</b><span class="br-feedback-label">Atención evaluada</span><div><span>Qué puedes revisar</span><p>Evaluación de personas y bots</p><p>Resultados por departamento</p><p>Comentarios de tus clientes</p></div></div></div></div><div class="br-scene-result"><i></i> Lo aprendido vuelve a tu operación.</div></div></article>
 </div><div class="br-journey-conclusion"><span class="br-kicker">CUATRO PRODUCTOS. UNA SOLA OPERACIÓN.</span><h3>De la primera consulta al seguimiento.<br><em>Tu operación conectada, de punta a punta.</em></h3><div><span>Desk <small>Organiza</small></span><i>→</i><span>Studio <small>Automatiza</small></span><i>→</i><span>Engage <small>Activa</small></span><i>→</i><span>Experience <small>Escucha</small></span></div><p>Recorrido ilustrativo. Canales, permisos, integraciones y reglas se configuran según tu negocio.</p></div>
 <details class="br-agent-deepdive"><summary data-br-track="agents-toggle"><span>¿Cómo se coordinan los agentes de IA?</span><b>Explorar el equipo en acción +</b></summary><p class="br-deepdive-intro">Elige una situación y sigue quién recibe el caso, qué consulta y cuándo entra una persona.</p><div id="br-live-demo" class="br-routing br-swarm"><div class="br-swarm-top"><div><span class="br-kicker"><i></i> EL EQUIPO DETRÁS DE CADA CONVERSACIÓN</span><h2>Especialistas que colaboran.<br><em>Personas que hacen la diferencia.</em></h2></div><span class="br-swarm-demo-label">Demostración visual</span></div><div class="br-mission-tabs" role="group" aria-label="Historias de atención">${swarmMissions.map((m,i)=>`<button type="button" data-br-mission="${i}" aria-pressed="${i===0}"><span>0${i+1}</span>${m.name}</button>`).join('')}</div><div class="br-mission-request"><span data-br-mission-channel></span><b data-br-mission-request></b><span class="br-mission-status"><i></i> Un mismo caso, de punta a punta</span></div><div class="br-transfer-strip"><span data-br-transfer-kind></span><div><b data-br-transfer-from></b><i aria-hidden="true">→</i><strong data-br-transfer-to></strong></div></div><div class="br-swarm-viewport">${swarmGraph()}</div><div class="br-swarm-caption"><div><span class="br-product" data-br-routing-count></span><h3 data-br-routing-title></h3><p data-br-routing-copy></p></div><div class="br-swarm-assignee"><span>AHORA TRABAJA</span><b data-br-swarm-owner></b><small data-br-swarm-action></small><div class="br-voice-subtitle" hidden><span class="br-live"></span> «¿Confirmamos tu reserva para mañana?»</div></div></div><div class="br-swarm-controls"><span>Elige una historia o recorre cada paso.</span><button type="button" data-br-route-prev aria-label="Paso anterior de la demostración">←</button><button type="button" data-br-route-next aria-label="Paso siguiente de la demostración">Siguiente paso →</button><button type="button" data-br-route-replay aria-label="Repetir demostración">↻</button></div><div class="br-team-value"><div><b>∞</b><span><strong>Usuarios humanos ilimitados</strong><small>El precio de Desk crece por conversaciones, no por licencias de tu equipo.</small></span></div><div><b>↗</b><span><strong>La persona correcta para cada caso</strong><small>Asignación por canal, departamento y reglas de disponibilidad o carga.</small></span></div></div><p class="br-swarm-scope">Cada operación se configura según tus casos e integraciones. Voz: sujeta a habilitación del canal y permiso del contacto. Esta demostración no realiza llamadas.</p></div></details></section>
@@ -835,6 +876,7 @@ function setupDeskDetails(){const dialog=section.querySelector('#br-desk-details
 }
 
 function createLiveDemo(node){
+ if(node.classList?.contains('eg-demo'))return createEngageDemo(node);
  if(node.classList?.contains('br-shopping-v2')){createShoppingDemo(node);return;}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),particles=new Set(),lastPhase=Math.max(...Array.from(node.querySelectorAll('[data-demo-phase]'),el=>Number(el.dataset.demoPhase))),hoverDriven=node.dataset.brLiveDemo==='dispatch';let phase=reduce.matches?lastPhase:0,visible=false,focused=true,manual=false,hovering=false,pinned=false,timer=null,resumeTimer=null,intakeEffect=null,timerPhase=-1,timerRemaining=0,timerStarted=0;
  // The range controls the same playback clock, including WAAPI effects within a scene.
@@ -1121,6 +1163,80 @@ function createLiveDemo(node){
  if(hoverDriven){const entryObserver=new IntersectionObserver(entries=>{const entry=entries[0];if(!entry.isIntersecting||entry.intersectionRatio<1||manual||phase!==0||reduce.matches)return;pinned=true;claim();schedule();entryObserver.disconnect();},{threshold:1,rootMargin:'-80px 0px -25% 0px'});entryObserver.observe(node.querySelector('[data-intake-route]')||node);}
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!hoverDriven)clear();schedule();});reduce.addEventListener('change',()=>{clear();if(reduce.matches)paint(lastPhase,false);schedule();});paint(phase,false);
 }
+function createEngageDemo(node){
+ const cards=Array.from(node.querySelectorAll('.eg-chat'));
+ const events=Array.from(node.querySelectorAll('[data-demo-phase]'));
+ const toggle=node.querySelector('[data-demo-replay]');
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const dwell=8000;
+ let index=0,timer=null,remaining=dwell,deadline=0,visible=false,focused=true,paused=reduce.matches,finished=false;
+ function schedule(){
+  if(timer!==null){clearTimeout(timer);timer=null;remaining=Math.max(0,deadline-Date.now());}
+  node.dataset.playing=String(visible&&focused&&!document.hidden&&!paused&&!finished);
+  toggle.textContent=finished?'↻':paused?'▶':'Ⅱ';
+  toggle.setAttribute('aria-label',finished?'Repetir plantillas':paused?'Reproducir plantillas':'Pausar plantillas');
+  if(!visible||!focused||document.hidden||paused||finished)return;
+  deadline=Date.now()+remaining;
+  timer=setTimeout(()=>{
+   timer=null;
+   if(index===cards.length-1){finished=true;schedule();}
+   else show(index+1);
+  },remaining);
+ }
+ function show(next){
+  const backward=next<index;
+  const previous=cards[index];
+  previous.getAnimations?.().forEach(animation=>animation.cancel());
+  if(previous.contains(document.activeElement))events[next].focus({preventScroll:true});
+  previous.hidden=true;
+  index=next;
+  finished=false;
+  node.dataset.demoStep=String(index);
+  const card=cards[index];
+  card.querySelector('.eg-answer').hidden=true;
+  card.querySelectorAll('button').forEach(b=>b.removeAttribute('aria-pressed'));
+  card.hidden=false;
+  events.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+  node.querySelector('[data-eg-count]').textContent=(index+1)+' / '+cards.length;
+  if(!reduce.matches)card.animate?.([
+   {transform:'rotate('+(backward?-6:6)+'deg) translateY(10px)',opacity:.2},
+   {transform:'none',opacity:1}
+  ],{duration:600,easing:'cubic-bezier(.22,.68,.23,1)'});
+  clearTimeout(timer);timer=null;remaining=dwell;schedule();
+ }
+ function claim(){document.dispatchEvent(new CustomEvent('brochure-demo-focus',{detail:node}));}
+ node.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  claim();
+  if(button===toggle){
+   if(finished){paused=false;show(0);}
+   else{paused=!paused;schedule();}
+   return;
+  }
+  paused=true;
+  if(button.hasAttribute('data-eg-response')){
+   const card=cards[index],result=card.querySelector('.eg-answer');
+   card.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   result.firstElementChild.textContent=button.textContent+'  ✓✓';
+   result.lastElementChild.textContent=button.dataset.egResponse;
+   result.hidden=false;
+   schedule();return;
+  }
+  const delta=button.hasAttribute('data-eg-prev')?-1:1;
+  show(button.hasAttribute('data-demo-phase')?Number(button.dataset.demoPhase):(index+delta+cards.length)%cards.length);
+ });
+ document.addEventListener('visibilitychange',schedule);
+ document.addEventListener('brochure-demo-focus',e=>{focused=e.detail===node;schedule();});
+ reduce.addEventListener('change',()=>{paused=true;schedule();});
+ new IntersectionObserver(([entry])=>{
+  visible=entry.intersectionRatio>=.55;
+  if(visible)claim();
+  schedule();
+ },{threshold:[0,.55]}).observe(node.querySelector('.eg-deck'));
+ schedule();
+}
+
 function createShoppingDemo(node){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),summary='Martín solicita cambiar la fecha de retiro del pedido #1087.';
  let industry='ecommerce',scenario=studioIndustries[industry],reply=node.querySelector('[data-shopping-reply]').textContent;
