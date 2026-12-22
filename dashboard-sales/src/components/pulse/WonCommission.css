@@ -218,3 +218,9 @@
 .commission-paid-check { display:inline-flex; align-items:center; gap:.35rem; cursor:pointer; font-size:.75rem; white-space:nowrap; }
 .commission-paid-check input { accent-color:var(--brand); width:16px; height:16px; flex:none; }
 .commission-deal-table tr[data-commission-paid="true"] th a { text-decoration:line-through; color:var(--muted-foreground); }
+
+.commission-period-filters {display:flex; flex-wrap:wrap; align-items:flex-end; gap:.55rem .7rem; margin:.7rem 0 .4rem;}
+.commission-period-filters label {display:grid; gap:.25rem; font-size:.74rem; font-weight:600; color:var(--muted-foreground); min-width:0;}
+.commission-period-filters select {box-sizing:border-box; min-height:36px; min-width:8.25rem; max-width:100%; padding:.42rem .65rem; border:1px solid var(--border-subtle); border-radius:.55rem; background:var(--surface); color:var(--foreground); font:inherit; font-size:.86rem; cursor:pointer;}
+.commission-period-filters select:focus-visible {outline:2px solid var(--brand); outline-offset:2px;}
+@media(max-width:460px){.commission-period-filters label{flex:1 1 8rem;}.commission-period-filters select{width:100%;min-width:0;}}

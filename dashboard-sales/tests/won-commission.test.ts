@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -198,4 +198,33 @@ test("historical factor uses former seller's won deals and never assumes missing
   expect(result["2025-Q4"]?.unknown?.attainment).toBeNull();
   expect(result["2025-Q4"]?.current?.attainment).toBe(0);
   expect(historicalCommissionBases({}, {}, [deal])["2025-Q4"]?.former?.attainment).toBeNull();
+});
+
+test("commission filters default to the actual Coyhaique year and Q even across UTC boundary", () => {
+  const now = Date.parse("2027-01-01T01:00:00Z");
+  expect(defaultCommissionPeriod(now)).toEqual({year:"2026", quarter:"4"});
+  expect(defaultCommissionPeriod(Date.parse("2027-01-01T12:00:00Z"))).toEqual({year:"2027", quarter:"1"});
+  expect(commissionPeriodYears(["2025-Q3", "2027-Q1", "", "invalid"], now, "2024")).toEqual(["2027","2026","2025","2024"]);
+});
+
+test("commission period dropdowns keep exact entry Q, annual history and undated records distinct", () => {
+  const now = Date.parse("2026-12-21T12:00:00Z");
+  const periods = ["2025-Q4", "2026-Q1", "2026-Q4", "2027-Q1"];
+  const initial = defaultCommissionPeriod(now);
+  const exact = commissionPeriodScope(initial);
+  expect(exact.quarter).toBe("2026-Q4");
+  expect(periods.filter(exact.matches)).toEqual(["2026-Q4"]);
+  expect(exact.quotaPeriods(periods)).toEqual(["2026-Q4"]);
+  const annual = commissionPeriodScope(commissionPeriodQuarter(initial, "all"));
+  expect(annual.label).toBe("Año 2026");
+  expect([...periods, ""].filter(annual.matches)).toEqual(["2026-Q1","2026-Q4"]);
+  expect(annual.quotaPeriods(periods)).toEqual(["2026-Q1","2026-Q4"]);
+  const history = commissionPeriodYear(initial, "all", now);
+  expect([...periods, ""].filter(commissionPeriodScope(history).matches)).toEqual([...periods, ""]);
+  const unknown = commissionPeriodQuarter(initial, "unknown");
+  expect(unknown).toEqual({year:"all", quarter:"unknown"});
+  expect([...periods, ""].filter(commissionPeriodScope(unknown).matches)).toEqual([""]);
+  expect(commissionPeriodScope(unknown).quotaPeriods(periods)).toEqual([]);
+  expect(commissionPeriodYear(unknown, "2025", now)).toEqual({year:"2025",quarter:"4"});
+  expect(commissionPeriodYear(initial, "2025", now)).toEqual({year:"2025",quarter:"4"});
 });

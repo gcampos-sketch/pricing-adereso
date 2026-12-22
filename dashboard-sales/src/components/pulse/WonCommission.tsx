@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lucide-react";
 import { classifyQuotaDeal } from "@/lib/quota-eligibility";
 import type { DealDTO, StageJourney } from "@/lib/pulse-types";
-import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionPaidTotals, commissionHistoryDeals, type CommissionBases } from "@/lib/won-commission";
+import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionPaidTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, type CommissionBases } from "@/lib/won-commission";
 import { useVerifiedCommissionArr, useCommissionTarget, useCommissionTargets, useCommissionPayments } from "@/hooks/use-commission-preference";
 import { CommissionDealAmount, CommissionOutlook, commissionQuarter, CommissionHeadline, currencyAmount, eligibilityConfirmed, formatCommissionFactor } from "./CommissionOutlook";
 import { CopySectionButton } from "./CopyControls";
@@ -45,7 +45,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
   stageJourneys: readonly StageJourney[];
   role: RoleFilter;
 }) {
-  const [quarter, setQuarter] = useState<string | null>(null);
+  const [periodFilter, setPeriodFilter] = useState(() => defaultCommissionPeriod(Date.now()));
   const [selection, setSelection] = useState<Readiness>("pending");
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
   const [sort, setSort] = useState<CommissionSort | null>(null);
@@ -59,7 +59,8 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
   const target = draft ?? savedTarget;
   const preview = validCommissionTarget(target) ? commissionNumber(target) : null;
   const stageDates = new Map(stageJourneys.map(({ deal, entered }) => [deal.id, entered["E6.2"]]));
-  const inQuarter = (period: string) => quarter === null || period === quarter;
+  const scope = commissionPeriodScope(periodFilter);
+  const inQuarter = scope.matches;
   const excludedDeals = activeDeals.filter(deal => inQuarter(commissionQuarter(stageDates.get(deal.id))) &&
     !classifyQuotaDeal(deal).counts && !payments.get(deal.id));
   const history = activeDeals.filter(deal => classifyQuotaDeal(deal).counts || payments.get(deal.id))
@@ -73,8 +74,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
     .sort((a, b) => a.unlockedWeight - b.unlockedWeight || a.progress - b.progress || a.deal.closeDateValue.localeCompare(b.deal.closeDateValue));
   const quotaPeriods = Object.keys(commissionBases).filter(period =>
     ownerId === "team" || (commissionBases[period]?.[ownerId]?.quota ?? 0) > 0);
-  const quarters = [...new Set([...quotaPeriods, ...history.map(row => row.period)].filter(Boolean))].sort().reverse();
-  const hasUnknownQuarter = history.some(row => !row.period);
+  const years = commissionPeriodYears([...quotaPeriods, ...activeDeals.map(deal => commissionQuarter(stageDates.get(deal.id)))], Date.now(), periodFilter.year);
   const rows = history.filter(row => inQuarter(row.period));
   const outlookRows = rows.filter(row => row.status !== "paid");
   const readinessRows = {
@@ -123,8 +123,12 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
   } : row.summary));
   const money = (amount: number | null) => amount === null ? "—" : currencyAmount(amount);
   const selectedLabel = readiness.find(item => item.key === selection)?.label;
-  function selectQuarter(next: string | null) {
-    setQuarter(next);
+  function selectYear(next: string) {
+    setPeriodFilter(current => commissionPeriodYear(current, next, Date.now()));
+    setQuickFilter(null);
+  }
+  function selectQuarter(next: string) {
+    setPeriodFilter(current => commissionPeriodQuarter(current, next));
     setQuickFilter(null);
   }
 
@@ -172,17 +176,23 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
         <CopySectionButton />
       </header>
 
-      <div className="commission-detail-filters" role="group" aria-label="Trimestre de comisión según entrada a etapa 6.2">
-        <button type="button" aria-pressed={quarter === null} onClick={() => selectQuarter(null)}>Todos los Q</button>
-        {quarters.map(period => (
-          <button key={period} type="button" aria-pressed={quarter === period} onClick={() => selectQuarter(period)}>{period}</button>
-        ))}
-        {hasUnknownQuarter && (
-          <button type="button" aria-pressed={quarter === ""} onClick={() => selectQuarter("")}>Sin entrada a 6.2</button>
-        )}
+      <div className="commission-period-filters" role="group" aria-label="Periodo de comisión según entrada a etapa 6.2">
+        <label>Año
+          <select value={periodFilter.year} onChange={event => selectYear(event.target.value)}>
+            <option value="all">Todos los años</option>
+            {years.map(year => <option key={year} value={year}>{year}</option>)}
+          </select>
+        </label>
+        <label>Trimestre
+          <select value={periodFilter.quarter} onChange={event => selectQuarter(event.target.value)}>
+            <option value="all">Todos los Q</option>
+            {periodFilter.year !== "all" && ["1", "2", "3", "4"].map(q => <option key={q} value={q}>Q{q}</option>)}
+            <option value="unknown">Sin entrada a 6.2</option>
+          </select>
+        </label>
       </div>
       <CommissionHeadline rows={outlookRows} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner}
-        periods={quarter === null ? quotaPeriods : quarter ? [quarter] : []} quarter={quarter} role={role} draft={draft} setDraft={setDraft}
+        periods={scope.quotaPeriods(quotaPeriods)} quarter={scope.quarter} scopePeriod={scope.label} role={role} draft={draft} setDraft={setDraft}
         paidTotals={paidTotals} onPaidClick={() => selectReadiness("paid")} />
       <div className="commission-detail-filters" role="group" aria-label="Filtrar detalle por estado de comisión">
         {readiness.map(({ key, label }) => (
