@@ -589,7 +589,7 @@ export type ContactTempScope = {
 export type PulseReport = {
   diioCasesVersion?: 1;
   dealHealthVersion?: 1;
-  wonCommissionVersion?: 1 | 2 | 3 | 4 | 5;
+  wonCommissionVersion?: 1 | 2 | 3 | 4 | 5 | 6;
   adoboQualityVersion?: "adobo-quality/v1";
   /** Global executive cards, independent of the report's selected role. */
   executiveStrip?: import('./executive-strip').ExecutiveStrip;

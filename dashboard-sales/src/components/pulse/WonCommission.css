@@ -266,3 +266,8 @@
 }
 .commission-deal-table thead > tr > th:first-child { z-index: 4; background: color-mix(in oklab, var(--surface) 92%, black); }
 .commission-deal-table tbody > tr:hover > th[scope="row"]:first-child { background: color-mix(in oklab, var(--surface) 94%, var(--foreground)); }
+
+/* Make the assigned Q and its recorded source visible within the frozen deal cell. */
+.won-commission-detail .commission-period-origin { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem .35rem; }
+.commission-period-badge { display:inline-block; border-radius:.3rem; padding:.12rem .35rem; color:var(--brand); background:color-mix(in srgb,var(--brand) 10%,var(--surface)); font-size:.7rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.commission-fallback-note { color:var(--muted-foreground); font-size:.65rem; }
