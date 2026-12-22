@@ -102,11 +102,13 @@ function companyMetric(properties: Props, key: string) {
   return Number.isFinite(number) && number >= 0 ? number : null;
 }
 
-async function readCompanies(ids: string[]) {
+export async function readCompanies(ids: string[], request = gateway) {
   const companies: (RawDeal & { propertiesWithHistory?: History })[] = [];
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const batch = ids.slice(offset, offset + 100);
-    const page = await gateway<{ results: (RawDeal & { propertiesWithHistory?: History })[]; errors?: unknown[]; numErrors?: number }>(
+  const uniqueIds = [...new Set(ids)];
+  // HubSpot limits a batch requesting property histories to 50 records.
+  for (let offset = 0; offset < uniqueIds.length; offset += 50) {
+    const batch = uniqueIds.slice(offset, offset + 50);
+    const page = await request<{ results: (RawDeal & { propertiesWithHistory?: History })[]; errors?: unknown[]; numErrors?: number }>(
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
@@ -117,7 +119,8 @@ async function readCompanies(ids: string[]) {
       },
     );
     const received = new Set(page.results.map(company => company.id));
-    if (page.errors?.length || page.numErrors || batch.some(id => !received.has(id))) {
+    if (page.errors?.length || page.numErrors || received.size !== page.results.length
+      || received.size !== batch.length || batch.some(id => !received.has(id))) {
       throw Error('HubSpot devolvió una lectura incompleta de las empresas.');
     }
     companies.push(...page.results);
