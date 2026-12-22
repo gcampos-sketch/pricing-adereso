@@ -25,6 +25,22 @@ export function adoboRiskIndicator(risk?: string | null): { label: string; tone:
   return { label, tone };
 }
 
+/** Only the verified HubSpot enum; do not interpret unknown Diio numeric scores. */
+export function companySentimentIndicator(value?: string | null): { label: string; tone: CompanyHealthTone; rank: number | null } {
+  switch (value) {
+    case 'feliz': return { label: 'Feliz', tone: 'ok', rank: 2 };
+    case 'neutro': return { label: 'Neutro', tone: 'warning', rank: 1 };
+    case 'enojado': return { label: 'Enojado', tone: 'critical', rank: 0 };
+    default: return { label: 'Sin dato', tone: 'neutral', rank: null };
+  }
+}
+
+export function compareCompanySentiment(a?: string | null, b?: string | null, descending = false) {
+  const left = companySentimentIndicator(a).rank, right = companySentimentIndicator(b).rank;
+  if (left === null || right === null) return Number(left === null) - Number(right === null);
+  return (descending ? -1 : 1) * (left - right);
+}
+
 const healthOrder: Record<CompanyHealthTone, number> = {
   churn: 0, 'flight-risk': 1, critical: 2, warning: 3, ok: 4, neutral: 5,
 };
