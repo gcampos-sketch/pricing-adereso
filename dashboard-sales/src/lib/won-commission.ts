@@ -222,6 +222,20 @@ export function commissionStatusTotals(rows: readonly { status: ReturnType<typeo
   };
 }
 
+/** Only the signed-contract milestone remains; report full unpaid potential and the distinct locked residual. */
+export function commissionContractOnlyTotals(rows: readonly {
+  status: ReturnType<typeof commissionReadiness>;
+  states: ReturnType<typeof evaluateCommission>["states"];
+  eligible: boolean;
+  summary: Pick<ReturnType<typeof commissionSummary>, "potential" | "pending">;
+}[]) {
+  const population = rows.filter(row => row.status === "pending" && row.eligible &&
+    row.states.firstMrr === "Cumple" && row.states.projectType === "Cumple" && row.states.contract === "Pendiente");
+  const total = commissionStatusTotals(population.map(row => ({ status: row.status, estimate: row.summary.potential }))).total;
+  const locked = commissionStatusTotals(population.map(row => ({ status: row.status, estimate: row.summary.pending }))).total;
+  return { ...total, lockedAmount: locked.amount };
+}
+
 export function commissionPaidTotals(payments: readonly CommissionPayment[]) {
   const available = payments.filter(payment => payment.estimatedAmount !== null);
   return { count: payments.length, amount: available.length ? available.reduce((sum, item) => sum + Math.round(item.estimatedAmount! * 100), 0) / 100 : null, missing: payments.length - available.length };

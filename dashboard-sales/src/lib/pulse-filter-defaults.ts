@@ -27,3 +27,17 @@ export function defaultPulseOwner(
     ? ownerId
     : "team";
 }
+
+/** Use the existing commercial-role roster, including valid historical owners missing from this period. */
+export function commissionOwnerOptions(current: Record<string, string>, history: readonly (readonly [string, string])[]): [string, string][] {
+  return [...new Map([...history, ...Object.entries(current)]).entries()]
+    .filter(([id]) => roleOfOwner(id) !== null)
+    .sort((a, b) => a[1].localeCompare(b[1], "es"));
+}
+
+/** Reject an unavailable or noncommercial owner carried over from another report. */
+export function commissionOwnerSelection(requested: string | null, fallback: string, options: readonly (readonly [string, string])[]): string {
+  const allowed = (id: string) => id === "team" || (roleOfOwner(id) !== null && options.some(([candidate]) => candidate === id));
+  if (requested !== null && allowed(requested)) return requested;
+  return allowed(fallback) ? fallback : "team";
+}
