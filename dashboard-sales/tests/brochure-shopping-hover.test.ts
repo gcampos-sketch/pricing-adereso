@@ -195,6 +195,23 @@ test('the post-sale introduction holds Juan until playback resumes and only then
  expect(c.fields[0].textContent).toBe('Martín');
 });
 
+test('Sofía replies to Martín after the handoff and leaves the new pickup date open for confirmation',()=>{
+ const c=setup(),query=c.node.querySelector;
+ const timings:any[]=[];
+ c.node.querySelector=(q:string)=>q==='[data-executive-reply]'?{animate:(_:unknown,timing:any)=>timings.push(timing)}:query(q);
+ c.visible();c.stageHandlers.pointerenter();c.until(9);
+ expect(timings).toHaveLength(0);
+ c.until(10);
+ expect(timings[0].delay).toBeGreaterThan(780);
+ expect(query('[data-shopping-summary]').textContent).toContain('Falta que Martín confirme');
+ const html=runInNewContext(controller+';shoppingMessages()',{}) as string;
+ const reply=html.slice(html.indexOf('data-executive-reply'));
+ expect(html.indexOf('data-executive-reply')).toBeGreaterThan(html.indexOf('✓ Sofía · Logística'));
+ expect(reply).toContain('Hola, Martín');
+ expect(reply).toContain('pedido #1087 el lunes en vez del sábado?');
+ expect(reply).toContain('Sofía · Logística · 11:13');
+});
+
 test('Juan chooses one Aura Pro before the cart appears and the agent sends the checkout link in chat',()=>{
  const c=setup(),query=c.node.querySelector,cart={hidden:false};
  c.node.querySelector=(s:string)=>s==='.br-studio-receipt[data-shopping-turn="5"]'?cart:query(s);
