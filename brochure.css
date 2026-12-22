@@ -1490,3 +1490,60 @@ button.br-business-case-link:is(:hover,:focus-visible){background:#ffd54014;bord
 }
 @media(prefers-reduced-motion:reduce){.eg-channels:after{animation:none}}
 .br-pdf-export .eg-player,.br-pdf-export .eg-channels:after{display:none}
+
+/* Experience · Encuesta y tendencias */
+.xp-demo{display:grid;grid-template-columns:minmax(300px, .86fr) minmax(390px,1.14fr);align-items:center;gap:clamp(22px,4vw,64px);padding:clamp(18px,3vw,42px);border:1px solid #ffffff14;border-radius:20px;background:radial-gradient(ellipse at 15% 30%,#17342e88,transparent 55%),#0e1216;color:#ecf3f4;font:400 14px/1.45 var(--font-body)}
+.xp-demo *{box-sizing:border-box}
+.xp-demo button{cursor:pointer;background:transparent;border:none;color:inherit;font:inherit;padding:0}
+.xp-demo button:focus-visible{outline:2px solid #ffda70;outline-offset:-2px}
+.xp-demo button:disabled{opacity:.4;cursor:default}
+.xp-preview{width:min(100%,360px);margin:auto}
+.xp-preview .eg-chat header svg{margin:0}
+.xp-chat{padding:18px 20px 26px;background:radial-gradient(#9dc6be15 1px,transparent 1.5px) 0 0/15px 15px}
+.xp-chat .eg-message button{border-top:1px solid #ffffff17;color:#56dcb4}
+.xp-sheet{overflow:hidden;background:#18242b;border-radius:20px 20px 0 0;padding:0 0 18px;box-shadow:0 -10px 30px #0003}
+.xp-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;padding:6px 8px;border-bottom:1px solid #ffffff12;font-weight:600}
+.xp-head button{font-size:26px}
+.xp-head span{font-size:12px;color:#b2c4ca}
+.xp-track{display:flex;transition:transform .55s cubic-bezier(.22,.72,.25,1)}
+.xp-slide{flex:0 0 100%;padding:18px 20px;min-width:0}
+.xp-slide b,.xp-done b{display:block;font-size:17px;font-weight:600;line-height:1.35;min-height:3em}
+.xp-options{display:flex;gap:6px;margin:10px 0 6px}
+.xp-options button{flex:1;min-width:0;border:1px solid #40515a;border-radius:10px;height:44px;font-weight:600;background:#202e36}
+.xp-options button:hover,.xp-options button[aria-pressed=true]{background:#124b40;border-color:#42d0a5}
+.xp-CSAT button{font-size:26px;color:#73868e}
+.xp-CSAT button.xp-lit{color:#ffda70;border-color:#bda454;background:#393729}
+.xp-slide small{display:flex;justify-content:space-between;min-height:18px;color:#adc0c7;font-size:12px}
+.xp-sheet [data-xp-next],.xp-done button{display:block;margin:auto;width:calc(100% - 40px);border-radius:24px;background:#42d79f;color:#052c22;font-weight:600;height:42px}
+.xp-done{display:grid;justify-items:center;align-content:center;gap:10px;min-height:280px;color:#b6c8ce}
+.xp-done b{min-height:0;color:white}
+.xp-done i{border-radius:50%;font:26px/50px sans-serif;width:50px;text-align:center;color:#58edb6;background:#154539}
+.xp-done button{margin-top:16px}
+.xp-preview .eg-player{margin-top:12px;color:#becbd0}
+.xp-preview .eg-player button{width:34px;height:34px;border-radius:50%;background:#1a272d;border:1px solid #ffffff24}
+.xp-dashboard{padding:18px;border-radius:18px;border:1px solid #ffffff18;background:#141b21}
+.xp-dashboard header,.xp-sub,.xp-chart div{display:flex;align-items:center;justify-content:space-between}
+.xp-dashboard header b{display:flex;align-items:center;gap:8px;font:500 19px var(--font-head)}
+.xp-dashboard header small,.xp-sub{color:#b1c0ca;font-size:12px}
+.xp-sub{margin:18px 0 10px}
+.xp-metric{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:12px;margin-top:10px;padding:14px;background:#1b242c;border:1px solid #ffffff0d;border-radius:12px;transition:border-color .4s,background .4s}
+.xp-current{border-color:var(--accent);background:#202d34}
+.xp-metric b,.xp-chart{color:var(--accent)}
+.xp-metric small{display:block;color:#bfccd2;font-size:12px}
+.xp-metric strong{display:inline-block;margin:5px 7px 0 0;font:500 28px var(--font-head)}
+.xp-metric strong small{display:inline}
+.xp-change{white-space:nowrap;color:var(--accent);font-size:12px}
+.xp-chart svg{display:block;width:95%;margin:auto}
+.xp-chart div{font-size:10px;color:#acbdc6}
+@media(max-width:960px){
+ .xp-demo{grid-template-columns:1fr;padding:18px 10px}
+ .xp-dashboard{width:min(100%,550px);margin:auto;padding:12px}
+}
+@media(max-width:480px){
+ .xp-metric{grid-template-columns:1fr;padding:12px;gap:4px}
+ .xp-chart svg{max-height:76px;width:100%}
+ .xp-chart{width:min(100%,280px);margin:auto}
+ .xp-dashboard header small,.xp-sub{font-size:10px}
+ .xp-slide{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.xp-track,.xp-metric{transition:none}}
