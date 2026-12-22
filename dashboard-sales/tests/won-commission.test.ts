@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionStatusTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -227,4 +227,22 @@ test("commission period dropdowns keep exact entry Q, annual history and undated
   expect(commissionPeriodScope(unknown).quotaPeriods(periods)).toEqual([]);
   expect(commissionPeriodYear(unknown, "2025", now)).toEqual({year:"2025",quarter:"4"});
   expect(commissionPeriodYear(initial, "2025", now)).toEqual({year:"2025",quarter:"4"});
+});
+
+test("clickable commission states sum the same deal estimates and retain unknown amounts", () => {
+  const rows = [
+    {status:"pending" as const, estimate: 12.34},
+    {status:"pending" as const, estimate:null},
+    {status:"ready" as const, estimate:0},
+    {status:"paid" as const, estimate:25.67},
+    {status:"paid" as const, estimate:null},
+  ];
+  expect(commissionStatusTotals(rows)).toEqual({
+    pending:{count:2, amount:12.34, missing:1},
+    ready:{count:1, amount:0, missing:0},
+    total:{count:5, amount:38.01, missing:2},
+    paid:{count:2, amount:25.67, missing:1},
+  });
+  expect(commissionStatusTotals([{status:"pending",estimate:null}]).pending).toEqual({count:1,amount:null,missing:1});
+  expect(commissionStatusTotals([]).total).toEqual({count:0,amount:0,missing:0});
 });

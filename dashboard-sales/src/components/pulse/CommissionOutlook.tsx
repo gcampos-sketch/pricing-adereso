@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Save } from "lucide-react";
+import { Check, ChevronDown, Save } from "lucide-react";
 import { useCommissionTarget, useCommissionTargets } from "@/hooks/use-commission-preference";
 import type { DealDTO } from "@/lib/pulse-types";
 import { classifyQuotaDeal, periodOfDate } from "@/lib/quota-eligibility";
@@ -175,7 +175,7 @@ export const commissionQuarter = (stageEntry?: string) => stageEntry && Number.i
 
 
 /** Summary follows the shared dashboard scope; each seller/quarter is priced independently. */
-export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, quarter, scopePeriod, role, draft, setDraft, paidTotals, onPaidClick }: { rows: QuarterCommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; quarter: string | null; scopePeriod: string; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; paidTotals: { count: number; amount: number | null; missing: number }; onPaidClick: () => void }) {
+export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, quarter, scopePeriod, role, draft, setDraft, paidTotals }: { rows: QuarterCommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; quarter: string | null; scopePeriod: string; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; paidTotals: { count: number; amount: number | null; missing: number } }) {
   const groups = new Map<string, { id: string; name: string; period: string; rows: QuarterCommissionRow[] }>();
   for (const row of rows) {
     const { deal, period } = row;
@@ -238,45 +238,34 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
       <article>
         <h4>{quarter ? `Cumplimiento ${quarter}` : quarter === null && scopePeriod !== "Todos los Q" ? `Cumplimiento ${scopePeriod.toLowerCase()}` : "Cumplimiento histórico con cuota"}</h4>
         <strong>{attainment == null ? "—" : percent(attainment)}</strong>
+        {attainment !== null && <div className="commission-attainment-bar" aria-hidden="true"><span style={{width: `${Math.max(0, Math.min(100, attainment))}%`}} /></div>}
         <small>{basis ? `${money(basis.mrr + basis.otf / 12)} de ${money(basis.quota)} computable` : quarter === "" ? "Sin trimestre asignado" : "Cuota trimestral sin dato"}</small>
-        {selectedBand && <small>Factor del Q <strong className="text-sm">{formatCommissionFactor(selectedBand.factor)}{selectedBand.asterisk && "*"}</strong></small>}
-        {basis && <dl><div><dt>MRR recurrente ganado</dt><dd>{money(basis.mrr)}</dd></div><div><dt>Setup ÷ 12</dt><dd>{money(basis.otf / 12)}</dd></div></dl>}
-      </article>
-      <article>
-        <h4>Tasa efectiva sobre ARR</h4>
-        <strong>{rate === null ? "—" : percent(rate)}</strong>
-        <small>Cada negocio usa la tasa base y factor de su Q de entrada a 6.2. {team ? "Define las tasas en el desglose por comercial." : "Consulta el factor de cada trimestre en el desglose."}</small>
-      </article>
-      <article>
-        <h4>Base ARR estimada</h4>
-        <strong>{money(result.base)}</strong>
-        <small>MRR recurrente × 12; ARR validado reemplaza estimación cuando existe</small>
-        {result.known < rows.length && <small>{result.known} de {rows.length} con base disponible</small>}
+        {selectedBand && <small>Factor del Q <b>{formatCommissionFactor(selectedBand.factor)}{selectedBand.asterisk && "*"}</b></small>}
       </article>
       <article data-highlight="potential">
-        <h4>Pendiente total{partial ? " parcial" : ""}</h4>
+        <h4>Comisión pendiente{partial ? " · parcial" : ""}</h4>
         <strong>{money(result.potential)}</strong>
-        <small>Potencial de los negocios aún no marcados como comisionados</small>
-      </article>
-      <article data-highlight="unlocked">
-        <h4>Desbloqueada estimada{partial ? " parcial" : ""}</h4>
-        <strong>{money(result.unlocked)}</strong>
-        <small>Primer MRR pagado + hitos cumplidos y elegibilidad sin observaciones</small>
-      </article>
-      <article>
-        <h4>Por desbloquear o validar{partial ? " · parcial" : ""}</h4>
-        <strong>{money(result.pending)}</strong>
-        <small>Potencial menos desbloqueada</small>
+        <dl className="commission-pending-breakdown">
+          <div><dt>Desbloqueada estimada</dt><dd data-unlocked="true">{money(result.unlocked)}</dd></div>
+          <div><dt>Por desbloquear o validar</dt><dd>{money(result.pending)}</dd></div>
+        </dl>
+        <small>Estimación comercial, no liquidación de Finanzas.{partial ? " Hay datos por validar." : ""}</small>
       </article>
       <article data-highlight="paid">
         <h4>Ya comisionado</h4>
         <strong>{paidTotals.count === 0 ? money(0) : money(paidTotals.amount)}</strong>
         <small>{paidTotals.count} negocios marcados · estimación al marcar{paidTotals.missing > 0 ? ` · ${paidTotals.missing} sin monto` : ""}</small>
-        <button type="button" className="cell-button" onClick={onPaidClick}>Ver comisionados</button>
       </article>
     </div>
-    {summaries.some(summary => summary.band?.asterisk) &&
-      <p className="pulse-section-context">* Desde 120% se estima con la tasa base por negocio. Finanzas liquida los aceleradores sobre el excedente.</p>}
-    <p className="pulse-section-context">Cada negocio conserva su factor del trimestre de cierre. {result.verified} de {rows.length} bases validadas manualmente. {result.known < rows.length ? "Faltan bases USD. " : ""}{combined.missingGroups > 0 ? `${combined.missingGroups} grupos comercial/trimestre sin cálculo disponible por tasa, cuota o ARR. ` : ""}Estimación comercial, no liquidación de Finanzas.</p>
+    <details className="commission-secondary-details">
+      <summary>Detalle de cálculo<ChevronDown size={14} aria-hidden="true" /></summary>
+      <dl className="commission-calculation-detail">
+        {basis && <><div><dt>MRR recurrente ganado</dt><dd>{money(basis.mrr)}</dd></div><div><dt>Setup ÷ 12</dt><dd>{money(basis.otf / 12)}</dd></div></>}
+        <div><dt>Tasa efectiva sobre ARR</dt><dd>{rate === null ? "—" : percent(rate)}</dd></div>
+        <div><dt>Base ARR estimada</dt><dd>{money(result.base)}</dd></div>
+      </dl>
+      <p className="pulse-section-context">MRR recurrente × 12; ARR validado reemplaza estimación cuando existe. Cada negocio usa la tasa y factor de su Q de entrada a 6.2. {result.verified} de {rows.length} bases validadas manualmente. {result.known < rows.length ? `${result.known} de ${rows.length} con base disponible. Faltan bases USD. ` : ""}{combined.missingGroups > 0 ? `${combined.missingGroups} grupos comercial/trimestre sin cálculo disponible por tasa, cuota o ARR. ` : ""}Estimación comercial, no liquidación de Finanzas.</p>
+      {summaries.some(summary => summary.band?.asterisk) && <p className="pulse-section-context">* Desde 120% se estima con la tasa base por negocio. Finanzas liquida los aceleradores sobre el excedente.</p>}
+    </details>
   </section>;
 }

@@ -184,9 +184,7 @@
 .commission-base-save:disabled { opacity:.55; cursor:default; }
 .commission-base-status { color:var(--muted-foreground); font-size:.7rem; align-self:flex-end; padding-bottom:.45rem; }
 @media(max-width:460px){.commission-base-status { flex-basis:100%; padding-bottom:0; }}
-.commission-headline-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.55rem; }
-.commission-headline-grid > article { grid-column:span 3; }
-.commission-headline-grid > article:nth-child(-n+3) { grid-column:span 4; }
+.commission-headline-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
 .commission-headline-grid article { padding:.75rem .9rem; min-width:0; border:1px solid var(--border-subtle); border-radius:.8rem; background:var(--surface); display:flex; flex-direction:column; align-items:flex-start; gap:.35rem; }
 .commission-headline-grid h4 { font-size:.82rem; font-weight:650; margin:0; }
 .commission-headline-grid strong { font-size:clamp(1.25rem,2.25vw,1.85rem); font-weight:650; font-variant-numeric:tabular-nums; line-height:1.12; overflow-wrap:anywhere; }
@@ -199,8 +197,7 @@
 .commission-headline-grid article[data-highlight="potential"] > strong {color:var(--brand);}
 .commission-headline-grid article[data-highlight="unlocked"] > strong {color:var(--success);}
 .commission-headline > .pulse-section-context { margin-top:.5rem; }
-@media(max-width:1050px){.commission-headline-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.commission-headline-grid > article,.commission-headline-grid > article:nth-child(-n+3) {grid-column:span 1;}}
-@media(max-width:460px){.commission-headline-grid {grid-template-columns:1fr;}}
+@media(max-width:729px){.commission-headline-grid {grid-template-columns:1fr;}}
 .commission-detail-filters {display:flex; flex-wrap:wrap; gap:.4rem; margin:.7rem 0 .4rem;}
 .commission-detail-filters button {display:flex; align-items:center; gap:.5rem; font-size:.75rem; padding:.4rem .65rem; border-radius:999px; border:1px solid var(--border-subtle); background:var(--surface); cursor:pointer;}
 .commission-detail-filters button[aria-pressed="true"] {border-color:var(--brand); background:color-mix(in srgb,var(--brand) 10%,var(--surface));}
@@ -224,3 +221,30 @@
 .commission-period-filters select {box-sizing:border-box; min-height:36px; min-width:8.25rem; max-width:100%; padding:.42rem .65rem; border:1px solid var(--border-subtle); border-radius:.55rem; background:var(--surface); color:var(--foreground); font:inherit; font-size:.86rem; cursor:pointer;}
 .commission-period-filters select:focus-visible {outline:2px solid var(--brand); outline-offset:2px;}
 @media(max-width:460px){.commission-period-filters label{flex:1 1 8rem;}.commission-period-filters select{width:100%;min-width:0;}}
+
+.commission-attainment-bar {height:.35rem; border-radius:999px; width:100%; overflow:hidden; background:color-mix(in srgb,var(--brand) 12%,var(--surface));}
+.commission-attainment-bar span {height:100%; display:block; background:var(--brand); border-radius:inherit;}
+.commission-headline-grid .commission-pending-breakdown {margin:.25rem 0; gap:.35rem; font-size:.76rem;}
+.commission-pending-breakdown dd[data-unlocked="true"] {color:var(--success);}
+.commission-status-cards {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.55rem; margin:.6rem 0 .5rem;}
+.commission-status-cards button {min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:.25rem; padding:.65rem .75rem; text-align:left; border:1px solid var(--border-subtle); background:var(--surface); color:var(--foreground); border-radius:.7rem; cursor:pointer; transition:border-color .18s,background .18s;}
+.commission-status-cards button:hover {border-color:var(--brand);}
+.commission-status-cards button[aria-pressed="true"] {border-color:var(--brand);background:color-mix(in srgb,var(--brand) 9%,var(--surface));}
+.commission-status-cards button:focus-visible {outline:2px solid var(--brand);outline-offset:2px;}
+.commission-status-label {font-size:.76rem; font-weight:600; color:var(--muted-foreground);}
+.commission-status-cards .commission-status-count {font-size:1.55rem; line-height:1.1; font-variant-numeric:tabular-nums;}
+.commission-status-amount {font-size:.9rem;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.commission-status-cards button[data-status="ready"] .commission-status-amount {color:var(--success);}
+.commission-status-cards button[aria-pressed="true"] .commission-status-label {color:var(--brand);}
+.commission-status-cards small {font-size:.68rem;color:var(--muted-foreground);margin:0;}
+.commission-visible-count {margin:.35rem 0;}
+.commission-secondary-details {margin:.55rem 0;color:var(--muted-foreground);font-size:.76rem;}
+.commission-secondary-details > summary {display:flex;align-items:center;gap:.35rem;width:fit-content;cursor:pointer;font-weight:600;list-style:none;padding:.15rem 0;}
+.commission-secondary-details > summary::-webkit-details-marker {display:none;}
+.commission-secondary-details[open] > summary svg {transform:rotate(180deg);}
+.commission-secondary-details p {margin:.4rem 0;}
+.commission-secondary-details ul {margin:.35rem 0;padding-inline-start:1.1rem;list-style:disc;}
+.commission-calculation-detail {display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.35rem .85rem;margin:.4rem 0;max-width:60rem;}
+.commission-calculation-detail div {display:flex;justify-content:space-between;gap:.4rem;align-items:baseline;}
+.commission-calculation-detail dd {margin:0;font-variant-numeric:tabular-nums;color:var(--foreground);font-weight:600;}
+@media(max-width:729px){.commission-status-cards {grid-template-columns:repeat(2,minmax(0,1fr));}}
