@@ -259,6 +259,7 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
     </div>
     <details className="commission-secondary-details">
       <summary>Detalle de cálculo<ChevronDown size={14} aria-hidden="true" /></summary>
+      <p className="pulse-section-context">Primer MRR pagado (15%) habilita el pago: Solución suma 5% y contrato firmado de 12 meses o más suma 80%. Sin primer pago, 0% desbloqueado. El trimestre de comisión se determina por la entrada a etapa 6.2.</p>
       <dl className="commission-calculation-detail">
         {basis && <><div><dt>MRR recurrente ganado</dt><dd>{money(basis.mrr)}</dd></div><div><dt>Setup ÷ 12</dt><dd>{money(basis.otf / 12)}</dd></div></>}
         <div><dt>Tasa efectiva sobre ARR</dt><dd>{rate === null ? "—" : percent(rate)}</dd></div>
