@@ -156,7 +156,8 @@
 .commission-milestone { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; padding:4px 7px; border-radius:999px; font-size:11px; color:var(--muted-foreground); background:color-mix(in srgb,currentColor 9%,transparent); }
 .commission-milestone[data-state="Cumple"] { color:var(--success); }
 .commission-milestone[data-state="Pendiente"] { color:var(--danger); }
-.commission-deal-table { table-layout:fixed; min-width:1000px; }
+/* Let the outer table-wrap own scrolling so frozen cells follow that viewport. */
+.commission-deal-table { table-layout:fixed; min-width:1000px; overflow:visible; }
 .commission-deal-table th,.commission-deal-table td { white-space:normal; text-align:left; vertical-align:middle; overflow-wrap:anywhere; }
 .commission-deal-table thead th:first-child { width:clamp(145px, 42vw, 250px); }
 .commission-deal-table th[data-payment-gate="true"] { width:16%; color:var(--brand); }
