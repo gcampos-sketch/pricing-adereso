@@ -101,6 +101,8 @@ export function reconcileCoachingEvents(
       meetings.classificationAuthority !== "diio"
     )
       reason = "Reunión pendiente de cruce con Diio";
+    else if (event.nativeEvidence?.qualification === "classification_conflict")
+      reason = "Clasificación nativa de Diio en conflicto; requiere revisión de origen";
     else if (!day(candidate.date) || day(candidate.date) !== day(event.date))
       reason = "Fecha de reunión ausente o distinta";
     else if (!event.dealIds.includes(candidate.dealId))
