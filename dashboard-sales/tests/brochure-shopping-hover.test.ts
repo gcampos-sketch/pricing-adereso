@@ -208,7 +208,7 @@ test('Juan chooses one Aura Pro before the cart appears and the agent sends the 
  expect(html.indexOf('Carrito creado')).toBeGreaterThan(choice);
  const checkout=html.slice(html.indexOf('data-shopping-turn="6"'),html.indexOf('data-shopping-turn="7"'));
  expect(checkout).toContain('tienda.example/checkout/aura-pro');
- expect(checkout).toContain('Agente IA · 10:34');
+ expect(checkout).toContain('Agente IA · 10:44');
  expect(html).toContain('br-shopping-ai" data-demo-show="6" data-shopping-turn="6"');
 });
 
@@ -271,13 +271,13 @@ test('Juan has reading time, a follow-up and a tailored recommendation before ch
  expect(c.reply.textContent).toBe('');
  c.until(2);expect(c.wait).toBeGreaterThanOrEqual(3500);
  c.until(3);expect(c.wait).toBeGreaterThanOrEqual(5000);
- c.until(4);c.tick();expect(c.wait).toBeGreaterThanOrEqual(2500);
+ c.until(4);c.tick();expect(c.wait).toBeGreaterThanOrEqual(8000);
  c.until(5);expect(c.wait).toBeGreaterThanOrEqual(2500);
  c.until(6);expect(c.node.dataset.juanChat).toBe('true');
  c.until(7);expect(c.node.dataset.juanChat).toBe('false');
  const html=runInNewContext(controller+';shoppingMessages()',{}) as string;
  let last=-1;
- for(const phrase of ['Somos cuatro','¿cuántos cafés','Unos seis','Consultando catálogo','Para seis cafés','br-shopping-carousel','¿Te preparo el carrito','Quiero una Aura Pro','Ir al checkout']){
+ for(const phrase of ['Somos cuatro','¿cuántos cafés','Unos seis','Consultando catálogo','Para seis cafés','br-shopping-carousel','data-sale-followup','Seguimiento de la IA · 10 min después','seis cafés diarios','400 ml más','¿Te preparo el carrito','Agente IA · 10:43','Quiero una Aura Pro','Ir al checkout']){
   const index=html.indexOf(phrase);
   expect(index).toBeGreaterThan(last);last=index;
  }
