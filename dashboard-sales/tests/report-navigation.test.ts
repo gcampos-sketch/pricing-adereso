@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
-import { ACTIVE_IMPLEMENTATIONS_HASH, COMMISSIONS_HASH, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
-import { isPrimaryCustomerSuccess } from '../src/lib/owner-roles';
+import { ACTIVE_IMPLEMENTATIONS_HASH, COMMISSIONS_HASH, canShowReport, readReportView, saveReportView, isPulseReportView, pulseSectionForView, WON_SERVICE_HASH } from '../src/lib/report-navigation';
+import { isPrimaryCustomerSuccess, canViewCommercialCommissions } from '../src/lib/owner-roles';
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
@@ -14,7 +14,7 @@ test('new destinations and existing saved destinations survive a page refresh', 
   }});
   for (const view of ['pipeline', 'perfil-pipeline', 'contactabilidad', 'forecast', 'conversion', 'comercial', 'proyectos', 'comisiones', 'diagnostico'] as const) {
     saveReportView(view);
-    expect(readReportView()).toBe(view);
+    expect(readReportView(false, '', 'comercial', true)).toBe(view);
     expect(readReportView(true)).toBe('comercial');
   }
   values.set('adereso_report_view_v1', 'avance-proyectos');
@@ -45,8 +45,8 @@ test('the won service link opens the overview even when won projects was saved',
 test('commission report reuses the authenticated Pulse report and the shared filters', () => {
   expect(isPulseReportView('comisiones')).toBe(true);
   expect(pulseSectionForView('comisiones')).toBe('comisiones');
-  expect(readReportView(false, COMMISSIONS_HASH)).toBe('comisiones');
-  expect(readReportView(true, COMMISSIONS_HASH)).toBe('comisiones');
+  expect(readReportView(false, COMMISSIONS_HASH, 'comercial', true)).toBe('comisiones');
+  expect(readReportView(true, COMMISSIONS_HASH, 'comercial', true)).toBe('comisiones');
 });
 
 test('CS entry opens Clientes instead of a previously selected report, while explicit links win', () => {
@@ -55,7 +55,7 @@ test('CS entry opens Clientes instead of a previously selected report, while exp
   expect(readReportView(false, '', 'avance-clientes')).toBe('avance-clientes');
   expect(readReportView(false, '', 'comercial')).toBe('pipeline');
   expect(readReportView(true, '', 'comercial')).toBe('comercial');
-  expect(readReportView(true, COMMISSIONS_HASH, 'avance-clientes')).toBe('comisiones');
+  expect(readReportView(true, COMMISSIONS_HASH, 'avance-clientes', true)).toBe('comisiones');
   expect(readReportView(true, ACTIVE_IMPLEMENTATIONS_HASH, 'avance-clientes')).toBe('proyectos');
   expect(readReportView(true, WON_SERVICE_HASH, 'avance-clientes')).toBe('comercial');
 });
@@ -68,4 +68,27 @@ test('only a uniquely matched active owner with primary Customer Success members
   expect(isPrimaryCustomerSuccess('missing@example.test', [primary])).toBe(false);
   expect(isPrimaryCustomerSuccess(primary.email, [{ ...primary, archived: true }])).toBe(false);
   expect(isPrimaryCustomerSuccess(primary.email, [primary, primary])).toBe(false);
+});
+
+test('noncommercial accounts cannot select commissions by saved view or direct link', () => {
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => 'comisiones' } });
+  expect(canShowReport('comisiones', false)).toBe(false);
+  expect(canShowReport('comisiones', true)).toBe(true);
+  expect(canShowReport('avance-clientes', false)).toBe(true);
+  expect(readReportView(false, '', 'comercial', false)).toBe('comercial');
+  expect(readReportView(false, '', 'comercial', true)).toBe('comisiones');
+  expect(readReportView(true, COMMISSIONS_HASH, 'avance-clientes', false)).toBe('avance-clientes');
+  expect(readReportView(false, COMMISSIONS_HASH, 'comercial', false)).toBe('comercial');
+});
+
+test('commission access uses an exact active corporate owner with primary AE or KAM team', () => {
+  const ae = { email: 'ae@example.test', teams: [{ id: '32616415', primary: true }] };
+  const kam = { email: 'kam@example.test', teams: [{ id: '58193908', primary: true }] };
+  const cs = { email: 'cs@example.test', teams: [{ id: '32616421', primary: true }, { id: '32616415', primary: false }] };
+  expect(canViewCommercialCommissions(' AE@example.test ', [ae, kam, cs])).toBe(true);
+  expect(canViewCommercialCommissions(kam.email, [ae, kam, cs])).toBe(true);
+  expect(canViewCommercialCommissions(cs.email, [ae, kam, cs])).toBe(false);
+  expect(canViewCommercialCommissions('unknown@example.test', [ae])).toBe(false);
+  expect(canViewCommercialCommissions(ae.email, [{ ...ae, archived: true }])).toBe(false);
+  expect(canViewCommercialCommissions(ae.email, [ae, ae])).toBe(false);
 });

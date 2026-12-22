@@ -198,18 +198,19 @@ function ago(iso: string | undefined) {
 function DashboardEntry({ embedded }: { embedded: boolean }) {
   const email = useAccountEmail();
   const entry = useQuery({
-    queryKey: ['dashboard-entry-view', email],
+    queryKey: ['dashboard-entry-capabilities/v2', email],
     queryFn: () => getDashboardEntryView(),
     staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
     retry: false,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   });
   if (entry.isPending) return <HubLoading message="Preparando tu dashboard" />;
-  return <Index embedded={embedded} defaultView={entry.data ?? 'comercial'} />;
+  return <Index embedded={embedded} defaultView={entry.data?.defaultView ?? 'comercial'} canViewCommissions={entry.data?.canViewCommissions === true && !entry.isError} />;
 }
 
-function Index({ embedded = false, defaultView = 'comercial' }: { embedded?: boolean; defaultView?: ReportView }) {
-  const [view, setView, sidebarCollapsed, setSidebarCollapsed] = useReportView(embedded, defaultView);
+function Index({ embedded = false, defaultView = 'comercial', canViewCommissions = false }: { embedded?: boolean; defaultView?: ReportView; canViewCommissions?: boolean }) {
+  const [view, setView, sidebarCollapsed, setSidebarCollapsed] = useReportView(embedded, defaultView, canViewCommissions);
   const [simulateOwner, setSimulateOwner] = useState<string | undefined>(undefined);
   /** Rol comercial para todo el tablero: todos (predeterminado), AE o KAM. */
   const [roleFilter, setRoleFilter] = useState<"all" | "AE" | "KAM">("all");
@@ -420,7 +421,7 @@ function Index({ embedded = false, defaultView = 'comercial' }: { embedded?: boo
 
   const tabs = (
     <>
-      <ReportSidebar view={view} onView={setView} collapsed={sidebarCollapsed} onCollapse={() => setSidebarCollapsed((current) => !current)} presentation={embedded ? 'panel' : 'sidebar'} />
+      <ReportSidebar canViewCommissions={canViewCommissions} view={view} onView={setView} collapsed={sidebarCollapsed} onCollapse={() => setSidebarCollapsed((current) => !current)} presentation={embedded ? 'panel' : 'sidebar'} />
       {stamp ? (
         <p className="data-stamp">
           <span className="data-stamp-dot" data-live={active.isRefreshing} aria-hidden="true" />
@@ -541,6 +542,7 @@ function Index({ embedded = false, defaultView = 'comercial' }: { embedded?: boo
       isRefreshing={pulse.isRefreshing}
       tabs={tabs}
       section={pulseSectionForView(view)}
+      canViewCommissions={canViewCommissions}
       onNavigate={setView}
       role={pulseRole}
       onRole={setRoleFilter}

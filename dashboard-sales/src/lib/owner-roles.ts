@@ -40,3 +40,17 @@ export function isPrimaryCustomerSuccess(email: string, owners: readonly {
   const matches = owners.filter(owner => !owner.archived && owner.email?.trim().toLowerCase() === normalized);
   return matches.length === 1 && matches[0]?.teams?.some(team => team.id === CUSTOMER_SUCCESS_TEAM_ID && team.primary === true) === true;
 }
+
+/** Commission navigation is reserved for active primary AE/KAM members.
+ *  The primary team—not secondary membership or a selected report filter—is authoritative.
+ */
+const COMMERCIAL_TEAM_IDS = new Set(["32616415", "58193908"]);
+export function canViewCommercialCommissions(email: string, owners: readonly {
+  email?: string; archived?: boolean; teams?: readonly { id: string; primary?: boolean }[];
+}[]): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+  const matches = owners.filter(owner => !owner.archived && owner.email?.trim().toLowerCase() === normalized);
+  const primary = matches.length === 1 ? matches[0]?.teams?.filter(team => team.primary === true) : undefined;
+  return primary?.length === 1 && COMMERCIAL_TEAM_IDS.has(primary[0]?.id ?? '');
+}

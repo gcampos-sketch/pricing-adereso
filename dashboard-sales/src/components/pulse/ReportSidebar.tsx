@@ -6,7 +6,7 @@ import { DashboardMenu } from "./DashboardMenu";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-import type { ReportView } from '@/lib/report-navigation';
+import { canShowReport, type ReportView } from '@/lib/report-navigation';
 export type { ReportView } from '@/lib/report-navigation';
 
 const groups = [
@@ -43,10 +43,11 @@ function groupForView(view: ReportView) {
   return groups.find((group) => group.children?.some((child) => child.id === view))?.id ?? null;
 }
 
-export function ReportSidebar({ view, onView, collapsed, onCollapse, presentation = 'sidebar' }: {
+export function ReportSidebar({ view, onView, collapsed, onCollapse, presentation = 'sidebar', canViewCommissions = false }: {
   view: ReportView; onView: (view: ReportView) => void; collapsed: boolean; onCollapse: () => void;
-  presentation?: 'sidebar' | 'toolbar' | 'panel';
+  presentation?: 'sidebar' | 'toolbar' | 'panel'; canViewCommissions?: boolean;
 }) {
+  const visibleGroups = groups.map(group => group.children ? { ...group, children: group.children.filter(child => canShowReport(child.id, canViewCommissions)) } : group);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [peekOpen, setPeekOpen] = useState(false);
   const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -104,6 +105,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
   }, [mobileOpen]);
 
   const select = (next: ReportView) => {
+    if (!canShowReport(next, canViewCommissions)) return;
     onView(next);
     setMobileOpen(false);
     setPeekOpen(false);
@@ -138,7 +140,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
         }}>{collapsed && peekOpen ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}</Button>
       </header>
       <nav className="report-subnav-links" aria-label="Vistas del dashboard">
-        {groups.map(group => {
+        {visibleGroups.map(group => {
           const active = group.children ? group.children.some(child => child.id === view) : group.id === view;
           const open = expanded === group.id;
           return <div className="report-subnav-group" key={group.id}>
@@ -168,7 +170,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
   if (presentation === 'toolbar') return <header className="report-toolbar">
     <span className="report-toolbar-label"><BarChart3 aria-hidden="true" />Reportes</span>
     <nav className="report-toolbar-nav" aria-label="Vistas del dashboard">
-      {groups.map(group => {
+      {visibleGroups.map(group => {
         const active = group.children ? group.children.some(child => child.id === view) : view === group.id;
         const item = <Button variant="ghost" className="report-toolbar-item" data-active={active}
           aria-current={!group.children && active ? 'page' : undefined}
@@ -188,7 +190,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
     <label className="report-toolbar-mobile">
       <span className="sr-only">Vista del dashboard</span>
       <select value={view} onChange={event => select(event.target.value as ReportView)}>
-        {groups.map(group => group.children ? <optgroup key={group.id} label={group.label}>
+        {visibleGroups.map(group => group.children ? <optgroup key={group.id} label={group.label}>
           {group.children.map(child => <option key={child.id} value={child.id}>{child.label}</option>)}
         </optgroup> : <option key={group.id} value={group.id}>{group.label}</option>)}
       </select>
@@ -210,7 +212,7 @@ export function ReportSidebar({ view, onView, collapsed, onCollapse, presentatio
       </header>
       <nav className="report-sidebar-nav" aria-label="Vistas del reporte">
         <span className="report-nav-caption">REPORTES</span>
-        {groups.map((group) => {
+        {visibleGroups.map((group) => {
           const active = group.children ? group.children.some((child) => child.id === view) : view === group.id;
           const open = expanded === group.id;
           return <div className="report-nav-group" key={group.id}>
