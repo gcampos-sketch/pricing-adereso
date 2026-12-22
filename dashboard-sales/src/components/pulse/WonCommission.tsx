@@ -5,7 +5,6 @@ import type { DealDTO, StageJourney } from "@/lib/pulse-types";
 import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionPaidTotals, commissionStatusTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, type CommissionBases } from "@/lib/won-commission";
 import { useVerifiedCommissionArr, useCommissionTarget, useCommissionTargets, useCommissionPayments } from "@/hooks/use-commission-preference";
 import { CommissionDealAmount, CommissionOutlook, commissionQuarter, CommissionHeadline, currencyAmount, eligibilityConfirmed, formatCommissionFactor } from "./CommissionOutlook";
-import { CopySectionButton } from "./CopyControls";
 import type { RoleFilter } from "@/lib/owner-roles";
 import "./WonCommission.css";
 
@@ -166,15 +165,9 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
   }
 
   return (
-    <section className="won-commission">
-      <header className="pulse-section-head" data-section-head="">
-        <div>
-          <h2 className="pulse-h2">Comisiones{owner ? ` · ${owner}` : " · Equipo"}</h2>
-          <p className="pulse-section-context">
-            Primer MRR pagado (15%) habilita el pago: Solución suma 5% y contrato firmado de 12 meses o más suma 80%. Sin primer pago, 0% desbloqueado. El trimestre de comisión se determina por la entrada a etapa 6.2.
-          </p>
-        </div>
-        <CopySectionButton />
+    <section className="won-commission" aria-labelledby="commission-page-title">
+      <header className="commission-page-heading">
+        <h1 className="pulse-h1" id="commission-page-title">Comisiones{owner ? ` · ${owner}` : " · Equipo"}</h1>
       </header>
 
       <div className="commission-period-filters" role="group" aria-label="Periodo de comisión según entrada a etapa 6.2">

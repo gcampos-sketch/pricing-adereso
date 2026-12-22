@@ -248,3 +248,7 @@
 .commission-calculation-detail div {display:flex;justify-content:space-between;gap:.4rem;align-items:baseline;}
 .commission-calculation-detail dd {margin:0;font-variant-numeric:tabular-nums;color:var(--foreground);font-weight:600;}
 @media(max-width:729px){.commission-status-cards {grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* The commission destination starts with a standalone page heading, not a report capture section. */
+.commission-page-heading { margin: 0 0 .85rem; }
+.commission-page-heading .pulse-h1 { margin: 0; }
