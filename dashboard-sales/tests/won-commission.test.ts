@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionStatusTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionContractOnlyTotals, commissionStatusTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -245,4 +245,20 @@ test("clickable commission states sum the same deal estimates and retain unknown
   });
   expect(commissionStatusTotals([{status:"pending",estimate:null}]).pending).toEqual({count:1,amount:null,missing:1});
   expect(commissionStatusTotals([]).total).toEqual({count:0,amount:0,missing:0});
+});
+
+
+test("contract-only commission totals count only eligible unpaid deals with payment and solution confirmed, separating total unpaid potential and locked residual", () => {
+  const row = (evidence: typeof complete, pending: number | null, status: "pending" | "ready" | "paid" = "pending", eligible = true) => ({
+    states: evaluateCommission(evidence).states, summary: { pending, potential: pending === null ? null : Math.round(pending / .8 * 100) / 100 }, status, eligible,
+  });
+  const contract = { ...complete, contract: "Elaboración de contrato" };
+  expect(commissionContractOnlyTotals([
+    row(contract, 80.12), row({ ...contract, contract: "Firmado 30 dias" }, 20.32), row(contract, null),
+    row({ ...contract, firstMrr: "4. Factura enviada (MRR)" }, 500),
+    row({ ...contract, projectType: "Piloto" }, 500), row({ ...contract, contract: "Firmado + Anexo Firmado" }, 500),
+    row(contract, 500, "paid"), row(contract, 500, "pending", false), row(complete, 0, "ready"),
+  ])).toEqual({ count: 3, amount: 125.55, missing: 1, lockedAmount: 100.44 });
+  expect(commissionContractOnlyTotals([])).toEqual({ count: 0, amount: 0, missing: 0, lockedAmount: 0 });
+  expect(commissionContractOnlyTotals([row(contract, null)])).toEqual({ count: 1, amount: null, missing: 1, lockedAmount: null });
 });

@@ -175,7 +175,7 @@ export const commissionQuarter = (stageEntry?: string) => stageEntry && Number.i
 
 
 /** Summary follows the shared dashboard scope; each seller/quarter is priced independently. */
-export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, quarter, scopePeriod, role, draft, setDraft, paidTotals }: { rows: QuarterCommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; quarter: string | null; scopePeriod: string; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; paidTotals: { count: number; amount: number | null; missing: number } }) {
+export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, periods, quarter, scopePeriod, role, draft, setDraft, contractOnlyTotals }: { rows: QuarterCommissionRow[]; amounts: Map<string, number | null>; bases: CommissionBases; ownerId: string; owner: string | undefined; periods: string[]; quarter: string | null; scopePeriod: string; role: RoleFilter; draft: string | null; setDraft: (value: string | null) => void; contractOnlyTotals: { count: number; amount: number | null; missing: number; lockedAmount: number | null } }) {
   const groups = new Map<string, { id: string; name: string; period: string; rows: QuarterCommissionRow[] }>();
   for (const row of rows) {
     const { deal, period } = row;
@@ -251,10 +251,11 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
         </dl>
         <small>Estimación comercial, no liquidación de Finanzas.{partial ? " Hay datos por validar." : ""}</small>
       </article>
-      <article data-highlight="paid">
-        <h4>Ya comisionado</h4>
-        <strong>{paidTotals.count === 0 ? money(0) : money(paidTotals.amount)}</strong>
-        <small>{paidTotals.count} negocios marcados · estimación al marcar{paidTotals.missing > 0 ? ` · ${paidTotals.missing} sin monto` : ""}</small>
+      <article data-highlight="contract">
+        <h4>Solo falta contrato{contractOnlyTotals.missing > 0 ? " · parcial" : ""}</h4>
+        <strong>{money(contractOnlyTotals.amount)}</strong>
+        <small>{contractOnlyTotals.count} {contractOnlyTotals.count === 1 ? "negocio" : "negocios"}{contractOnlyTotals.missing > 0 ? ` · ${contractOnlyTotals.missing} sin cálculo` : ""}</small>
+        {contractOnlyTotals.count > 0 && <small>Por desbloquear (80%): {money(contractOnlyTotals.lockedAmount)}</small>}
       </article>
     </div>
     <details className="commission-secondary-details">

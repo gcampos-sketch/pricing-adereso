@@ -158,7 +158,7 @@
 .commission-milestone[data-state="Pendiente"] { color:var(--danger); }
 .commission-deal-table { table-layout:fixed; min-width:1000px; }
 .commission-deal-table th,.commission-deal-table td { white-space:normal; text-align:left; vertical-align:middle; overflow-wrap:anywhere; }
-.commission-deal-table thead th:first-child { width:25%; }
+.commission-deal-table thead th:first-child { width:clamp(145px, 42vw, 250px); }
 .commission-deal-table th[data-payment-gate="true"] { width:16%; color:var(--brand); }
 .commission-deal-table td[data-payment-gate="true"] { background:color-mix(in srgb,var(--brand) 3%,var(--surface)); }
 .commission-deal-table thead .commission-money { width:15%; }
@@ -208,8 +208,8 @@
 .commission-headline-grid .commission-factor-chip > strong {font-size:inherit;line-height:1.3;font-weight:650;overflow-wrap:normal;}
 .commission-headline-formula {font-variant-numeric:tabular-nums;}
 
-.commission-headline-grid article[data-highlight="paid"] { border-color:color-mix(in srgb,var(--brand) 30%,var(--border-subtle)); }
-.commission-headline-grid article[data-highlight="paid"] strong { color:var(--brand); }
+.commission-headline-grid article[data-highlight="contract"] { border-color:color-mix(in srgb,var(--brand) 30%,var(--border-subtle)); }
+.commission-headline-grid article[data-highlight="contract"] strong { color:var(--brand); }
 .commission-deal-table:has(.commission-paid-cell) { min-width:1120px; }
 .commission-deal-table thead .commission-paid-cell { width:8%; }
 .commission-paid-check { display:inline-flex; align-items:center; gap:.35rem; cursor:pointer; font-size:.75rem; white-space:nowrap; }
@@ -252,3 +252,16 @@
 /* The commission destination starts with a standalone page heading, not a report capture section. */
 .commission-page-heading { margin: 0 0 .85rem; }
 .commission-page-heading .pulse-h1 { margin: 0; }
+
+/* Keep the deal identity visible while the milestone cells scroll horizontally. */
+.commission-deal-table thead > tr > th:first-child,
+.commission-deal-table tbody > tr > th[scope="row"]:first-child,
+.commission-deal-table tfoot > tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--border-subtle), 5px 0 9px -6px rgba(0,0,0,.55);
+}
+.commission-deal-table thead > tr > th:first-child { z-index: 4; background: color-mix(in oklab, var(--surface) 92%, black); }
+.commission-deal-table tbody > tr:hover > th[scope="row"]:first-child { background: color-mix(in oklab, var(--surface) 94%, var(--foreground)); }
