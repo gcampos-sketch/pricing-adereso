@@ -483,6 +483,7 @@ export function PulseDashboard({
   onSimulate,
   onNavigate,
   section = "general",
+  canViewCommissions = false,
   role = "all",
   onRole,
 }: {
@@ -493,6 +494,7 @@ export function PulseDashboard({
   onSimulate?: (ownerId: string) => void;
   /** Overview and focused destinations share the same master filter state. */
   section?: PulseSection;
+  canViewCommissions?: boolean;
   onNavigate?: (view: PulseFocusView | "comercial" | "proyectos") => void;
   /** rol comercial: todos (predeterminado), AE o KAM */
   role?: "all" | "AE" | "KAM";
@@ -1576,7 +1578,7 @@ export function PulseDashboard({
           tooltip={`${resultsDateLabel}. Solo ganados elegibles: excluye renovaciones, contracciones y billeteras puras (se ven en «Fuera de la cuota»). Cumplimiento = MRR ganado del periodo + el OTF (pago único) ganado dividido en 12 meses. La barra clara es el MRR y el tramo rayado es el bonus OTF/12; la marca vertical es el 100% de la cuota.`}
           chipLayout="won"
           chips={["E6 POR MOVER", "E6.1 WARNING", "6.2 EN DESARROLLO", "PEND. Q ANT."].flatMap(label => wonChips.filter(chip => chip.label === label))}
-          chipAddon={<CommissionRate chipLabel="F. Com." attainment={selectedPeriods.length === 1 && periodQuota > 0 ? totalAttainmentPct : null} scope={ownerFilter} showReportLink />}
+          chipAddon={canViewCommissions ? <CommissionRate chipLabel="F. Com." attainment={selectedPeriods.length === 1 && periodQuota > 0 ? totalAttainmentPct : null} scope={ownerFilter} showReportLink /> : undefined}
           footer={<div className="won-card-mix">
             {renderWonMix("Composición de ganados", wonMix.segments)}
             {wonMix.sources.length > 0 && renderWonMix("Fuente de creación", wonMix.sources)}

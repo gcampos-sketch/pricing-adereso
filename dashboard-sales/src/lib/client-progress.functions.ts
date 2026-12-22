@@ -1,14 +1,15 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireMfa } from './require-mfa';
 
-/** Resolve only the authenticated account's default destination; not an access rule. */
+/** Account-specific dashboard navigation; resolved from the MFA-authenticated identity. */
 export const getDashboardEntryView = createServerFn({ method: 'GET' })
   .middleware([requireMfa])
-  .handler(async ({ context }): Promise<'avance-clientes' | 'comercial'> => {
+  .handler(async ({ context }): Promise<{ defaultView: 'avance-clientes' | 'comercial'; canViewCommissions: boolean }> => {
     const { getOwners } = await import('./hubspot.server');
-    const { isPrimaryCustomerSuccess } = await import('./owner-roles');
+    const { isPrimaryCustomerSuccess, canViewCommercialCommissions } = await import('./owner-roles');
     const email = String(context.claims.email ?? '');
-    return isPrimaryCustomerSuccess(email, await getOwners()) ? 'avance-clientes' : 'comercial';
+    const owners = await getOwners();
+    return { defaultView: isPrimaryCustomerSuccess(email, owners) ? 'avance-clientes' : 'comercial', canViewCommissions: canViewCommercialCommissions(email, owners) };
   });
 
 export const getClientProgress = createServerFn({ method: 'GET' })

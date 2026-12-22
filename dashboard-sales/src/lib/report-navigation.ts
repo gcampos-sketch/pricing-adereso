@@ -18,14 +18,22 @@ function reportViewForHash(hash: string): ReportView | undefined {
   return undefined;
 }
 
-export function readReportView(embedded = false, hash = typeof window === 'undefined' ? '' : window.location.hash, defaultView: ReportView = DEFAULT_REPORT_VIEW): ReportView {
+export function canShowReport(view: ReportView, canViewCommissions: boolean): boolean {
+  return view !== 'comisiones' || canViewCommissions;
+}
+
+function permittedView(view: ReportView, defaultView: ReportView, canViewCommissions: boolean): ReportView {
+  return canShowReport(view, canViewCommissions) ? view : canShowReport(defaultView, canViewCommissions) ? defaultView : DEFAULT_REPORT_VIEW;
+}
+
+export function readReportView(embedded = false, hash = typeof window === 'undefined' ? '' : window.location.hash, defaultView: ReportView = DEFAULT_REPORT_VIEW, canViewCommissions = false): ReportView {
   const linkedView = reportViewForHash(hash);
-  if (linkedView) return linkedView;
-  if (embedded || defaultView !== DEFAULT_REPORT_VIEW) return defaultView;
+  if (linkedView) return permittedView(linkedView, defaultView, canViewCommissions);
+  if (embedded || defaultView !== DEFAULT_REPORT_VIEW) return permittedView(defaultView, DEFAULT_REPORT_VIEW, canViewCommissions);
   try {
     const saved = sessionStorage.getItem(KEY);
     if (saved === 'avance-proyectos') return 'proyectos';
-    return REPORT_VIEWS.find(view => view === saved) ?? DEFAULT_REPORT_VIEW;
+    return permittedView(REPORT_VIEWS.find(view => view === saved) ?? DEFAULT_REPORT_VIEW, defaultView, canViewCommissions);
   } catch { return DEFAULT_REPORT_VIEW; }
 }
 
@@ -33,19 +41,25 @@ export function saveReportView(view: ReportView) {
   try { sessionStorage.setItem(KEY, view); } catch { /* Navigation still works without storage. */ }
 }
 
-export function useReportView(embedded: boolean, defaultView: ReportView = DEFAULT_REPORT_VIEW) {
+export function useReportView(embedded: boolean, defaultView: ReportView = DEFAULT_REPORT_VIEW, canViewCommissions = false) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(!embedded);
   // The Hub flag can arrive after hydration. Keep manual changes until the next entry.
   useEffect(() => { if (embedded) setSidebarCollapsed(false); }, [embedded]);
-  const [view, setView] = useState<ReportView>(() => readReportView(embedded, undefined, defaultView));
-  const selectView = useCallback((next: ReportView) => {
+  const [selectedView, setView] = useState<ReportView>(() => readReportView(embedded, undefined, defaultView, canViewCommissions));
+  const view = permittedView(selectedView, defaultView, canViewCommissions);
+  const selectView = useCallback((requested: ReportView) => {
+    const next = permittedView(requested, defaultView, canViewCommissions);
     const linkedView = reportViewForHash(window.location.hash);
     if (linkedView && next !== linkedView) {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
     if (!embedded) saveReportView(next);
     setView(next);
-  }, [embedded]);
+  }, [embedded, defaultView, canViewCommissions]);
+
+  useEffect(() => {
+    if (!canViewCommissions && (selectedView === 'comisiones' || window.location.hash === COMMISSIONS_HASH)) selectView(defaultView);
+  }, [canViewCommissions, selectedView, defaultView, selectView]);
 
   useEffect(() => {
     const onHashChange = () => {
