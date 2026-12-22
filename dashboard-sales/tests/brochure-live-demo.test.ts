@@ -263,3 +263,17 @@ test('brochure resources stay in one dialog and load no simulator before opening
   expect($('#br-resource footer a[target="_blank"][rel="noopener noreferrer"]').text()).toContain('Ver completo en la web');
  }
 });
+
+test('portal connects the pilot audit to simulated QA cases',()=>{
+ const start=source.indexOf('const implementation=[');
+ const end=source.indexOf('\n}',source.indexOf('function portalScreen(',start))+2;
+ const screen=runInNewContext(source.slice(start,end)+';portalScreen');
+ expect(load(screen(0))('.pc-info dd').length).toBe(4);
+ expect(load(screen(1,2))('[aria-pressed=true]').text()).toBe('15:30');
+ expect(screen(1,2)).toContain('agendado a las 15:30');
+ expect(load(screen(2))('.pc-gantt i').length).toBe(5);
+ expect(screen(3)).toContain('3 de 24 retiros');
+ expect(screen(4)).toContain('Sofía de Logística');
+ expect(screen(4,0,1)).toContain('salió a reparto');
+ expect(screen(4,0,2)).toContain('Por ajustar');
+});
