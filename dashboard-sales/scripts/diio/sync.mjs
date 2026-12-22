@@ -181,7 +181,7 @@ export async function resolve(all,ds,cs){
   }
   return {alternateMatches:missing.filter(o=>o.verifiedAlias).length,domains:hosts.length,unique:ids.length,linked:byCompany.size,accountOnly:missing.filter(o=>o.accountOnly).length}
 }
-let cache=new Map(),since,previousDay,running=false
+let cache=new Map(),since,previousDay,running=false,nextMeetingEvidenceAt=0
 // Aggregate type checks only. Never log free text, names or IDs.
 function auditTypes(rows) {
   const counts={}
@@ -259,7 +259,16 @@ async function sync(){
 export async function tick(){
   if(running) return
   running=true
-  try{await sync()}catch(e){console.error('Diio sync failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check configuration or schema')}
+  try{
+    try{await sync()}catch(e){console.error('Diio sync failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check configuration or schema')}
+    // Independent private evidence only; reuse this worker's auth and never write additional CRM properties.
+    try{if(env.SUPABASE_URL&&env.SUPABASE_SERVICE_ROLE_KEY&&Date.now()>=nextMeetingEvidenceAt){
+      const {syncMeetingEvidence}=await import('./diio-meetings.mjs')
+      const result=await syncMeetingEvidence(diio,hs,query=>request('https://api.hubapi.com/crm/v3/owners/'+query,null,env.HUBSPOT_ACCESS_TOKEN))
+      if(Number.isFinite(result.nextCheckAt))nextMeetingEvidenceAt=result.nextCheckAt
+      console.info('Diio meeting evidence '+JSON.stringify(result))
+    }}catch(e){console.error('Diio meeting evidence failed',/^(Diio|HubSpot|Meeting storage) \d{3}$/.test(e.message)?e.message:'check source contract or private lease')}
+  }
   finally{running=false}
 }
 if(isMainThread&&env.DIIO_SYNC_ENABLED==='true'){

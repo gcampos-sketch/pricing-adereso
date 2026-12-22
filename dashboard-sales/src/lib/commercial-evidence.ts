@@ -22,11 +22,18 @@ const event = z.object({
   dealIds: z.array(id),
   name: z.string().optional(),
   startedAt: stamp.optional(),
+  sourceCheckedAt: stamp.optional(),
   diioUrl: z.string().url().optional(),
   classification: z.string().optional(),
   companies: z.array(company).optional(),
   companyAttributionComplete: z.boolean().optional(),
   participants: z.array(z.object({ ownerId: id, name: z.string() })).optional(),
+  nativeEvidence: z.object({
+    checkedAt: stamp, analysisId: z.string().uuid(), transcriptId: z.string().uuid(),
+    playbookId: z.string().uuid(), playbookName: z.string(), playbookVersion: z.number().int().positive(),
+    qualification: z.enum(["verified", "classification_conflict"]), association: z.enum(["historical_verified", "unlinked"]),
+    associationSourceAt: stamp.optional(),
+  }).optional(),
 });
 const observation = z.object({
   id: z.string(),
@@ -70,6 +77,7 @@ const meetings = z.object({
   unresolved: count,
   conflicts: count,
   complete: z.literal(false),
+  nativeSync: z.object({ checkedAt: stamp, start: stamp, end: stamp, refreshed: count, complete: z.boolean(), retainedHistorical: count.optional(), unlistedInWindow: count.optional() }).optional(),
   source: z.literal("diio-hubspot"),
   classificationAuthority: z.literal("diio"),
   participationAuthority: z.literal("diio-recording"),
@@ -94,6 +102,7 @@ const meetings = z.object({
       calendarStart: stamp,
       calendarEnd: stamp,
       calendarComplete: z.boolean(),
+      calendarCheckedAt: stamp.optional(),
       calendarCount: count,
       globalRecords: count,
       withoutCommercialDeal: count,
@@ -133,7 +142,7 @@ export const commercialEvidenceSchema = z
   .superRefine((edition, ctx) => {
     if (
       Date.parse(edition.sourceAt) !==
-      Math.max(Date.parse(edition.meetings.fetchedAt), Date.parse(edition.coaching.fetchedAt))
+      Math.max(Date.parse(edition.meetings.fetchedAt), Date.parse(edition.coaching.fetchedAt), Date.parse(edition.meetings.coverage?.calendarCheckedAt ?? "") || 0)
     )
       ctx.addIssue({
         code: "custom",
@@ -153,6 +162,13 @@ export type CommercialEvidence = {
 /** JSON schemas strip unknown keys; the explicit type preserves exact optional-property semantics. */
 export const parseCommercialEvidence = (value: unknown): CommercialEvidence =>
   commercialEvidenceSchema.parse(value) as CommercialEvidence;
+/** A newer edition identity cannot hide a regression in another source's actual cut. */
+export function assertEvidenceCutsPreserved(previous: CommercialEvidence | null, next: CommercialEvidence) {
+  if (!previous) return;
+  const cuts = (edition: CommercialEvidence) => [edition.meetings.fetchedAt, edition.coaching.fetchedAt, edition.meetings.coverage?.checkedAt, edition.meetings.coverage?.calendarCheckedAt];
+  const before = cuts(previous), after = cuts(next);
+  if (before.some((value,index)=>value && (!after[index] || Date.parse(after[index]!) < Date.parse(value)))) throw Error("Una fuente anterior no puede reemplazar el corte vigente; concilia las ediciones");
+}
 /** The shared edition is immutable. Role filtering never mutates it or uses deal ownership for attendance. */
 export function scopeEvidenceMeetings(input: CommercialEvidence, role: RoleFilter): MeetingReport {
   const report = structuredClone(input.meetings) as MeetingReport;

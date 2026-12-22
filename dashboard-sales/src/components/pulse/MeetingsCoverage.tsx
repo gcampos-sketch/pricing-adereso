@@ -343,6 +343,7 @@ export function MeetingsCoverage({
             Cruce exacto por enlace, ID y fecha. Agenda revisada del 01/10/2026 al 31/12/2026; otras
             agendas o períodos quedan pendientes. A/B/C se asigna únicamente con evidencia de Diio.
             Registro verificado al: {new Date(coverage.checkedAt).toLocaleString("es-CL")}.
+            {coverage.calendarCheckedAt ? <> Calendar consultado al: {new Date(coverage.calendarCheckedAt).toLocaleString("es-CL")}. La cita no acredita asistencia.</> : null}
           </footer>
         </PopoverContent>
       </Popover>

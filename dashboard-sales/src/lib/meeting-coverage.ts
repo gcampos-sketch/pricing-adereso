@@ -84,6 +84,7 @@ export type MeetingCoverage = {
   calendarStart: string;
   calendarEnd: string;
   calendarComplete: boolean;
+  calendarCheckedAt?: string;
   calendarCount: number;
   globalRecords: number;
   withoutCommercialDeal: number;
@@ -251,6 +252,7 @@ export function buildMeetingCoverage(
     calendarStart: calendar.start,
     calendarEnd: calendar.end,
     calendarComplete: calendar.complete && calendar.calendars.every((cal) => cal.complete),
+    calendarCheckedAt: calendar.checkedAt,
     calendarCount: calendar.calendars.filter((cal) => cal.complete).length,
     globalRecords: records.length,
     withoutCommercialDeal: records.filter((row) => !row.dealIds.length).length,

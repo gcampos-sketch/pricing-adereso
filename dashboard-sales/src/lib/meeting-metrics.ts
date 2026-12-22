@@ -16,6 +16,7 @@ export type MeetingEvent = {
   dealIds: string[];
   name?: string;
   startedAt?: string;
+  sourceCheckedAt?: string;
   accountView?: {
     key: string;
     name: string;
@@ -27,6 +28,13 @@ export type MeetingEvent = {
   companyAttributionComplete?: boolean;
   /** Confirmed intervention in the recording; never inferred from deal ownership. */
   participants?: { ownerId: string; name: string }[];
+  nativeEvidence?: {
+    checkedAt: string; analysisId: string; transcriptId: string;
+    playbookId: string; playbookName: string; playbookVersion: number;
+    qualification: "verified" | "classification_conflict";
+    association: "historical_verified" | "unlinked";
+    associationSourceAt?: string;
+  };
 };
 export type MeetingReport = {
   fetchedAt: string;
@@ -36,6 +44,7 @@ export type MeetingReport = {
   unresolved: number;
   conflicts: number;
   complete: boolean;
+  nativeSync?: { checkedAt: string; start: string; end: string; refreshed: number; complete: boolean; retainedHistorical?: number; unlistedInWindow?: number };
   source?: "diio-hubspot";
   classificationAuthority?: "diio";
   participationAuthority?: "diio-recording";
