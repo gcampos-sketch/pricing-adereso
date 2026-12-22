@@ -378,6 +378,57 @@ function shoppingMessages(key='ecommerce'){
   ai(9,'Hola, Juan. Te recuerdo '+s.reminder+' mañana a las '+s.time+' en '+s.place+'. ¿Confirmas tu asistencia?','09:00')+
   user(10,'Sí, ahí estaré. ¡Gracias!','09:03')+ai(10,'¡Perfecto! Tu asistencia quedó confirmada.','09:03');
 }
+function experienceMarkup(){
+ const months=['Ene','Feb','Mar','Abr','May','Jun'];
+ const metrics=[
+  {id:'CSAT',label:'Satisfacción',color:'#ffda70',values:[84,86,85,89,88,92],question:'¿Cómo calificarías la atención que recibiste?',options:['Muy mala','Mala','Regular','Buena','Excelente']},
+  {id:'CES',label:'Facilidad para resolver',color:'#8cc9ff',values:[3.6,3.9,3.8,4.1,4.3,4.2],question:'¿Qué tan fácil fue resolver tu solicitud?',options:['Muy difícil','Difícil','Regular','Fácil','Muy fácil']},
+  {id:'FCR',label:'Resolución al primer contacto',color:'#75dfbd',values:[69,72,71,76,79,82],question:'¿Resolvimos tu solicitud en el primer contacto?',options:['Sí','No']}
+ ];
+ function trend({id,label,color,values}){
+  const score=id==='CES',format=n=>n.toFixed(score?1:0).replace('.',',');
+  const delta=values[5]-values[4],min=Math.min(...values),range=Math.max(...values)-min;
+  const points=values.map((v,i)=>[6+i*39,47-39*(v-min)/range]);
+  const path='M'+points.map(pair=>pair.join(' ')).join(' L');
+  return `<div class="xp-metric" style="--accent:${color}">
+   <div><b>${id}</b><small>${label}</small>
+   <strong>${format(values[5])}${score?'<small>/5</small>':'%'}</strong>
+   <span class="xp-change">${delta>0?'↑ +':'↓ '}${format(delta)} ${score?'pts':'pp'}</span></div>
+   <div class="xp-chart"><svg viewBox="0 0 207 56" role="img" aria-label="${months.map((m,i)=>m+' '+format(values[i])+(score?' de 5':'%')).join(', ')}">
+    <defs><linearGradient id="xp-${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".26"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+    <path d="M6 8H201M6 28H201M6 48H201" stroke="#ffffff18" stroke-dasharray="3 3"/>
+    <path d="${path} V56 H6 Z" fill="url(#xp-${id})"/>
+    <path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===5?4:2.5}" fill="currentColor"><title>${months[i]} · ${format(values[i])}${score?'/5':'%'}</title></circle>`).join('')}
+   </svg><div>${months.map(m=>`<span>${m}</span>`).join('')}</div></div>
+  </div>`;
+ }
+ return `<article class="br-journey-panel br-desk-reference" id="br-journey-4">
+  <div class="br-journey-explain"><span class="br-chapter-number">04</span><span class="br-product">ADERESO EXPERIENCE · SATISFACCIÓN</span>
+   <h3>Pregunta por WhatsApp.<br><em>Descubre qué mejorar.</em></h3>
+   ${exploreProduct('Experience','chart','Encuestas, comentarios y resultados')}</div>
+  <div class="br-live-demo xp-demo" data-br-live-demo="experience">
+   <div class="xp-preview"><div class="eg-chat">
+    <header><i>${channelIcon('whatsapp')}</i><span><b>Casa Aura</b><small>Cuenta de empresa</small></span></header>
+    <div class="xp-chat"><div class="eg-message"><div class="eg-copy">Juan, ya cambiamos la fecha de retiro de tu pedido. ¿Nos cuentas cómo te atendimos?<time>11:14</time></div>
+     <button type="button" data-xp-open>▤ &nbsp; Evaluar atención</button></div></div>
+    <div class="xp-sheet"><div class="xp-head"><button type="button" data-xp-back aria-label="Pregunta anterior">‹</button>Tu experiencia<span data-xp-count>1 / 3</span></div>
+     <div class="xp-track">${metrics.map(({id,question,options},i)=>`<div class="xp-slide" ${i?'inert':''}>
+      <b>${question}</b><div role="group" aria-label="${question}" class="xp-options xp-${id}">
+       ${options.map((label,j)=>`<button type="button" aria-pressed="false" aria-label="${label}" data-xp-value="${j}">${i===0?'★':i===1?j+1:label}</button>`).join('')}
+      </div><small>${i===2?'':options[0]+'<span>'+options[4]+'</span>'}</small>
+     </div>`).join('')}</div>
+     <button type="button" data-xp-next disabled>Continuar</button>
+     <div class="xp-done" hidden role="status"><i>✓</i><b>¡Gracias, Juan!</b><span>Recibimos tus respuestas.</span><button type="button" data-xp-reset>Volver a empezar</button></div>
+    </div>
+   </div><div class="eg-player"><button type="button" data-xp-play aria-label="Pausar encuesta">Ⅱ</button> WhatsApp Flow</div></div>
+   <div class="xp-dashboard"><header><b><span class="br-app-symbol">a</span> Experience</b><small>Enero – Junio</small></header>
+    <div class="xp-sub">Resultados de junio <span>Variación vs. mayo</span></div>
+    ${metrics.map(trend).join('')}
+   </div>
+  </div><small class="eg-foot">Simulación con datos ficticios · CSAT y FCR en porcentaje, variación en puntos porcentuales (pp). CES de 1 a 5, donde 5 es muy fácil.</small>
+ </article>`;
+}
 function engageMarkup(){
  const cases=[
   {name:'Recuperación de carrito',when:'1 hora sin completar la compra',brand:'Casa Aura',time:'10:30',symbol:'M2 3h3l3 13h11l3-9H6M9 20h.01M18 20h.01',art:productArt('ecommerce',1),tone:'#e2c9a4',
@@ -751,7 +802,7 @@ ${deskAnalytics()}</div></div></div><div class="br-inframe-transport"><nav aria-
 <p class="br-shopping-demo-note">Ejemplo ilustrativo con datos ficticios. Las acciones y los recordatorios dependen de las integraciones, los permisos y la configuración del canal.</p></div></div></div></article>
 
 ${engageMarkup()}
-<article class="br-journey-panel" id="br-journey-4"><div class="br-journey-explain"><span class="br-chapter-number">04</span><span class="br-product">ADERESO EXPERIENCE · SATISFACCIÓN</span><h3>Escucha a tus clientes.<br><em>Decide qué mejorar.</em></h3><p>Recoge la evaluación del cliente después de atenderlo, en el mismo canal. Revisa sus comentarios y compara resultados por departamento, personas y bots para priorizar mejoras.</p>${exploreProduct('Experience','chart','Encuestas, comentarios y resultados')}</div><div class="br-product-scene br-experience-scene"><div class="br-parallel-case"><small>EJEMPLO · ENCUESTA DESPUÉS DE ATENDER</small><p>Juan evalúa la atención recibida. Su respuesta permite revisar cómo fue la experiencia en este caso.</p></div><div class="br-app-window"><div class="br-app-top"><span class="br-app-symbol">a</span><b>Experience</b><span>La voz de tu cliente después de atenderlo</span><small>Ejemplo ilustrativo</small></div><div class="br-experience-layout"><div class="br-survey-preview"><span>ENCUESTA POST-ATENCIÓN</span><h4>Juan, ¿cómo fue<br>tu experiencia?</h4><div class="br-survey-scores"><span>1</span><span>2</span><span>3</span><span>4</span><b>5</b></div><small>Muy mala <i></i> Muy buena</small><p>«Me ayudaron con el retiro y no tuve que explicar todo de nuevo.»</p></div><div class="br-feedback-preview"><small>RESULTADO DE ESTE EJEMPLO</small><strong>5<span>/5</span></strong><b>Juan · Caso #1042</b><span class="br-feedback-label">Atención evaluada</span><div><span>Qué puedes revisar</span><p>Evaluación de personas y bots</p><p>Resultados por departamento</p><p>Comentarios de tus clientes</p></div></div></div></div><div class="br-scene-result"><i></i> Lo aprendido vuelve a tu operación.</div></div></article>
+${experienceMarkup()}
 </div><div class="br-journey-conclusion"><span class="br-kicker">CUATRO PRODUCTOS. UNA SOLA OPERACIÓN.</span><h3>De la primera consulta al seguimiento.<br><em>Tu operación conectada, de punta a punta.</em></h3><div><span>Desk <small>Organiza</small></span><i>→</i><span>Studio <small>Automatiza</small></span><i>→</i><span>Engage <small>Activa</small></span><i>→</i><span>Experience <small>Escucha</small></span></div><p>Recorrido ilustrativo. Canales, permisos, integraciones y reglas se configuran según tu negocio.</p></div>
 <details class="br-agent-deepdive"><summary data-br-track="agents-toggle"><span>¿Cómo se coordinan los agentes de IA?</span><b>Explorar el equipo en acción +</b></summary><p class="br-deepdive-intro">Elige una situación y sigue quién recibe el caso, qué consulta y cuándo entra una persona.</p><div id="br-live-demo" class="br-routing br-swarm"><div class="br-swarm-top"><div><span class="br-kicker"><i></i> EL EQUIPO DETRÁS DE CADA CONVERSACIÓN</span><h2>Especialistas que colaboran.<br><em>Personas que hacen la diferencia.</em></h2></div><span class="br-swarm-demo-label">Demostración visual</span></div><div class="br-mission-tabs" role="group" aria-label="Historias de atención">${swarmMissions.map((m,i)=>`<button type="button" data-br-mission="${i}" aria-pressed="${i===0}"><span>0${i+1}</span>${m.name}</button>`).join('')}</div><div class="br-mission-request"><span data-br-mission-channel></span><b data-br-mission-request></b><span class="br-mission-status"><i></i> Un mismo caso, de punta a punta</span></div><div class="br-transfer-strip"><span data-br-transfer-kind></span><div><b data-br-transfer-from></b><i aria-hidden="true">→</i><strong data-br-transfer-to></strong></div></div><div class="br-swarm-viewport">${swarmGraph()}</div><div class="br-swarm-caption"><div><span class="br-product" data-br-routing-count></span><h3 data-br-routing-title></h3><p data-br-routing-copy></p></div><div class="br-swarm-assignee"><span>AHORA TRABAJA</span><b data-br-swarm-owner></b><small data-br-swarm-action></small><div class="br-voice-subtitle" hidden><span class="br-live"></span> «¿Confirmamos tu reserva para mañana?»</div></div></div><div class="br-swarm-controls"><span>Elige una historia o recorre cada paso.</span><button type="button" data-br-route-prev aria-label="Paso anterior de la demostración">←</button><button type="button" data-br-route-next aria-label="Paso siguiente de la demostración">Siguiente paso →</button><button type="button" data-br-route-replay aria-label="Repetir demostración">↻</button></div><div class="br-team-value"><div><b>∞</b><span><strong>Usuarios humanos ilimitados</strong><small>El precio de Desk crece por conversaciones, no por licencias de tu equipo.</small></span></div><div><b>↗</b><span><strong>La persona correcta para cada caso</strong><small>Asignación por canal, departamento y reglas de disponibilidad o carga.</small></span></div></div><p class="br-swarm-scope">Cada operación se configura según tus casos e integraciones. Voz: sujeta a habilitación del canal y permiso del contacto. Esta demostración no realiza llamadas.</p></div></details></section>
 <section class="br-impact br-reveal" id="br-impact"><span class="br-kicker">03 / MEJORAS QUE PUEDES MEDIR</span><h2>Más eficiencia para tu equipo.<br><em>Más valor para tu negocio.</em></h2><div class="br-impact-grid">${[
@@ -876,6 +927,7 @@ function setupDeskDetails(){const dialog=section.querySelector('#br-desk-details
 }
 
 function createLiveDemo(node){
+ if(node.dataset.brLiveDemo==='experience')return createExperienceDemo(node);
  if(node.classList?.contains('eg-demo'))return createEngageDemo(node);
  if(node.classList?.contains('br-shopping-v2')){createShoppingDemo(node);return;}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),particles=new Set(),lastPhase=Math.max(...Array.from(node.querySelectorAll('[data-demo-phase]'),el=>Number(el.dataset.demoPhase))),hoverDriven=node.dataset.brLiveDemo==='dispatch';let phase=reduce.matches?lastPhase:0,visible=false,focused=true,manual=false,hovering=false,pinned=false,timer=null,resumeTimer=null,intakeEffect=null,timerPhase=-1,timerRemaining=0,timerStarted=0;
@@ -1162,6 +1214,78 @@ function createLiveDemo(node){
  // Wait until the shared path into Desk is fully visible, above the bottom quarter.
  if(hoverDriven){const entryObserver=new IntersectionObserver(entries=>{const entry=entries[0];if(!entry.isIntersecting||entry.intersectionRatio<1||manual||phase!==0||reduce.matches)return;pinned=true;claim();schedule();entryObserver.disconnect();},{threshold:1,rootMargin:'-80px 0px -25% 0px'});entryObserver.observe(node.querySelector('[data-intake-route]')||node);}
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!hoverDriven)clear();schedule();});reduce.addEventListener('change',()=>{clear();if(reduce.matches)paint(lastPhase,false);schedule();});paint(phase,false);
+}
+function createExperienceDemo(node){
+ const find=s=>node.querySelector(s),all=s=>Array.from(node.querySelectorAll(s));
+ const slides=all('.xp-slide'),metrics=all('.xp-metric'),track=find('.xp-track');
+ const next=find('[data-xp-next]'),back=find('[data-xp-back]'),play=find('[data-xp-play]');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let step=0,answers=[],paused=reduced.matches,visible=false,focused=true,timer;
+ function schedule(){
+  clearTimeout(timer);
+  const done=step===slides.length;
+  play.textContent=done?'↻':paused?'▶':'Ⅱ';
+  play.setAttribute('aria-label',done?'Repetir encuesta':paused?'Reanudar encuesta':'Pausar encuesta');
+  if(done||paused||!visible||!focused||document.hidden)return;
+  const chosen=answers[step]!=null;
+  timer=setTimeout(()=>{
+   if(chosen)step++;
+   else answers[step]=[4,3,0][step];
+   render();
+  },chosen?2400:3600);
+ }
+ function render(){
+  const done=step===slides.length;
+  find('.xp-done').hidden=!done;
+  find('.xp-head').hidden=track.hidden=next.hidden=done;
+  if(!done){
+   back.disabled=step===0;
+   next.disabled=answers[step]==null;
+   next.textContent=step===slides.length-1?'Enviar':'Continuar';
+   find('[data-xp-count]').textContent=(step+1)+' / '+slides.length;
+   track.style.transform='translateX(-'+step*100+'%)';
+  }
+  slides.forEach((slide,i)=>{
+   slide.inert=i!==step;
+   metrics[i].classList.toggle('xp-current',i===step);
+   slide.querySelectorAll('button').forEach((button,j)=>{
+    button.setAttribute('aria-pressed',String(answers[i]===j));
+    button.classList.toggle('xp-lit',i===0&&j<=answers[i]);
+   });
+  });
+  schedule();
+ }
+ function claim(){document.dispatchEvent(new CustomEvent('brochure-demo-focus',{detail:node}));}
+ node.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  claim();
+  if(button===play){
+   if(step===slides.length){answers=[];step=0;paused=false;}
+   else paused=!paused;
+  }else{
+   paused=true;
+   if(button===next)step++;
+   else if(button===back)step--;
+   else if(button.hasAttribute('data-xp-value'))answers[step]=Number(button.dataset.xpValue);
+   else{step=0;answers=[];}
+  }
+  render();
+  if(button!==play&&!button.hasAttribute('data-xp-value')){
+   const target=slides[step]?.querySelector('button')||find('[data-xp-reset]');
+   target.focus({preventScroll:true});
+  }
+ });
+ node.addEventListener('focusin',e=>{if(e.target!==play&&e.target.matches(':focus-visible')){paused=true;schedule();}});
+ document.addEventListener('visibilitychange',schedule);
+ document.addEventListener('brochure-demo-focus',e=>{focused=e.detail===node;schedule();});
+ reduced.addEventListener('change',()=>{paused=true;schedule();});
+ new IntersectionObserver(([entry])=>{
+  visible=entry.intersectionRatio>=.55;
+  if(visible)claim();
+  schedule();
+ },{threshold:[0,.55]}).observe(find('.xp-sheet'));
+ render();
 }
 function createEngageDemo(node){
  const cards=Array.from(node.querySelectorAll('.eg-chat'));
