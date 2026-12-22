@@ -2,9 +2,9 @@ import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lucide-react";
 import { classifyQuotaDeal } from "@/lib/quota-eligibility";
 import type { DealDTO, StageJourney } from "@/lib/pulse-types";
-import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionContractOnlyTotals, commissionStatusTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, type CommissionBases } from "@/lib/won-commission";
+import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionContractOnlyTotals, commissionStatusTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, commissionAttribution, type CommissionBases } from "@/lib/won-commission";
 import { useVerifiedCommissionArr, useCommissionTarget, useCommissionTargets, useCommissionPayments } from "@/hooks/use-commission-preference";
-import { CommissionDealAmount, CommissionOutlook, commissionQuarter, CommissionHeadline, currencyAmount, eligibilityConfirmed, formatCommissionFactor } from "./CommissionOutlook";
+import { CommissionDealAmount, CommissionOutlook, CommissionHeadline, currencyAmount, eligibilityConfirmed, formatCommissionFactor } from "./CommissionOutlook";
 import type { RoleFilter } from "@/lib/owner-roles";
 import "./WonCommission.css";
 
@@ -57,23 +57,23 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
   const targets = useCommissionTargets([...new Set(activeDeals.map(deal => deal.ownerId).filter(Boolean))]);
   const target = draft ?? savedTarget;
   const preview = validCommissionTarget(target) ? commissionNumber(target) : null;
-  const stageDates = new Map(stageJourneys.map(({ deal, entered }) => [deal.id, entered["E6.2"]]));
+  const stageDates = new Map(stageJourneys.map(({ deal, entered }) => [deal.id, commissionAttribution(entered)]));
   const scope = commissionPeriodScope(periodFilter);
   const inQuarter = scope.matches;
-  const excludedDeals = activeDeals.filter(deal => inQuarter(commissionQuarter(stageDates.get(deal.id))) &&
+  const excludedDeals = activeDeals.filter(deal => inQuarter((stageDates.get(deal.id)?.period ?? "")) &&
     !classifyQuotaDeal(deal).counts && !payments.get(deal.id));
   const history = activeDeals.filter(deal => classifyQuotaDeal(deal).counts || payments.get(deal.id))
     .map(deal => {
       const assessment = evaluateCommission(deal.commissionEvidence);
       const payment = payments.get(deal.id) ?? null;
-      const entry = stageDates.get(deal.id);
-      const period = commissionQuarter(entry);
-      return { deal, entry, period, ...assessment, payment, status: commissionReadiness(assessment.group, payment) };
+      const attribution = stageDates.get(deal.id) ?? null;
+      const period = attribution?.period ?? "";
+      return { deal, attribution, period, ...assessment, payment, status: commissionReadiness(assessment.group, payment) };
     })
     .sort((a, b) => a.unlockedWeight - b.unlockedWeight || a.progress - b.progress || a.deal.closeDateValue.localeCompare(b.deal.closeDateValue));
   const quotaPeriods = Object.keys(commissionBases).filter(period =>
     ownerId === "team" || (commissionBases[period]?.[ownerId]?.quota ?? 0) > 0);
-  const years = commissionPeriodYears([...quotaPeriods, ...activeDeals.map(deal => commissionQuarter(stageDates.get(deal.id)))], Date.now(), periodFilter.year);
+  const years = commissionPeriodYears([...quotaPeriods, ...activeDeals.map(deal => (stageDates.get(deal.id)?.period ?? ""))], Date.now(), periodFilter.year);
   const rows = history.filter(row => inQuarter(row.period));
   const outlookRows = rows.filter(row => row.status !== "paid");
   const serviceRows = rows.filter(({ deal, group }) => shouldTrackServiceCommission(deal, group))
@@ -170,7 +170,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
         <h1 className="pulse-h1" id="commission-page-title">Comisiones{owner ? ` · ${owner}` : " · Equipo"}</h1>
       </header>
 
-      <div className="commission-period-filters" role="group" aria-label="Periodo de comisión según entrada a etapa 6.2">
+      <div className="commission-period-filters" role="group" aria-label="Periodo de comisión según fecha de entrada a 6.2, 7 u 8">
         <label>Año
           <select value={periodFilter.year} onChange={event => selectYear(event.target.value)}>
             <option value="all">Todos los años</option>
@@ -181,7 +181,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
           <select value={periodFilter.quarter} onChange={event => selectQuarter(event.target.value)}>
             <option value="all">Todos los Q</option>
             {periodFilter.year !== "all" && ["1", "2", "3", "4"].map(q => <option key={q} value={q}>Q{q}</option>)}
-            <option value="unknown">Sin entrada a 6.2</option>
+            <option value="unknown">Sin fecha de atribución</option>
           </select>
         </label>
       </div>
@@ -234,11 +234,16 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
                 {selection !== "pending" && sortHeader("paid", "Comisionado", { className: "commission-paid-cell" })}
               </tr></thead>
               <tbody>
-                {detailRows.map(row => { const { deal, entry, period, states, summary, eligible, payment, status } = row; return (
+                {detailRows.map(row => { const { deal, attribution, period, states, summary, eligible, payment, status } = row; return (
                   <tr key={deal.id} data-commission-paid={payment ? "true" : undefined}>
                     <th scope="row">
                       <a href={deal.url} target="_blank" rel="noreferrer">{deal.name} <ArrowUpRight size={13} aria-hidden="true" /></a>
-                      <small>{deal.stageFull} · {deal.owner} · {period && entry ? `${period} · Entrada 6.2 ${serviceDateFormat.format(new Date(entry))}` : "Sin entrada a 6.2"}</small>
+                      <small>{deal.stageFull} · {deal.owner}</small>
+                      <small className="commission-period-origin">{attribution ? <>
+                        <b className="commission-period-badge">{period}</b>
+                        <span>Entrada {attribution.stage.slice(1)} · <time dateTime={attribution.date}>{serviceDateFormat.format(new Date(attribution.date))}</time></span>
+                        {attribution.stage !== "E6.2" && <span className="commission-fallback-note">Fecha alternativa</span>}
+                      </> : <span>Q sin asignar · sin fecha de entrada a 6.2, 7 u 8</span>}</small>
                     </th>
                     {commissionMilestones.map(({ key }) => (
                       <td key={key} data-payment-gate={key === "firstMrr" ? "true" : undefined}>
@@ -250,7 +255,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
                     ))}
                     <td className="commission-money"><CommissionDealAmount deal={deal} arr={amounts.get(deal.id) ?? null} save={value => save(deal.id, value)} /></td>
                     <td className="commission-money">
-                      <strong title={!payment && summary.appliedRate !== null ? `Tasa aplicada: ${summary.appliedRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })}% · factor del Q de entrada a 6.2` : undefined}>{money(row.estimate)}</strong>
+                      <strong title={!payment && summary.appliedRate !== null ? `Tasa aplicada: ${summary.appliedRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })}% · factor del Q según la fecha de atribución` : undefined}>{money(row.estimate)}</strong>
                       {payment ? <small>Estimación al marcar · {serviceDateFormat.format(new Date(payment.markedAt))}</small> : <small>Desbloqueada: <span className="commission-money-value">{money(summary.unlocked)}</span></small>}
                       {!payment && summary.band && <small>Factor {formatCommissionFactor(summary.band.factor)}{summary.band.asterisk && "*"}</small>}
                       {!eligible && !payment && <small>Elegibilidad por validar</small>}

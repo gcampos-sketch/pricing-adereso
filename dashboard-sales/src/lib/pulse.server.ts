@@ -106,6 +106,7 @@ const JOURNEY_STAGES: { key: string; id: string }[] = [
   { key: "E6", id: "174677684" },
   { key: "E6.1", id: "1278792585" },
   { key: "E6.2", id: "1086544542" },
+  { key: "E7", id: "171385868" },
   { key: "E8", id: "173990327" },
 ];
 export const STAGE_KEY = new Map(MANAGED_STAGES.map((s) => [s.id, s.key]));

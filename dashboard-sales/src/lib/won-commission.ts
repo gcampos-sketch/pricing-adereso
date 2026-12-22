@@ -4,7 +4,7 @@ import { defaultPulsePeriod } from "./pulse-filter-defaults";
 import { quotaStats, periodOfDate } from "./quota-eligibility";
 import type { DealDTO } from "./pulse-types";
 
-export const WON_COMMISSION_VERSION = 5;
+export const WON_COMMISSION_VERSION = 6;
 
 export type CommissionFinancials = {
   contractValue: number | null;
@@ -272,7 +272,18 @@ export function historicalCommissionBases(
   }));
 }
 
-/** Commissions use only the recorded entry period to E6.2. Keep undated rows separate
+/** Use the recorded entry to E6.2 first, then E7 or E8 only if the earlier entry has no valid date.
+ *  Do not substitute close date, creation date or a service-start estimate.
+ */
+export function commissionAttribution(entered?: Readonly<Record<string, string>>) {
+  for (const stage of ["E6.2", "E7", "E8"] as const) {
+    const date = entered?.[stage];
+    if (date && Number.isFinite(Date.parse(date))) return { stage, date, period: periodOfDate(date) };
+  }
+  return null;
+}
+
+/** Commissions use the recorded entry period from commissionAttribution. Keep undated rows separate
  *  from annual selections, while preserving the all-history view.
  */
 export type CommissionPeriodFilter = { year: string; quarter: string };
@@ -298,7 +309,7 @@ export function commissionPeriodYears(periods: readonly string[], now: number, s
 export function commissionPeriodScope(filter: CommissionPeriodFilter) {
   const { year, quarter: choice } = filter;
   const quarter = choice === "unknown" ? "" : year !== "all" && choice !== "all" ? `${year}-Q${choice}` : null;
-  const label = quarter === "" ? "Sin entrada a 6.2" : quarter ?? (year === "all" ? "Todos los Q" : `Año ${year}`);
+  const label = quarter === "" ? "Sin fecha de atribución" : quarter ?? (year === "all" ? "Todos los Q" : `Año ${year}`);
   const matches = (period: string): boolean => quarter !== null ? period === quarter : year === "all" || period.startsWith(`${year}-Q`);
   const quotaPeriods = (periods: readonly string[]) => quarter === "" ? [] : quarter !== null ? [quarter] : periods.filter(matches);
   return { quarter, label, matches, quotaPeriods };

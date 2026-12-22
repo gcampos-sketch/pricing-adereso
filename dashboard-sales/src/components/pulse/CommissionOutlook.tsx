@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Check, ChevronDown, Save } from "lucide-react";
 import { useCommissionTarget, useCommissionTargets } from "@/hooks/use-commission-preference";
 import type { DealDTO } from "@/lib/pulse-types";
-import { classifyQuotaDeal, periodOfDate } from "@/lib/quota-eligibility";
+import { classifyQuotaDeal } from "@/lib/quota-eligibility";
 import { aggregateCommissionSummaries, commissionNumber, evaluateCommission, estimatedCommissionArr, commissionSummary, validCommissionTarget, type CommissionBases } from "@/lib/won-commission";
 import { commissionRate } from "@/lib/quarter-performance";
 import { roleOfOwner, type RoleFilter } from "@/lib/owner-roles";
@@ -125,7 +125,7 @@ function OwnerCommission({ id, name, quarters, attainmentByQuarter, amounts }: O
       const total = result.potential;
       return <div className="commission-owner-quarter" key={period}>
         <div className="commission-owner-period">
-          <span>{period || "Sin entrada a 6.2"} · {rows.length} {rows.length === 1 ? "negocio" : "negocios"}</span>
+          <span>{period || "Sin fecha de atribución"} · {rows.length} {rows.length === 1 ? "negocio" : "negocios"}</span>
           {total !== null && <strong title={result.known < rows.length ? "Estimación parcial" : "Estimación total"}>{currencyAmount(total)}{result.known < rows.length && <span> parcial</span>}</strong>}
         </div>
         <p className="commission-owner-rate">
@@ -170,8 +170,6 @@ export function CommissionOutlook({ rows, attainmentByQuarter, amounts }: {
       <p className="pulse-section-context">* Desde 120% se muestra la tasa base por negocio. Finanzas liquida los aceleradores sobre el excedente y los bonos por separado.</p>}
   </section>;
 }
-
-export const commissionQuarter = (stageEntry?: string) => stageEntry && Number.isFinite(Date.parse(stageEntry)) ? periodOfDate(stageEntry) : "";
 
 
 /** Summary follows the shared dashboard scope; each seller/quarter is priced independently. */
@@ -260,13 +258,13 @@ export function CommissionHeadline({ rows, amounts, bases, ownerId, owner, perio
     </div>
     <details className="commission-secondary-details">
       <summary>Detalle de cálculo<ChevronDown size={14} aria-hidden="true" /></summary>
-      <p className="pulse-section-context">Primer MRR pagado (15%) habilita el pago: Solución suma 5% y contrato firmado de 12 meses o más suma 80%. Sin primer pago, 0% desbloqueado. El trimestre de comisión se determina por la entrada a etapa 6.2.</p>
+      <p className="pulse-section-context">Primer MRR pagado (15%) habilita el pago: Solución suma 5% y contrato firmado de 12 meses o más suma 80%. Sin primer pago, 0% desbloqueado. El trimestre de comisión usa la fecha de entrada a 6.2 o, si falta, la entrada a 7 y luego a 8. Sin ninguna fecha válida, queda sin asignar.</p>
       <dl className="commission-calculation-detail">
         {basis && <><div><dt>MRR recurrente ganado</dt><dd>{money(basis.mrr)}</dd></div><div><dt>Setup ÷ 12</dt><dd>{money(basis.otf / 12)}</dd></div></>}
         <div><dt>Tasa efectiva sobre ARR</dt><dd>{rate === null ? "—" : percent(rate)}</dd></div>
         <div><dt>Base ARR estimada</dt><dd>{money(result.base)}</dd></div>
       </dl>
-      <p className="pulse-section-context">MRR recurrente × 12; ARR validado reemplaza estimación cuando existe. Cada negocio usa la tasa y factor de su Q de entrada a 6.2. {result.verified} de {rows.length} bases validadas manualmente. {result.known < rows.length ? `${result.known} de ${rows.length} con base disponible. Faltan bases USD. ` : ""}{combined.missingGroups > 0 ? `${combined.missingGroups} grupos comercial/trimestre sin cálculo disponible por tasa, cuota o ARR. ` : ""}Estimación comercial, no liquidación de Finanzas.</p>
+      <p className="pulse-section-context">MRR recurrente × 12; ARR validado reemplaza estimación cuando existe. Cada negocio usa la tasa y factor del Q asignado por su fecha de entrada (6.2 → 7 → 8). {result.verified} de {rows.length} bases validadas manualmente. {result.known < rows.length ? `${result.known} de ${rows.length} con base disponible. Faltan bases USD. ` : ""}{combined.missingGroups > 0 ? `${combined.missingGroups} grupos comercial/trimestre sin cálculo disponible por tasa, cuota o ARR. ` : ""}Estimación comercial, no liquidación de Finanzas.</p>
       {summaries.some(summary => summary.band?.asterisk) && <p className="pulse-section-context">* Desde 120% se estima con la tasa base por negocio. Finanzas liquida los aceleradores sobre el excedente.</p>}
     </details>
   </section>;

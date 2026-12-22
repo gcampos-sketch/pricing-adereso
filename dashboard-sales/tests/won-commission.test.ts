@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEAL_WARNING_STAGE, PROJECT_DEVELOPMENT_STAGE, MARCHA_BLANCA_STAGE, SERVICE_STARTED_STAGE } from "../src/lib/commercial-outcomes";
-import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionContractOnlyTotals, commissionStatusTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
+import { aggregateCommissionSummaries, commissionFinancialsOf, commissionDetailTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, commissionAttribution, historicalCommissionBases, commissionPaymentKey, readCommissionPayment, commissionReadiness, commissionPaidTotals, commissionContractOnlyTotals, commissionStatusTotals, commissionForecast, commissionSummary, commissionTargetKey, estimatedCommissionArr, evaluateCommission, shouldTrackServiceCommission, validCommissionTarget } from "../src/lib/won-commission";
 
 const complete = { projectType: "Solución", contract: "Firmado > 12 meses", firstMrr: "5. Pago recibido" };
 
@@ -261,4 +261,19 @@ test("contract-only commission totals count only eligible unpaid deals with paym
   ])).toEqual({ count: 3, amount: 125.55, missing: 1, lockedAmount: 100.44 });
   expect(commissionContractOnlyTotals([])).toEqual({ count: 0, amount: 0, missing: 0, lockedAmount: 0 });
   expect(commissionContractOnlyTotals([row(contract, null)])).toEqual({ count: 1, amount: null, missing: 1, lockedAmount: null });
+});
+
+
+test("commission attribution prefers E6.2, falls back to recorded E7 then E8, and never guesses a date", () => {
+  const e62 = "2025-12-15T12:00:00Z", e7 = "2026-01-15T12:00:00Z", e8 = "2026-04-15T12:00:00Z";
+  expect(commissionAttribution({"E6.2": e62, E7: e7, E8: e8})).toEqual({stage:"E6.2", date:e62, period:"2025-Q4"});
+  expect(commissionAttribution({E7: e7, E8: e8})).toEqual({stage:"E7", date:e7, period:"2026-Q1"});
+  expect(commissionAttribution({"E6.2": "invalid", E7: "invalid", E8: e8})).toEqual({stage:"E8", date:e8, period:"2026-Q2"});
+  expect(commissionAttribution({E8: e8})).toEqual({stage:"E8", date:e8, period:"2026-Q2"});
+  expect(commissionAttribution({E6: e62, E7: "", E8: "invalid"})).toBeNull();
+  expect(commissionAttribution()).toBeNull();
+  const scope = commissionPeriodScope({year:"2026",quarter:"1"});
+  expect(scope.matches(commissionAttribution({E7: e7, E8: e8})!.period)).toBe(true);
+  expect(scope.matches(commissionAttribution({"E6.2": e62, E7: e7})!.period)).toBe(false);
+  expect(commissionPeriodScope({year:"all",quarter:"unknown"}).label).toBe("Sin fecha de atribución");
 });
