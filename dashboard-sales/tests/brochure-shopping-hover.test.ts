@@ -169,6 +169,9 @@ test('ecommerce changes ticket, customer and case together and restores the sale
 
 test('the post-sale introduction holds Juan until playback resumes and only then opens Martín',()=>{
  const c=setup(),query=c.node.querySelector;
+ const all=c.node.querySelectorAll,delays:number[]=[];
+ const record={animate:(_:unknown,timing:any)=>{delays.push(timing.delay);return {cancel(){}}}};
+ c.node.querySelectorAll=(q:string)=>['[data-order-lookup]','[data-studio-query-result]'].includes(q)?[record]:all(q);
  const rolls:any[]=[];
  const animate=(_:unknown,timing:any)=>{rolls.push(timing);return {cancel(){}}};
  const previous={textContent:'',animate},heading={textContent:'',animate},caption={textContent:''};
@@ -178,6 +181,7 @@ test('the post-sale introduction holds Juan until playback resumes and only then
  expect(heading.textContent).toBe('Ecommerce · Postventa');
  expect(previous.textContent).toBe('Ecommerce · Venta');
  expect(rolls).toHaveLength(2);
+ expect(rolls[0]).toMatchObject({duration:1250,delay:400});
  expect(c.wait-rolls[0].duration-rolls[0].delay).toBe(4000);
  expect(caption.textContent).toContain('Martín');
  expect(c.fields[0].textContent).toBe('Juan');
@@ -186,6 +190,8 @@ test('the post-sale introduction holds Juan until playback resumes and only then
  click();c.tick();
  expect(c.node.dataset.caseIntro).toBeUndefined();
  expect(c.node.dataset.demoStep).toBe('7');
+ expect(delays).toEqual([2400,4300]);
+ expect(c.wait).toBe(8800);
  expect(c.fields[0].textContent).toBe('Martín');
 });
 

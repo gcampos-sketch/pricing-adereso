@@ -361,7 +361,7 @@ function shoppingMessages(key='ecommerce'){
   ai(6,'Listo, Juan. Te dejo el enlace para pagar tu Aura Pro.'+
    '<span class="br-checkout-link"><b>Ir al checkout ↗</b><span>tienda.example/checkout/aura-pro</span></span>','10:34')+
   user(7,'Hola, ¿cómo va mi pedido #1087?','11:10')+
-  '<div class="br-studio-tool" data-demo-show="7"><b data-studio-query-pending>Consultando el pedido #1087…</b><b data-studio-query-result>Pedido encontrado</b></div>'+
+  '<div class="br-studio-tool" data-demo-show="7" data-order-lookup><b data-studio-query-pending>Consultando el pedido #1087…</b><b data-studio-query-result>Pedido encontrado</b></div>'+
   ai(7,'Martín, tu pedido #1087 está en preparación. Podrás retirarlo el sábado en tienda.','11:11','data-studio-query-result')+
   user(8,'Quiero hablar con un ejecutivo para cambiar el día.','11:12')+
   ai(8,'Claro, Martín. Te paso con Sofía de Logística y le envío los datos del pedido.','11:12')+
@@ -1157,7 +1157,9 @@ function createShoppingDemo(node){
  const marker=node.querySelector('[data-studio-start]');
  const counter=node.querySelector('[data-studio-count]');
  const roll={duration:870,delay:250,easing:'cubic-bezier(.22,.7,.23,1)',fill:'both'};
- const rollingIntroMs=roll.delay+roll.duration+4000;
+ const orderRoll={...roll,duration:1250,delay:400,easing:'cubic-bezier(.37,0,.2,1)'};
+ const introMs=motion=>motion.delay+motion.duration+4000;
+ const questionMs=2400,lookupMs=1900,answerMs=4500;
  let ready=!marker,previousReason='';
  let cues=[],duration=0,buttons=[],frame=null,dragging=false,resume=false;
  // The player and scrubber share the delays, including typing and case introductions.
@@ -1170,7 +1172,7 @@ function createShoppingDemo(node){
   }
   if(counter)for(let n=3;n>0;n--)add(0,0,1000,-n);
   add(0,0,intakeDelay+intakeDuration+(sale?350:500));
-  add(0,0,industry==='ecommerce'?5000:rollingIntroMs,0);
+  add(0,0,industry==='ecommerce'?5000:introMs(roll),0);
   for(let n=0;n<reply.length;n+=2)add(1,n,sale?(n?40:3600):38);
   add(1,reply.length,sale?2600:38);
   if(recruiting()){
@@ -1186,9 +1188,9 @@ function createShoppingDemo(node){
     add(i+2,0,first);add(i+2,1,last);
    });
    for(let n=0;n<=fieldLength;n++)add(6,n,46);
-   add(6,fieldLength,rollingIntroMs,7);
+   add(6,fieldLength,introMs(orderRoll),7);
   }else [1500,4000,3400,3200,3950].forEach((ms,i)=>add(i+2,0,ms));
-  if(!assisted()&&!recruiting())add(7,0,5800);
+  if(!assisted()&&!recruiting())add(7,0,industry==='ecommerce'?questionMs+lookupMs+answerMs:5800);
   if(assisted()){add(8,0,4300);add(8,1,4400);}
   else add(8,0,6200);
   add(9,0,handoffDuration+750);add(10,0,0);
@@ -1452,9 +1454,10 @@ function createShoppingDemo(node){
   const firstSale=industry==='ecommerce'&&next===0;
   if(previous&&firstSale)previous.textContent='';
   if(previous&&!firstSale){
+   const motion=next===7?orderRoll:roll;
    previous.textContent=next===7?'Ecommerce · Venta':previousReason;
-   if(previous.textContent)visuals.add(previous.animate([{transform:'none'},{transform:'translateY(115%) rotateX(-55deg)',opacity:0}],roll));
-   visuals.add(title.animate([{transform:'translateY(-115%) rotateX(55deg)',opacity:0},{transform:'none',opacity:1}],roll));
+   if(previous.textContent)visuals.add(previous.animate([{transform:'none'},{transform:'translateY(115%) rotateX(-55deg)',opacity:0}],motion));
+   visuals.add(title.animate([{transform:'translateY(-115%) rotateX(55deg)',opacity:0},{transform:'none',opacity:1}],motion));
   }
   node.dataset.introMode=firstSale?'sale':'reason';
   title.textContent=heading;
@@ -1477,7 +1480,15 @@ function createShoppingDemo(node){
   if(handoff)spotlight(owner,true);
   const switching=industry==='ecommerce'&&next===7;
   scrollConversation(handoff?8:next,animate&&!switching&&!seeking);
-  if(industry==='ecommerce'&&next===7&&animate&&!reduce.matches){node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1,offset:0},{opacity:1,offset:.85},{opacity:0,offset:1}],{duration:1700,fill:'both'})));node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:600,delay:1700,fill:'both',easing:'ease-out'})));}if(hasHandoff()&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);}
+  if(switching&&animate&&!reduce.matches){
+   const reveal=[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}];
+   const timing={fill:'both',easing:'ease-in-out'};
+   node.querySelectorAll('[data-order-lookup]').forEach(el=>visuals.add(el.animate(reveal,{...timing,duration:450,delay:questionMs})));
+   node.querySelectorAll('[data-studio-query-pending]').forEach(el=>visuals.add(el.animate([{opacity:1},{opacity:0}],{...timing,duration:300,delay:questionMs+lookupMs-300})));
+   node.querySelectorAll('[data-studio-query-result]').forEach(el=>visuals.add(el.animate(reveal,{...timing,duration:600,delay:questionMs+lookupMs})));
+  }
+  if(hasHandoff()&&next===10&&animate&&!reduce.matches)moveTicket(sourceRect);
+ }
  function schedule(){clear();paint();for(const effect of visuals){if(effect.playState==='finished')continue;if(active())effect.play?.();else effect.pause?.();}if(!active()||phase===finalPhase){updateBar();return;}
   const wait=remainingDelay??currentCue().ms;
   remainingDelay=null;deadline=Date.now()+wait;
