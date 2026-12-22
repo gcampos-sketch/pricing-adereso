@@ -132,6 +132,10 @@
   .ar-fly b{font-size:13px;font-weight:500;color:#fff}
   .ar-fly .ar-cur{display:block;margin-top:2px;padding:6px 10px;border-radius:8px;background:var(--brand);color:#000;font-weight:600}
   .ar-soon{align-self:flex-start;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:#8FB6FF;border:1px solid rgba(24,110,250,0.45);border-radius:var(--r6);padding:1px 6px}
+  .hub-new-tag{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;margin-left:8px;padding:4px 7px 4px 9px;border-radius:3px;clip-path:polygon(6px 0,100% 0,100% 100%,6px 100%,0 50%);background:var(--brand);color:#17191e;font:700 10px/1 var(--font-body);letter-spacing:.07em}
+  .hub-new-tag::before{content:"";width:4px;height:4px;background:currentColor;border-radius:50%}
+  .ar-cur .hub-new-tag{background:#17191e;color:var(--brand)}
+  .ar-item:has(.hub-new-tag) .ar-ico:after{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--brand)}
   .ar-ext{font-size:11.5px;color:var(--brand)}
   @media(min-width:720px){body{padding-left:60px}body.v-home{padding-left:0}}
   /* en el home la barra lateral no se muestra: las tarjetas ya son el menú */
@@ -12357,7 +12361,7 @@ const DASHBOARD_SALES_URL=window.ADERESO_DASHBOARD_URL || (['localhost','127.0.0
   : 'dashboard/');
 const TOOLS=[
  {g:'Para reunión',items:[
-  {k:'brochure',name:'Brochure',desc:'Una plataforma para conectar y mejorar tu operación.',view:'brochure',construction:true,openWhileBuilding:true,shareDeal:true},
+  {k:'brochure',name:'Brochure',desc:'Una plataforma para conectar y mejorar tu operación.',view:'brochure',isNew:true,shareDeal:true},
   {k:'pricing',name:'Pricing a tu medida',desc:'Cotiza servicios, canales, implementación y ROI.',view:'pricing'},
   {k:'casos',name:'Casos de negocio',desc:'Abre los casos, comparte simulaciones con clientes y revisa su actividad.',view:'embed',url:'/hub-content/case-hub.html'},
   {k:'progpartners',name:'Prog. Partners',desc:'Explicación del funcionamiento y fee asociado.',view:'progpartners',url:'https://adereso-partners.onrender.com/partners/',copyLink:true},
@@ -12426,11 +12430,14 @@ function trackHubViewLoad(v,k){
   }).catch(()=>{if(!canceled)hubLoadingMessage('end',id,'',false);});
 }
 
+function toolLabel(t){
+  return t.name+(t.isNew?'<span class="hub-new-tag">NEW</span>':'');
+}
 function renderAppRail(){const r=document.getElementById('apprail');if(!r)return;
   const scroll=r.querySelector('.ar-sections')?.scrollTop||0;
   const it=t=>{const on=t.view==='embed'?curView==='embed'&&curTool===t.k:(t.view&&curView===t.view)||(t.url&&curView==='embed'&&curTool===t.k);
     const tail=t.construction?'<span class="ar-soon">En construcción</span>':t.soon?'<span class="ar-soon">Próximamente</span>':t.url&&!t.view?'<span class="ar-ext">Abrir en pestaña nueva ↗</span>':on?'<span class="ar-meta">En esta sección</span>':'';
-    return `<button type="button" class="ar-item ${on?'on':''} ${t.soon?'soon':''}" data-tool="${t.k}" aria-label="${t.name}${t.construction?' · En construcción':''}"${t.construction&&!t.openWhileBuilding?' aria-disabled="true"':''} aria-describedby="ar-tip-${t.k}"${on?' aria-current="page"':''}><span class="ar-ico">${tIco(t.k,19)}</span><div class="ar-fly" role="tooltip" id="ar-tip-${t.k}"><b${on?' class="ar-cur"':''}>${t.name}</b>${tail}</div></button>`;};
+    return `<button type="button" class="ar-item ${on?'on':''} ${t.soon?'soon':''}" data-tool="${t.k}" aria-label="${t.name}${t.construction?' · En construcción':''}"${t.construction&&!t.openWhileBuilding?' aria-disabled="true"':''} aria-describedby="ar-tip-${t.k}"${on?' aria-current="page"':''}><span class="ar-ico">${tIco(t.k,19)}</span><div class="ar-fly" role="tooltip" id="ar-tip-${t.k}"><b${on?' class="ar-cur"':''}>${toolLabel(t)}</b>${tail}</div></button>`;};
   const labels=['Reunión','Aprender','Gestión','Portales'];
   r.innerHTML=`<button type="button" class="ar-brand ${curView==='home'?'on':''}" data-tool="home" aria-label="Inicio" title="Inicio"><img class="adereso-symbol" src="assets/adereso-symbol.svg" width="28" height="28" alt=""></button><div class="ar-sections">`+
     TOOLS.map((g,gi)=>`<div class="ar-group" role="group" aria-label="${g.g}"><span class="ar-group-label" aria-hidden="true">${labels[gi]}</span>${g.items.map(it).join('')}</div>`).join('')+'</div>';
@@ -12481,7 +12488,7 @@ function homeConstruction(){return `<span class="hg-crane" aria-hidden="true"><s
 </span><span class="hg-construction-clip" aria-hidden="true"><span class="hg-caution"><span>PELIGRO · NO PASAR · EN CONSTRUCCIÓN</span></span></span>`;}
 function homeCard(t,i){
   const attrs=`class="hg-card ${t.soon?'soon':''} ${t.construction?'construction':''}" data-tool="${t.k}" style="--d:${i*60}ms"`;
-  const content=`<span class="hg-ico">${tIco(t.k,22)}</span><span class="hg-txt"><b>${t.name}</b><small>${t.desc}</small></span>`;
+  const content=`<span class="hg-ico">${tIco(t.k,22)}</span><span class="hg-txt"><b>${toolLabel(t)}</b><small>${t.desc}</small></span>`;
   const accessibility=t.construction?` aria-label="${t.name} · En construcción"${t.openWhileBuilding?'':' aria-disabled="true"'}`:'';
   if(t.copyLink||t.shareDeal){
     const main=t.view
