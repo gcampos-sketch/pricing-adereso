@@ -137,9 +137,33 @@ export const commercialEvidenceSchema = z
       fetchedAt: stamp,
       candidates: z.array(candidate),
       rejectedDocuments: count,
+      memoryCapture: z
+        .object({
+          schema: z.literal("coaching-memory-verification/v1"),
+          provider: z.literal("adereso-memory-mcp"),
+          method: z.literal("literal-tag-cardinality"),
+          startedAt: stamp,
+          checkedAt: stamp,
+          documents: count,
+          inventoryHash: z.string().regex(/^[0-9a-f]{64}$/),
+          contentHash: z.string().regex(/^[0-9a-f]{64}$/),
+        })
+        .optional(),
     }),
   })
   .superRefine((edition, ctx) => {
+    const capture = edition.coaching.memoryCapture;
+    if (
+      capture &&
+      (capture.checkedAt !== edition.coaching.fetchedAt ||
+        Date.parse(capture.startedAt) > Date.parse(capture.checkedAt) ||
+        capture.documents !== edition.coaching.candidates.length ||
+        edition.coaching.rejectedDocuments !== 0)
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "La verificación Memory no corresponde al corte completo de coaching",
+      });
     if (
       Date.parse(edition.sourceAt) !==
       Math.max(Date.parse(edition.meetings.fetchedAt), Date.parse(edition.coaching.fetchedAt), Date.parse(edition.meetings.coverage?.calendarCheckedAt ?? "") || 0)
@@ -157,7 +181,21 @@ export type CommercialEvidence = {
   schema: "commercial-evidence/v1";
   sourceAt: string;
   meetings: MeetingReport;
-  coaching: { fetchedAt: string; candidates: CoachingCandidate[]; rejectedDocuments: number };
+  coaching: {
+    fetchedAt: string;
+    candidates: CoachingCandidate[];
+    rejectedDocuments: number;
+    memoryCapture?: {
+      schema: "coaching-memory-verification/v1";
+      provider: "adereso-memory-mcp";
+      method: "literal-tag-cardinality";
+      startedAt: string;
+      checkedAt: string;
+      documents: number;
+      inventoryHash: string;
+      contentHash: string;
+    };
+  };
 };
 /** JSON schemas strip unknown keys; the explicit type preserves exact optional-property semantics. */
 export const parseCommercialEvidence = (value: unknown): CommercialEvidence =>
