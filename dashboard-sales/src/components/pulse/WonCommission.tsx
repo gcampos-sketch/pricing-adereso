@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, CheckCircle2, CircleX, CircleHelp } from "lucide-react";
 import { classifyQuotaDeal } from "@/lib/quota-eligibility";
 import type { DealDTO, StageJourney } from "@/lib/pulse-types";
-import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionPaidTotals, commissionStatusTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, type CommissionBases } from "@/lib/won-commission";
+import { commissionMilestones, evaluateCommission, shouldTrackServiceCommission, commissionSummary, commissionDetailTotals, estimatedCommissionArr, commissionNumber, validCommissionTarget, commissionReadiness, commissionContractOnlyTotals, commissionStatusTotals, commissionHistoryDeals, defaultCommissionPeriod, commissionPeriodYear, commissionPeriodQuarter, commissionPeriodYears, commissionPeriodScope, type CommissionBases } from "@/lib/won-commission";
 import { useVerifiedCommissionArr, useCommissionTarget, useCommissionTargets, useCommissionPayments } from "@/hooks/use-commission-preference";
 import { CommissionDealAmount, CommissionOutlook, commissionQuarter, CommissionHeadline, currencyAmount, eligibilityConfirmed, formatCommissionFactor } from "./CommissionOutlook";
 import type { RoleFilter } from "@/lib/owner-roles";
@@ -76,7 +76,6 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
   const years = commissionPeriodYears([...quotaPeriods, ...activeDeals.map(deal => commissionQuarter(stageDates.get(deal.id)))], Date.now(), periodFilter.year);
   const rows = history.filter(row => inQuarter(row.period));
   const outlookRows = rows.filter(row => row.status !== "paid");
-  const paidTotals = commissionPaidTotals(rows.flatMap(row => row.payment ? [row.payment] : []));
   const serviceRows = rows.filter(({ deal, group }) => shouldTrackServiceCommission(deal, group))
     .map(({ deal }) => deal)
     .sort((a, b) => (b.serviceStartDate ?? "").localeCompare(a.serviceStartDate ?? "") || a.name.localeCompare(b.name, "es"));
@@ -95,6 +94,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
     paid: pricedRows.filter(row => row.status === "paid"),
   };
   const statusTotals = commissionStatusTotals(pricedRows);
+  const contractOnlyTotals = commissionContractOnlyTotals(pricedRows);
   const selectedRows = readinessRows[selection];
   const matchesQuickFilter = (row: typeof selectedRows[number], filter: QuickFilter) => {
     if (row.payment) return false;
@@ -187,7 +187,7 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
       </div>
       <CommissionHeadline rows={outlookRows} amounts={amounts} bases={commissionBases} ownerId={ownerId} owner={owner}
         periods={scope.quotaPeriods(quotaPeriods)} quarter={scope.quarter} scopePeriod={scope.label} role={role} draft={draft} setDraft={setDraft}
-        paidTotals={paidTotals} />
+        contractOnlyTotals={contractOnlyTotals} />
       {rows.some(({ deal }) => !deal.commissionEvidence) && (
         <p className="pulse-section-context" role="status">
           Este informe se generó antes de incorporar los hitos. Actualízalo para consultar los estados.
@@ -261,7 +261,8 @@ export function WonCommission({ deals, owner, commissionBases, ownerId, stageJou
                 ); })}
               </tbody>
               <tfoot><tr>
-                <th scope="row" colSpan={4}>Total · {detailRows.length} {detailRows.length === 1 ? "negocio" : "negocios"}</th>
+                <th scope="row">Total · {detailRows.length} {detailRows.length === 1 ? "negocio" : "negocios"}</th>
+                <td colSpan={3} aria-hidden="true" />
                 <td className="commission-money"><strong>{money(totals.base.value)}</strong>{totals.base.missing > 0 && <small>{totals.base.missing} sin ARR</small>}</td>
                 <td className="commission-money"><strong>{money(totals.potential.value)}</strong>{totals.potential.missing > 0 && <small>{totals.potential.missing} sin cálculo</small>}{selection !== "paid" && <small>{selection === "total" ? "Desbloqueada o marcada: " : "Desbloqueada: "}<span className="commission-money-value">{money(totals.unlocked.value)}</span></small>}</td>
                 {selection !== "pending" && <td className="commission-paid-cell" />}

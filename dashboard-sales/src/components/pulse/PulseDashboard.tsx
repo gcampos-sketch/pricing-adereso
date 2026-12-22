@@ -59,7 +59,7 @@ import { generationEntryDate, generationStageEntries, generationSourceRows } fro
 import { creationComparisonWindow } from "@/lib/story-metrics";
 import { buildExecutiveStrip } from "@/lib/executive-strip";
 import { useAccountEmail } from "@/components/AuthGate";
-import { defaultPulseOwner, defaultPulsePeriod } from "@/lib/pulse-filter-defaults";
+import { commissionOwnerOptions, commissionOwnerSelection, defaultPulseOwner, defaultPulsePeriod } from "@/lib/pulse-filter-defaults";
 import { quotaStats, classifyQuotaDeal, pendingFromPreviousQuarters } from '@/lib/quota-eligibility';
 
 const money = (value: number) =>
@@ -527,7 +527,14 @@ export function PulseDashboard({
   const { activeMrr: headerMrr } = useRefreshMenu();
   const accountEmail = useAccountEmail();
   const [selectedOwner, setOwnerFilter] = useState<string | null>(null);
-  const ownerFilter = selectedOwner ?? defaultPulseOwner(accountEmail, report.periods.ownerEmails, role, section === "comisiones");
+  const commissionOptions = useMemo(() => section === "comisiones" ? commissionOwnerOptions(
+    report.periods.owners,
+    commissionHistoryDeals((report.stageJourneys ?? []).map(j => j.deal), "team").map(d => [d.ownerId, d.owner] as [string, string]),
+  ) : [], [section, report.periods.owners, report.stageJourneys]);
+  const identityOwner = defaultPulseOwner(accountEmail, report.periods.ownerEmails, section === "comisiones" ? "all" : role, section === "comisiones");
+  const ownerFilter = section === "comisiones"
+    ? commissionOwnerSelection(selectedOwner, identityOwner, commissionOptions)
+    : selectedOwner ?? identityOwner;
   const [stageFilter, setStageFilter] = useState<string[]>([]);
   /** Tipo de deal: todo (predeterminado), inbound, outbound, upsell o cross sell. */
   const [dealType, setDealType] = useState<string>("all");
@@ -1171,8 +1178,8 @@ export function PulseDashboard({
     return deals.length ? [{...row,deals}] : [];
   });
 
-  // Lista de comerciales recortada al rol elegido (AE o KAM) para el selector.
-  const ownerOptions = section === "comisiones" ? [...new Map([...Object.entries(report.periods.owners), ...commissionHistoryDeals((report.stageJourneys ?? []).map(j => j.deal), "team").filter(d => d.ownerId).map(d => [d.ownerId, d.owner] as [string, string])]).entries()].sort((a,b) => a[1].localeCompare(b[1], "es")) : (
+  // Comisiones always uses the recognized AE/KAM roster, independently of the previous report's role filter.
+  const ownerOptions = section === "comisiones" ? commissionOptions : (
     Object.entries(report.periods.owners) as [string, string][]
   ).filter(([id]) => role === "all" || roleOfOwner(id) === role);
 
