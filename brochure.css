@@ -1247,7 +1247,12 @@ button.br-business-case-link:is(:hover,:focus-visible){background:#ffd54014;bord
 .br-studio-conversation[data-studio-assigning] [data-studio-ai-card] .br-studio-owner-chip{background:#050a0a;border-color:#a0d4c733}
 .br-studio-conversation[data-studio-assigning] .br-owner-focus{gap:5px}
 .br-studio-conversation[data-studio-assigning] .br-owner-focus small{font:400 11px/1.4 var(--font-body);letter-spacing:.015em;color:#a1bbb6}
-.br-studio-conversation[data-studio-assigning] .br-owner-focus strong{font:500 18px/1.25 var(--font-head);color:#effaf7}
+.br-owner-focus .br-connecting{display:flex;gap:.27em;white-space:nowrap;font:500 clamp(14px,4vw,16px)/1.4 var(--font-head);color:#dcf2ec}
+.br-connection-words{display:grid;text-align:left;color:#a7e5d9}
+.br-connection-words>span{grid-area:1/1}
+@supports (background-clip:text){
+ .br-connecting>span:first-child,.br-connection-words>span{background:linear-gradient(105deg,currentColor 34%,#fff 50%,currentColor 66%) 100% 0/300% 100%;background-clip:text;-webkit-text-fill-color:transparent}
+}
 .br-studio-conversation .br-ai-sphere{width:108px;height:108px;flex:none;margin-bottom:4px}
 @media(max-width:680px){.br-studio-conversation .br-ticket-thread>header{flex-wrap:wrap}.br-studio-conversation .br-ticket-thread>header .br-case-label{font-size:11px;padding:5px 8px}}
 
