@@ -206,6 +206,22 @@ export function readCommissionPayment(raw: string | null): CommissionPayment | n
 export function commissionReadiness(group: ReturnType<typeof evaluateCommission>["group"], payment: CommissionPayment | null): "pending" | "ready" | "paid" {
   return payment ? "paid" : group === "ready" ? "ready" : "pending";
 }
+/** Counts and totals for the four clickable states, matching the displayed per-deal estimates.
+ *  Missing prices remain unknown; only an empty population is a known zero.
+ */
+export function commissionStatusTotals(rows: readonly { status: ReturnType<typeof commissionReadiness>; estimate: number | null }[]) {
+  const summarize = (population: typeof rows) => {
+    const known = population.filter(row => row.estimate !== null);
+    return { count: population.length, amount: !population.length ? 0 : known.length ? known.reduce((sum, row) => sum + Math.round(row.estimate! * 100), 0) / 100 : null, missing: population.length - known.length };
+  };
+  return {
+    pending: summarize(rows.filter(row => row.status === "pending")),
+    ready: summarize(rows.filter(row => row.status === "ready")),
+    total: summarize(rows),
+    paid: summarize(rows.filter(row => row.status === "paid")),
+  };
+}
+
 export function commissionPaidTotals(payments: readonly CommissionPayment[]) {
   const available = payments.filter(payment => payment.estimatedAmount !== null);
   return { count: payments.length, amount: available.length ? available.reduce((sum, item) => sum + Math.round(item.estimatedAmount! * 100), 0) / 100 : null, missing: payments.length - available.length };
