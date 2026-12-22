@@ -1,4 +1,5 @@
 import { SERVICE_STARTED_STAGE, WON_STAGES } from './commercial-outcomes';
+import { pipelineLocalDay } from './pipeline-cohorts';
 
 export const CLIENT_PROGRESS_STAGES = [
   { id: '174677684', label: 'Propuesta firmada', code: '6' },
@@ -57,6 +58,44 @@ export function implementationHealth(read: (key: string) => string | null | unde
   return values;
 }
 
+const reconstructionStatuses = ['Con seguimiento', 'En preparación', 'Entrega posterior a la fecha prevista', 'Sin desarrollo'] as const;
+export type ServiceStartReconstruction = {
+  day: string;
+  status: typeof reconstructionStatuses[number];
+  reason: string;
+  recordedAt: string;
+  source: 'motivo_del_score_de_implementacion';
+};
+
+/** Later qualitative evidence is separate from the values recorded at service start. */
+export function serviceStartReconstruction(
+  versions: readonly { value?: string | null; timestamp: string }[] | undefined,
+  startedAt: string,
+  readAt = Date.now(),
+): ServiceStartReconstruction | null {
+  const started = Date.parse(startedAt);
+  if (!Number.isFinite(readAt) || !Number.isFinite(started) || started > readAt || !versions?.length
+    || versions.some(v => !Number.isFinite(Date.parse(v.timestamp)) || Date.parse(v.timestamp) > readAt)) return null;
+  const latestAt = Math.max(...versions.map(v => Date.parse(v.timestamp)));
+  if (latestAt <= started) return null;
+  const latest = new Set(versions.filter(v => Date.parse(v.timestamp) === latestAt)
+    .map(v => typeof v.value === 'string' ? v.value.trim() : ''));
+  if (latest.size !== 1) return null;
+  const note = [...latest][0] ?? '';
+  const match = note.match(/^Inicio de servicio\s*·\s*(\d{1,2})\s+([a-z.]+)\s+(\d{4})\s*·\s*([^·\r\n]+)\s*·\s*(.+)\s+Reconstrucción cualitativa\.$/is);
+  if (!match) return null;
+  const [, dayText, monthText, yearText, statusText, detail] = match;
+  if (!dayText || !monthText || !yearText || !statusText || !detail) return null;
+  const months: Record<string, number> = { ene:1, feb:2, mar:3, abr:4, may:5, jun:6, jul:7, ago:8, sep:9, sept:9, oct:10, nov:11, dic:12 };
+  const month = months[monthText.toLowerCase().replace(/\.$/, '')];
+  const status = reconstructionStatuses.find(value => value.toLowerCase() === statusText.trim().toLowerCase());
+  if (!month || !status) return null;
+  const day = `${yearText}-${String(month).padStart(2, '0')}-${dayText.padStart(2, '0')}`;
+  if (new Date(Date.UTC(Number(yearText), month - 1, Number(dayText))).toISOString().slice(0, 10) !== day
+    || day !== pipelineLocalDay(startedAt)) return null;
+  return { day, status, reason: detail.trim(), recordedAt: new Date(latestAt).toISOString(), source: 'motivo_del_score_de_implementacion' };
+}
+
 export type ClientProgressProject = {
   implementation?: ImplementationHealth;
   opportunity?: {label:string; value:string}[];
@@ -67,6 +106,7 @@ export type ClientProgressProject = {
   startHealth?: string | null;
   startHandoff?: string | null;
   startDay?: string | null;
+  startReconstruction?: ServiceStartReconstruction | null;
   handoff?: string | null;
   delivery: import('./project-delivery').PortfolioRow;
   id: string;
@@ -90,6 +130,9 @@ export type ClientProgressProject = {
 };
 
 export type ClientProgressCompany = {
+  ownerId?: string | null;
+  owner?: string | null;
+  riskHistory?: { at: string; value: string }[] | null;
   diioHealthReason?: string | null;
   diioHealthChange?: string | null;
   channels?: string[];

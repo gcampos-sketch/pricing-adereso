@@ -10,7 +10,7 @@ import { readExactDealCompanyAssociations } from './customer-directory.server';
 import { pipelineLocalDay } from './pipeline-cohorts';
 import { calendarDate } from './service-overview';
 import {
-  SERVICE_STARTED, implementationHealth, implementationKeys, CLIENT_PROGRESS_STAGE_IDS, selectProjectCompany, stageEntryProperty,
+  SERVICE_STARTED, implementationHealth, implementationKeys, CLIENT_PROGRESS_STAGE_IDS, selectProjectCompany, serviceStartReconstruction, stageEntryProperty,
   type ClientProgressProject, type ClientProgressReport, type ClientProgressStage,
 } from './client-progress';
 
@@ -103,14 +103,15 @@ function companyMetric(properties: Props, key: string) {
 }
 
 async function readCompanies(ids: string[]) {
-  const companies: RawDeal[] = [];
+  const companies: (RawDeal & { propertiesWithHistory?: History })[] = [];
   for (let offset = 0; offset < ids.length; offset += 100) {
     const batch = ids.slice(offset, offset + 100);
-    const page = await gateway<{ results: RawDeal[]; errors?: unknown[]; numErrors?: number }>(
+    const page = await gateway<{ results: (RawDeal & { propertiesWithHistory?: History })[]; errors?: unknown[]; numErrors?: number }>(
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunityFields), 'diio_motivo_salud_de_la_cuenta', 'adobo_motivo_cambio_salud_cuenta_diio', 'name', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
+          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunityFields), 'diio_motivo_salud_de_la_cuenta', 'adobo_motivo_cambio_salud_cuenta_diio', 'name', 'hubspot_owner_id', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
+          propertiesWithHistory: ['adobo_nivel_de_riesgo'],
           inputs: batch.map(id => ({ id })),
         }),
       },
@@ -128,7 +129,7 @@ type History = Record<string, {value: string; timestamp: string}[]>;
 const startFields = ['fecha_estimada_de_entrega','status_proyecto','dealstage',...implementationKeys,VIABILITY,'on_track',
   'sspp_fecha_de_salida_a_produccion_en_riesgo','sspp_estado_del_avance','estado_del_traspaso_a_cs'];
 
-export function atServiceStart(h: History) {
+export function atServiceStart(h: History, readAt = Date.now()) {
   const first = (h['dealstage'] ?? []).filter(v => v.value === SERVICE_STARTED && Number.isFinite(Date.parse(v.timestamp)))
     .sort((a,b) => Date.parse(a.timestamp)-Date.parse(b.timestamp))[0];
   if (!first) return {};
@@ -149,7 +150,8 @@ export function atServiceStart(h: History) {
     : viability && viability !== 'No aplica' ? viability : track === 'true' ? 'En plazo'
     : last('status_proyecto') === '4. No requiere desarrollo' ? 'Sin desarrollo' : deadline;
   return { ...(Object.keys(implementation).length ? { implementation } : {}), startDay: pipelineLocalDay(first.timestamp) || null, startHealth,
-    startHandoff: last('estado_del_traspaso_a_cs') || null };
+    startHandoff: last('estado_del_traspaso_a_cs') || null,
+    startReconstruction: serviceStartReconstruction(h['motivo_del_score_de_implementacion'], first.timestamp, readAt) };
 }
 
 async function readStartHistory(projects: ClientProgressProject[]) {
@@ -185,7 +187,7 @@ async function readStartHistory(projects: ClientProgressProject[]) {
   }
 }
 
-const CACHE = 'client-progress/v12';
+const CACHE = 'client-progress/v14';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -270,10 +272,14 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
     const companyIds = [...new Set(projects.flatMap(project => project.companyId ? [project.companyId] : []))];
     const resolveCsm = (value: string | null) => value && /^\d+$/.test(value)
       ? assignments.get(value) || 'Asignado · nombre sin resolver' : value;
-    const companies = (await readCompanies(companyIds)).map(({ id, properties }) => ({
+    const companies = (await readCompanies(companyIds)).map(({ id, properties, propertiesWithHistory }) => ({
       id,
       name: field(properties, 'name') ?? `Empresa ${id}`,
       csm: resolveCsm(field(properties, 'csm', csmLabels)),
+      ownerId: field(properties, 'hubspot_owner_id'),
+      owner: field(properties, 'hubspot_owner_id')
+        ? people.get(field(properties, 'hubspot_owner_id')!) || 'Asignado · nombre sin resolver' : null,
+      riskHistory: propertiesWithHistory?.['adobo_nivel_de_riesgo']?.map(v => ({ at: v.timestamp, value: v.value })) ?? null,
       opportunity: opportunityFields(properties,companyOpportunityFields),
       diioHealthReason: field(properties,'diio_motivo_salud_de_la_cuenta'),
       diioHealthChange: field(properties,'adobo_motivo_cambio_salud_cuenta_diio'),
