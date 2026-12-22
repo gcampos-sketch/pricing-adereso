@@ -107,7 +107,7 @@ export function refreshCoachingMemoryEvidence(
     throw Error("La lectura Memory es anterior al corte vigente");
   const present = new Set(ids);
   if (
-    previous.coaching.candidates.some(
+    [...previous.coaching.candidates, ...(previous.coaching.quarantine ?? [])].some(
       (candidate) => candidate.sourceDocument && !present.has(candidate.sourceDocument),
     )
   )

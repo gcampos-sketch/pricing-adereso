@@ -396,6 +396,7 @@ export function QualityDashboard({
                   >
                     {row.dealName} ↗
                   </a>
+                  {row.dealArchived ? <small className="coaching-snapshot-meta">Archivado · histórico</small> : null}
                 </td>
                 <td>{row.categoryLabel}</td>
                 <td className="cq-evidence">
@@ -495,6 +496,7 @@ export function QualityDashboard({
                   >
                     {row.dealName} ↗
                   </a>
+                  {row.dealArchived ? <small className="coaching-snapshot-meta">Archivado · histórico</small> : null}
                 </td>
                 <td>{row.closedAt ? fmtDate(row.closedAt) : fmtDate(row.date)}</td>
               </tr>

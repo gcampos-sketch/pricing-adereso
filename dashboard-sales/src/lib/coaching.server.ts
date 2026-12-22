@@ -162,7 +162,10 @@ export async function buildCoachingReport(fresh = false): Promise<CoachingReport
     const { readMeetingMetrics } = await import("./meeting-metrics.server");
     meetings = await readMeetingMetrics("all");
   }
-  const { rows, pending } = reconcileCoachingEvents(candidates, meetings, owners, labels);
+  const quarantine = published?.coaching.quarantine ?? [];
+  const blocked = new Set(quarantine.map(row => row.eventKey));
+  const eligibleCandidates = candidates.filter(row => !blocked.has(row.eventKey));
+  const { rows, pending } = reconcileCoachingEvents(eligibleCandidates, meetings, owners, labels, quarantine);
   const pendingReasons = new Map<string, number>();
   for (const item of pending)
     pendingReasons.set(item.reason, (pendingReasons.get(item.reason) ?? 0) + 1);
@@ -206,7 +209,7 @@ export async function buildCoachingReport(fresh = false): Promise<CoachingReport
         : edition
           ? "Memory + Diio · validación local"
           : "Histórico pendiente de conciliación",
-      candidates: candidates.length + rejectedDocuments,
+      candidates: eligibleCandidates.length + rejectedDocuments + quarantine.length,
       verified: rows.length,
       pending: pending.length + rejectedDocuments,
       pendingReasons: [...pendingReasons].map(([reason, count]) => ({ reason, count })),
