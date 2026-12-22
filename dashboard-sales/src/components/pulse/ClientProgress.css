@@ -535,3 +535,10 @@
 
 .client-progress .cp-adobo-card-metric { gap:5px; }
 .client-progress .cp-adobo-card-metric .cp-adobo-trend { justify-self:start; max-width:100%; padding:0; border:0; border-radius:0; background:transparent; font-size:.68rem; line-height:1.3; overflow-wrap:anywhere; }
+
+/* Independent Diio sentiment selector, never a health score. */
+.client-progress .cp-sentiment-chip { --sentiment-tone:var(--muted-foreground); display:inline-flex; align-items:center; width:fit-content; max-width:100%; padding:3px 7px; gap:5px; font-size:.72rem; font-weight:600; line-height:1.3; border:1px solid color-mix(in srgb,var(--sentiment-tone) 35%,transparent); border-radius:999px; background:color-mix(in srgb,var(--sentiment-tone) 8%,transparent); color:var(--sentiment-tone); }
+.client-progress .cp-sentiment-chip::before { content:''; width:7px; height:7px; flex:none; border-radius:50%; background:currentColor; }
+.client-progress .cp-sentiment-chip[data-sentiment-tone=ok] { --sentiment-tone:#16834d; }
+.client-progress .cp-sentiment-chip[data-sentiment-tone=warning] { --sentiment-tone:#a16a0a; }
+.client-progress .cp-sentiment-chip[data-sentiment-tone=critical] { --sentiment-tone:#c43847; }
