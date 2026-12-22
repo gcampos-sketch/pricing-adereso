@@ -94,12 +94,12 @@ test('commission access uses an exact active corporate owner with primary AE or 
 });
 
 
-test('all dashboard destinations have distinct contextual loading text, including the shared Pulse phases', () => {
-  const labels = REPORT_VIEWS.map(view => reportLoadingMessage(view));
-  expect(new Set(labels).size).toBe(REPORT_VIEWS.length);
-  expect(labels.every(label => label.startsWith('Cargando ') && label.length > 'Cargando '.length)).toBe(true);
-  expect(reportLoadingMessage('avance-clientes')).toBe('Cargando clientes');
-  expect(reportLoadingMessage('comisiones', 'Calculando pipeline e indicadores')).toBe('Cargando comisiones · Calculando pipeline e indicadores');
-  expect(reportLoadingMessage('proyectos', 'Revisando MRR y proyectos')).toBe('Cargando proyectos en curso · Revisando MRR y proyectos');
-  expect(reportLoadingMessage('calidad', ' ')).toBe('Cargando calidad comercial');
+test('all dashboard destinations have two distinct contextual loading messages and retain real shared Pulse phases', () => {
+  const labels = REPORT_VIEWS.flatMap(view => [reportLoadingMessage(view), reportLoadingMessage(view, undefined, 1)]);
+  expect(new Set(labels).size).toBe(REPORT_VIEWS.length * 2);
+  expect(labels.every(label => label.includes(' · '))).toBe(true);
+  expect(reportLoadingMessage('avance-clientes')).toBe('Clientes · Tomándole el pulso a tus cuentas');
+  expect(reportLoadingMessage('comisiones', 'Calculando pipeline e indicadores')).toBe('Comisiones · Sacando la calculadora · Calculando pipeline e indicadores');
+  expect(reportLoadingMessage('proyectos', 'Revisando MRR y proyectos', 1)).toBe('Proyectos en curso · Poniendo los hitos en fila · Revisando MRR y proyectos');
+  expect(reportLoadingMessage('calidad', ' ')).toBe('Calidad comercial · Con lupa, no con bola de cristal');
 });

@@ -202,7 +202,7 @@ function DashboardEntry({ embedded }: { embedded: boolean }) {
     retry: false,
     refetchOnWindowFocus: true,
   });
-  if (entry.isPending) return <HubLoading message="Identificando tu vista inicial" />;
+  if (entry.isPending) return <HubLoading message="Identificando tu vista inicial · Cada quien a lo suyo" />;
   return <Index embedded={embedded} defaultView={entry.data?.defaultView ?? 'comercial'} canViewCommissions={entry.data?.canViewCommissions === true && !entry.isError} />;
 }
 
@@ -401,7 +401,8 @@ function Index({ embedded = false, defaultView = 'comercial', canViewCommissions
 
   const reportPhase = useReportPhase(`pulse-report-${pulseRole.toLowerCase()}`);
   const pulseView = isPulseReportView(view);
-  const loadingMessage = reportLoadingMessage(view, pulseView && !active.data ? reportPhase : undefined);
+  const loadingVariant = useMemo<0 | 1>(() => Math.random() < 0.5 ? 0 : 1, [view]);
+  const loadingMessage = reportLoadingMessage(view, pulseView && !active.data ? reportPhase : undefined, loadingVariant);
   useSharedReportLoading(!active.data && !active.error, !!active.data, loadingMessage);
 
   const stamp = active.data ? ago(active.data.generatedAt) : undefined;
