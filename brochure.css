@@ -681,7 +681,7 @@
 .br-crm-note{margin:10px 14px;padding:9px 11px;border:1px solid #89c7a536;border-radius:7px;background:#193026;color:#c0d7cb;font-size:10px;line-height:1.5}
 .br-crm-brands{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:5px}
 .br-crm-brands b{display:inline-flex;align-items:center;gap:5px;color:#e2faeb;font-weight:500}
-.br-crm-brands svg{flex:none}
+.br-crm-brands .br-sd-brand,.br-store-route .br-sd-brand{width:24px;height:24px;border-radius:6px}
 .br-crm-brands span{color:#aec8bb}
 .br-ticket-facts [hidden]{display:none}
 .br-desk-intake-demo[data-br-live-demo="dispatch"][data-demo-step="13"] .br-desk-inbox{filter:none;opacity:1}

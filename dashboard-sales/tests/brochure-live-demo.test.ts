@@ -52,7 +52,11 @@ expect(facts.find('[data-demo-show="13"][data-human-value]').length).toBe(4);
 expect(facts.find('.br-human-tags').attr('data-demo-show')).toBe('13');
 const brands=facts.find('.br-crm-note[data-demo-show="13"] .br-crm-brands b');
 expect(brands.map((_,el)=>$(el).text()).get()).toEqual(['HubSpot','Salesforce']);
-expect(brands.find('svg[aria-hidden="true"] path').length).toBe(2);
+for(const [selector,key] of [['.br-crm-brands b:first-child','hubspot'],['.br-crm-brands b:nth-child(2)','salesforce'],['.br-store-route','shopify']] as const){
+ const logo=desk.find(selector).find(`.br-sd-brand[data-brand="${key}"][aria-hidden="true"]`);
+ expect(logo.length).toBe(1);
+ expect(logo.attr('style')).toBe(catalog.find(`[data-brand="${key}"]`).attr('style'));
+}
 expect(desk.find('.br-comments [data-comment-step="mention"] b').text()).toBe('@Pedro');
 expect(desk.find('.br-comments .br-comment-reply').length).toBe(2);
 expect(desk.find('.br-existing-ticket').length).toBe(2);expect(desk.find('[data-intake-ticket]').length).toBe(4);expect($('#br-journey-0 .br-parallel-case').length).toBe(0);expect($('.br-business-gain').length).toBe(0);expect($('.br-platform-guide').length).toBe(0);expect($('.br-platform-cards>a').length).toBe(4);expect($('.br-platform-cards .br-stage-icon svg').length).toBe(4);expect(desk.find('.br-desk-inbox [data-intake-ticket="1"]').length).toBe(1);expect(desk.find('.br-desk-assignment .br-desk-executive').length).toBe(0);expect(desk.find('[data-desk-owner]').length).toBe(4);expect($('.br-desk-detail').length).toBe(0);expect($('.br-credential-trust').parent().hasClass('br-proof-security')).toBe(true);expect($('.br-credential-pentest .br-credential-trust').length).toBe(0);});
