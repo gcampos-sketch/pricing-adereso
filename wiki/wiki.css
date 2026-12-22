@@ -75,6 +75,14 @@ button {color:inherit;cursor:pointer}
 .wiki-part :where(td,th) {border:1px solid var(--b-default);padding:8px 12px;vertical-align:top;text-align:left;min-width:120px}
 .wiki-part a,.wiki-results a {color:var(--brand);text-underline-offset:3px}
 .wiki-part hr {border:0;border-top:1px solid var(--b-default);margin:22px 0}
+.wiki-source-image {margin:8px 0 16px;min-width:0;white-space:normal}
+.wiki-source-image figcaption {margin-bottom:8px;color:var(--t-body);font-size:13px}
+.wiki-image-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px;font-size:13px}
+.wiki-image-tools button {min-height:36px;padding:6px 12px;border:1px solid var(--b-default);border-radius:var(--r2);background:var(--bg2);font:inherit}
+.wiki-image-tools button:hover {border-color:var(--brand);color:var(--brand)}
+.wiki-image-tools button:focus-visible {outline:2px solid var(--brand);outline-offset:3px}
+.wiki-source-image img {display:block;width:auto;max-width:100%;height:auto;max-height:72vh;object-fit:contain;border:1px solid var(--b-default);border-radius:var(--r2)}
+.wiki-image-error {color:var(--t2);font-size:13px}
 .wiki-results {background:var(--surface);border:1px solid var(--b-default);border-radius:var(--r4);padding:20px;margin-bottom:24px}
 .wiki-results h2 {margin:0;font-size:22px}
 .wiki-results ul {list-style:none;margin:0;padding:0}

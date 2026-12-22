@@ -19,7 +19,10 @@ import { ACTIVE_IMPLEMENTATIONS_ID } from '@/lib/report-navigation';
 import { deliveryOverdue, developmentHealth, PROJECT_HEALTH_GROUPS, PROJECT_NEXT_PARTIES, projectViabilityTone as tone } from '@/lib/project-delivery';
 import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from './ProjectDeliveryView';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Close as PopoverClose } from '@radix-ui/react-popover';
 import { companyHealthTone as healthTone, adoboRiskIndicator, compareCompanyHealth, companyListSortOptions, compareCompanyList, type CompanyHealthSource, type CompanyListSort } from '@/lib/company-health-view';
+import { ClientCommandCenter, ClientPriorityTable } from './ClientCommandCenter';
+import { matchesCompanyFilter, type CompanyFilter } from '@/lib/client-command';
 import './ClientProgress.css';
 
 const stageById = new Map(CLIENT_PROGRESS_STAGES.map(stage => [stage.id, stage]));
@@ -49,6 +52,15 @@ function Signal({ label, value, missing, diio }: {
     <dd>{typeof value === 'string' && (value.length > 140 || value.split('\n').length > 3)
       ? <details className="cp-note"><summary>{value.replace(/\s+/g, ' ').slice(0, 105)}…</summary>{value}</details>
       : value ?? missing}</dd></div>;
+}
+
+function StartReconstruction({ value }: { value: NonNullable<ClientProgressProject['startReconstruction']> }) {
+  const recorded = new Date(value.recordedAt).toLocaleDateString('es-CL', { timeZone: 'America/Coyhaique' });
+  return <details className="cp-note">
+    <summary>{value.status}</summary>
+    <p>{value.reason}</p>
+    <small title={'Negocio · ' + value.source}>Reconstrucción cualitativa registrada el {recorded}. No es un puntaje histórico.</small>
+  </details>;
 }
 
 function HubSpotLink({ portalId, object, id }: { portalId: string; object: '0-2' | '0-3'; id: string }) {
@@ -176,6 +188,8 @@ function ProjectBody({ project, company, portalId, compact }: ProjectRow & { por
         {!compact && <Signal label="Kickoff" value={project.kickoff && dateLabel(project.kickoff)} />}
         {!compact && <Signal label="Entrega estimada" value={project.targetDelivery && dateLabel(project.targetDelivery)} />}
         {matchesProgressView(project.stage,'companies') && <Signal label="Salud al iniciar servicio" value={project.startHealth ?? null} />}
+        {matchesProgressView(project.stage,'companies') && project.startReconstruction && <Signal label="Reconstrucción posterior"
+          value={<StartReconstruction value={project.startReconstruction} />} />}
         <Signal label="Estado del proyecto · HubSpot" value={project.projectStatus} />
         <Signal label="Etapa de onboarding" value={project.delivery.onboardingStep} />
         <Signal label="Salud de la empresa · CS" value={company?.health} />
@@ -245,15 +259,17 @@ function Transfers({ rows, portalId }: { rows: ClientProgressProject[]; portalId
     .sort((a,b) => (b.startDay || '').localeCompare(a.startDay || ''));
   return <details className="cp-more">
     <summary>Traspasos a CS · {rows.length} en servicio</summary>
-    <p>Primera entrada a etapa 8 · Última evaluación registrada hasta ese momento. La confirmación de CS se muestra por separado.</p>
+    <p>Primera entrada a etapa 8 · Última evaluación registrada hasta ese momento. Las reconstrucciones cualitativas posteriores se muestran aparte y no alteran esa foto. La confirmación de CS se muestra por separado.</p>
     <div className="client-progress-filters"><label>Buscar traspaso<input type="search" value={search} placeholder="Proyecto, PM o CS" onChange={e=>setSearch(e.target.value)} /></label></div>
     <div style={{overflow:'auto',maxHeight:420}}>
       <table style={{width:'100%',textAlign:'left',borderSpacing:'12px 10px',fontSize:13}}>
-        <thead><tr>{['Proyecto','Inicio','Salud al inicio','Traspaso a CS','PM','CS actual'].map(x=><th key={x}>{x}</th>)}</tr></thead>
+        <thead><tr>{['Proyecto','Inicio','Salud al inicio','Reconstrucción posterior','Traspaso a CS','PM','CS actual'].map(x=><th key={x}>{x}</th>)}</tr></thead>
         <tbody>{visible.map(p=><tr key={p.id}>
           <td><a href={'https://app.hubspot.com/contacts/'+portalId+'/record/0-3/'+p.id} target="_blank" rel="noreferrer">{p.name}</a></td>
           <td>{p.startDay ? dateLabel(p.startDay) : 'Sin fecha'}</td>
-          <td><strong>{p.startHealth || 'Sin dato'}</strong></td><td>{p.startHandoff || 'Sin confirmar'}</td>
+          <td><strong>{p.startHealth || 'Sin dato'}</strong></td>
+          <td>{p.startReconstruction ? <StartReconstruction value={p.startReconstruction} /> : 'Sin registro'}</td>
+          <td>{p.startHandoff || 'Sin confirmar'}</td>
           <td>{p.pm || '—'}</td><td>{p.delivery.csm || '—'}</td>
         </tr>)}</tbody>
       </table>
@@ -364,6 +380,7 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
         </dl>
       </section>
       <dl className="client-progress-signals">
+        <Signal label="Comercial de la empresa" value={company.owner} missing="Sin comercial asignado" />
         <Signal label="CS de la empresa" value={company.csm} missing="Sin CS asignado" />
         <Signal label="Empleados" value={company.employees} />
         <Signal label="MRR neto mensual" value={company.mrrUsd === null ? null : usd.format(company.mrrUsd)} />
@@ -376,9 +393,10 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
   </details></div>;
 }
 
-type CompanyLayout = 'list' | 'cards' | 'board';
+type CompanyLayout = 'command' | 'list' | 'cards' | 'board';
 
 const companyLayouts = [
+  { id: 'command', label: 'Prioridad', Icon: List },
   { id: 'list', label: 'Lista', Icon: List },
   { id: 'cards', label: 'Tarjetas', Icon: LayoutGrid },
   { id: 'board', label: 'Tablero', Icon: Columns3 },
@@ -434,7 +452,7 @@ function CompanyTile({ company, rows, products, portalId, pin }: AccountGroup & 
 
 function CompanyPortfolio({ companies, portalId, pinFor, layout, source, listSort }: {
   companies: AccountGroup[]; portalId: string; pinFor: (id: string) => PinControl;
-  layout: CompanyLayout; source: CompanyHealthSource; listSort: CompanyListSort;
+  layout: Exclude<CompanyLayout, 'command'>; source: CompanyHealthSource; listSort: CompanyListSort;
 }) {
   const ordered = layout === 'list'
     ? companies.map(group => ({
@@ -629,7 +647,9 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const [channel, setChannel] = useState('');
   const [layout, setLayout] = useState<typeof layouts[number]['id']>(layouts[0].id);
   const pins = useClientProgressPins();
-  const [companyLayout, setCompanyLayout] = useState<CompanyLayout>('cards');
+  const [companyLayout, setCompanyLayout] = useState<CompanyLayout>('command');
+  const [companyFilter, setCompanyFilter] = useState<CompanyFilter>('all');
+  const [companyOwner, setCompanyOwner] = useState('');
   const [companyListSort, setCompanyListSort] = useState<CompanyListSort>('name-asc');
   const [companyHealthSource, setCompanyHealthSource] = useState<CompanyHealthSource>('cs');
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
@@ -638,7 +658,7 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
   const meetings = meetingsQuery.data;
   const active = view === 'projects' ? metric : 0;
   const today = localDay.format(Date.now());
-  const { scope, signals, counts, mrr, companies, projects, stageRows, onboarders, pmOptions, csOptions, productOptions, channelOptions } = useMemo(() => {
+  const { scope, signals, counts, mrr, companies, projects, stageRows, onboarders, pmOptions, csOptions, productOptions, channelOptions, companyOwners } = useMemo(() => {
     const allowed = roleOwnerIds(role);
     const companyById = new Map(report.companies.map(company => [company.id, company]));
     const query = findable(search.trim());
@@ -675,9 +695,10 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       if (onboarder && (project.delivery.onboarder ?? UNASSIGNED) !== onboarder) return false;
       if (pm && (pm === UNASSIGNED ? project.pm !== null : pm !== project.pm)) return false;
       const company = companyById.get(project.companyId ?? '');
+      if (view === 'companies' && companyOwner && (companyOwner === UNASSIGNED ? Boolean(company?.ownerId) : company?.ownerId !== companyOwner)) return false;
       const csm = deliveryScope ? project.delivery.csm : company?.csm;
       if (cs && (cs === UNASSIGNED ? csm != null : cs !== csm)) return false;
-      return !query || [project.name, project.owner, project.pm, company?.name, csm, project.delivery.onboarder, ...products, ...(view === 'companies' ? channels : [])]
+      return !query || [project.name, project.owner, project.pm, company?.name, company?.owner, csm, project.delivery.onboarder, ...products, ...(view === 'companies' ? channels : [])]
         .some(value => value && findable(value).includes(query));
     });
     const matches = (project: ClientProgressProject, key: number) => {
@@ -710,11 +731,17 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       .map(company => ({ company, rows: byCompany.get(company.id) ?? [], products: [...(productsByCompany.get(company.id) ?? [])].sort(collator.compare) }));
     return {
       scope, signals, counts, mrr, companies: groups,
+      companyOwners: [...new Map(scope.flatMap(project => {
+        const company = companyById.get(project.companyId ?? '');
+        return company?.ownerId ? [[company.ownerId, company.owner || 'Asignado · nombre sin resolver'] as const] : [];
+      })).entries()].sort((a,b) => collator.compare(a[1], b[1])),
       onboarders: [...new Set(scope.flatMap(p => p.delivery.onboarder ? [p.delivery.onboarder] : []))].sort(collator.compare), stageRows, pmOptions: [...pms].sort(collator.compare), csOptions: [...csms].sort(collator.compare),
       productOptions: [...productOptions].sort(collator.compare), channelOptions: [...channelOptions].sort(collator.compare),
       projects: rows.map(project => ({ project, company: companyById.get(project.companyId ?? '') })),
     };
-  }, [view, caseFilter, signal, deliveryScope, pending, party, status, report, role, search, stage, pm, onboarder, cs, product, channel, active, meetings, today]);
+  }, [view, caseFilter, signal, deliveryScope, pending, party, status, report, role, search, stage, pm, onboarder, cs, product, channel, companyOwner, active, meetings, today]);
+
+  const visibleCompanies = companies.filter(group => matchesCompanyFilter(group.company, companyFilter));
 
   const selected = companies.find(group => group.company.id === selectedCompany);
   const projectPin = (id: string): PinControl => ({
@@ -788,6 +815,12 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
         {csOptions.map(name => <option key={name}>{name}</option>)}
       </select></label>
       {view === 'companies' && <>
+        <label title="HubSpot · Empresa: hubspot_owner_id">Comercial de la empresa
+          <select value={companyOwner} onChange={event => setCompanyOwner(event.target.value)}>
+            <option value="">Todos los comerciales</option><option value={UNASSIGNED}>Sin comercial asignado</option>
+            {companyOwners.map(([ownerId,name]) => <option key={ownerId} value={ownerId}>{name}</option>)}
+          </select>
+        </label>
         <label title="HubSpot · Empresa: canales_conectados">Canales de la empresa
           <select value={channel} onChange={event => setChannel(event.target.value)}>
             <option value="">Todos los canales</option>
@@ -832,9 +865,9 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
         </>}
       </div>
     </details>
-    {(caseFilter || signal || search || status || party || stage || pm || onboarder || cs || product || (view === 'companies' && channel) || active !== 0) && <div className="cp-clear">
-      <button type="button" onClick={() => { setCaseFilter(''); setSignal(''); setSearch(''); setParty(''); setStatus(''); setStage(''); setPm(''); setOnboarder(''); setCs(''); setProduct(''); setChannel(''); setMetric(0); }}>
-        Limpiar filtros ({[caseFilter,signal,search,stage,pm,onboarder,cs,product,view === 'companies' ? channel : '',party,status,active].filter(Boolean).length}) ×
+    {(caseFilter || signal || search || status || party || stage || pm || onboarder || cs || product || (view === 'companies' && (channel || companyOwner || companyFilter !== 'all')) || active !== 0) && <div className="cp-clear">
+      <button type="button" onClick={() => { setCaseFilter(''); setSignal(''); setSearch(''); setParty(''); setStatus(''); setStage(''); setPm(''); setOnboarder(''); setCs(''); setProduct(''); setChannel(''); setCompanyOwner(''); setCompanyFilter('all'); setMetric(0); }}>
+        Limpiar filtros ({[caseFilter,signal,search,stage,pm,onboarder,cs,product,view === 'companies' ? channel : '',view === 'companies' ? companyOwner : '',view === 'companies' && companyFilter !== 'all' ? companyFilter : '',party,status,active].filter(Boolean).length}) ×
       </button></div>}
     {view === 'projects' ? <>
       <div className="cp-signals" role="group" aria-label="Alertas">
@@ -879,8 +912,9 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
       {layout === 'table' && standardProjects.length > 0 && <ProjectTable rows={standardProjects} portalId={portalId} pinFor={projectPin} />}
       {!projects.length && <p className="empty-state">No hay proyectos para estos filtros.</p>}
     </> : <>
+      <ClientCommandCenter groups={companies} filter={companyFilter} onFilter={setCompanyFilter} asOf={report.generatedAt} />
       <div className="cp-company-toolbar">
-        <p aria-live="polite"><strong>{companies.length}</strong> {companies.length === 1 ? 'empresa' : 'empresas'} en servicio</p>
+        <p aria-live="polite"><strong>{visibleCompanies.length}</strong> de {companies.length} empresas en servicio</p>
         <div className="cp-company-views" role="group" aria-label="Vista de clientes">
           {companyLayouts.map(({ id, label, Icon }) => <button type="button" key={id} aria-pressed={companyLayout === id} onClick={() => setCompanyLayout(id)}>
             <Icon aria-hidden="true" />{label}
@@ -897,7 +931,14 @@ export function ClientProgress({ deliveryScope, pending, view, report, portalId,
           </select>
         </label>}
       </div>
-      <CompanyPortfolio companies={companies} portalId={portalId} pinFor={companyPin} layout={companyLayout} source={companyHealthSource} listSort={companyListSort} />
+      {companyLayout === 'command' ? <ClientPriorityTable groups={companies} filter={companyFilter} onReset={() => setCompanyFilter('all')} isPinned={id => companyPin(id).pinned} renderDetail={group => {
+        const full = companies.find(item => item.company.id === group.company.id)!;
+        return <Popover modal><PopoverTrigger asChild><button type="button" className="cc-open" aria-label={'Ver detalle de ' + group.company.name}>Ver detalle</button></PopoverTrigger>
+          <PopoverContent className="cp-company-popup client-progress" aria-label={'Detalle de ' + group.company.name}>
+            <div className="cp-company-popup-toolbar"><strong>Detalle de cuenta</strong><PopoverClose asChild><button type="button" aria-label="Cerrar detalle"><X aria-hidden="true" /></button></PopoverClose></div>
+            <CompanyCard {...full} portalId={portalId} pin={companyPin(group.company.id)} expanded />
+          </PopoverContent></Popover>;
+      }} /> : <CompanyPortfolio companies={visibleCompanies} portalId={portalId} pinFor={companyPin} layout={companyLayout} source={companyHealthSource} listSort={companyListSort} />}
       {!companies.length && <p className="empty-state">No hay clientes en servicio para estos filtros.</p>}
     </>}
   </Root>;

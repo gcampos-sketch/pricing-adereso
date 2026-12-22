@@ -8,7 +8,7 @@ import { createCommercialGuidesGateway } from './commercial-guides-gateway';
 import { COMMERCIAL_GUIDES, INDEPENDENT_GUIDES } from './commercial-guides';
 import type { CommercialGuide, GuideDocument, GuideSnapshot } from './commercial-guides';
 import { readTicket } from './hub-gateway';
-import { createWikiVideoGateway, wikiVideoIn } from './wiki-video.server';
+import { createWikiMediaGateway, wikiMediaIn } from './wiki-video.server';
 
 const db = supabaseAdmin as unknown as SupabaseClient;
 
@@ -64,16 +64,18 @@ export async function runCommercialGuidesSync() {
   return results;
 }
 const handleContent = createCommercialGuidesGateway({ verify: verifyHubIdentity, read: readCommercialGuide });
-const handleWikiVideo = createWikiVideoGateway({
+const wikiMediaDeps = {
   verify: verifyHubIdentity,
   readTicket,
   notionToken: notionSourceToken,
-  async allowed(id) {
+  async allowed(id: string, kind: 'video' | 'image') {
     const state = await db.from('academy_source_state').select('version').eq('source', 'notion').single();
     if (state.error || !state.data?.version) throw new Error('guide_unavailable');
-    return wikiVideoIn(await readWikiDocuments(state.data.version), id);
+    return wikiMediaIn(await readWikiDocuments(state.data.version), id, kind);
   },
-});
+};
+const handleWikiVideo = createWikiMediaGateway({ ...wikiMediaDeps, kind: 'video' });
+const handleWikiImage = createWikiMediaGateway({ ...wikiMediaDeps, kind: 'image' });
 export async function handleCommercialGuidesRequest(request: Request) {
-  return await handleContent(request) ?? handleWikiVideo(request);
+  return await handleContent(request) ?? await handleWikiVideo(request) ?? handleWikiImage(request);
 }

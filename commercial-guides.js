@@ -152,6 +152,23 @@
    flow.append(box(lines[1]),arrow(),box(lines[2],'pf-question'),arrow(),branches,arrow(),box(lines[6],'pf-question'),arrow(),outcomes);
    return flow;
   }
+  function wikiImage(b,label){
+   if(guide!=='wiki'||b.type!=='image'||!/^https:\/\/www\.notion\.so\/[0-9a-f]{32}#[0-9a-f]{32}$/.test(b.url||'')||!b.url.endsWith('#'+b.id.replaceAll('-','')))return null;
+   const figure=el('figure','wiki-source-image'),caption=el('figcaption'),tools=el('div','wiki-image-tools');
+   const button=el('button','','Ver imagen'),image=el('img'),failure=el('p','wiki-image-error','La imagen no está disponible aquí. Puedes abrir el original de Notion o volver a intentarlo.');
+   button.type='button';image.id='wiki-image-'+b.id;image.alt=label||'Imagen de la Wiki';image.loading='lazy';image.decoding='async';image.hidden=failure.hidden=true;
+   button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',image.id);failure.setAttribute('role','status');
+   if(label){rich(caption,b.text);figure.append(caption);}
+   const original=el('a','guide-link','Abrir original en Notion');original.href=b.url;original.target='_blank';original.rel='noopener noreferrer';
+   let visible=false;
+   // Explicit play/hide avoids starting animated GIFs during reading, including reduced motion.
+   button.addEventListener('click',()=>{
+    visible=!visible;failure.hidden=true;image.hidden=!visible;button.setAttribute('aria-expanded',String(visible));button.textContent=visible?'Ocultar imagen':'Ver imagen';
+    if(visible)image.src='/api/guides/wiki-image?id='+encodeURIComponent(b.id);else image.removeAttribute('src');
+   });
+   image.addEventListener('error',()=>{visible=false;image.hidden=true;image.removeAttribute('src');failure.hidden=false;button.setAttribute('aria-expanded','false');button.textContent='Volver a intentar';});
+   tools.append(button,original);figure.append(tools,image,failure);return figure;
+  }
   function node(b,namespace='block',practiceEnabled=true){
    const label=plain(b),fold=b.type==='toggle'||(/^heading_/.test(b.type)&&b.children?.length);
    let x;
@@ -164,8 +181,9 @@
    else {x=el(b.type==='quote'?'blockquote':'div','guide-line guide-'+b.type);
     if(b.type==='to_do')x.append(el('span','guide-bullet',b.checked?'☑':'☐'));
     if(b.type==='bulleted_list_item'||b.type==='numbered_list_item')x.append(el('span','guide-bullet',b.type==='bulleted_list_item'?'•':'›'));
-    const body=el('div','guide-line-body');rich(body,b.text);
+    const body=el('div','guide-line-body'),image=wikiImage(b,label);rich(body,b.text);
     if(b.type==='child_page'&&documentIds.has(b.id)){const a=el('a','guide-link',label||'Ver documento');a.href='#guide-document-'+b.id;body.replaceChildren(a);}
+    else if(image){body.replaceChildren(image);}
     else if(b.url&&safe(b.url)){const a=el('a','guide-link',label||({image:'Ver imagen',pdf:'Abrir PDF',video:'Ver video',file:'Abrir archivo'}[b.type]||'Abrir recurso'));a.href=safe(b.url);a.target='_blank';a.rel='noopener noreferrer';body.replaceChildren(a);}
     for(const c of b.children||[])body.append(node(c,namespace,practiceEnabled&&!(guide==='playbook'&&normalize(label)==='objeciones tipicas')));x.append(body);
    }
