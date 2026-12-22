@@ -1,7 +1,9 @@
-import { AlertTriangle, Clock3, HeartPulse, TrendingUp, Users } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { AlertTriangle, ArrowDown, ArrowDownUp, ArrowUp, Clock3, HeartPulse, TrendingUp, Users } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import type { ClientProgressCompany, ClientProgressProject } from '@/lib/client-progress';
 import { companyValue, companyNumber, companyScore, companyRisk, companyTrend, companyHasDiio, matchesCompanyFilter, compareClientPriority, companyRiskMonths, type CompanyFilter } from '@/lib/client-command';
+import { compareCompanyHealth } from '@/lib/company-health-view';
+import { ExpandableCellText } from './ExpandableCellText';
 import './ClientCommandCenter.css';
 
 export type CommandGroup = { company: ClientProgressCompany; rows: ClientProgressProject[] };
@@ -66,20 +68,73 @@ export function ClientCommandCenter({ groups, filter, onFilter, asOf }: {
   </section>;
 }
 
+const priorityColumns = [
+  { key: 'name', label: 'Cliente', initial: 'asc' },
+  { key: 'cs', label: 'Salud CS', initial: 'asc' },
+  { key: 'score', label: 'Salud Adobo', initial: 'asc' },
+  { key: 'risk', label: 'Riesgo Adobo', initial: 'asc' },
+  { key: 'diio', label: 'Diio', initial: 'asc' },
+  { key: 'mrr', label: 'MRR neto', initial: 'desc' },
+  { key: 'action', label: 'Acción recomendada', initial: 'asc' },
+] as const;
+type PriorityColumn = typeof priorityColumns[number]['key'];
+type PrioritySort = { key: PriorityColumn; direction: 'asc' | 'desc' };
+const priorityCollator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+
+function comparePriorityColumn(a: ClientProgressCompany, b: ClientProgressCompany, sort: PrioritySort) {
+  const descending = sort.direction === 'desc';
+  // Reuse native health severity ordering; unknown states remain last in both directions.
+  if (sort.key === 'cs') return compareCompanyHealth(a.health || 'Sin dato', b.health || 'Sin dato', 'cs', descending);
+  if (sort.key === 'diio') return compareCompanyHealth(companyValue(a, 'opportunity', 'Salud de la cuenta') ?? 'Sin dato', companyValue(b, 'opportunity', 'Salud de la cuenta') ?? 'Sin dato', 'diio', descending);
+  if (sort.key === 'risk') return compareCompanyHealth(companyRisk(a), companyRisk(b), 'adobo', descending);
+  const value = (company: ClientProgressCompany) => sort.key === 'score' ? companyScore(company)
+    : sort.key === 'mrr' ? company.mrrUsd
+    : sort.key === 'action' ? companyValue(company, 'adobo', 'Acción recomendada')
+    : company.name;
+  const left = value(a), right = value(b);
+  if (left === null || right === null) return Number(left === null) - Number(right === null);
+  const diff = typeof left === 'number' && typeof right === 'number' ? left - right : priorityCollator.compare(String(left), String(right));
+  return descending ? -diff : diff;
+}
+
+function HealthReason({ reason, label, companyName }: { reason?: string | null; label: string; companyName: string }) {
+  return <div style={{ marginTop: 8, color: 'var(--muted-foreground)', fontSize: '.7rem' }}>
+    <small style={{ fontWeight: 600 }}>Motivo de salud</small>
+    {reason?.trim() ? <ExpandableCellText text={reason.trim()} label={label + ' · ' + companyName} /> : <span>Sin motivo registrado</span>}
+  </div>;
+}
+
 export function ClientPriorityTable({ groups, filter, onReset, isPinned, renderDetail }: {
   groups: CommandGroup[]; filter: CompanyFilter; onReset: () => void; isPinned: (id: string) => boolean; renderDetail: (group: CommandGroup) => ReactNode;
 }) {
-  const rows = groups.filter(g => matchesCompanyFilter(g.company, filter)).sort((a,b) => Number(isPinned(b.company.id))-Number(isPinned(a.company.id)) || compareClientPriority(a.company,b.company));
+  const [sort, setSort] = useState<PrioritySort | null>(null);
+  const rows = groups.filter(g => matchesCompanyFilter(g.company, filter)).sort((a,b) =>
+    Number(isPinned(b.company.id)) - Number(isPinned(a.company.id)) ||
+    (sort ? comparePriorityColumn(a.company, b.company, sort) : compareClientPriority(a.company, b.company)) ||
+    priorityCollator.compare(a.company.name, b.company.name));
+  const toggleSort = (column: typeof priorityColumns[number]) => setSort(current =>
+    current?.key === column.key
+      ? { key: column.key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+      : { key: column.key, direction: column.initial });
   return <section className="cc-panel cc-priority" aria-label="Priorización de cartera">
-    <header><div><h3>Prioridad de seguimiento</h3><small>{rows.length} de {groups.length} empresas · fijadas primero, luego señales de riesgo</small></div>{filter !== 'all' && <button className="tab" type="button" onClick={onReset}>Quitar filtro ×</button>}</header>
-    <div className="cc-table-scroll"><table><thead><tr><th>Cliente</th><th>Salud CS</th><th>Salud Adobo</th><th>Riesgo Adobo</th><th>Diio</th><th>MRR neto</th><th>Acción recomendada</th><th>Detalle</th></tr></thead><tbody>
+    <header><div><h3>Prioridad de seguimiento</h3><small>{rows.length} de {groups.length} empresas · fijadas primero, {sort ? 'luego por ' + priorityColumns.find(column => column.key === sort.key)?.label : 'luego señales de riesgo'}</small></div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{sort && <button className="tab" type="button" onClick={() => setSort(null)}>Restaurar prioridad</button>}{filter !== 'all' && <button className="tab" type="button" onClick={onReset}>Quitar filtro ×</button>}</div></header>
+    <div className="cc-table-scroll"><table><thead><tr>{priorityColumns.map(column => {
+      const active = sort?.key === column.key;
+      const Icon = active ? sort.direction === 'asc' ? ArrowUp : ArrowDown : ArrowDownUp;
+      return <th key={column.key} scope="col" aria-sort={active ? sort.direction === 'asc' ? 'ascending' : 'descending' : undefined}>
+        <button type="button" onClick={() => toggleSort(column)} title={'Ordenar por ' + column.label}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 4, textAlign: 'left', cursor: 'pointer', color: active ? 'var(--foreground)' : 'inherit', fontWeight: active ? 650 : 'inherit' }}>
+          {column.label}<Icon size={12} aria-hidden="true" style={{ flexShrink: 0, opacity: active ? 1 : .55 }} />
+        </button>
+      </th>;
+    })}<th scope="col">Detalle</th></tr></thead><tbody>
     {rows.map(group => {
       const c = group.company, score = companyScore(c), risk = companyRisk(c), trend = companyTrend(c);
       return <tr key={c.id}><td><strong>{c.name}</strong><small>{c.owner ?? 'Sin comercial'} · CS {c.csm ?? 'sin asignar'}{isPinned(c.id) ? ' · Fijada' : ''}</small></td>
         <td>{c.health || 'Sin dato'}</td>
         <td><span className="cc-score">{scoreLabel(score)}</span>{score !== null && <Meter value={score} total={100} tone={riskTone(risk)}/>}<small>{trend === 'Sin evaluar' ? 'Sin tendencia' : trend}</small></td>
-        <td><span className="cc-tag" data-tone={riskTone(risk)}>{risk}</span></td>
-        <td>{companyValue(c,'opportunity','Salud de la cuenta') ?? 'Sin evaluar'}<small>Críticos: {companyNumber(c,'opportunity','Riesgos críticos abiertos') ?? '—'}</small><small>Vencidos: {companyNumber(c,'opportunity','Vencidos de Adereso') ?? '—'} / {companyNumber(c,'opportunity','Vencidos del cliente') ?? '—'}</small></td>
+        <td><span className="cc-tag" data-tone={riskTone(risk)}>{risk}</span><HealthReason reason={companyValue(c,'adobo','Motivos de riesgo')} label="Motivo Adobo" companyName={c.name} /></td>
+        <td>{companyValue(c,'opportunity','Salud de la cuenta') ?? 'Sin evaluar'}<small>Críticos: {companyNumber(c,'opportunity','Riesgos críticos abiertos') ?? '—'}</small><small>Vencidos: {companyNumber(c,'opportunity','Vencidos de Adereso') ?? '—'} / {companyNumber(c,'opportunity','Vencidos del cliente') ?? '—'}</small><HealthReason reason={c.diioHealthReason} label="Motivo Diio" companyName={c.name} /></td>
         <td>{c.mrrUsd === null ? '—' : fmt.format(c.mrrUsd)}</td><td>{companyValue(c,'adobo','Acción recomendada') ?? 'Sin recomendación'}</td><td>{renderDetail(group)}</td></tr>;
     })}</tbody></table></div>
     {!rows.length && <p className="cc-empty">No hay empresas para este filtro.</p>}
