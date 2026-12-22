@@ -63,6 +63,54 @@ export const DEMO_MISSIONS = [
 ];
 
 export const ADVISORY_MISSIONS = [
+  { id:'advice-web-chat-suggestions', level:'basic', revision:'2026-12-22.1', title:'Botones que ayudan a elegir el siguiente paso', skill:'Studio · Sugerencias en Chat Web', minutes:6, lesson:22,
+    story:'Una escuela de idiomas está evaluando un chat para su sitio. Quiere guiar a futuros alumnos hacia cursos, horarios o una clase de prueba. En la reunión pide dejar el mismo menú fijo al abrir el chat, repetirlo después de cada respuesta y mostrarlo también en WhatsApp.',
+    advice:{
+      flow:['Mostrar tres botones fijos cuando alguien abra el chat, antes de que escriba.', 'Repetir el mismo menú después de cada respuesta.', 'Copiar ese comportamiento a WhatsApp en el lanzamiento.'],
+      model:'Empecemos en el chat del sitio. Cuando alguien diga qué quiere estudiar y tenga más de un camino, el agente puede sugerir hasta tres respuestas según la conversación. La persona también puede escribir. Si necesitan un menú fijo desde el inicio, revisemos un recorrido estructurado y probemos ese requisito por separado. Para WhatsApp haríamos una validación propia del canal.'
+    },
+    reference:{section:'Configura sugerencias proactivas para Chat Web',query:'Cómo decide el agente cuándo sugerir una respuesta',url:'https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/configura-sugerencias-proactivas-para-chat-web/97hwNPWvxgDFrefjpm1UpK'},
+    questions:[
+      q('web-chat-suggestions-timing','¿Cuál es el primer ajuste que llevarías a la demo?',[
+        'Configurar las sugerencias como un menú obligatorio antes de que el visitante envíe su primer mensaje.',
+        'Mostrar cómo el agente sugiere respuestas cuando la persona ya compartió su objetivo y hay varias formas de avanzar.',
+        'Repetir siempre los tres botones en cada turno para mantener la misma experiencia.'
+      ],1,'Las sugerencias se generan durante la conversación cuando ayudan a avanzar. Pueden variar según el turno y la persona puede responder por escrito.','Diseño de la conversación',true),
+      q('web-chat-suggestions-channel','La escuela insiste en que el menú también esté en WhatsApp. ¿Qué respondes?',[
+        'Que la versión del agente replicará automáticamente las sugerencias en WhatsApp.',
+        'Que con un texto parecido en ambos canales podemos dar por validada la experiencia de botones.',
+        'Que demostraremos las sugerencias en Chat Web y validaremos en WhatsApp qué formato puede cubrir ese mismo objetivo.'
+      ],2,'La capacidad documentada corresponde a Chat Web. Una necesidad común puede requerir una interacción distinta en otro canal.','Alcance del canal'),
+      q('web-chat-suggestions-proof','¿Qué verificación le propones para aprobar el piloto web?',[
+        'Confirmar que el agente atiende ese Chat Web y tiene la versión esperada en uso. Probar una elección, una respuesta escrita y un turno que no necesita opciones.',
+        'Revisar que el borrador tenga la opción activada y presentar una captura al equipo.',
+        'Abrir el widget una vez y aprobar el recorrido si muestra correctamente el saludo.'
+      ],0,'La prueba comprueba cuál versión atiende el chat y si el visitante puede escoger o escribir en el momento apropiado.','Prueba con el cliente')
+    ]},
+  { id:'advice-desk-inactivity', level:'advanced', revision:'2026-12-22.1', title:'Cerrar consultas sin perder reclamos pendientes', skill:'Desk · Despierta Clientes', minutes:8, lesson:8,
+    story:'Una empresa de estacionamientos quiere ordenar el chat de su portal. Información de tarifas requiere pocas interacciones. En cambio, Reclamos de cobro a veces espera hasta el día siguiente por un comprobante y exige que el ejecutivo revise cada cierre.',
+    advice:{
+      flow:['Avisar por chat cuando una conversación lleve un rato sin respuesta.', 'Activar el mismo cierre automático para todos los departamentos.', 'Confiar en que el campo obligatorio de comprobante mantendrá abiertos los reclamos.'],
+      model:'Probemos el recordatorio y el cierre por inactividad solo en Información. Para Reclamos, mantengamos la revisión del ejecutivo y confirmemos qué regla aplica al departamento, incluida la regla Cualquiera. Si hoy no podemos separar los recorridos, dejemos el cierre manual mientras validamos la configuración. En la prueba quiero ver un chat de tarifas y otro que se transfiera a Reclamos y quede esperando un comprobante.'
+    },
+    reference:{section:'Configura Despierta Clientes',query:'Configuración por departamento y prerrequisitos de cierre',url:'https://help.adereso.ai/administrador/8eb5QjUUPugzFCKxNAwGQB/acciones-autom%C3%A1ticas-despierta-clientes/6uxdQ24sUhzvxScLV7itzf'},
+    questions:[
+      q('desk-inactivity-scope','¿Qué recomiendas al escuchar que Reclamos requiere revisión humana?',[
+        'Usar la regla Cualquiera y dejar que el campo obligatorio impida que se cierren los reclamos incompletos.',
+        'Validar la configuración de la cuenta, aplicar el piloto solo a Información y comprobar qué regla queda vigente para Reclamos.',
+        'Aumentar el plazo general para todos los departamentos y dar por cubierta la revisión de los reclamos.'
+      ],1,'La regla Cualquiera alcanza departamentos sin regla propia. El cierre automático puede ignorar prerrequisitos como campos obligatorios. Comprueba qué regla se aplica en Reclamos antes de activar el piloto.','Alcance del cierre',true),
+      q('desk-inactivity-fallback','El equipo aún no puede demostrar que Reclamos quede fuera del cierre automático. ¿Qué alternativa propones?',[
+        'Mantener el cierre manual y acordar una revisión de conversaciones pendientes mientras el administrador valida la configuración por departamento.',
+        'Dejar el cierre general habilitado y asignar a alguien para reabrir reclamos cuando un cliente vuelva a escribir.',
+        'Aplicar un plazo largo para todos y registrar como resuelto cualquier reclamo que alcance ese plazo.'
+      ],0,'La revisión manual mantiene el control sobre los reclamos durante la validación. Un plazo largo sigue siendo un cierre por tiempo.','Continuidad operativa'),
+      q('desk-inactivity-proof','¿Qué recorrido necesitas probar antes de ampliar la configuración?',[
+        'Solo un ticket resuelto de Información para comprobar que el mensaje se envía.',
+        'Una captura de las reglas y un reporte con el número total de cierres.',
+        'Un chat de Información que quede inactivo y otro que pase a Reclamos en espera de un comprobante. Observar el aviso, el cierre y qué ocurre después del cambio de departamento.'
+      ],2,'Un cambio de departamento puede modificar el cierre programado. La prueba muestra el resultado de ambos recorridos con la cuenta y los equipos del piloto.','Validación de la excepción')
+    ]},
   { id:'advice-email-pilot', level:'intermediate', revision:'2026-12-15.1', title:'Un buzón de matrículas antes de cambiar todos', skill:'Desk · Email y Microsoft 365', minutes:7, lesson:8,
     story:'Un centro de formación quiere centralizar el correo de matrículas antes de abrir las inscripciones. TI exige aprobar el acceso de Microsoft 365 y todavía está revisando los permisos. Admisión debe seguir atendiendo durante el cambio.',
     advice:{
@@ -808,6 +856,12 @@ export const skillResult = (mission, answers) => {
 };
 // Fictional consequences make the practice about a conversation, not just recall.
 export const CONSEQUENCES = {
+  'web-chat-suggestions-timing': ['El visitante recibe opciones cuando tiene una decisión que tomar.', 'La demo promete un menú fijo y obligatorio que la capacidad documentada no ofrece.'],
+  'web-chat-suggestions-channel': ['La escuela puede decidir por separado cómo orientar al visitante en cada canal.', 'El lanzamiento depende de un comportamiento de WhatsApp que aún no se ha comprobado.'],
+  'web-chat-suggestions-proof': ['El equipo ve cuándo aparecen los botones y comprueba que sigue disponible la respuesta escrita.', 'El piloto puede dar por aprobada una configuración que todavía no atiende al visitante.'],
+  'desk-inactivity-scope': ['Información acota el piloto y Reclamos conserva el control de sus pendientes.', 'Un reclamo puede cerrarse antes de que el ejecutivo revise el comprobante.'],
+  'desk-inactivity-fallback': ['El equipo conserva una forma de revisar los reclamos mientras valida la separación.', 'El cliente puede perder la continuidad y tener que volver a escribir.'],
+  'desk-inactivity-proof': ['El equipo observa cómo se comporta cada recorrido, incluso después de la transferencia.', 'El piloto deja sin probar el caso que más necesita conservar abierto.'],
   'email-pilot-consent': ['TI controla el acceso y Admisión sabe exactamente qué casilla está en prueba.', 'El piloto depende de un consentimiento o de una identidad de buzón que no se comprobó.'],
   'email-pilot-fallback': ['Admisión sigue atendiendo con una bandeja definida mientras TI evalúa la alternativa.', 'Pueden duplicarse respuestas o quedar lista solo la recepción.'],
   'email-pilot-proof': ['El equipo verifica la recepción y la identidad con la que contesta.', 'Un buzón que recibe bien puede seguir sin responder con la identidad esperada.'],
