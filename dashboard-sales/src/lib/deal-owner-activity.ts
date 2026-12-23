@@ -15,7 +15,7 @@ export function ownerActivityTotal(activity: DealOwnerActivity | undefined): num
 
 /** Only meetings explicitly marked as completed count as performed. */
 export function isCompletedOwnerMeeting(record: Record<string, string | null | undefined>): boolean {
-  return record.hs_meeting_outcome === "COMPLETED";
+  return record["hs_meeting_outcome"] === "COMPLETED";
 }
 
 /** Count registered events assigned to the exact current HubSpot deal owner. */
