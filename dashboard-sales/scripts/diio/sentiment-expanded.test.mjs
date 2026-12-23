@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildPortfolioIndex,matchPerson,matchVoice,latestRows,phone,syncExpandedMood,voiceIdentity} from './sentiment-expanded.mjs'
+import {buildPortfolioIndex,matchPerson,matchVoice,latestRows,phone,syncExpandedMood,voiceIdentity,crmRead} from './sentiment-expanded.mjs'
 const row=(cid,email,phone)=>({properties:{associatedcompanyid:cid,email,phone}})
 const ix=buildPortfolioIndex(['10','20'],[row('10','one@example.com','+56912345678'),row('20','two@example.com','+56987654321'),row('20','other@example.com','+56911111111'),row('10','dupe@example.com','+56911111111'),row('20','dupe@example.com',null)])
 const legacy=new Map()
@@ -30,6 +30,17 @@ test('voice detail date can omit timezone only when same wall-clock and UUID; co
   assert.equal(voiceIdentity({id,scheduled_at:'2026-11-20T00:00:00'},v),'date')
   assert.equal(voiceIdentity({id,scheduled_at:'2026-11-20T00:00:00Z'},v),'date')
   assert.equal(voiceIdentity({id:'33333333-3333-4333-8333-333333333333',scheduled_at:dateRaw},v),'id')
+})
+test('CRM reads retry 429 with bounded backoff; unrelated errors are not retried',async()=>{
+  const waits=[];let attempts=0
+  const result=await crmRead(async()=>{if(++attempts<3)throw Error('HubSpot 429');return 'ok'},async ms=>waits.push(ms))
+  assert.equal(result,'ok');assert.deepEqual(waits,[1500,3000])
+  attempts=0
+  await assert.rejects(crmRead(async()=>{attempts++;throw Error('HubSpot 401')},async()=>{}),/401/)
+  assert.equal(attempts,1)
+  attempts=0
+  await assert.rejects(crmRead(async()=>{attempts++;throw Error('HubSpot 429')},async()=>{}),/429/)
+  assert.equal(attempts,4)
 })
 test('90-day scan includes every supported channel and writes only native company enum on opt-in',async()=>{
   const now=Date.parse('2026-12-23T13:00:00Z'),w='11111111-1111-4111-8111-111111111111',m='22222222-2222-4222-8222-222222222222',c='33333333-3333-4333-8333-333333333333',tx1='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',tx2='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',tx3='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
