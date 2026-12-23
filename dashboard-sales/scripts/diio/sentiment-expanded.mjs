@@ -62,12 +62,20 @@ export function latestRows(rows){
   return latest
 }
 const chunks=(arr,n)=>Array.from({length:Math.ceil(arr.length/n)},(_,i)=>arr.slice(i*n,(i+1)*n))
+// Retrying is limited to read-only CRM operations (including search POST).
+// Never retry a write with an unknown outcome.
+export async function crmRead(read,wait=ms=>new Promise(r=>setTimeout(r,ms))){
+  for(let attempt=0;;attempt++){
+    try{return await read()}
+    catch(e){if(e.message!=='HubSpot 429'||attempt>=3)throw e;await wait(1500*2**attempt)}
+  }
+}
 async function searchAll(hs,type,filters,properties){
   const rows=[],seen=new Set(),ids=new Set()
   let after
   for(let p=0;p<50;p++){
-    await new Promise(r=>setTimeout(r,260))
-    const d=await hs(type+'/search',{limit:200,properties,filterGroups:[{filters}],...(after?{after}:{} )})
+    await new Promise(r=>setTimeout(r,550))
+    const d=await crmRead(()=>hs(type+'/search',{limit:200,properties,filterGroups:[{filters}],...(after?{after}:{} )}))
     if(!Array.isArray(d?.results)||!Number.isFinite(d.total)||d.total>9500)throw Error('expanded CRM search')
     for(const r of d.results){if(!id(r.id)||ids.has(r.id))throw Error('expanded CRM identity');ids.add(r.id);rows.push(r)}
     after=d.paging?.next?.after
@@ -83,7 +91,7 @@ async function getPortfolio(hs,now){
   const ds=await searchAll(hs,'deals',[{propertyName:'pipeline',operator:'EQ',value:'93085851'},{propertyName:'dealstage',operator:'EQ',value:'173990327'}],['hs_primary_associated_company','pipeline','dealstage'])
   const clients=[...new Set([...cs.map(r=>r.id),...ds.map(r=>r.properties?.hs_primary_associated_company)].map(id).filter(Boolean))]
   const contacts=[]
-  for(const batch of chunks(clients,10)){
+  for(const batch of chunks(clients,20)){
     // Native primary CRM association; no opportunity or deal-type restriction.
     contacts.push(...await searchAll(hs,'contacts',[{propertyName:'associatedcompanyid',operator:'IN',values:batch}],['associatedcompanyid','email','phone','mobilephone']))
   }
@@ -196,7 +204,7 @@ export async function syncExpandedMood(diio,hs,legacy,{write=false,now=Date.now(
     if(clock()-started>budgetMs-10000){stats.pendingAnalysis=(stats.pendingAnalysis??0)+1;continue}
     const last=verified.get(r.cid)
     if(write&&last?.tx===r.tx&&last?.mood===mood&&now-last.checked<30*60000){stats.unchanged++;continue}
-    const p=sentimentProperty,company=await hs('companies/'+r.cid+'?'+new URLSearchParams({properties:p,propertiesWithHistory:p}))
+    const p=sentimentProperty,company=await crmRead(()=>hs('companies/'+r.cid+'?'+new URLSearchParams({properties:p,propertiesWithHistory:p})))
     if(String(company?.id)!==r.cid)throw Error('expanded CRM identity')
     const prior=company.properties?.[p],history=company.propertiesWithHistory?.[p]
     if(prior===mood){stats.unchanged++;if(write)verified.set(r.cid,{tx:r.tx,mood,checked:now});continue}
