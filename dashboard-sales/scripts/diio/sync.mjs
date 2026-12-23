@@ -1,5 +1,6 @@
 // Diio opportunity properties and the separately authorized customer sentiment adapter.
 import {contactCompanies,syncWrittenMood} from './sentiment.mjs'
+import {syncExpandedMood} from './sentiment-expanded.mjs'
 import { isMainThread } from 'node:worker_threads'
 const deals = ['salud_de_la_oportunidad','probabilidad_de_cierre','forecast_de_la_oportunidad','fecha_estimada_de_cierre','riesgos_de_la_oportunidad','pendientes_de_la_oportunidad','resumen_de_la_oportunidad']
 const accounts = ['salud_de_la_cuenta_estado','probabilidad_de_retencion','potencial_de_expansion','resumen_de_la_relacion','ultima_actualizacion','tendencia_de_salud','riesgos_criticos_abiertos','pendientes_vencidos_de_adereso','pendientes_vencidos_del_cliente','dias_con_riesgo_abierto']
@@ -264,10 +265,16 @@ export async function tick(){
   try{
     try{await sync()}catch(e){sentimentContacts=new Map();console.error('Diio sync failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check configuration or schema')}
     // Isolate the mood adapter from the opportunity and evidence jobs. Off unless explicitly enabled.
-    try{if(['dry-run','write'].includes(env.DIIO_SENTIMENT_MODE)){
-      const result=await syncWrittenMood(diio,hs,sentimentContacts,{write:env.DIIO_SENTIMENT_MODE==='write'})
+    try{if(['dry-run','write','expanded-dry-run'].includes(env.DIIO_SENTIMENT_MODE)){
+      const result=await syncWrittenMood(diio,hs,sentimentContacts,{write:env.DIIO_SENTIMENT_MODE!=='dry-run'})
       console.info('Diio sentiment '+JSON.stringify(result))
     }}catch(e){console.error('Diio sentiment failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:/^sentiment (inventory schema|inventory identity|future date|pagination|company identity|write verification)$/.test(e.message)?e.message:'check source contract')}
+    // Expanded diagnostic uses the same scheduler; the legacy writer stays live until validated.
+    // expanded-write is mutually exclusive with the legacy writer.
+    try{if(['expanded-dry-run','expanded-write'].includes(env.DIIO_SENTIMENT_MODE)){
+      const result=await syncExpandedMood(diio,hs,sentimentContacts,{write:env.DIIO_SENTIMENT_MODE==='expanded-write'})
+      console.info('Diio sentiment expanded '+JSON.stringify(result))
+    }}catch(e){console.error('Diio sentiment expanded failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)||/^expanded (CRM (search|identity|coverage|pagination)|written (schema|identity|coverage|pagination)|meetings (schema|identity|coverage|pagination)|phone_calls (schema|identity|coverage|pagination)|voice identity|budget|write verification)$/.test(e.message)?e.message:'check source contract')}
     // Independent private evidence only; reuse this worker's auth and never write additional CRM properties.
     try{if(env.SUPABASE_URL&&env.SUPABASE_SERVICE_ROLE_KEY&&Date.now()>=nextMeetingEvidenceAt){
       const {syncMeetingEvidence}=await import('./diio-meetings.mjs')
