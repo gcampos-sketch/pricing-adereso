@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildPortfolioIndex,matchPerson,matchVoice,latestRows,phone,syncExpandedMood} from './sentiment-expanded.mjs'
+import {buildPortfolioIndex,matchPerson,matchVoice,latestRows,phone,syncExpandedMood,voiceIdentity} from './sentiment-expanded.mjs'
 const row=(cid,email,phone)=>({properties:{associatedcompanyid:cid,email,phone}})
 const ix=buildPortfolioIndex(['10','20'],[row('10','one@example.com','+56912345678'),row('20','two@example.com','+56987654321'),row('20','other@example.com','+56911111111'),row('10','dupe@example.com','+56911111111'),row('20','dupe@example.com',null)])
 const legacy=new Map()
@@ -24,6 +24,13 @@ test('latest across channels with ambiguous tie withheld',()=>{
   assert.equal(latestRows(rows).has('20'),false)
 })
 
+test('voice detail date can omit timezone only when same wall-clock and UUID; conflicts remain pending',()=>{
+  const id='22222222-2222-4222-8222-222222222222',dateRaw='2026-11-21T00:00:00.000Z',v={id,dateRaw,at:Date.parse(dateRaw),dateKey:'scheduled_at'}
+  assert.equal(voiceIdentity({id,scheduled_at:'2026-11-21T00:00:00'},v),null)
+  assert.equal(voiceIdentity({id,scheduled_at:'2026-11-20T00:00:00'},v),'date')
+  assert.equal(voiceIdentity({id,scheduled_at:'2026-11-20T00:00:00Z'},v),'date')
+  assert.equal(voiceIdentity({id:'33333333-3333-4333-8333-333333333333',scheduled_at:dateRaw},v),'id')
+})
 test('90-day scan includes every supported channel and writes only native company enum on opt-in',async()=>{
   const now=Date.parse('2026-12-23T13:00:00Z'),w='11111111-1111-4111-8111-111111111111',m='22222222-2222-4222-8222-222222222222',c='33333333-3333-4333-8333-333333333333',tx1='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',tx2='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',tx3='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
   const dates=['2026-10-01T00:00:00Z','2026-11-21T00:00:00Z','2026-12-20T00:00:00Z'],writes=[]
@@ -31,7 +38,7 @@ test('90-day scan includes every supported channel and writes only native compan
     if(path.startsWith('/v1/written_conversations?'))return {next:null,written_conversations:[{id:w,last_message_sent_at:dates[0],contact:{phone_number:'56912345678'},analyzed_status:'finished',last_transcript_id:tx1}]}
     if(path.startsWith('/v1/meetings?'))return {next_cursor:null,meetings:[{id:m,scheduled_at:dates[1]}]}
     if(path.startsWith('/v1/phone_calls?'))return {next_cursor:null,phone_calls:[{id:c,occurred_at:dates[2]}]}
-    if(path.endsWith(m))return {id:m,scheduled_at:dates[1],analyzed_status:'finished',last_transcript_id:tx2,participants:[{role:'customer',speak_time:40,email:'two@example.com'}]}
+    if(path.endsWith(m))return {id:m,scheduled_at:dates[1].replace(/Z$/,''),analyzed_status:'finished',last_transcript_id:tx2,participants:[{role:'customer',speak_time:40,email:'two@example.com'}]}
     if(path.endsWith(c))return {id:c,occurred_at:dates[2],analyzed_status:'finished',last_transcript_id:tx3,attendees:{customers:[{email:'three@example.com'}]}}
     if(path.startsWith('/v1/transcript_playbooks?')){const tx=path.split('=')[1];return {status:'finished',transcript_id:tx,tracker_values:{sentiment:{type:'integer',value:tx===tx1?1:tx===tx2?2:3}}}}
     throw Error(path)
