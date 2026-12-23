@@ -1569,7 +1569,7 @@ export function DealModal({
     ? scopedDeals.map(deal => [deal.id, deal.ownerId] as const).sort(([a], [b]) => a.localeCompare(b))
     : [];
   const ownerActivities = useQuery({
-    queryKey: ["deal-owner-activities", activityTargets],
+    queryKey: ["deal-owner-activities-v2", activityTargets],
     enabled: activityTargets.length > 0,
     staleTime: 60_000,
     retry: false,
@@ -1742,7 +1742,7 @@ export function DealModal({
       {
         key: "activities",
         label: "Activ.",
-        width: 62,
+        width: 106,
         render: (deal) => <DealActivityCell name={deal.name} activity={ownerActivities.data?.[deal.id]} loading={ownerActivities.isFetching} />,
         caption: () => "",
       },
