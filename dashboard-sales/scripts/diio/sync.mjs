@@ -1,4 +1,5 @@
-// Only the Diio opportunity properties are owned by this job.
+// Diio opportunity properties and the separately authorized customer sentiment adapter.
+import {contactCompanies,syncWrittenMood} from './sentiment.mjs'
 import { isMainThread } from 'node:worker_threads'
 const deals = ['salud_de_la_oportunidad','probabilidad_de_cierre','forecast_de_la_oportunidad','fecha_estimada_de_cierre','riesgos_de_la_oportunidad','pendientes_de_la_oportunidad','resumen_de_la_oportunidad']
 const accounts = ['salud_de_la_cuenta_estado','probabilidad_de_retencion','potencial_de_expansion','resumen_de_la_relacion','ultima_actualizacion','tendencia_de_salud','riesgos_criticos_abiertos','pendientes_vencidos_de_adereso','pendientes_vencidos_del_cliente','dias_con_riesgo_abierto']
@@ -181,7 +182,7 @@ export async function resolve(all,ds,cs){
   }
   return {alternateMatches:missing.filter(o=>o.verifiedAlias).length,domains:hosts.length,unique:ids.length,linked:byCompany.size,accountOnly:missing.filter(o=>o.accountOnly).length}
 }
-let cache=new Map(),since,previousDay,running=false,nextMeetingEvidenceAt=0
+let cache=new Map(),since,previousDay,running=false,nextMeetingEvidenceAt=0,sentimentContacts=new Map()
 // Aggregate type checks only. Never log free text, names or IDs.
 function auditTypes(rows) {
   const counts={}
@@ -229,7 +230,7 @@ async function sync(){
       const narrative_summary=redact(o.narrative_summary)
       const risks=o.risks?.map(({id,status,text,severity,first_seen_on})=>({id,status,text:redact(text),severity,first_seen_on}))
       const pending_items=o.pending_items?.map(({id,status,text,owner,due_on})=>({id,status,text:redact(text),owner,due_on}))
-      rows.set(id,{id,name:o.name,unlinked:!o.crm_deal_id,goal,stage,crm_deal_id,companies,risks,pending_items,updated_at,health_status,probability,forecast_category,close_date,narrative_summary})
+      rows.set(id,{id,name:o.name,unlinked:!o.crm_deal_id,goal,stage,crm_deal_id,companies,contacts:(o.contacts??[]).map(c=>({id:c.id})),risks,pending_items,updated_at,health_status,probability,forecast_category,close_date,narrative_summary})
     }
     cursor=page.next_cursor
     if(cursors.has(cursor)) throw Error('cursor')
@@ -244,6 +245,7 @@ async function sync(){
     const stats={total:all.length,ids:count(o=>!!o.crm_deal_id),missing:count(o=>o.unlinked),primary:count(o=>!!primaryCompany(o.companies)?.domain),deals:ds.size,companies:cs.size,sales:count(o=>o.goal==='sale'),retention:count(o=>o.goal==='retention'),expansion:count(o=>o.goal==='expansion'),health:count(o=>!!o.health_status)}
     console.info('Diio sync sources '+JSON.stringify(stats))
     const links=await resolve(all,ds,cs)
+    sentimentContacts=contactCompanies(all,ds,cs)
     const changes=plan(all,ds,cs,today)
     console.info('Diio sync matches '+JSON.stringify({...links,eligible:count(o=>allowed(ds.get(o.crm_deal_id))),deals:changes.filter(c=>c.type==='deals').length,companies:changes.filter(c=>c.type==='companies').length}))
     for(const {type,id,properties} of changes){
@@ -260,7 +262,12 @@ export async function tick(){
   if(running) return
   running=true
   try{
-    try{await sync()}catch(e){console.error('Diio sync failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check configuration or schema')}
+    try{await sync()}catch(e){sentimentContacts=new Map();console.error('Diio sync failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check configuration or schema')}
+    // Isolate the mood adapter from the opportunity and evidence jobs. Off unless explicitly enabled.
+    try{if(['dry-run','write'].includes(env.DIIO_SENTIMENT_MODE)){
+      const result=await syncWrittenMood(diio,hs,sentimentContacts,{write:env.DIIO_SENTIMENT_MODE==='write'})
+      console.info('Diio sentiment '+JSON.stringify(result))
+    }}catch(e){console.error('Diio sentiment failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check source contract')}
     // Independent private evidence only; reuse this worker's auth and never write additional CRM properties.
     try{if(env.SUPABASE_URL&&env.SUPABASE_SERVICE_ROLE_KEY&&Date.now()>=nextMeetingEvidenceAt){
       const {syncMeetingEvidence}=await import('./diio-meetings.mjs')
