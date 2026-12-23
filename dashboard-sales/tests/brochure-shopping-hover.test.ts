@@ -383,3 +383,6 @@ test('assisted ecommerce recommends first, qualifies the buyer and hands the sel
   c.until(10);expect(c.owner.textContent).toBe('Sofía · Logística');
  }
 });
+
+
+test('Studio speed changes the current timeline wait without jumping chapters and resets in a fresh player',()=>{const c=setup(false,true);c.visible();c.arrive();const initial=c.wait;expect(initial).toBeGreaterThan(0);const button={textContent:'1×',setAttribute(){}};const speed=()=>c.handlers['node-click']({target:{closest:(q:string)=>q==='[data-demo-speed]'?button:null}});const phase=c.node.dataset.demoStep;speed();expect(button.textContent).toBe('1.5×');expect(c.wait).toBeCloseTo(initial/1.5);speed();expect(button.textContent).toBe('2×');expect(c.wait).toBeCloseTo(initial/2);speed();expect(button.textContent).toBe('1×');expect(c.wait).toBeCloseTo(initial);expect(c.node.dataset.demoStep).toBe(phase);const fresh=setup(false,true);fresh.visible();fresh.arrive();expect(fresh.wait).toBe(initial);});

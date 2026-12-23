@@ -277,3 +277,8 @@ test('portal connects the pilot audit to simulated QA cases',()=>{
  expect(screen(4,0,1)).toContain('salió a reparto');
  expect(screen(4,0,2)).toContain('Por ajustar');
 });
+
+
+test('Desk speed cycles through 1x, 1.5x and 2x without restarting the current scene',()=>{const c=setup(false,18,true,true);c.intersect(true);c.tick();expect(c.node.dataset.demoStep).toBe('1');const button={textContent:'1×',setAttribute(){}};const speed=()=>c.handlers.click({target:{closest:(q:string)=>q==='[data-demo-speed]'?button:null}});const delay=()=>c.delays.get([...c.timers.keys()][0])!;expect(delay()).toBe(19100);c.elapse(3000);speed();expect(button.textContent).toBe('1.5×');expect(delay()).toBeCloseTo(16100/1.5);c.elapse(2000);speed();expect(button.textContent).toBe('2×');expect(delay()).toBeCloseTo(13100/2);speed();expect(button.textContent).toBe('1×');expect(delay()).toBeCloseTo(13100);expect(c.node.dataset.demoStep).toBe('1');const fresh=setup(false,18,true,true);fresh.intersect(true);fresh.tick();expect(fresh.delays.get([...fresh.timers.keys()][0])).toBe(19100);});
+
+test('Desk countdown overlays the scene while preserving the client cue and Studio-style blur',()=>{const css=readFile(new URL('../../brochure.css',import.meta.url),'utf8');expect(source).toContain('Cliente escribe');expect(source).toMatch(/data-intake-countdown[^>]*>[\s\S]*?<\/div><div class="br-desk-intake-flow">/);return css.then(value=>{expect(value).toContain('>.br-intake-countdown{position:absolute;inset:0');expect(value).toContain('backdrop-filter:blur(7px)');});});
