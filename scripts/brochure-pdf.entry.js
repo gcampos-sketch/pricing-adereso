@@ -22,7 +22,7 @@ window.createBrochurePdf=async(root,onProgress)=>{
  const plans=[
   {title:'Adereso · Experiencia y confianza',parts:['#br-credentials']},
   {title:'Seguridad y credenciales · Alcance de cada evaluación',security:true,parts:['#br-credentials > .br-proof-security','#br-credentials > .br-certification-scope']},
-  {title:'Las consultas que podemos resolver',parts:['#br-usecases']},
+  {title:'Las consultas que más resolvemos',parts:['#br-usecases']},
   {title:'Cómo funciona Adereso',parts:['.br-journey-intro','.br-journey-index']},
   ...[0,1,3,4].map(i=>({title:['Desk · Atención omnicanal','Studio · Agentes de IA','Desk + Studio · Atención humana','Engage · Seguimiento proactivo','Experience · Satisfacción'][i],parts:['#br-journey-'+i]})),
   {title:'Una operación conectada, mejoras que puedes medir',parts:['.br-journey-conclusion','#br-impact']},
