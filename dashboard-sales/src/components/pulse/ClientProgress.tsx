@@ -21,7 +21,7 @@ import { ProjectPeople, ProjectDeliveryCard, type ProjectDeliveryScope } from '.
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Close as PopoverClose } from '@radix-ui/react-popover';
 import { companyHealthTone as healthTone, adoboRiskIndicator, compareCompanyHealth, companyListSortOptions, compareCompanyList, type CompanyHealthSource, type CompanyListSort } from '@/lib/company-health-view';
-import { ClientCommandCenter, ClientPriorityTable } from './ClientCommandCenter';
+import { ClientCommandCenter, ClientPriorityTable, CompanySentimentBadge } from './ClientCommandCenter';
 import { matchesCompanyFilter, type CompanyFilter } from '@/lib/client-command';
 import './ClientProgress.css';
 
@@ -347,6 +347,7 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
       <span className="cp-company-tags">
         <small data-health-tone={healthTone(company.health || 'Sin dato', 'cs')}>Salud CS · {company.health || 'Sin dato'}</small>
         {diio && <small title="Empresa · diio__salud_de_la_cuenta_estado">Diio · {diio}</small>}
+        <CompanySentimentBadge value={company.diioSentiment} />
         <AdoboScore score={score} risk={risk} prefix />
         <AdoboRiskLabel risk={risk} />
         <AdoboTrend trend={trend} />
@@ -375,6 +376,7 @@ function CompanyCard({ company, rows, products, portalId, expanded, pin }: Accou
           <span title="Empresa · diio__tendencia_de_salud">{company.opportunity?.find(item => item.label === 'Tendencia')?.value || 'Sin tendencia'}</span>
         </header>
         <dl className="client-progress-signals">
+          <div><dt title="Empresa · diio_sentimiento_empresa">Sentimiento Diio</dt><dd><CompanySentimentBadge value={company.diioSentiment} prefix={false} /></dd></div>
           <div><dt title="Empresa · diio_motivo_salud_de_la_cuenta">Motivo de salud · Síntesis de Adobo sobre Diio</dt><dd>{company.diioHealthReason || 'Sin motivo registrado'}</dd></div>
           <div><dt title="Empresa · adobo_motivo_cambio_salud_cuenta_diio">Último cambio · Adobo sobre Diio</dt><dd>{company.diioHealthChange || 'Sin cambio documentado'}</dd></div>
         </dl>
@@ -437,6 +439,7 @@ function CompanyTile({ company, rows, products, portalId, pin }: AccountGroup & 
             </span>
             <span><small>Diio</small><b data-health-tone={healthTone(diio, 'diio')}>{diio}</b></span>
           </span>
+          <CompanySentimentBadge value={company.diioSentiment} />
           {company.criticalIncident === 'Sí' && <small className="cp-company-incident" data-signal="critical">Incidencia crítica</small>}
           <CompanyReasonPreview company={company} />
           <CompanyOfferings company={company} products={products} />

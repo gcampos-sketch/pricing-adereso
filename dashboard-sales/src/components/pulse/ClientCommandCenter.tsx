@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowDown, ArrowDownUp, ArrowUp, Clock3, HeartPulse, Tre
 import { useState, type ReactNode } from 'react';
 import type { ClientProgressCompany, ClientProgressProject } from '@/lib/client-progress';
 import { companyValue, companyNumber, companyScore, companyRisk, companyTrend, companyHasDiio, matchesCompanyFilter, compareClientPriority, companyRiskMonths, type CompanyFilter } from '@/lib/client-command';
-import { compareCompanyHealth } from '@/lib/company-health-view';
+import { compareCompanyHealth, companySentimentIndicator, compareCompanySentiment } from '@/lib/company-health-view';
 import { ExpandableCellText } from './ExpandableCellText';
 import './ClientCommandCenter.css';
 
@@ -68,12 +68,18 @@ export function ClientCommandCenter({ groups, filter, onFilter, asOf }: {
   </section>;
 }
 
+export function CompanySentimentBadge({ value, prefix = true }: { value?: string | null | undefined; prefix?: boolean }) {
+  const { label, tone } = companySentimentIndicator(value);
+  return <small className="cp-sentiment-chip" data-sentiment-tone={tone} title="Último sentimiento válido registrado en HubSpot · Diio (no equivale a salud de la cuenta)">{prefix ? 'Sentimiento Diio · ' : ''}{label}</small>;
+}
+
 const priorityColumns = [
   { key: 'name', label: 'Cliente', initial: 'asc' },
   { key: 'cs', label: 'Salud CS', initial: 'asc' },
   { key: 'score', label: 'Salud Adobo', initial: 'asc' },
   { key: 'risk', label: 'Riesgo Adobo', initial: 'asc' },
   { key: 'diio', label: 'Diio', initial: 'asc' },
+  { key: 'sentiment', label: 'Sentimiento Diio', initial: 'asc' },
   { key: 'mrr', label: 'MRR neto', initial: 'desc' },
   { key: 'action', label: 'Acción recomendada', initial: 'asc' },
 ] as const;
@@ -86,6 +92,7 @@ function comparePriorityColumn(a: ClientProgressCompany, b: ClientProgressCompan
   // Reuse native health severity ordering; unknown states remain last in both directions.
   if (sort.key === 'cs') return compareCompanyHealth(a.health || 'Sin dato', b.health || 'Sin dato', 'cs', descending);
   if (sort.key === 'diio') return compareCompanyHealth(companyValue(a, 'opportunity', 'Salud de la cuenta') ?? 'Sin dato', companyValue(b, 'opportunity', 'Salud de la cuenta') ?? 'Sin dato', 'diio', descending);
+  if (sort.key === 'sentiment') return compareCompanySentiment(a.diioSentiment, b.diioSentiment, descending);
   if (sort.key === 'risk') return compareCompanyHealth(companyRisk(a), companyRisk(b), 'adobo', descending);
   const value = (company: ClientProgressCompany) => sort.key === 'score' ? companyScore(company)
     : sort.key === 'mrr' ? company.mrrUsd
@@ -135,6 +142,7 @@ export function ClientPriorityTable({ groups, filter, onReset, isPinned, renderD
         <td><span className="cc-score">{scoreLabel(score)}</span>{score !== null && <Meter value={score} total={100} tone={riskTone(risk)}/>}<small>{trend === 'Sin evaluar' ? 'Sin tendencia' : trend}</small></td>
         <td><span className="cc-tag" data-tone={riskTone(risk)}>{risk}</span><HealthReason reason={companyValue(c,'adobo','Motivos de riesgo')} label="Motivo Adobo" companyName={c.name} /></td>
         <td>{companyValue(c,'opportunity','Salud de la cuenta') ?? 'Sin evaluar'}<small>Críticos: {companyNumber(c,'opportunity','Riesgos críticos abiertos') ?? '—'}</small><small>Vencidos: {companyNumber(c,'opportunity','Vencidos de Adereso') ?? '—'} / {companyNumber(c,'opportunity','Vencidos del cliente') ?? '—'}</small><HealthReason reason={c.diioHealthReason ?? null} label="Motivo Diio" companyName={c.name} /></td>
+        <td><CompanySentimentBadge value={c.diioSentiment} prefix={false} /></td>
         <td>{c.mrrUsd === null ? '—' : fmt.format(c.mrrUsd)}</td><td>{companyValue(c,'adobo','Acción recomendada') ?? 'Sin recomendación'}</td><td>{renderDetail(group)}</td></tr>;
     })}</tbody></table></div>
     {!rows.length && <p className="cc-empty">No hay empresas para este filtro.</p>}
