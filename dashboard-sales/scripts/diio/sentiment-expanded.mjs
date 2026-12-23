@@ -3,6 +3,17 @@
 import {nativeMood,sentimentProperty} from './sentiment.mjs'
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const time=v=>typeof v==='string'&&/(?:Z|[+-]\d\d:?\d\d)$/i.test(v)?Date.parse(v):NaN
+// The inventory supplies the authoritative, zoned occurrence. Diio may serialize
+// that same wall-clock time without an offset in its detail response.
+export function voiceIdentity(detail,v){
+  if(!uuid(detail?.id)||detail.id.toLowerCase()!==v.id.toLowerCase())return 'id'
+  const d=detail[v.dateKey]
+  if(d==null||d==='')return null
+  if(Number.isFinite(time(d)))return time(d)===v.at?null:'date'
+  const wall=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)?$/i.test(s)?s.replace(/(?:Z|[+-]\d\d:?\d\d)$/i,'').replace(/\.(\d*?)0+$/,'$1').replace(/\.$/,''):null
+  const detailWall=wall(d),listWall=wall(v.dateRaw)
+  return detailWall&&detailWall===listWall?null:'date'
+}
 const id=v=>/^\d+$/.test(String(v??''))?String(v):null
 const email=v=>typeof v==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())&&!/@(?:adere\.so|adereso\.ai)$/i.test(v.trim())?v.trim().toLowerCase():null
 export const phone=v=>typeof v==='string'&&/^\+?[\d\s().-]+$/.test(v.trim())&&/^[1-9]\d{10,14}$/.test(v.replace(/\D/g,''))?v.replace(/\D/g,''):null
@@ -116,7 +127,7 @@ async function voiceInventory(read,kind,cutoff,now){
       seen.add(r.id)
       const at=time(r[dateKey])
       if(!Number.isFinite(at)){missingDate++;continue}
-      if(at>=cutoff&&at<=now)rows.push({kind,key:kind+'/'+r.id,id:r.id,at,dateKey})
+      if(at>=cutoff&&at<=now)rows.push({kind,key:kind+'/'+r.id,id:r.id,at,dateKey,dateRaw:r[dateKey]})
     }
     // Meetings ordered by creation, not scheduled date. Exhaust inventory.
     if(d.next_cursor===null||(kind==='phone_calls'&&d[kind].length>0&&d[kind].every(r=>Number.isFinite(time(r[dateKey]))&&time(r[dateKey])<cutoff)))return {rows,missingDate,pages:i+1}
@@ -130,7 +141,7 @@ export async function syncExpandedMood(diio,hs,legacy,{write=false,now=Date.now(
   const read=async path=>{if(clock()-started>budgetMs)throw Error('expanded budget');await delay(1100);return diio(path)}
   const index=await getPortfolio(hs,now)
   const w=await writtenInventory(read,cutoff,now),m=await voiceInventory(read,'meetings',cutoff,now),c=await voiceInventory(read,'phone_calls',cutoff,now)
-  const stats={state:write?'write':'dry_run',portfolio:index.customers.size,writtenListed:w.rows.length,meetingsListed:m.rows.length,callsListed:c.rows.length,missingDate:w.missingDate+m.missingDate+c.missingDate,matched:0,valid:0,unknown:0,unchanged:0,written:0,pendingVoice:0,values:{},sources:{written:0,meetings:0,phone_calls:0}}
+  const stats={state:write?'write':'dry_run',portfolio:index.customers.size,writtenListed:w.rows.length,meetingsListed:m.rows.length,callsListed:c.rows.length,missingDate:w.missingDate+m.missingDate+c.missingDate,matched:0,valid:0,unknown:0,unchanged:0,written:0,pendingVoice:0,voiceIdentity:{id:0,date:0},values:{},sources:{written:0,meetings:0,phone_calls:0}}
   const rows=[],blocked=new Set(w.undated.map(person=>matchPerson(person,index,legacy)).filter(Boolean))
   for(const {row,kind,key,at} of w.rows){
     const cid=matchPerson(row.contact,index,legacy)
@@ -149,7 +160,10 @@ export async function syncExpandedMood(diio,hs,legacy,{write=false,now=Date.now(
       let detail
       try{detail=await read('/v1/'+v.kind+'/'+v.id)}
       catch(e){if(e.message!=='Diio 404')throw e;stats.pendingVoice++;maxPending=Math.max(maxPending,v.at);continue}
-      if(!detail||String(detail.id).toLowerCase()!==v.id.toLowerCase()||(detail[v.dateKey]!=null&&time(detail[v.dateKey])!==v.at))throw Error('expanded voice identity')
+      const mismatch=voiceIdentity(detail,v)
+      if(mismatch){
+        stats.voiceIdentity[mismatch]++;stats.pendingVoice++;maxPending=Math.max(maxPending,v.at);processed++;continue
+      }
       // Store only minimum exact customer identifiers in process memory, not content.
       const persons=p=>({id:p?.id,email:p?.email,phone:p?.phone,phone_number:p?.phone_number,role:p?.role,speak_time:p?.speak_time})
       entry={at:v.at,checked:now,kind:v.kind,status:detail.analyzed_status,tx:detail.last_transcript_id,
