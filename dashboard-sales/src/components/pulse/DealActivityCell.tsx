@@ -1,11 +1,12 @@
 import { useId, useState } from "react";
-import { ChevronDown, Mail, MessageCircle, Phone } from "lucide-react";
+import { CalendarCheck, ChevronDown, Mail, MessageCircle, Phone } from "lucide-react";
 import { ownerActivityTotal, type DealOwnerActivity } from "@/lib/deal-owner-activity";
 
 const channels = [
   { key: "emails", label: "Correo", Icon: Mail },
   { key: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
   { key: "calls", label: "Llamada", Icon: Phone },
+  { key: "meetings", label: "Reuniones realizadas", Icon: CalendarCheck },
 ] as const;
 
 export function DealActivityCell({ name, activity, loading }: {
