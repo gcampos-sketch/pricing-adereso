@@ -112,7 +112,7 @@ export async function readCompanies(ids: string[], request = gateway) {
       '/crm/v3/objects/companies/batch/read', {
         method: 'POST',
         body: JSON.stringify({
-          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunityFields), 'diio_motivo_salud_de_la_cuenta', 'adobo_motivo_cambio_salud_cuenta_diio', 'name', 'hubspot_owner_id', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
+          properties: [...Object.keys(adoboFields), ...Object.keys(companyOpportunityFields), 'diio_motivo_salud_de_la_cuenta', 'adobo_motivo_cambio_salud_cuenta_diio', 'diio_sentimiento_empresa', 'name', 'hubspot_owner_id', 'csm', 'salud', 'numberofemployees', 'mrr_neto', companyChannelField, ...Object.keys(companyFields)],
           propertiesWithHistory: ['adobo_nivel_de_riesgo'],
           inputs: batch.map(id => ({ id })),
         }),
@@ -190,7 +190,7 @@ async function readStartHistory(projects: ClientProgressProject[]) {
   }
 }
 
-const CACHE = 'client-progress/v14';
+const CACHE = 'client-progress/v15';
 
 export function readClientProgress(fresh = false): Promise<ClientProgressReport> {
   if (fresh) invalidateCache(CACHE);
@@ -284,6 +284,7 @@ export function readClientProgress(fresh = false): Promise<ClientProgressReport>
         ? people.get(field(properties, 'hubspot_owner_id')!) || 'Asignado · nombre sin resolver' : null,
       riskHistory: propertiesWithHistory?.['adobo_nivel_de_riesgo']?.map(v => ({ at: v.timestamp, value: v.value })) ?? null,
       opportunity: opportunityFields(properties,companyOpportunityFields),
+      diioSentiment: field(properties,'diio_sentimiento_empresa'),
       diioHealthReason: field(properties,'diio_motivo_salud_de_la_cuenta'),
       diioHealthChange: field(properties,'adobo_motivo_cambio_salud_cuenta_diio'),
       adobo: opportunityFields(properties,adoboFields),

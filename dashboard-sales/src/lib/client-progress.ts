@@ -133,6 +133,8 @@ export type ClientProgressCompany = {
   ownerId?: string | null;
   owner?: string | null;
   riskHistory?: { at: string; value: string }[] | null;
+  /** Native company selector; missing/legacy editions remain unknown. */
+  diioSentiment?: string | null;
   diioHealthReason?: string | null;
   diioHealthChange?: string | null;
   channels?: string[];

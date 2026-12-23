@@ -1,5 +1,21 @@
 import { describe, expect, test } from 'bun:test';
-import { companyHealthTone, adoboRiskIndicator, compareCompanyHealth, compareCompanyList, type CompanyListSortRecord } from '../src/lib/company-health-view';
+import { companySentimentIndicator, compareCompanySentiment, companyHealthTone, adoboRiskIndicator, compareCompanyHealth, compareCompanyList, type CompanyListSortRecord } from '../src/lib/company-health-view';
+
+describe('native Diio company sentiment', () => {
+  test('maps only known HubSpot selector values, not Diio numbers or health states', () => {
+    expect(companySentimentIndicator('feliz')).toEqual({ label: 'Feliz', tone: 'ok', rank: 2 });
+    expect(companySentimentIndicator('neutro')).toEqual({ label: 'Neutro', tone: 'warning', rank: 1 });
+    expect(companySentimentIndicator('enojado')).toEqual({ label: 'Enojado', tone: 'critical', rank: 0 });
+    for (const value of [undefined, null, '', '3', 'green', 'Feliz']) {
+      expect(companySentimentIndicator(value)).toEqual({ label: 'Sin dato', tone: 'neutral', rank: null });
+    }
+  });
+  test('sorts by sentiment with unknown last in both directions', () => {
+    const values = ['neutro', '3', 'feliz', 'enojado'];
+    expect([...values].sort((a,b) => compareCompanySentiment(a,b))).toEqual(['enojado','neutro','feliz','3']);
+    expect([...values].sort((a,b) => compareCompanySentiment(a,b,true))).toEqual(['feliz','neutro','enojado','3']);
+  });
+});
 
 describe('customer health board', () => {
   test('prioritizes Churn and Riesgo Fuga before healthy CS accounts', () => {
