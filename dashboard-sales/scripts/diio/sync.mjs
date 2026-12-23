@@ -267,7 +267,7 @@ export async function tick(){
     try{if(['dry-run','write'].includes(env.DIIO_SENTIMENT_MODE)){
       const result=await syncWrittenMood(diio,hs,sentimentContacts,{write:env.DIIO_SENTIMENT_MODE==='write'})
       console.info('Diio sentiment '+JSON.stringify(result))
-    }}catch(e){console.error('Diio sentiment failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:'check source contract')}
+    }}catch(e){console.error('Diio sentiment failed',/^(Diio|HubSpot) \d{3}$/.test(e.message)?e.message:/^sentiment (inventory schema|inventory identity|future date|pagination|company identity|write verification)$/.test(e.message)?e.message:'check source contract')}
     // Independent private evidence only; reuse this worker's auth and never write additional CRM properties.
     try{if(env.SUPABASE_URL&&env.SUPABASE_SERVICE_ROLE_KEY&&Date.now()>=nextMeetingEvidenceAt){
       const {syncMeetingEvidence}=await import('./diio-meetings.mjs')

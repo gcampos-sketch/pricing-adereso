@@ -54,27 +54,33 @@ export function latestWritten(rows,contacts){
 export async function syncWrittenMood(diio,hs,contacts,{write=false,now=Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms))}={}){
   if(!contacts.size) return {state:'no_verified_contacts'}
   const cutoff=now-7*86400000,rows=[],pages=new Set()
-  let page=1,complete=false
+  let page=1,complete=false,missingDate=0,future=0,invalidIdentity=0
+  const blocked=new Set()
   for(let i=0;i<10;i++){
     if(pages.has(page))throw Error('sentiment pagination')
     pages.add(page)
     await delay(1100)
     const data=await diio('/v1/written_conversations?'+new URLSearchParams({page:String(page),limit:'100'}))
-    if(!Array.isArray(data?.written_conversations)||!('next' in data))throw Error('sentiment inventory schema')
+    if(!Array.isArray(data?.written_conversations)||!('next' in data)){
+      console.info('Diio sentiment inventory schema '+JSON.stringify({array:Array.isArray(data?.written_conversations),next:!!data&&typeof data==='object'&&'next' in data,rootArray:Array.isArray(data),results:Array.isArray(data?.results),data:Array.isArray(data?.data)}));throw Error('sentiment inventory schema')
+    }
     let older=false
     for(const row of data.written_conversations){
       const at=time(row.last_message_sent_at)
-      if(!uuid(row.id)||!Number.isFinite(at))throw Error('sentiment inventory identity')
+      const cid=uuid(row.contact?.id)?contacts.get(row.contact.id.toLowerCase()):undefined
+      if(!uuid(row.id)||!Number.isFinite(at)){if(!uuid(row.id))invalidIdentity++;if(!Number.isFinite(at))missingDate++;if(cid)blocked.add(cid);continue}
       if(at<cutoff){older=true;continue}
-      if(at>now)throw Error('sentiment future date')
+      if(at>now){future++;if(cid)blocked.add(cid);continue}
       rows.push(row)
     }
     if(older||data.next===null){complete=true;break}
-    if(!Number.isInteger(data.next)||data.next<=page)throw Error('sentiment pagination')
-    page=data.next
+    const next=typeof data.next==='string'&&/^\d+$/.test(data.next)?Number(data.next):data.next
+    if(!Number.isInteger(next)||next<=page)throw Error('sentiment pagination')
+    page=next
   }
-  if(!complete)return {state:'incomplete_inventory',listed:rows.length}
-  const candidates=latestWritten(rows,contacts),stats={state:write?'write':'dry_run',listed:rows.length,matched:candidates.size,valid:0,unknown:0,unchanged:0,written:0,values:{},unknownShape:0,unknownValue:0}
+  if(!complete)return {state:'incomplete_inventory',listed:rows.length,missingDate,future,invalidIdentity,pages:pages.size}
+  const candidates=latestWritten(rows,contacts);for(const cid of blocked)candidates.delete(cid)
+  const stats={state:write?'write':'dry_run',listed:rows.length,missingDate,future,invalidIdentity,blocked:blocked.size,pages:pages.size,matched:candidates.size,valid:0,unknown:0,unchanged:0,written:0,values:{},unknownShape:0,unknownValue:0}
   // Bound additional load on the shared API job. No partial company selection.
   if(candidates.size>40)return {...stats,state:'too_many_candidates'}
   for(const [cid,{row,at}] of candidates){

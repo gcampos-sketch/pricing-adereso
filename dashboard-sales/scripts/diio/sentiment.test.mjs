@@ -41,3 +41,12 @@ test('unknown values and newer CRM history never overwrite',async()=>{
     assert.equal(result.written,0)
   }
 })
+
+test('missing or future timestamp excludes only its linked company; unrelated invalid rows do not block valid records',async()=>{
+  const second='00000000-0000-4000-8000-000000000002', contacts=new Map([[id,'12'],[second,'13']]);let writes=[];
+  const inventory=[row,{...row,id:tx,contact:{id:second},last_message_sent_at:null},{...row,id:'bad',contact:{id:'unknown'}}];
+  const diio=async path=>path.includes('transcript_playbooks')?a(1):{written_conversations:inventory,next:null};
+  const hs=async (path,body,method)=>{if(method==='PATCH'){writes.push(path);return {id:'12',properties:body.properties}}return {id:'12',properties:{}}};
+  const res=await syncWrittenMood(diio,hs,contacts,{write:true,now,delay:async()=>{}});
+  assert.equal(res.blocked,1);assert.equal(res.missingDate,1);assert.equal(res.invalidIdentity,1);assert.deepEqual(writes,['companies/12']);
+})
