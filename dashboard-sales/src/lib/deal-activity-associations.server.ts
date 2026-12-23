@@ -1,4 +1,4 @@
-import { summarizeOwnerChannel, type DealOwnerActivity } from "./deal-owner-activity";
+import { isCompletedOwnerMeeting, summarizeOwnerChannel, type DealOwnerActivity } from "./deal-owner-activity";
 import { load } from "cheerio";
 import { COMMERCIAL_PIPELINE, gateway, type RawDeal } from "./hubspot.server";
 import { SDR_PIPELINE } from "./pipeline-analysis";
@@ -101,15 +101,16 @@ export async function readWhatsAppCounts(dealIds: string[]) {
   }));
 }
 
-async function readOwnerChannel(owners: ReadonlyMap<string, string>, type: "emails" | "calls" | "communications") {
+async function readOwnerChannel(owners: ReadonlyMap<string, string>, type: "emails" | "calls" | "communications" | "meetings") {
   const links = await readDealActivityLinks([...owners.keys()], type);
   const fields = ["hubspot_owner_id", "hs_timestamp"];
   if (type === "communications") fields.push("hs_communication_channel_type", "hs_communication_body");
+  if (type === "meetings") fields.push("hs_meeting_outcome");
   const records = await readActivityObjects(type, [...new Set([...links.values()].flat())], fields);
   return new Map([...owners].map(([id, ownerId]) => {
     const activityIds = links.get(id);
     const summary = activityIds && summarizeOwnerChannel(activityIds, records, ownerId,
-      type === "communications" ? loggedWhatsApp : () => true);
+      type === "communications" ? loggedWhatsApp : type === "meetings" ? isCompletedOwnerMeeting : () => true);
     return [id, summary];
   }));
 }
@@ -127,13 +128,14 @@ export async function readDealActivityCounts(ids: string[]): Promise<Record<stri
     readOwnerChannel(owners, "emails"),
     readOwnerChannel(owners, "communications"),
     readOwnerChannel(owners, "calls"),
+    readOwnerChannel(owners, "meetings"),
   ]);
   return Object.fromEntries([...owners.keys()].map(id => {
     const summaries = channels.map(result => result.status === "fulfilled" ? result.value.get(id) : null);
-    const [emails, whatsapp, calls] = summaries;
+    const [emails, whatsapp, calls, meetings] = summaries;
     const latestAt = summaries.every(summary => summary?.completeDates)
       ? Math.max(...summaries.map(summary => summary?.latestAt ?? 0)) || null
       : null;
-    return [id, { emails: emails?.count ?? null, whatsapp: whatsapp?.count ?? null, calls: calls?.count ?? null, latestAt }];
+    return [id, { emails: emails?.count ?? null, whatsapp: whatsapp?.count ?? null, calls: calls?.count ?? null, meetings: meetings?.count ?? null, latestAt }];
   }));
 }

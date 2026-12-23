@@ -3388,11 +3388,12 @@
 .deal-activity-toggle[aria-expanded="true"] svg { transform:rotate(180deg); }
 .deal-activity-chip:not([hidden]) {
   display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
   width:fit-content;
   max-width:100%;
   margin:3px 0;
   padding:3px 5px;
-  gap:2px;
+  gap:3px 8px;
   border:1px solid var(--border-default);
   border-radius:7px;
   background:var(--glass-track);
@@ -3401,7 +3402,7 @@
   display:grid;
   grid-template-columns:12px auto;
   align-items:center;
-  gap:4px;
+  gap:3px;
   line-height:13px;
   font-size:10px;
   font-variant-numeric:tabular-nums;
