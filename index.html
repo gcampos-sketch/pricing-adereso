@@ -8076,7 +8076,7 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
 /* Costos: filas alineadas entre tarjetas */
 .cost{grid-template-rows:repeat(6,auto);row-gap:0}
 .cost .cc{grid-row:span 6;display:grid;grid-template-rows:subgrid;row-gap:var(--s3)}
-.cc .pills2{flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none}
+.cc .pills2{flex-wrap:wrap;gap:6px;overflow:visible;scrollbar-width:none}
 .cc .pills2::-webkit-scrollbar{display:none}
 .cc .pills2 .pchip{flex:none;white-space:nowrap;padding:var(--s1) 10px}
 .cc .pills2 .qty{flex:none;white-space:nowrap}
@@ -8429,12 +8429,15 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
   };
   var TKEYS=['basic','advanced','gold'];
   var BOLSAS=[2000,3000,4000,5000,10000,15000,20000,30000];
+  var DESK_BAG=[{c:2000,p:199,r:0.0874},{c:5000,p:399,r:0.0773},{c:15000,p:1099,r:0.0706},{c:45000,p:2999,r:0.0662},{c:135000,p:8299,r:0.0612},{c:405000,p:23699,r:0.0585},{c:1215000,p:66999,r:0.0551},{c:3645000,p:193499,r:0.0531}];
+var AGENT_BAG=[{c:2000,p:199,r:0.1063},{c:5000,p:499,r:0.0940},{c:15000,p:1299,r:0.0858},{c:45000,p:3599,r:0.0805},{c:135000,p:9999,r:0.0744},{c:405000,p:28799,r:0.0711},{c:1215000,p:81499,r:0.0670},{c:3645000,p:235399,r:0.0646}];
+var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:499,r:0.0353},{c:45000,p:1499,r:0.0331},{c:135000,p:4099,r:0.0306},{c:405000,p:11799,r:0.0292},{c:1215000,p:33499,r:0.0276},{c:3645000,p:96799,r:0.0265}];
   var PLANS=[
     {id:'rap',n:'Rápida',hh:0,price:0},
-    {id:'p1',n:'Plan 1',hh:20,price:null},
-    {id:'p2',n:'Plan 2',hh:30,price:990,rec:1},
-    {id:'p3',n:'Plan 3',hh:40,price:null},
-    {id:'p4',n:'Plan 4',hh:60,price:null}
+    {id:'p1',n:'Plan 1 · Esencial',hh:20,price:558,desc:'Shopify nativo + MCP; sin APIs a medida.'},
+    {id:'p2',n:'Plan 2 · Inteligente',hh:30,price:990,desc:'4 endpoints API REST.'},
+    {id:'p3',n:'Plan 3 · Avanzado',hh:40,price:1600,desc:'Hasta 8 endpoints BFF.'},
+    {id:'p4',n:'Plan 4 · Enterprise',hh:60,price:2700,desc:'Hasta 16 endpoints BFF.'}
   ];
   var TERMS=[{y:1,d:0},{y:2,d:3},{y:3,d:5}];
   var COUNTRY={cl:'Chile',pe:'Perú',co:'Colombia',ar:'Argentina',br:'Brasil',mx:'México',es:'España',la:'Resto de LatAm'};
@@ -8445,15 +8448,24 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
     {id:'auth',n:'Plantilla autenticación',d:'Requiere Engage'},
     {id:'min',n:'Minutos de llamada',d:'WhatsApp Call · consumo Meta'}
   ];
-  // Costos unitarios Meta en USD (sin fee). Solo se conoce Service en Chile; el resto se ingresa.
-  var RATES={};Object.keys(COUNTRY).forEach(function(k){RATES[k]={service:null,marketing:null,utility:null,auth:null,min:null}});
-  RATES.cl.service=0.02;
+  // Tarifas de Pricing, editables en la simulación.
+  var WA_PRICES={
+ CL:{name:'Chile',          flag:'🇨🇱', marketing:0.0889, utility:0.0200, authentication:0.0200, service:0.0200, call:0.0121},
+ AR:{name:'Argentina',      flag:'🇦🇷', marketing:0.0618, utility:0.0260, authentication:0.0260, service:0.0260, call:0.0101},
+ BR:{name:'Brasil',         flag:'🇧🇷', marketing:0.0625, utility:0.0068, authentication:0.0068, service:0.0068, call:0.0108},
+ CO:{name:'Colombia',       flag:'🇨🇴', marketing:0.0125, utility:0.0008, authentication:0.0008, service:0.0008, call:0.0111},
+ MX:{name:'México',         flag:'🇲🇽', marketing:0.0397, utility:0.0085, authentication:0.0085, service:0.0085, call:0.0094},
+ PE:{name:'Perú',           flag:'🇵🇪', marketing:0.0703, utility:0.0300, authentication:0.0300, service:0.0300, call:0.0121},
+ ES:{name:'España',         flag:'🇪🇸', marketing:0.0707, utility:0.0200, authentication:0.0200, service:0.0200, call:null},
+ XL:{name:'Resto de LatAm', flag:'🌎', marketing:0.0740, utility:0.0113, authentication:0.0113, service:0.0113, call:0.0116}
+};
+  var RATES={};Object.keys(COUNTRY).forEach(function(k){var r=WA_PRICES[k==='la'?'XL':k.toUpperCase()];RATES[k]={service:r.service,marketing:r.marketing,utility:r.utility,auth:r.authentication,min:r.call}});
 
   // ---------- Estado ----------
   var S={ptype:'reseller',tier:'basic',rebase:true,soporte:false,
-    desk:true,studio:true,kind:'Agent',bolsa:2000,mrr:558,mrrTouched:false,term:1,adv:false,
+    desk:true,studio:true,kind:'Agent',bolsa:2000,mrr:558,mrrTouched:false,customVolume:false,customService:false,customLabel:'',customAmount:0,term:1,adv:false,
     country:'cl',wallet:'spot',qty:{service:8000,marketing:0,utility:0,auth:0,min:0},
-    agents:1,plan:'p2',setup:990,setupTouched:false,
+    agents:1,plan:'p2',setup:990,setupTouched:false,implementer:'adereso',
     nCli:1,open:true,pv:'clientes',sel:null};
   // A shared link carries only presentation preferences, never a login session.
   var incoming=new URLSearchParams(window.parent.location.search);
@@ -8481,26 +8493,31 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
   function isRef(){return S.ptype==='referido'}
   function disc(){return TI()[S.tier].base+(isRef()?0:(S.rebase?6:0)+(S.soporte?6:0))}
   var AGENT_MRR=160;
-  function knownMrr(){return S.bolsa===2000?(S.desk?199:0)+(S.studio?359:0):null}
-  function agentMrr(){return S.studio?(S.agents-1)*AGENT_MRR:0}
+  function tierFor(v,table){return table.reduce(function(t,x){return v>=x.c?x:t},table[0])}
+  function volumePrice(v,table){var t=tierFor(v,table);return Math.round((t.p+(v-t.c)*t.r)*1000)/1000}
+  function studioFactor(){return S.studio&&!S.desk?1.35:1}
+  function studioTable(){return S.kind==='Flow'?STUDIO_FLOW_BAG:AGENT_BAG}
+  function knownMrr(){return (S.desk?volumePrice(S.bolsa,DESK_BAG):0)+(S.studio?(volumePrice(S.bolsa,studioTable())+AGENT_MRR)*studioFactor():0)}
+  function extraRate(){return (S.desk?tierFor(S.bolsa,DESK_BAG).r:0)+(S.studio?tierFor(S.bolsa,studioTable()).r:0)}
+  function agentMrr(){return S.studio?(S.agents-1)*AGENT_MRR*studioFactor():0}
   function plan(){return PLANS.filter(function(p){return p.id===S.plan})[0]}
   // S.setup es el valor por agente; el total se multiplica por la cantidad de agentes
-  function knownSetup(){if(!S.studio)return 0;var p=plan();return p.price}
-  function setupTotal(){return S.studio?S.setup*S.agents:0}
+  function knownSetup(){if(!S.studio||S.implementer==='partner')return 0;return plan().price}
+  function setupTotal(){return S.studio&&S.implementer==='adereso'?S.setup*S.agents:0}
   function termDisc(){return TERMS.filter(function(t){return t.y===S.term})[0].d+(S.adv?6:0)}
-  function fee(){return S.wallet==='spot'?.12:.10}
+  function fee(){return .10}
   function meta(){
     var r=RATES[S.country],sub=0,missing=0;
     ITEMS.forEach(function(it){var q=S.qty[it.id]||0;if(it.id==='service')q=Math.max(0,q-1000);if(!q)return;if(r[it.id]==null){missing++;return}sub+=q*r[it.id]});
     return {sub:sub,fee:sub*fee(),total:sub*(1+fee()),missing:missing};
   }
   function calc(){
-    var cli=(S.mrr+agentMrr())*(1-termDisc()/100),d=disc()/100;
+    var cli=(S.mrr+agentMrr()+(S.customService?S.customAmount:0))*(1-termDisc()/100),d=disc()/100;
     return {cli:cli,pay:cli*(1-d),margin:cli*d,setup:setupTotal(),meta:meta()};
   }
   function prodLabel(){return [S.desk&&'Desk',S.studio&&'Studio'].filter(Boolean).join(' + ')||'—'}
   function autoMrr(){var k=knownMrr();if(k!==null){S.mrr=k;S.mrrTouched=false}}
-  function autoSetup(){var k=knownSetup();if(k!==null){S.setup=k;S.setupTouched=false}}
+  function autoSetup(){if(S.studio&&S.implementer==='adereso'){S.setup=plan().price;S.setupTouched=false}}
 
   // ---------- Navegación ----------
   var screens=$$('.screen'),stepsEl=$('#steps');
@@ -8538,18 +8555,20 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
     $('#implChips').innerHTML=S.studio
       ?'<span class="qty" role="group" aria-label="Cantidad de '+S.kind.toLowerCase()+'s"><button data-ag="-1" aria-label="Quitar"><svg class="ic xs"><use href="#i-minus"/></svg></button>'+S.agents+' '+S.kind.toLowerCase()+(S.agents>1?'s':'')+'<button data-ag="1" aria-label="Agregar"><svg class="ic xs"><use href="#i-plus"/></svg></button></span>'
       :'<span class="pchip static">Sin Studio · sin agente</span>';
-    if(S.studio)$('#implChips').innerHTML+='<button class="pchip on" data-modal="impl">'+p.n+(p.hh?' · '+p.hh+' HH':' · gratis')+' <span aria-hidden="true">⌄</span></button>';
-    $('#implPre').textContent=!S.studio?'Sin agente que implementar':(S.agents>1?(ks===null&&!S.setupTouched?'Valor por agent':'$'+fmt(S.setup)+' × '+S.agents+' '+S.kind.toLowerCase()+'s'):'Pago único al inicio');
+    if(S.studio)$('#implChips').innerHTML='<button class="pchip'+(S.implementer==='adereso'?' on':'')+'" data-implementer="adereso" aria-pressed="'+(S.implementer==='adereso')+'">Adereso</button><button class="pchip'+(S.implementer==='partner'?' on':'')+'" data-implementer="partner" aria-pressed="'+(S.implementer==='partner')+'">Partner</button>'+$('#implChips').innerHTML;
+    if(S.studio&&S.implementer==='adereso')$('#implChips').innerHTML+='<button class="pchip on" data-modal="impl">'+p.n+(p.hh?' · '+p.hh+' HH':' · gratis')+' <span aria-hidden="true">⌄</span></button>';
+    $('#implPre').textContent=!S.studio?'Sin agente que implementar':S.implementer==='partner'?'Implementación gestionada por el Partner':(S.agents>1?(ks===null&&!S.setupTouched?'Valor por agent':'$'+fmt(S.setup)+' × '+S.agents+' '+S.kind.toLowerCase()+'s'):'Pago único al inicio');
     $('#implV').textContent=S.studio?(ks===null&&!S.setupTouched?'—':fmt(setupTotal())):'0';
-    $('#implY').innerHTML='<span class="nofee">Sin fee Partner · implementa Adereso</span>';
+    $('#implY').innerHTML='<span class="nofee">'+(!S.studio?'Onboarding incluido':S.implementer==='partner'?'Go-live en máximo 60 días':'Sin fee Partner · implementa Adereso')+'</span>';
     var typing=document.activeElement&&document.activeElement.id==='setupIn';
     if(!typing){
-      $('#implInl').innerHTML=(S.studio&&(ks===null||S.setupTouched))?'<label class="inl"><span>$</span><input id="setupIn" type="number" min="0" step="1" inputmode="decimal" value="'+(S.setupTouched?S.setup:'')+'" placeholder="Valor por agent según lista SSPP" aria-label="Valor del setup por agent"><span>USD</span></label>':'';
+      $('#implInl').innerHTML=(S.studio&&S.implementer==='adereso'&&(ks===null||S.setupTouched))?'<label class="inl"><span>$</span><input id="setupIn" type="number" min="0" step="1" inputmode="decimal" value="'+(S.setupTouched?S.setup:'')+'" placeholder="Valor por agent según lista SSPP" aria-label="Valor del setup por agent"><span>USD</span></label>':'';
       var si=$('#setupIn');if(si)si.addEventListener('input',function(){S.setup=Math.max(0,+this.value||0);S.setupTouched=true;render()});
     }
-    $('#implN').textContent=!S.studio?'El onboarding de Desk está incluido.':((p.id==='rap'?'Paquetizada, sin costo.':p.hh+' HH por agent · onboarding incluido.')+' Si el Partner implementa por su cuenta, cobra él la implementación.');
+    $('#implN').textContent=!S.studio?'El onboarding de Desk está incluido.':S.implementer==='partner'?'El Partner desarrolla, configura y lleva el proyecto a productivo en un máximo de 60 días. Adereso no cobra setup; el Partner puede cotizar su servicio.':(p.id==='rap'?'Implementación paquetizada autogestionable, sin costo.':p.hh+' HH por '+S.kind.toLowerCase()+' · '+p.desc+' Onboarding incluido. Pago único sin descuento Partner.');
   }
   $('#costos').addEventListener('click',function(e){
+    var it=e.target.closest('[data-implementer]');if(it){S.implementer=it.dataset.implementer;render();return}
     var nc=e.target.closest('[data-ncli]');if(nc){S.nCli=Math.max(1,S.nCli+(+nc.dataset.ncli));render();return}
     var ag=e.target.closest('[data-ag]');if(ag){S.agents=Math.max(1,S.agents+(+ag.dataset.ag));autoMrr();autoSetup();render();return}
     var pl=e.target.closest('[data-plan]');if(pl){S.plan=pl.dataset.plan;S.setupTouched=false;autoSetup();render()}
@@ -8575,24 +8594,27 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
     }
     if(kind==='partnerplans')return '<div id="partnerPlansMount"></div>';
     if(kind==='impl'){
-      return '<p>Elige el plan de implementación. El valor se multiplica por la cantidad de '+S.kind.toLowerCase()+'s y no lleva descuento Partner, porque implementa Adereso.</p>'+
+      return '<p>¿Quién implementa?</p>'+seg([['adereso','Adereso'],['partner','Partner']],'implementer',S.implementer)+(S.implementer==='partner'?'<p class="hint mt">USD 0 de setup Adereso · Salida a productivo en máximo 60 días.</p>':'<p>Elige el plan de implementación. El valor se multiplica por la cantidad de '+S.kind.toLowerCase()+'s y no lleva descuento Partner, porque implementa Adereso.</p>'+
         '<p class="lbl">Plan</p><div class="pills2 wrap">'+PLANS.map(function(x){return '<button class="pchip'+(x.id===S.plan?' on':'')+'" data-plan="'+x.id+'">'+x.n+(x.hh?' · '+x.hh+' HH':' · gratis')+(x.price?' · $'+fmt(x.price):'')+'</button>'}).join('')+'</div>'+
-        '<p class="hint mt">Cada '+S.kind.toLowerCase()+' adicional suma $'+AGENT_MRR+'/mes al servicio mensual.</p>';
+        '<p class="hint mt">Cada '+S.kind.toLowerCase()+' adicional suma $'+fmt(AGENT_MRR*studioFactor())+'/mes al servicio mensual.</p>');
     }
     if(kind==='svc'){
       var k=knownMrr();
       return '<p>Configura el servicio mensual. Adereso cobra por conversaciones, no por usuarios.</p>'+
         '<p class="lbl">Servicios</p><div class="seg"><button data-svc="desk" aria-pressed="'+S.desk+'">Desk</button><button data-svc="studio" aria-pressed="'+S.studio+'">Studio</button></div>'+
         '<p class="lbl">Tipo de agente</p>'+seg([['Agent','Agent'],['Flow','Flow']],'kind',S.kind)+
-        '<p class="lbl">Bolsa de conversaciones</p><div class="pills2">'+BOLSAS.map(function(b){return '<button class="pchip'+(b===S.bolsa?' on':'')+'" data-bolsa="'+b+'">'+fmt(b)+'</button>'}).join('')+'</div>'+
+        '<p class="lbl">Bolsa de conversaciones</p><div class="pills2 wrap">'+BOLSAS.map(function(b){return '<button class="pchip'+(!S.customVolume&&b===S.bolsa?' on':'')+'" data-bolsa="'+b+'">'+fmt(b)+'</button>'}).join('')+'<button class="pchip'+(S.customVolume?' on':'')+'" data-custom-volume>Custom</button></div>'+
+        (S.customVolume?'<div class="field"><label for="mVolume">Conversaciones mensuales (mín. 2.000)</label><div class="inp"><input id="mVolume" type="number" min="2000" step="1" value="'+S.bolsa+'"></div></div>':'')+
         '<p class="lbl">Plazo del contrato</p>'+seg(TERMS.map(function(t){return [t.y,t.y+(t.y>1?' años':' año')+(t.d?' · −'+t.d+'%':'')]}),'term',S.term)+
         '<div class="mt">'+seg([['adv','Pago adelantado −6%']],'advb',S.adv?'adv':'')+'</div>'+
-        '<div class="field"><label for="mMrr">Valor mensual de lista (USD)</label><div class="inp"><span>$</span><input id="mMrr" type="number" min="0" step="1" inputmode="decimal" value="'+S.mrr+'"><span>/mes</span></div><span class="hint'+(k===null&&!S.mrrTouched?' warn':'')+'">'+(k!==null&&!S.mrrTouched?'Valor de lista para '+prodLabel()+' con 2.000 conv.':'Ingresa el valor según la lista vigente.')+'</span></div>';
+        '<div class="field"><label for="mMrr">Valor mensual de lista (USD)</label><div class="inp"><span>$</span><input id="mMrr" type="number" min="0" step="0.01" inputmode="decimal" value="'+S.mrr+'"><span>/mes</span></div><span class="hint">'+(S.mrrTouched?'Valor manual; se recalcula al cambiar la configuración.':'Según pricing: '+prodLabel()+' · '+fmt(S.bolsa)+' conv.')+'</span></div>'+
+        '<p class="lbl">Servicio adicional custom</p>'+seg([['custom','Agregar servicio custom']],'custom-service',S.customService?'custom':'')+
+        (S.customService?'<div class="field"><label for="mCustomLabel">Descripción</label><div class="inp"><input id="mCustomLabel" type="text" value="'+esc(S.customLabel)+'" placeholder="Ej. Servicio adicional"></div></div><div class="field"><label for="mCustomAmount">Valor mensual adicional (USD)</label><div class="inp"><span>$</span><input id="mCustomAmount" type="number" min="0" step="0.01" value="'+S.customAmount+'"><span>/mes</span></div></div>':'');
     }
     var r=RATES[S.country],m=meta();
-    return '<p>Prepago de WhatsApp: costo de Meta según país + fee de Adereso. No lleva descuento de Partner. Si se agota el saldo, hay 7 días para recargar.</p>'+
+    return '<p>Prepago de WhatsApp: mensajes y llamadas según país + FEE META 10%. Sin descuento Partner. Spot: saldo acumulable; recurrente: recarga mensual. Si se agota el saldo, hay 7 días para recargar.</p>'+
       '<div class="row2"><div class="field" style="margin-top:0"><label for="mCountry">País Meta</label><div class="inp"><select id="mCountry">'+Object.keys(COUNTRY).map(function(c){return '<option value="'+c+'"'+(c===S.country?' selected':'')+'>'+COUNTRY[c]+'</option>'}).join('')+'</select></div></div>'+
-      '<div><p class="lbl" style="margin-top:0">Billetera</p>'+seg([['spot','Spot +12%'],['rec','Recurrente +10%']],'wallet',S.wallet)+'</div></div>'+
+      '<div><p class="lbl" style="margin-top:0">Billetera</p>'+seg([['spot','Spot'],['rec','Recurrente']],'wallet',S.wallet)+'</div></div>'+
       '<table class="rt"><thead><tr><th>Concepto</th><th>Costo unitario Meta (USD)</th><th>Cantidad/mes</th></tr></thead><tbody>'+
       ITEMS.map(function(it){var v=r[it.id];return '<tr><td>'+it.n+'<small>'+it.d+'</small></td><td><label class="inl'+(v==null&&S.qty[it.id]?' miss':'')+'"><span>$</span><input data-rate="'+it.id+'" type="number" min="0" step="0.0001" inputmode="decimal" value="'+(v==null?'':v)+'" placeholder="Por definir" aria-label="Costo unitario '+it.n+'"></label></td><td><label class="inl"><input data-q="'+it.id+'" type="number" min="0" step="100" inputmode="numeric" value="'+(S.qty[it.id]||0)+'" aria-label="Cantidad '+it.n+'"></label></td></tr>'}).join('')+
       '</tbody></table>'+
@@ -8620,9 +8642,12 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
         if(t.dataset.tier){if(t.dataset.ptype)S.ptype=t.dataset.ptype;S.tier=t.dataset.tier;render();return}
         if(t.dataset.flag){S[t.dataset.flag]=!S[t.dataset.flag];render();return}
       }
-      if(t.dataset.svc){var p=t.dataset.svc;S[p]=!S[p];if(!S.desk)S.studio=false;if(S.studio)S.desk=true;if(!S.desk&&!S.studio)S.desk=true;autoMrr();autoSetup();redraw()}
-      else if(t.dataset.kind){S.kind=t.dataset.kind;redraw()}
-      else if(t.dataset.bolsa){S.bolsa=+t.dataset.bolsa;S.qty.service=S.bolsa*4;autoMrr();redraw()}
+      if(t.dataset.svc){var p=t.dataset.svc;S[p]=!S[p];if(!S.desk&&!S.studio)S[p]=true;autoMrr();autoSetup();redraw()}
+      else if(t.dataset.kind){S.kind=t.dataset.kind;autoMrr();redraw()}
+      else if(t.dataset.bolsa){S.customVolume=false;S.bolsa=+t.dataset.bolsa;S.qty.service=S.bolsa*4;autoMrr();redraw()}
+      else if(t.hasAttribute('data-custom-volume')){S.customVolume=true;redraw();$('#mVolume').focus()}
+      else if(t.hasAttribute('data-custom-service')){S.customService=!S.customService;redraw()}
+      else if(t.dataset.implementer){S.implementer=t.dataset.implementer;redraw()}
       else if(t.dataset.term){S.term=+t.dataset.term;redraw()}
       else if(t.dataset.advb){S.adv=!S.adv;redraw()}
       else if(t.dataset.wallet){S.wallet=t.dataset.wallet;redraw()}
@@ -8632,14 +8657,17 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       var t=e.target;
       if(kind==='share'){updateShareEmail();return}
       if(t.id==='mMrr'){S.mrr=Math.max(0,+t.value||0);S.mrrTouched=true;render();return}
+      if(t.id==='mVolume'){if(t.valueAsNumber>=2000){S.bolsa=Math.round(t.valueAsNumber);S.qty.service=S.bolsa*4;autoMrr();$('#mMrr').value=S.mrr;render()}return}
+      if(t.id==='mCustomLabel'){S.customLabel=t.value;render();return}
+      if(t.id==='mCustomAmount'){S.customAmount=Math.max(0,+t.value||0);render();return}
       if(t.dataset.rate){RATES[S.country][t.dataset.rate]=t.value===''?null:Math.max(0,+t.value);upd()}
       if(t.dataset.q){S.qty[t.dataset.q]=Math.max(0,+t.value||0);upd()}
       function upd(){var m=meta();$('#mTot').textContent='$'+fmt(m.total);$('#mMiss').textContent=m.missing?m.missing+' concepto(s) sin costo unitario: ingrésalo para sumarlo.':'Saldo Meta $'+fmt2(m.sub)+' + fee $'+fmt2(m.fee)+'.';render()}
     };
-    root.onchange=function(e){if(e.target.id==='mCountry'){S.country=e.target.value;redraw()}};
+    root.onchange=function(e){if(e.target.id==='mCountry'){S.country=e.target.value;redraw()}else if(e.target.id==='mVolume'){e.target.value=S.bolsa;redraw()}};
     $('#mx').focus();
     function close(){if(partnerDetail){partnerDetail.hidden=true;partnerHome.insertBefore(partnerDetail,partnerNext);}root.innerHTML='';root.onclick=root.oninput=root.onchange=null;document.removeEventListener('keydown',key);if(lastFocus)lastFocus.focus()}
-    function key(e){if(e.key==='Escape')close();if(e.key==='Tab'){var f=$('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href]',root).filter(function(el){return el.offsetParent!==null});if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}}}
+    function key(e){if(e.key==='Escape')close();if(e.key==='Tab'){var f=$$('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href]',root).filter(function(el){return el.offsetParent!==null});if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}}}
     document.addEventListener('keydown',key);
     $('#mx').addEventListener('click',close);if($('#mok'))$('#mok').addEventListener('click',close);
   }
@@ -8745,8 +8773,8 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
   function renderTotals(){
     var c=calc(),k=knownMrr(),m=c.meta;
     // Servicio
-    $('#svcChips').innerHTML=[S.desk?'Desk':null,S.studio?'Studio · '+S.kind:null,fmt(S.bolsa)+' conv.',S.term+' año'+(S.term>1?'s':'')+(S.adv?' · adelantado':'')].filter(Boolean).map(function(t){return '<button class="pchip" data-modal="svc">'+t+'</button>'}).join('');
-    $('#svcPre').textContent='Conversación extra: $0,2228 c/u';
+    $('#svcChips').innerHTML=[S.desk?'Desk':null,S.studio?'Studio · '+S.kind:null,fmt(S.bolsa)+' conv.'+(S.customVolume?' · custom':''),S.customService?'Servicio custom':null,S.term+' año'+(S.term>1?'s':'')+(S.adv?' · adelantado':'')].filter(Boolean).map(function(t){return '<button class="pchip" data-modal="svc">'+t+'</button>'}).join('');
+    $('#svcPre').textContent='Conversación extra: $'+fmt2(extraRate())+' c/u';
     $('#svcV').textContent=(k===null&&!S.mrrTouched)?'—':fmt(c.cli);
     var feeSrc=TI()[S.tier].n+(isRef()?'':(S.rebase?' + Rebase':'')+(S.soporte?' + Soporte':''));
     var gain=c.margin*S.nCli;
@@ -8756,13 +8784,13 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       '<div class="val-controls"><label for="nCli">Clientes</label><span class="qty" role="group" aria-label="Cantidad de clientes"><button data-ncli="-1" aria-label="Quitar cliente"><svg class="ic xs"><use href="#i-minus"/></svg></button><input id="nCli" type="number" min="1" step="1" inputmode="numeric" value="'+S.nCli+'" aria-label="Cantidad de clientes"><button data-ncli="1" aria-label="Agregar cliente"><svg class="ic xs"><use href="#i-plus"/></svg></button></span></div>'+
       '<div class="val-caption">$'+fmt(c.margin)+' por cliente · '+feeSrc+'</div></div>';
     var ni=$('#nCli');if(ni)ni.addEventListener('change',function(){S.nCli=Math.max(1,Math.round(+this.value||1));render()});
-    $('#svcN').textContent='Precio al cliente final'+(termDisc()?' con −'+termDisc()+'% por plazo':'')+(agentMrr()?'. Incluye +$'+AGENT_MRR+'/mes × '+(S.agents-1)+' '+S.kind.toLowerCase()+(S.agents>2?'s':'')+' adicional'+(S.agents>2?'es':''):'')+'.';
+    $('#svcN').textContent=(S.customService?(S.customLabel||'Servicio adicional custom')+' · $'+fmt2(S.customAmount)+'/mes. ':'')+'Precio al cliente final'+(termDisc()?' con −'+termDisc()+'% por plazo':'')+(agentMrr()?'. Incluye +$'+fmt(AGENT_MRR*studioFactor())+'/mes × '+(S.agents-1)+' '+S.kind.toLowerCase()+(S.agents>2?'s':'')+' adicional'+(S.agents>2?'es':''):'')+'.';
     // Meta
-    $('#metaChips').innerHTML=['WhatsApp · '+COUNTRY[S.country],S.wallet==='spot'?'Spot +12%':'Recurrente +10%',fmt(S.qty.service)+' msgs'].map(function(t){return '<button class="pchip" data-modal="meta">'+t+'</button>'}).join('');
-    $('#metaPre').textContent='Recarga prepago · pago directo a Meta';
+    $('#metaChips').innerHTML=['WhatsApp · '+COUNTRY[S.country],S.wallet==='spot'?'Spot':'Recurrente','FEE META 10%',fmt(S.qty.service)+' msgs'].map(function(t){return '<button class="pchip" data-modal="meta">'+t+'</button>'}).join('');
+    $('#metaPre').textContent='Recarga prepago · consumo WhatsApp';
     $('#metaV').textContent=fmt(m.total);
-    $('#metaY').innerHTML='<span class="nofee">Sin fee Partner · pago directo a Meta</span>';
-    $('#metaN').textContent=(m.missing?m.missing+' concepto(s) sin costo unitario. ':'')+'Saldo Meta + fee Adereso. Si quiere, el Partner puede sumar su propio margen sobre Meta.';
+    $('#metaY').innerHTML='<span class="nofee">Sin descuento Partner · FEE META 10%</span>';
+    $('#metaN').textContent=(m.missing?m.missing+' concepto(s) sin costo unitario. ':'')+'Saldo prepago para mensajes y llamadas de WhatsApp según país. '+(S.wallet==='spot'?'Spot: saldo acumulable.':'Recurrente: recarga mensual.')+' Incluye FEE META 10%; el Partner puede sumar su margen.';
     // Implementación
     renderImpl();
     // Peek del acordeón
@@ -8774,9 +8802,9 @@ button.tier:hover{border-color:rgba(255,255,255,.22)}
       ppBtn('tipo','','Tipo',isRef()?'Advisor':'Reseller')+
       ppBtn('cat','','Categoría',TI()[S.tier].n)+
       (isRef()?'':ppBtn('extras',X.length?'':' off','Extras',X.length?X.join(' · '):'Sin extras'))+
-      '<button class="pp tot" data-gofee title="Ver cómo se calcula"><em>'+(isRef()?'Comisión':'Fee')+'</em>'+disc()+'%</button>';
+      '<button class="pp tot" data-gofee title="Ver cómo se calcula"><em>'+(isRef()?'Comisión Partner':'Fee Partner')+'</em>'+disc()+'%</button><button class="pp" data-modal="meta" title="Configurar billetera"><em>FEE META</em>10%</button>';
     // Cotizador del portal
-    $('#qLeft').innerHTML=[['Servicio',prodLabel()+(S.studio?' · '+S.agents+' '+S.kind.toLowerCase()+(S.agents>1?'s':''):'')],['Bolsa',fmt(S.bolsa)+' conv.'],['Implementación',S.studio?plan().n:'No aplica'],['Plazo',S.term+' año'+(S.term>1?'s':'')]].map(function(r){return '<div class="ln"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join('');
+    $('#qLeft').innerHTML=[['Servicio',prodLabel()+(S.studio?' · '+S.agents+' '+S.kind.toLowerCase()+(S.agents>1?'s':''):'')],['Bolsa',fmt(S.bolsa)+' conv.'],['Implementación',S.studio?(S.implementer==='partner'?'Partner · máximo 60 días':'Adereso · '+plan().n):'No aplica'],['Plazo',S.term+' año'+(S.term>1?'s':'')]].map(function(r){return '<div class="ln"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join('');
     $('#qRight').innerHTML='<div class="ln"><span>Setup</span><b>'+setupTxt+'</b></div><div class="ln"><span>Mensual al cliente</span><b>$'+fmt(c.cli)+'/mes</b></div><div class="ln"><span>Prepago Meta</span><b>$'+fmt(m.total)+'</b></div><div class="ln y"><span>'+(isRef()?'Tu comisión '+disc()+'%':'Tu precio Partner')+'</span><b>$'+fmt(isRef()?c.margin:c.pay)+'/mes</b></div>';
   }
   function renderPortal(){
