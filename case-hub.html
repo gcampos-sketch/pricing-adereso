@@ -75,6 +75,38 @@
  .present main{width:100%;margin:0;padding:14px}
  .present :is(h1,nav,#catalog-cards){display:none}
  .present #case-preview{margin:0}
+ .ec-sales .bs-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ec-sales .bs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ec-sales .bs-step strong{font-size:clamp(11px,1.25cqw,14px);white-space:nowrap}
+ .ec-sales .bs-phase:last-child .bs-loss em{color:#82e6b2}
+ .ec-recovery{position:relative;margin:34px 0 20px;padding:clamp(14px,2cqw,24px);border:1px solid #55dba678;border-radius:18px;background:linear-gradient(115deg,#152a25,#1b2224);box-shadow:0 8px 32px #0003}
+ .ec-recovery:before{content:'';position:absolute;right:20%;bottom:100%;height:34px;border-left:2px dashed #55dba6}
+ .ec-recovery-head{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+ .ec-tag{color:#86e6b5;font-weight:600;display:block;margin-bottom:5px}
+ .ec-sales .ec-recovery h3{color:#fff;font:600 clamp(18px,2.2cqw,24px)/1.2 var(--font-head);margin-bottom:6px}
+ .ec-origin{border:1px solid #55dba64a;border-radius:12px;padding:9px 14px;text-align:right}
+ .ec-origin b,.ec-branch b{display:block;font:600 clamp(23px,2.5cqw,32px)/1.2 var(--font-head);color:#86e6b5;margin:5px 0}
+ .ec-branch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:18px 0}
+ .ec-branch>div{padding:14px;background:#101b19;border:1px solid #55dba633;border-radius:12px;min-width:0;color:#e8f6ee}
+ .ec-branch strong{font-size:13px}
+ .ec-branch .ec-total{border-color:#55dba6;background:#19402e}
+ .ec-arrow{font-size:28px;color:#82e6b2}
+ .ec-range-label{display:flex;gap:8px;align-items:center;margin:5px 0}
+ .ec-range-label output{color:#86e6b5;font-weight:600}
+ .ec-branch input[type=range]{accent-color:#82e6b2}
+ .ec-discovery{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .ec-discovery>div{padding:12px;border:1px solid #55dba62b;border-radius:12px}
+ .ec-discovery strong{color:#86e6b5}
+ .ec-discovery p{margin-top:5px}
+ @container(max-width:630px){
+ .ec-sales .bs-fields,.ec-sales .bs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ec-branch{grid-template-columns:1fr;gap:5px}
+ .ec-arrow{transform:rotate(90deg);justify-self:center}
+ .ec-origin{text-align:left}
+ .ec-discovery{grid-template-columns:1fr}
+ .ec-recovery:before{right:14%}
+ }
+
 </style>
 </head>
 <body>
@@ -132,6 +164,7 @@
   </form>
 </dialog>
 <script src="/casos/automotriz/model.js"></script>
+<script src="/casos/ecommerce/model.js"></script>
 <script>
 (() => {
  const cases = [{
@@ -139,6 +172,10 @@
   description:'Simula el impacto de la contactabilidad, el agendamiento, la asistencia y el cierre.',
   url:'https://simulador-inmobiliario-adereso.adereso-3974.chatgpt.site/',
   icon:'<svg class="case-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16H3v-3l2.4-2.2L7.2 7h9.6l1.8 3.8L21 13v3h-2M9 16h6M5.4 10.8h13.2"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg>'
+ },{
+  key:'ecommerce', name:'Ecommerce', title:'Máquina de ventas Ecommerce',
+  description:'Desde anuncios y contactos orgánicos hasta la compra y la recuperación de carritos.',
+  icon:'<svg class="case-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11h12l2-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>'
  }];
  const labels = {contacto:'Contacto',agenda:'Agenda',asistencia:'Asistencia',compra:'Cierre',leads:'Leads captados',ticket:'Ticket medio',cpl:'Costo por lead',reset:'Restableció el escenario'};
  const $ = id => document.getElementById(id);
@@ -239,11 +276,10 @@ function mountSales(body){
   dialog.showModal();$('deal-query').focus();
  }
  const catalog=[
-  {name:'Ecommerce',description:'Del carrito abandonado a la compra.',path:'M3 9h18l-1-4H4L3 9z M5 9v11h14V9 M9 20v-6h6v6'},
-  ...cases,
+  cases[1], cases[0],
   {name:'Servicios básicos',description:'De la consulta de saldo al pago de la cuenta.',path:'M13 2 4 13h7l-1 9 10-12h-8l1-8z'}
  ];
- $('catalog-cards').innerHTML=catalog.map(item=>!item.url ? `
+ $('catalog-cards').innerHTML=catalog.map(item=>!item.key ? `
   <article class="case-card case-card-upcoming">
    <span class="case-icon-wrap"><svg class="case-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="${item.path}"/></svg></span>
    <h2>${escape(item.name)}</h2>
@@ -255,11 +291,12 @@ function mountSales(body){
    <h2>${escape(item.name)}</h2>
    <p>${escape(item.description)}</p>
    <div class="case-actions">
-    <button class="primary" type="button" data-run="${item.key}">Entrar a Automotriz</button>
+    <button class="primary" type="button" data-run="${item.key}">Entrar a ${escape(item.name)}</button>
 
    </div>
   </article>`).join('');
  const present=new URLSearchParams(location.search).get('present')==='1';
+ const caseViews=new Map();
  function showCase(key,focus=false){
   const item=cases.find(c=>c.key===key);
   const frame=$('case-preview'),heading=document.querySelector('h1');
@@ -268,7 +305,14 @@ function mountSales(body){
   $('case-back').hidden=!item||present;
   heading.textContent=item?item.name:'Casos de negocio';
   frame.hidden=!item;
-  if(item&&!frame.children.length)mountSales(frame);
+  if(item){
+   if(!caseViews.has(item.key)){
+    const view=document.createElement('div');frame.append(view);
+    if(item.key==='ecommerce')mountEcommerce(view);else mountSales(view);
+    caseViews.set(item.key,view);
+   }
+   for(const [key,view] of caseViews)view.hidden=key!==item.key;
+  }
   if(present)return;
   for(const host of new Set([window.parent,window.top])){
    if(host===window)continue;
@@ -295,7 +339,7 @@ function mountSales(body){
   history.replaceState(null,'',location.pathname);showCase(null,true);
  };
  const linkedCase=()=>new URLSearchParams(location.search).get('case');
- if(present){document.body.classList.add('present');showCase('automotriz')}
+ if(present){document.body.classList.add('present');showCase(linkedCase()||'automotriz')}
  else{
   showCase(linkedCase());
   window.addEventListener('popstate',()=>{document.querySelector('[data-tab="catalog"]').click();showCase(linkedCase(),true)});
