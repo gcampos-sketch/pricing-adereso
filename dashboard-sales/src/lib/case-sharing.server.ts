@@ -6,6 +6,7 @@ import { calculatorCrm, commercialDeal } from './calculator-crm.server';
 import { readTicket } from './hub-gateway';
 import { verifyHubIdentity } from './hub-auth.server';
 import { RoiError } from './roi-sharing';
+import { ecommerceScript } from './ecommerce-model';
 
 const simulator = 'https://simulador-inmobiliario-adereso.adereso-3974.chatgpt.site';
 const caseKey = 'automotriz';
@@ -297,6 +298,12 @@ function check(error: unknown) { if (error) throw new RoiError(503, 'case_storag
 
 export async function handleCaseSharingRequest(request: Request): Promise<Response | null> {
  const url = new URL(request.url);
+ if (url.pathname === '/casos/ecommerce/model.js') {
+  if (!['GET','HEAD'].includes(request.method)) return json({error:'method_not_allowed'},405);
+  return new Response(request.method==='HEAD'?null:ecommerceScript,{headers:{
+   'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+  }});
+ }
  if (['/casos/automotriz/model.js','/casos/automotriz/model.css'].includes(url.pathname)) {
   if (!['GET','HEAD'].includes(request.method)) return json({error:'method_not_allowed'},405);
   const script=url.pathname.endsWith('.js');

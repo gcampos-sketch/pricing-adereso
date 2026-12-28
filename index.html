@@ -12604,8 +12604,9 @@ function setView(v,k){if(PARTNERS_SHARED_VIEW)v='progpartners';
   if(v==='progpartners'){const f=document.getElementById('ppFrame'),tp=document.getElementById('ppTpl');if(f&&tp&&!f.srcdoc){f.dataset.hubNavigating='true';f.srcdoc='<!DOCTYPE html><html lang="es" data-hub-mail="true">'+tp.innerHTML+'</html>';}}
   if(v==='embed'){const t=ALL_TOOLS.find(x=>x.k===k);const f=document.getElementById('evFrame');
     const isCaseHub=k==='casos';
-    const targetUrl=isCaseHub&&new URLSearchParams(location.search).get('case')==='automotriz'
-      ? t.url+'?case=automotriz' : t.url;
+    const selectedCase=isCaseHub?new URLSearchParams(location.search).get('case'):null;
+    const targetUrl=isCaseHub&&['automotriz','ecommerce'].includes(selectedCase)
+      ? t.url+'?case='+encodeURIComponent(selectedCase) : t.url;
     const openLink=document.getElementById('evOpen');
     document.getElementById('evTitle').textContent=t.embedTitle||t.name;
     openLink.href=targetUrl;
