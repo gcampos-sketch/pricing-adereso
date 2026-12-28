@@ -10,8 +10,27 @@ function ecommerceProjection([contacts,ticket,cost,attention,intent,checkout,pur
  return {steps:[contacts,attended,interested,checkouts,direct],abandoned,reachable,recovered,total,
   values:[total,contacts?total/contacts*100:0,total*ticket,Math.round(missed*expectedRate),missed*cost,recovered]};
 }
-function mountEcommerce(body){
- const fields=['Contactos captados','Ticket medio (USD)','Costo medio por contacto (USD)','Atención (%)','Intención (%)','Checkout (%)','Compra directa (%)','Carritos contactables (%)','Recuperación (%)'];
+function ecommerceDelta(before,after,inverse){
+ if(before===after)return {tone:'same',label:''};
+ const up=after>before;
+ const change=Math.abs(after-before);
+ const percent=before?change*100/before:null;
+ const amount=percent===null?change.toLocaleString('es-CL'):(percent<0.1?'<0,1':percent.toLocaleString('es-CL',{maximumFractionDigits:1}))+' %';
+ return {tone:up!==inverse?'good':'bad',label:(up?'↑ ':'↓ ')+amount};
+}
+function setupEcommerce(body,options={}){
+ const fields=['Contactos nuevos al mes','Ticket promedio por compra (USD)','Costo promedio por contacto (USD)','Contactos atendidos (%)','Atendidos con intención de compra (%)','Interesados que inician checkout (%)','Checkouts pagados directamente (%)','Carritos abandonados contactables (%)','Carritos contactables recuperados (%)'];
+ const tips=[
+  'Cantidad de contactos conversacionales únicos que recibes al mes desde anuncios, canales orgánicos y otros canales.',
+  'Monto promedio de una compra pagada, en dólares estadounidenses.',
+  'Inversión promedio por contacto captado, en USD. Incluye contactos orgánicos si usas un costo promedio combinado.',
+  '% de todos los contactos recibidos al mes que logras atender. Ejemplo: 70 de cada 100.',
+  '% de los contactos atendidos que muestran intención de comprar. No es sobre el total de contactos.',
+  '% de los interesados en comprar que llegan a iniciar el proceso de pago.',
+  '% de quienes inician checkout que pagan directamente, antes de cualquier recuperación.',
+  '% de los carritos que abandonaron el checkout que puedes contactar con autorización.',
+  '% de los carritos abandonados contactables que terminan en una compra pagada gracias al flujo de recuperación.'
+ ];
  const stages=['Captación','Atendidos','Interesados','Inician checkout','Compra directa'];
  const lossLabels=['Sin atender','Sin intención','Sin checkout','Abandonan'];
  const help=[
@@ -26,8 +45,8 @@ function mountEcommerce(body){
  const fmt=n=>n.toLocaleString('es-CL',{maximumFractionDigits:2});
  const val=(v,i)=>i===1?fmt(v)+'%':i===2||i===4?'USD '+fmt(v):fmt(v);
  const markup=[
- '<div class="br-sales ec-sales"><form><div class="bs-row"><strong>Escenario actual del cliente</strong><select aria-label="Abrir escenario guardado"><option value="">Mis escenarios</option></select></div>',
- '<div class="bs-fields">'+fields.map((f,i)=>'<label>'+f+'<input type="number" required min="'+(i===0?1:0)+'" max="'+max[i]+'" step="'+(i===1||i===2?'0.01':'1')+'" value="'+defaults[i]+'"></label>').join('')+'</div>',
+ '<div class="br-sales ec-sales"><form><div class="bs-row"><strong>Escenario actual del cliente</strong>'+(options.toolbar||"")+'</div>',
+ '<div class="bs-fields">'+fields.map((f,i)=>'<div class="ec-field"><div class="ec-field-label"><label for="ec-field-'+i+'">'+f+'</label><span class="ec-field-help"><button type="button" aria-label="Ayuda: '+f+'" aria-describedby="ec-tip-'+i+'">?</button><span id="ec-tip-'+i+'" class="ec-tip" role="tooltip">'+tips[i]+'</span></span></div><input id="ec-field-'+i+'" aria-describedby="ec-tip-'+i+'" type="number" required min="'+(i===0?1:0)+'" max="'+max[i]+'" step="'+(i===1||i===2?'0.01':'1')+'" value="'+defaults[i]+'"></div>').join('')+'</div>',
  '<div class="bs-row"><span>Usa contactos conversacionales únicos, no visitas web anónimas. Ejemplo mensual editable.</span><button class="bs-primary">Ver simulación ↓</button></div></form>',
  '<div class="bs-output" inert><div class="bs-grid">'+metrics.map((m,i)=>'<div>'+m+'<b></b><small></small>'+([2,3,5].includes(i)?'<span class="bs-delta"></span>':'')+'</div>').join('')+'</div>',
  '<small>¹ Ventas potenciales si los contactos sin atención convirtieran igual que los atendidos. No es una pérdida comprobada.</small>',
@@ -36,14 +55,12 @@ function mountEcommerce(body){
  '<section class="ec-recovery" aria-label="Recuperación con Engage"><div class="ec-recovery-head"><div><span class="ec-tag">Engage + Studio</span><h3>Recuperación de carritos abandonados</h3><p>Del checkout abandonado a una nueva oportunidad de compra.</p></div><div class="ec-origin"><b data-ec="abandoned"></b><small>Carritos abandonados ↑</small></div></div>',
  '<div class="ec-branch"><div><strong>Carritos contactables</strong><b data-ec="reachable"></b><div class="ec-range-label"><output></output><button data-stage="4" aria-label="Restablecer carritos contactables">↺</button></div><input type="range" aria-label="Carritos contactables (%)" min="0" max="100"></div><span class="ec-arrow" aria-hidden="true">→</span><div><strong>Recuperados y pagados</strong><b data-ec="recovered"></b><div class="ec-range-label"><output></output><button data-stage="5" aria-label="Restablecer recuperación">↺</button></div><input type="range" aria-label="Recuperación (%)" min="0" max="100"></div><span class="ec-arrow" aria-hidden="true">↗</span><div class="ec-total"><strong>Compras totales</strong><b data-ec="total"></b><small data-ec="sum"></small></div></div>',
  '<div class="ec-discovery"><div><strong>Engage · Reactiva</strong><p>Detecta el abandono por integración y contacta por WhatsApp a quienes tengan autorización para recibir mensajes.</p></div><div><strong>Studio · Resuelve y convierte</strong><p>Resuelve objeciones y facilita retomar el checkout. La integración confirma el pedido pagado, sin duplicar compras directas.</p></div></div></section>',
- '<div class="bs-row bs-actions"><input type="text" maxlength="64" placeholder="Nombre del escenario" aria-label="Nombre del escenario"><button data-save>Guardar escenario</button><button data-export>Copiar PNG</button></div><span role="status"></span></div></div>'
+ (options.actions||"")+'<span role="status"></span></div></div>'
  ].join('');
  body.innerHTML=markup;
  const one=s=>body.querySelector(s),all=s=>Array.from(body.querySelectorAll(s));
  const inputs=all('input[type=number]'), sliders=all('input[type=range]'), panel=one('.bs-output'), status=one('[role=status]');
- const list=one('select'), name=one('input[type=text]');
- const owner=window.parent.frameElement?.dataset.scenarioOwner, key='br-ecommerce:v1:'+owner;
- let base=defaults.slice(), saved=[];
+ let base=defaults.slice();
  const rates=()=>sliders.map(s=>s.valueAsNumber);
  const current=()=>({base:base.slice(),rates:rates()});
  const valid=(a,n)=>Array.isArray(a)&&a.length===n&&a.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=(n===6?100:max[i])&&(n===9&&(i===1||i===2)?Math.abs(v*100-Math.round(v*100))<1e-5:Number.isInteger(v))&&(n===6||i!==0||v>0));
@@ -53,7 +70,7 @@ function mountEcommerce(body){
    b.textContent=val(after.values[i],i);b.nextElementSibling.textContent='Actual · '+val(before.values[i],i);
    if(i===3)b.nextElementSibling.textContent+=' · Potencial USD '+fmt(after.values[3]*base[1]);
    const chip=b.parentElement.querySelector('.bs-delta');
-   if(chip){const d=salesDelta(before.values[i],after.values[i],i===3);chip.dataset.tone=d.tone;chip.textContent=d.label;}
+   if(chip){const d=ecommerceDelta(before.values[i],after.values[i],i===3);chip.dataset.tone=d.tone;chip.textContent=d.label;}
   });
   all('.bs-step b').forEach((b,i)=>{
    b.textContent=fmt(after.steps[i]);
@@ -66,41 +83,75 @@ function mountEcommerce(body){
   one('[data-ec=sum]').textContent=fmt(after.steps[4])+' directas + '+fmt(after.recovered)+' recuperadas';
  }
  function reset(r=base.slice(3)){sliders.forEach((s,i)=>s.value=r[i]);render()}
- function dirty(){list.value='';status.textContent=''}
+ function dirty(){options.dirty?.();status.textContent=''}
  function reveal(r,scroll=true){base=inputs.map(e=>e.valueAsNumber);reset(r);panel.inert=false;if(scroll)panel.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
  reset();
  one('form').oninput=e=>{if(inputs.includes(e.target)){panel.inert=true;dirty()}};
  one('form').onsubmit=e=>{e.preventDefault();if(!valid(inputs.map(x=>x.valueAsNumber),9))return;reveal(panel.inert?undefined:rates())};
- panel.oninput=()=>{dirty();render()};
+ panel.oninput=ev=>{if(sliders.includes(ev.target)){dirty();render()}};
  one('[data-reset]').onclick=()=>{reset();dirty()};
  all('[data-stage]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.stage);sliders[i].value=base[i+3];dirty();render()});
- function read(){
-  if(!owner)throw Error();
-  return JSON.parse(localStorage.getItem(key)||'[]').filter(r=>r&&typeof r.title==='string'&&valid(r.base,9)&&valid(r.rates,6));
+ function restore(row){
+  if(!row||!valid(row.base,9)||!valid(row.rates,6))return false;
+  inputs.forEach((el,i)=>el.value=row.base[i]);reveal(row.rates,false);return true;
  }
- function menu(rows){saved=rows;list.length=1;rows.forEach((r,i)=>list.add(new Option(r.title+' · '+new Date(r.time).toLocaleString('es-CL'),String(i))));list.options[0].textContent='Mis escenarios ('+rows.length+')'}
- try{menu(read())}catch{list.disabled=true}
- list.onchange=()=>{if(list.value==='')return;const row=saved[Number(list.value)];name.value=row.title;inputs.forEach((e,i)=>e.value=row.base[i]);reveal(row.rates)};
- one('[data-save]').onclick=()=>{if(!name.value.trim()){status.textContent='Escribe un nombre para el escenario.';name.focus();return}
-  try{const rows=[{title:name.value.trim(),time:Date.now(),...current()},...read()].slice(0,100);localStorage.setItem(key,JSON.stringify(rows));menu(rows);list.value='0';status.textContent='Guardado en este navegador.'}
-  catch{status.textContent='No se pudo guardar. Usa Copiar PNG.'}};
- one('[data-export]').onclick=async()=>{
-  const before=ecommerceProjection(base),after=ecommerceProjection([...base.slice(0,3),...rates()]);
-  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1500;const c=canvas.getContext('2d');
-  function line(t,x,y,size=29,color='#f7f8fa',width=1420){c.fillStyle=color;c.font='500 '+size+'px Arial';c.fillText(t,x,y,width)}
-  c.fillStyle='#111419';c.fillRect(0,0,1600,1500);const gold='#ffda68',green='#79e6b0';
-  line('adereso.ai    /    ECOMMERCE',80,78,26,gold);line('Simulación de ventas',80,150,52);
-  line('Escenario actual',760,225,30);line('Simulación',1170,225,30,gold);
-  [...fields,...metrics].forEach((f,i)=>{const y=281+57*i;if(i%2===0){c.fillStyle='#20242b';c.fillRect(60,y-39,1480,53)}
-   const cell=(p,r)=>i<3?fmt(base[i]):i<9?fmt(r[i-3])+'%':val(p.values[i-9],i-9);
-   line(f,80,y,25,'#f7f8fa',650);line(cell(before,base.slice(3)),760,y,26,'#f7f8fa',380);line(cell(after,rates()),1170,y,26,gold,350)});
-  line('Flujo de ventas',80,1200,30,gold);
-  line(stages.map((s,i)=>s+' '+fmt(after.steps[i])).join('   →   '),80,1244,26,'#f7f8fa');
-  line('Engage: '+fmt(after.abandoned)+' abandonados  →  '+fmt(after.reachable)+' contactables  →  '+fmt(after.recovered)+' recuperados',80,1300,28,green);
-  line('Compras totales: '+fmt(after.total)+'  ('+fmt(after.steps[4])+' directas + '+fmt(after.recovered)+' recuperadas)',80,1350,30,green);
-  line('¹ Estimación de potencial perdido bajo la misma conversión; proyección sujeta a supuestos.',80,1435,22);
-  try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(),'image/png'))})]);status.textContent='PNG copiado.'}
-  catch{const a=document.createElement('a');a.download='simulacion-ecommerce-'+Date.now()+'.png';a.href=canvas.toDataURL();a.click();status.textContent='PNG descargado.'}
- };
+ if(options.initial&&!restore(options.initial)){body.textContent='El escenario no es válido.';return null}
+ if(options.change){
+  const keys=['contacts','ticket','cost','attention','intent','checkout','purchase','eligible','recovery'];
+  function notify(changes){
+   const [attention,intent,checkout,purchase,eligible,recovery]=rates();
+   const p=ecommerceProjection([...base.slice(0,3),...rates()]);
+   options.change({changes,rates:{attention,intent,checkout,purchase,eligible,recovery},sales:p.total,revenue:Math.round(p.values[2]*100)/100,recovered:p.recovered});
+  }
+  sliders.forEach((s,i)=>s.onchange=()=>notify([keys[i+3]]));
+  panel.addEventListener('click',ev=>{if(ev.target.closest('[data-reset],[data-stage]'))notify(['reset'])});
+  const changes=new Set();
+  inputs.forEach((el,i)=>el.onchange=()=>changes.add(keys[i]));
+  one('form').addEventListener('submit',()=>{if(changes.size&&!panel.inert)notify([...changes]);changes.clear()});
+ }
+ return {restore,current,valid,fmt,val,fields,metrics,stages,one,status};
 }
+`;
+export const ecommerceStyle = String.raw`
+ .ec-sales .bs-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ec-sales .bs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ec-sales .bs-step strong{font-size:clamp(11px,1.25cqw,14px);white-space:nowrap}
+ .ec-sales .bs-phase:last-child .bs-loss em{color:#82e6b2}
+ .ec-recovery{position:relative;margin:34px 0 20px;padding:clamp(14px,2cqw,24px);border:1px solid #55dba678;border-radius:18px;background:linear-gradient(115deg,#152a25,#1b2224);box-shadow:0 8px 32px #0003}
+ .ec-recovery:before{content:'';position:absolute;right:20%;bottom:100%;height:34px;border-left:2px dashed #55dba6}
+ .ec-recovery-head{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+ .ec-tag{color:#86e6b5;font-weight:600;display:block;margin-bottom:5px}
+ .ec-sales .ec-recovery h3{color:#fff;font:600 clamp(18px,2.2cqw,24px)/1.2 var(--font-head);margin-bottom:6px}
+ .ec-origin{border:1px solid #55dba64a;border-radius:12px;padding:9px 14px;text-align:right}
+ .ec-origin b,.ec-branch b{display:block;font:600 clamp(23px,2.5cqw,32px)/1.2 var(--font-head);color:#86e6b5;margin:5px 0}
+ .ec-branch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:18px 0}
+ .ec-branch>div{padding:14px;background:#101b19;border:1px solid #55dba633;border-radius:12px;min-width:0;color:#e8f6ee}
+ .ec-branch strong{font-size:13px}
+ .ec-branch .ec-total{border-color:#55dba6;background:#19402e}
+ .ec-arrow{font-size:28px;color:#82e6b2}
+ .ec-range-label{display:flex;gap:8px;align-items:center;margin:5px 0}
+ .ec-range-label output{color:#86e6b5;font-weight:600}
+ .ec-branch input[type=range]{accent-color:#82e6b2}
+ .ec-discovery{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .ec-discovery>div{padding:12px;border:1px solid #55dba62b;border-radius:12px}
+ .ec-discovery strong{color:#86e6b5}
+ .ec-discovery p{margin-top:5px}
+ @container(max-width:630px){
+ .ec-sales .bs-fields,.ec-sales .bs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ec-branch{grid-template-columns:1fr;gap:5px}
+ .ec-arrow{transform:rotate(90deg);justify-self:center}
+ .ec-origin{text-align:left}
+ .ec-discovery{grid-template-columns:1fr}
+ .ec-recovery:before{right:14%}
+ }
+
+
+.ec-field{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0}
+.ec-field-label{display:flex;align-items:center;gap:6px;min-width:0}
+.ec-field-help{position:static;flex:0 0 auto;display:inline-flex}
+.br-sales .ec-field-help button{padding:0;width:22px;height:22px;border-radius:50%;font-size:13px;line-height:1;color:#edce7a;cursor:help}
+.ec-field-help .ec-tip{display:none;position:absolute;z-index:20;bottom:calc(100% + 8px);right:0;width:min(260px,70vw);padding:10px 12px;background:#30343b;color:#fff;border:1px solid #ffffff32;border-radius:9px;box-shadow:0 6px 20px #0009;font:400 13px/1.4 var(--font-body);text-wrap:pretty}
+.ec-field-help:hover .ec-tip,.ec-field-help:focus-within .ec-tip{display:block}
+.ec-field:nth-child(3n+1) .ec-tip{right:auto;left:0}
+@container(max-width:630px){.ec-field:nth-child(3n+1) .ec-tip{right:0;left:auto}.ec-field:nth-child(2n+1) .ec-tip{right:auto;left:0}}
 `;

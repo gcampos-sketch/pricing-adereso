@@ -149,7 +149,7 @@ const stories=[
   metrics:[['1,8 min','hasta la primera respuesta'],['85 %','de cumplimiento de plazos de servicio']]}
 ];
 const businessCases=[
- {id:'ecommerce',name:'Ecommerce',icon:'industryRetail',summary:'Convertir y recuperar carritos.',
+ {id:'ecommerce',name:'Ecommerce',icon:'industryRetail',summary:'Convertir y recuperar carritos.',simulator:true,
   steps:[['Carrito pendiente','Una clienta deja una cafetera en su carrito porque desconoce el costo del envío.'],['Seguimiento','Con su autorización, la tienda le escribe por WhatsApp y resuelve la duda sobre el despacho.'],['Compra','La clienta recibe el enlace a su carrito y retoma el pago sin repetir la búsqueda.']]},
  {id:'automotriz',name:'Automotriz',icon:'industryAuto',summary:'Responder a todos los leads.',simulator:'https://simulador-inmobiliario-adereso.adereso-3974.chatgpt.site/'},
  {id:'servicios',name:'Servicios básicos',icon:'industryEnergy',summary:'Resolver dudas sobre cobros.',
@@ -229,7 +229,7 @@ function setupResources(){
   const item=businessCases.find(c=>c.id===id);
   if(!item)return;
   if(item.simulator){
-   show('Caso de negocio · Automotriz','Simulador de ventas',`<iframe title="Simulador automotriz" allow="clipboard-write" src="/hub-content/case-hub.html?present=1"></iframe>`,null,'simulator');
+   show('Caso de negocio · '+item.name,'Simulador de ventas',`<iframe title="Simulador ${item.name}" allow="clipboard-write" src="/hub-content/case-hub.html?present=1&case=${item.id}"></iframe>`,null,'simulator');
   }else{
    show('Caso de negocio · '+item.name,item.summary,cards(item.steps.map(([heading,copy],i)=>[heading,copy,'Ejemplo · 0'+(i+1)])),null,'example');
   }

@@ -6,10 +6,10 @@ import { calculatorCrm, commercialDeal } from './calculator-crm.server';
 import { readTicket } from './hub-gateway';
 import { verifyHubIdentity } from './hub-auth.server';
 import { RoiError } from './roi-sharing';
-import { ecommerceScript } from './ecommerce-model';
+import { ecommerceScript, ecommerceStyle } from './ecommerce-model';
 
 const simulator = 'https://simulador-inmobiliario-adereso.adereso-3974.chatgpt.site';
-const caseKey = 'automotriz';
+const caseKeys = ['automotriz','ecommerce'] as const;
 const db = supabaseAdmin as unknown as SupabaseClient;
 const rate = z.number().int().min(0).max(100);
 const snapshot = z.object({
@@ -24,8 +24,20 @@ const eventInput = z.discriminatedUnion('kind', [
  z.object({ ...eventHeader, kind: z.literal('open'), snapshot: z.null() }).strict(),
  z.object({ ...eventHeader, kind: z.literal('scenario'), snapshot }).strict(),
 ]);
+
+const ecommerceSnapshot = z.object({
+ changes: z.array(z.enum(['contacts','ticket','cost','attention','intent','checkout','purchase','eligible','recovery','reset'])).min(1).max(10),
+ rates: z.object({ attention: rate, intent: rate, checkout: rate, purchase: rate, eligible: rate, recovery: rate }).strict(),
+ sales: z.number().int().min(0).max(1e7),
+ revenue: z.number().min(0).max(1e15),
+ recovered: z.number().int().min(0).max(1e7),
+}).strict().refine(value=>value.recovered<=value.sales);
+const ecommerceEventInput = z.discriminatedUnion('kind', [
+ z.object({ ...eventHeader, kind: z.literal('open'), snapshot: z.null() }).strict(),
+ z.object({ ...eventHeader, kind: z.literal('scenario'), snapshot: ecommerceSnapshot }).strict(),
+]);
 const shareInput = z.object({
- requestId: z.string().uuid(), caseKey: z.literal(caseKey), dealId: z.string().regex(/^\d{1,20}$/),
+ requestId: z.string().uuid(), caseKey: z.enum(caseKeys), dealId: z.string().regex(/^\d{1,20}$/),
 }).strict();
 const feedbackInput = z.object({
  requestId: z.string().uuid(),
@@ -279,6 +291,41 @@ ${simulatorScript}
 const scriptHash = createHash('sha256').update(publicScript).digest('base64');
 const publicDocument = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Simulador automotriz · Adereso</title><style>body{margin:0;background:#0e0f12;color:#d4d4d8;font:14px/1.4 system-ui;min-height:100dvh;display:grid;grid-template-rows:auto 1fr}body>p{margin:0;padding:.7rem 1rem;border-bottom:1px solid #303136}iframe{display:block;width:100%;height:100%;border:0;min-height:75dvh}*{box-sizing:border-box}main{container-type:inline-size;padding:18px;--font-head:system-ui;--font-body:system-ui}button{cursor:pointer}${simulatorStyle}</style></head><body><p>Este enlace registra aperturas y los resultados de los escenarios que simules. Adereso puede ver esa actividad asociada al negocio.</p><iframe title="Simulador automotriz" referrerpolicy="no-referrer"></iframe><script>${publicScript}</script></body></html>`;
 
+
+const ecommercePublicScript = `
+${ecommerceScript}
+(() => {
+ const root=document.querySelector('main');
+ const [token,scenario]=location.hash.slice(1).split('~');
+ if(!/^[a-f0-9]{64}$/.test(token)||!scenario||location.hash.slice(1).split('~').length!==2){
+  root.textContent='El enlace o escenario no es válido.';return;
+ }
+ const parts=scenario.split(',').map(Number);
+ if(parts.length!==15||scenario.split(',').some(x=>!/^\\d+(?:\\.\\d+)?$/.test(x))){root.textContent='El escenario no es válido.';return}
+ let sessionId=crypto.randomUUID();
+ try{
+  const key='case-session:'+token;
+  sessionId=sessionStorage.getItem(key)||sessionId;sessionStorage.setItem(key,sessionId);
+ }catch{}
+ const openId=crypto.randomUUID();let opened;
+ async function record(kind,snapshot,eventId=crypto.randomUUID()){
+  try{
+   const response=await fetch('/api/casos/ecommerce/eventos',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',keepalive:true,body:JSON.stringify({token,sessionId,eventId,kind,snapshot})});
+   return response.ok;
+  }catch{return false}
+ }
+ const open=()=>opened??=record('open',null,openId).then(success=>{if(!success)opened=undefined;return success});
+ const model=setupEcommerce(root,{initial:{base:parts.slice(0,9),rates:parts.slice(9)},change:async snapshot=>{
+  if(document.visibilityState==='visible'&&await open())record('scenario',snapshot);
+ }});
+ if(!model)return;
+ const visit=()=>{if(document.visibilityState==='visible')open()};
+ document.addEventListener('visibilitychange',visit);visit();
+})();
+`;
+const ecommerceScriptHash = createHash('sha256').update(ecommercePublicScript).digest('base64');
+const ecommercePublicDocument = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Simulador Ecommerce · Adereso</title><style>body{margin:0;background:#0e0f12;color:#d4d4d8;font:14px/1.4 system-ui;min-height:100dvh}body>p{margin:0;padding:.7rem 1rem;border-bottom:1px solid #303136}*{box-sizing:border-box}main{container-type:inline-size;padding:18px;--font-head:system-ui;--font-body:system-ui;max-width:1320px;margin:auto}button{cursor:pointer}${simulatorStyle}${ecommerceStyle}</style></head><body><p>Este enlace registra aperturas y los resultados de los escenarios que simules. Adereso puede ver esa actividad asociada al negocio.</p><main></main><script>${ecommercePublicScript}</script></body></html>`;
+
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 async function input(request: Request, maxBytes = 4096) {
  const stream = request.body?.getReader();
@@ -298,10 +345,11 @@ function check(error: unknown) { if (error) throw new RoiError(503, 'case_storag
 
 export async function handleCaseSharingRequest(request: Request): Promise<Response | null> {
  const url = new URL(request.url);
- if (url.pathname === '/casos/ecommerce/model.js') {
+ if (['/casos/ecommerce/model.js','/casos/ecommerce/model.css'].includes(url.pathname)) {
   if (!['GET','HEAD'].includes(request.method)) return json({error:'method_not_allowed'},405);
-  return new Response(request.method==='HEAD'?null:ecommerceScript,{headers:{
-   'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+  const script=url.pathname.endsWith('.js');
+  return new Response(request.method==='HEAD'?null:script?ecommerceScript:ecommerceStyle,{headers:{
+   'Content-Type':script?'text/javascript; charset=utf-8':'text/css; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
   }});
  }
  if (['/casos/automotriz/model.js','/casos/automotriz/model.css'].includes(url.pathname)) {
@@ -309,6 +357,14 @@ export async function handleCaseSharingRequest(request: Request): Promise<Respon
   const script=url.pathname.endsWith('.js');
   return new Response(request.method==='HEAD'?null:script?simulatorScript:simulatorStyle,{headers:{
    'Content-Type':script?'text/javascript; charset=utf-8':'text/css; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+  }});
+ }
+ if (url.pathname === '/casos/ecommerce/') {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return json({error:'method_not_allowed'},405);
+  return new Response(request.method==='HEAD'?null:ecommercePublicDocument,{headers:{
+   'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+   'Content-Security-Policy':`default-src 'none'; script-src 'sha256-${ecommerceScriptHash}'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
+   'X-Content-Type-Options':'nosniff',
   }});
  }
  if (url.pathname === '/casos/automotriz/') {
@@ -319,7 +375,8 @@ export async function handleCaseSharingRequest(request: Request): Promise<Respon
    'X-Content-Type-Options':'nosniff',
   } });
  }
- const publicEvent = url.pathname === '/api/casos/automotriz/eventos';
+ const publicCase = caseKeys.find(key=>url.pathname === '/api/casos/'+key+'/eventos');
+ const publicEvent = !!publicCase;
  if (!publicEvent && !url.pathname.startsWith('/api/hub/casos/')) return null;
  const route = publicEvent ? 'events' : url.pathname.slice('/api/hub/casos/'.length);
  const methods = { deals:'GET', shares:'GET', create:'POST', events:'POST', comments:'GET', comment:'POST' } as const;
@@ -329,11 +386,11 @@ export async function handleCaseSharingRequest(request: Request): Promise<Respon
  if (request.method === 'POST' && request.headers.get('origin') !== origin) return json({ error:'origin_not_allowed' },403);
  try {
   if (publicEvent) {
-   const parsed = eventInput.safeParse(await input(request));
+   const parsed = (publicCase==='ecommerce'?ecommerceEventInput:eventInput).safeParse(await input(request));
    if (!parsed.success) throw new RoiError(400,'invalid_input');
    const event = parsed.data;
    const {data,error} = await db.rpc('hub_record_case_event', {
-    p_token:event.token,p_case:caseKey,p_session:event.sessionId,p_event:event.eventId,p_kind:event.kind,p_snapshot:event.snapshot,
+    p_token:event.token,p_case:publicCase,p_session:event.sessionId,p_event:event.eventId,p_kind:event.kind,p_snapshot:event.snapshot,
    });
    check(error);
    if (data === 'rate_limit') throw new RoiError(429,'rate_limit');
@@ -385,7 +442,7 @@ export async function handleCaseSharingRequest(request: Request): Promise<Respon
   if (data?.error === 'request_conflict') throw new RoiError(409,'request_conflict');
   if (data?.error === 'rate_limit') throw new RoiError(429,'rate_limit');
   if (!token.safeParse(data?.token).success) throw new RoiError(503,'case_storage_unavailable');
-  const link = new URL('/casos/automotriz/',origin);
+  const link = new URL('/casos/'+parsed.data.caseKey+'/',origin);
   link.hash = data.token;
   return json({url:link.href,expiresAt:data.expiresAt});
  } catch (error) {
