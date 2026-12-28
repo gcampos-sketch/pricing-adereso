@@ -8460,6 +8460,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
  XL:{name:'Resto de LatAm', flag:'🌎', marketing:0.0740, utility:0.0113, authentication:0.0113, service:0.0113, call:0.0116}
 };
   var RATES={};Object.keys(COUNTRY).forEach(function(k){var r=WA_PRICES[k==='la'?'XL':k.toUpperCase()];RATES[k]={service:r.service,marketing:r.marketing,utility:r.utility,auth:r.authentication,min:r.call}});
+  var CL_CALL_TIERS=[{max:50000,rate:0.0121},{max:250000,rate:0.0098},{max:1000000,rate:0.0086},{max:2500000,rate:0.0074},{max:5000000,rate:0.0066},{max:Infinity,rate:0.0055}];
 
   // ---------- Estado ----------
   var S={ptype:'reseller',tier:'basic',rebase:true,soporte:false,
@@ -8498,17 +8499,23 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
   function studioFactor(){return S.studio&&!S.desk?1.35:1}
   function studioTable(){return S.kind==='Flow'?STUDIO_FLOW_BAG:AGENT_BAG}
   function knownMrr(){return (S.desk?volumePrice(S.bolsa,DESK_BAG):0)+(S.studio?(volumePrice(S.bolsa,studioTable())+AGENT_MRR)*studioFactor():0)}
-  function extraRate(){return (S.desk?tierFor(S.bolsa,DESK_BAG).r:0)+(S.studio?tierFor(S.bolsa,studioTable()).r:0)}
+  function extraRate(){return ((S.desk?tierFor(S.bolsa,DESK_BAG).r:0)+(S.studio?tierFor(S.bolsa,studioTable()).r:0))*1.15}
   function agentMrr(){return S.studio?(S.agents-1)*AGENT_MRR*studioFactor():0}
-  function plan(){return PLANS.filter(function(p){return p.id===S.plan})[0]}
+  function implementationPlans(){return PLANS.filter(function(p){return S.kind!=='Flow'||p.id!=='rap'})}
+  function plan(){return implementationPlans().filter(function(p){return p.id===S.plan})[0]||PLANS.filter(function(p){return p.id==='p2'})[0]}
   // S.setup es el valor por agente; el total se multiplica por la cantidad de agentes
   function knownSetup(){if(!S.studio||S.implementer==='partner')return 0;return plan().price}
   function setupTotal(){return S.studio&&S.implementer==='adereso'?S.setup*S.agents:0}
   function termDisc(){return TERMS.filter(function(t){return t.y===S.term})[0].d+(S.adv?6:0)}
   function fee(){return .10}
+  function callSubtotal(minutes){
+    var r=RATES[S.country];
+    if(S.country==='cl'&&!r.minManual){var cost=0,prev=0;for(var i=0;i<CL_CALL_TIERS.length;i++){var t=CL_CALL_TIERS[i],q=Math.min(Math.max(0,minutes-prev),t.max-prev);if(q<=0)break;cost+=q*t.rate;prev=t.max;if(minutes<=prev)break}return cost}
+    return minutes*r.min;
+  }
   function meta(){
     var r=RATES[S.country],sub=0,missing=0;
-    ITEMS.forEach(function(it){var q=S.qty[it.id]||0;if(it.id==='service')q=Math.max(0,q-1000);if(!q)return;if(r[it.id]==null){missing++;return}sub+=q*r[it.id]});
+    ITEMS.forEach(function(it){var q=S.qty[it.id]||0;if(it.id==='service')q=Math.max(0,q-1000);if(!q)return;if(r[it.id]==null){missing++;return}sub+=it.id==='min'?callSubtotal(q):q*r[it.id]});
     return {sub:sub,fee:sub*fee(),total:sub*(1+fee()),missing:missing};
   }
   function calc(){
@@ -8517,7 +8524,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
   }
   function prodLabel(){return [S.desk&&'Desk',S.studio&&'Studio'].filter(Boolean).join(' + ')||'—'}
   function autoMrr(){var k=knownMrr();if(k!==null){S.mrr=k;S.mrrTouched=false}}
-  function autoSetup(){if(S.studio&&S.implementer==='adereso'){S.setup=plan().price;S.setupTouched=false}}
+  function autoSetup(){if(S.studio){S.setup=plan().price;S.setupTouched=false}}
 
   // ---------- Navegación ----------
   var screens=$$('.screen'),stepsEl=$('#steps');
@@ -8595,7 +8602,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
     if(kind==='partnerplans')return '<div id="partnerPlansMount"></div>';
     if(kind==='impl'){
       return '<p>¿Quién implementa?</p>'+seg([['adereso','Adereso'],['partner','Partner']],'implementer',S.implementer)+(S.implementer==='partner'?'<p class="hint mt">USD 0 de setup Adereso · Salida a productivo en máximo 60 días.</p>':'<p>Elige el plan de implementación. El valor se multiplica por la cantidad de '+S.kind.toLowerCase()+'s y no lleva descuento Partner, porque implementa Adereso.</p>'+
-        '<p class="lbl">Plan</p><div class="pills2 wrap">'+PLANS.map(function(x){return '<button class="pchip'+(x.id===S.plan?' on':'')+'" data-plan="'+x.id+'">'+x.n+(x.hh?' · '+x.hh+' HH':' · gratis')+(x.price?' · $'+fmt(x.price):'')+'</button>'}).join('')+'</div>'+
+        '<p class="lbl">Plan</p><div class="pills2 wrap">'+implementationPlans().map(function(x){return '<button class="pchip'+(x.id===plan().id?' on':'')+'" data-plan="'+x.id+'">'+x.n+(x.hh?' · '+x.hh+' HH':' · gratis')+(x.price?' · $'+fmt(x.price):'')+'</button>'}).join('')+'</div>'+
         '<p class="hint mt">Cada '+S.kind.toLowerCase()+' adicional suma $'+fmt(AGENT_MRR*studioFactor())+'/mes al servicio mensual.</p>');
     }
     if(kind==='svc'){
@@ -8616,7 +8623,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
       '<div class="row2"><div class="field" style="margin-top:0"><label for="mCountry">País Meta</label><div class="inp"><select id="mCountry">'+Object.keys(COUNTRY).map(function(c){return '<option value="'+c+'"'+(c===S.country?' selected':'')+'>'+COUNTRY[c]+'</option>'}).join('')+'</select></div></div>'+
       '<div><p class="lbl" style="margin-top:0">Billetera</p>'+seg([['spot','Spot'],['rec','Recurrente']],'wallet',S.wallet)+'</div></div>'+
       '<table class="rt"><thead><tr><th>Concepto</th><th>Costo unitario Meta (USD)</th><th>Cantidad/mes</th></tr></thead><tbody>'+
-      ITEMS.map(function(it){var v=r[it.id];return '<tr><td>'+it.n+'<small>'+it.d+'</small></td><td><label class="inl'+(v==null&&S.qty[it.id]?' miss':'')+'"><span>$</span><input data-rate="'+it.id+'" type="number" min="0" step="0.0001" inputmode="decimal" value="'+(v==null?'':v)+'" placeholder="Por definir" aria-label="Costo unitario '+it.n+'"></label></td><td><label class="inl"><input data-q="'+it.id+'" type="number" min="0" step="100" inputmode="numeric" value="'+(S.qty[it.id]||0)+'" aria-label="Cantidad '+it.n+'"></label></td></tr>'}).join('')+
+      ITEMS.map(function(it){var v=r[it.id];return '<tr><td>'+it.n+'<small>'+it.d+(it.id==='min'&&S.country==='cl'?' · '+(r.minManual?'Tarifa manual por minuto':'Tarifa inicial por tramos; al editar se usa tu tarifa manual'):'')+'</small></td><td><label class="inl'+(v==null&&S.qty[it.id]?' miss':'')+'"><span>$</span><input data-rate="'+it.id+'" type="number" min="0" step="0.0001" inputmode="decimal" value="'+(v==null?'':v)+'" placeholder="Por definir" aria-label="Costo unitario '+it.n+'"></label></td><td><label class="inl"><input data-q="'+it.id+'" type="number" min="0" step="100" inputmode="numeric" value="'+(S.qty[it.id]||0)+'" aria-label="Cantidad '+it.n+'"></label></td></tr>'}).join('')+
       '</tbody></table>'+
       '<div class="mtot"><span>Recarga estimada · incluye fee '+Math.round(fee()*100)+'%</span><b id="mTot">$'+fmt(m.total)+'</b></div>'+
       '<p class="hint mt" id="mMiss">'+(m.missing?m.missing+' concepto(s) sin costo unitario: ingrésalo para sumarlo.':'Saldo Meta $'+fmt2(m.sub)+' + fee $'+fmt2(m.fee)+'.')+'</p>';
@@ -8643,7 +8650,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
         if(t.dataset.flag){S[t.dataset.flag]=!S[t.dataset.flag];render();return}
       }
       if(t.dataset.svc){var p=t.dataset.svc;S[p]=!S[p];if(!S.desk&&!S.studio)S[p]=true;autoMrr();autoSetup();redraw()}
-      else if(t.dataset.kind){S.kind=t.dataset.kind;autoMrr();redraw()}
+      else if(t.dataset.kind){S.kind=t.dataset.kind;autoMrr();autoSetup();redraw()}
       else if(t.dataset.bolsa){S.customVolume=false;S.bolsa=+t.dataset.bolsa;S.qty.service=S.bolsa*4;autoMrr();redraw()}
       else if(t.hasAttribute('data-custom-volume')){S.customVolume=true;redraw();$('#mVolume').focus()}
       else if(t.hasAttribute('data-custom-service')){S.customService=!S.customService;redraw()}
@@ -8660,7 +8667,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
       if(t.id==='mVolume'){if(t.valueAsNumber>=2000){S.bolsa=Math.round(t.valueAsNumber);S.qty.service=S.bolsa*4;autoMrr();$('#mMrr').value=S.mrr;render()}return}
       if(t.id==='mCustomLabel'){S.customLabel=t.value;render();return}
       if(t.id==='mCustomAmount'){S.customAmount=Math.max(0,+t.value||0);render();return}
-      if(t.dataset.rate){RATES[S.country][t.dataset.rate]=t.value===''?null:Math.max(0,+t.value);upd()}
+      if(t.dataset.rate){RATES[S.country][t.dataset.rate]=t.value===''?null:Math.max(0,+t.value);if(t.dataset.rate==='min')RATES[S.country].minManual=true;upd()}
       if(t.dataset.q){S.qty[t.dataset.q]=Math.max(0,+t.value||0);upd()}
       function upd(){var m=meta();$('#mTot').textContent='$'+fmt(m.total);$('#mMiss').textContent=m.missing?m.missing+' concepto(s) sin costo unitario: ingrésalo para sumarlo.':'Saldo Meta $'+fmt2(m.sub)+' + fee $'+fmt2(m.fee)+'.';render()}
     };
@@ -8774,7 +8781,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
     var c=calc(),k=knownMrr(),m=c.meta;
     // Servicio
     $('#svcChips').innerHTML=[S.desk?'Desk':null,S.studio?'Studio · '+S.kind:null,fmt(S.bolsa)+' conv.'+(S.customVolume?' · custom':''),S.customService?'Servicio custom':null,S.term+' año'+(S.term>1?'s':'')+(S.adv?' · adelantado':'')].filter(Boolean).map(function(t){return '<button class="pchip" data-modal="svc">'+t+'</button>'}).join('');
-    $('#svcPre').textContent='Conversación extra: $'+fmt2(extraRate())+' c/u';
+    $('#svcPre').textContent='Conversación extra: $'+extraRate().toLocaleString('es-CL',{minimumFractionDigits:4,maximumFractionDigits:4})+' c/u';
     $('#svcV').textContent=(k===null&&!S.mrrTouched)?'—':fmt(c.cli);
     var feeSrc=TI()[S.tier].n+(isRef()?'':(S.rebase?' + Rebase':'')+(S.soporte?' + Soporte':''));
     var gain=c.margin*S.nCli;
