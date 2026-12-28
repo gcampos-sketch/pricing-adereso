@@ -66,6 +66,7 @@
   .comment-list li small{display:block;margin-top:.35rem}
 </style>
 <link rel="stylesheet" href="/casos/automotriz/model.css">
+<link rel="stylesheet" href="/casos/ecommerce/model.css">
 <style>
  #catalog-cards[hidden],nav[hidden]{display:none}
  #case-back{background:transparent;color:var(--brand);border:none;padding:.45rem 0;margin-bottom:.4rem}
@@ -75,38 +76,6 @@
  .present main{width:100%;margin:0;padding:14px}
  .present :is(h1,nav,#catalog-cards){display:none}
  .present #case-preview{margin:0}
- .ec-sales .bs-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
- .ec-sales .bs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
- .ec-sales .bs-step strong{font-size:clamp(11px,1.25cqw,14px);white-space:nowrap}
- .ec-sales .bs-phase:last-child .bs-loss em{color:#82e6b2}
- .ec-recovery{position:relative;margin:34px 0 20px;padding:clamp(14px,2cqw,24px);border:1px solid #55dba678;border-radius:18px;background:linear-gradient(115deg,#152a25,#1b2224);box-shadow:0 8px 32px #0003}
- .ec-recovery:before{content:'';position:absolute;right:20%;bottom:100%;height:34px;border-left:2px dashed #55dba6}
- .ec-recovery-head{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
- .ec-tag{color:#86e6b5;font-weight:600;display:block;margin-bottom:5px}
- .ec-sales .ec-recovery h3{color:#fff;font:600 clamp(18px,2.2cqw,24px)/1.2 var(--font-head);margin-bottom:6px}
- .ec-origin{border:1px solid #55dba64a;border-radius:12px;padding:9px 14px;text-align:right}
- .ec-origin b,.ec-branch b{display:block;font:600 clamp(23px,2.5cqw,32px)/1.2 var(--font-head);color:#86e6b5;margin:5px 0}
- .ec-branch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:18px 0}
- .ec-branch>div{padding:14px;background:#101b19;border:1px solid #55dba633;border-radius:12px;min-width:0;color:#e8f6ee}
- .ec-branch strong{font-size:13px}
- .ec-branch .ec-total{border-color:#55dba6;background:#19402e}
- .ec-arrow{font-size:28px;color:#82e6b2}
- .ec-range-label{display:flex;gap:8px;align-items:center;margin:5px 0}
- .ec-range-label output{color:#86e6b5;font-weight:600}
- .ec-branch input[type=range]{accent-color:#82e6b2}
- .ec-discovery{display:grid;grid-template-columns:1fr 1fr;gap:10px}
- .ec-discovery>div{padding:12px;border:1px solid #55dba62b;border-radius:12px}
- .ec-discovery strong{color:#86e6b5}
- .ec-discovery p{margin-top:5px}
- @container(max-width:630px){
- .ec-sales .bs-fields,.ec-sales .bs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .ec-branch{grid-template-columns:1fr;gap:5px}
- .ec-arrow{transform:rotate(90deg);justify-self:center}
- .ec-origin{text-align:left}
- .ec-discovery{grid-template-columns:1fr}
- .ec-recovery:before{right:14%}
- }
-
 </style>
 </head>
 <body>
@@ -177,7 +146,7 @@
   description:'Desde anuncios y contactos orgánicos hasta la compra y la recuperación de carritos.',
   icon:'<svg class="case-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11h12l2-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>'
  }];
- const labels = {contacto:'Contacto',agenda:'Agenda',asistencia:'Asistencia',compra:'Cierre',leads:'Leads captados',ticket:'Ticket medio',cpl:'Costo por lead',reset:'Restableció el escenario'};
+ const labels = {contacts:'Contactos captados',cost:'Costo medio por contacto',attention:'Atención',intent:'Intención de compra',checkout:'Inician checkout',purchase:'Compra directa',eligible:'Carritos contactables',recovery:'Recuperación',contacto:'Contacto',agenda:'Agenda',asistencia:'Asistencia',compra:'Cierre',leads:'Leads captados',ticket:'Ticket medio',cpl:'Costo por lead',reset:'Restableció el escenario'};
  const $ = id => document.getElementById(id);
  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  const date = value => value ? new Intl.DateTimeFormat('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Coyhaique'}).format(new Date(value)) : 'Sin actividad';
@@ -264,6 +233,47 @@ function mountSales(body){
    status.textContent='El navegador bloqueó la copia. Se descargó el PNG.';
   }
  };
+}
+function mountEcommerce(body){
+ if(present){setupEcommerce(body);return}
+ const {restore,current,valid,fmt,val,fields,metrics,stages,one,status}=setupEcommerce(body,{
+  toolbar:'<select aria-label="Abrir escenario guardado"><option value="">Mis escenarios</option></select>',
+  actions:'<div class="bs-row bs-actions"><input type="text" maxlength="64" placeholder="Nombre del escenario" aria-label="Nombre del escenario"><button data-save>Guardar escenario</button><button data-export>Copiar PNG</button><button data-share-sim>Compartir simulador</button></div>',
+  dirty:()=>{list.value=''}
+ });
+ const list=one('select'),name=one('input[type=text]');
+ const owner=window.parent.frameElement?.dataset.scenarioOwner,key='br-ecommerce:v1:'+owner;
+ let saved=[];
+ one('[data-share-sim]').onclick=()=>openShare(cases[1],current());
+ function read(){
+  if(!owner)throw Error();
+  return JSON.parse(localStorage.getItem(key)||'[]').filter(r=>r&&typeof r.title==='string'&&valid(r.base,9)&&valid(r.rates,6));
+ }
+ function menu(rows){saved=rows;list.length=1;rows.forEach((r,i)=>list.add(new Option(r.title+' · '+new Date(r.time).toLocaleString('es-CL'),String(i))));list.options[0].textContent='Mis escenarios ('+rows.length+')'}
+ try{menu(read())}catch{list.disabled=true}
+ list.onchange=()=>{if(list.value==='')return;const row=saved[Number(list.value)];name.value=row.title;restore(row)};
+ one('[data-save]').onclick=()=>{if(!name.value.trim()){status.textContent='Escribe un nombre para el escenario.';name.focus();return}
+  try{const rows=[{title:name.value.trim(),time:Date.now(),...current()},...read()].slice(0,100);localStorage.setItem(key,JSON.stringify(rows));menu(rows);list.value='0';status.textContent='Guardado en este navegador.'}
+  catch{status.textContent='No se pudo guardar. Usa Copiar PNG.'}};
+ one('[data-export]').onclick=async()=>{
+  const {base,rates}=current();const before=ecommerceProjection(base),after=ecommerceProjection([...base.slice(0,3),...rates]);
+  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1500;const c=canvas.getContext('2d');
+  function line(t,x,y,size=29,color='#f7f8fa',width=1420){c.fillStyle=color;c.font='500 '+size+'px Arial';c.fillText(t,x,y,width)}
+  c.fillStyle='#111419';c.fillRect(0,0,1600,1500);const gold='#ffda68',green='#79e6b0';
+  line('adereso.ai    /    ECOMMERCE',80,78,26,gold);line('Simulación de ventas',80,150,52);
+  line('Escenario actual',760,225,30);line('Simulación',1170,225,30,gold);
+  [...fields,...metrics].forEach((f,i)=>{const y=281+57*i;if(i%2===0){c.fillStyle='#20242b';c.fillRect(60,y-39,1480,53)}
+   const cell=(p,r)=>i<3?fmt(base[i]):i<9?fmt(r[i-3])+'%':val(p.values[i-9],i-9);
+   line(f,80,y,25,'#f7f8fa',650);line(cell(before,base.slice(3)),760,y,26,'#f7f8fa',380);line(cell(after,rates),1170,y,26,gold,350)});
+  line('Flujo de ventas',80,1200,30,gold);
+  line(stages.map((s,i)=>s+' '+fmt(after.steps[i])).join('   →   '),80,1244,26,'#f7f8fa');
+  line('Engage: '+fmt(after.abandoned)+' abandonados  →  '+fmt(after.reachable)+' contactables  →  '+fmt(after.recovered)+' recuperados',80,1300,28,green);
+  line('Compras totales: '+fmt(after.total)+'  ('+fmt(after.steps[4])+' directas + '+fmt(after.recovered)+' recuperadas)',80,1350,30,green);
+  line('¹ Estimación de potencial perdido bajo la misma conversión; proyección sujeta a supuestos.',80,1435,22);
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(),'image/png'))})]);status.textContent='PNG copiado.'}
+  catch{const a=document.createElement('a');a.download='simulacion-ecommerce-'+Date.now()+'.png';a.href=canvas.toDataURL();a.click();status.textContent='PNG descargado.'}
+ };
+
 }
  let sharedScenario;
  function openShare(item,scenario) {
@@ -387,7 +397,7 @@ function mountSales(body){
     const data=item.snapshot, rates=data.rates;
     return '<li><b>'+data.changes.map(key=>escape(labels[key]||key)).join(', ')+'</b> · '+escape(date(item.at))+'<br>'+
      Object.keys(rates).map(key=>escape(labels[key]||key)+' '+number(rates[key])+'%').join(' · ')+
-     '<br>'+number(data.sales)+' ventas estimadas · '+dollars(data.revenue)+'</li>';
+     '<br>'+number(data.sales)+' ventas estimadas · '+dollars(data.revenue)+(share.caseKey==='ecommerce'&&typeof data.recovered==='number'?' · '+number(data.recovered)+' recuperadas':'')+'</li>';
    }).join('');
    return '<article class="activity-card"><h3>'+escape(share.dealName)+'</h3><p>'+escape(name)+' · '+escape(status)+'</p><p class="muted">'+number(share.sessions)+' aperturas por sesión · '+number(share.scenarioCount)+' simulaciones · Última actividad: '+escape(date(share.lastAt))+'</p>'+
     (scenarios?'<details><summary>Ver escenarios recientes</summary><ol class="scenarios">'+scenarios+'</ol></details>':'')+'</article>';
