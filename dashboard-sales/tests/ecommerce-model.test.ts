@@ -34,3 +34,34 @@ describe('Ecommerce business case', () => {
   expect(p.values.every(Number.isFinite)).toBe(true);
  });
 });
+
+const impact = runInNewContext(ecommerceScript + '\necommerceImpact') as (base:number[],rates:number[]) => {
+ contributions:number[];additional:number;incremental:number;
+};
+const roi = runInNewContext(ecommerceScript + '\necommerceRoi') as (additional:number,ticket:number,margin:number,investment:number) => {
+ profit:number;net:number;roi:number|null;breakEven:number|null;
+}|null;
+describe('Ecommerce commercial impact', () => {
+ const base=[10000,80,2,70,50,60,40,50,0];
+ test('isolates direct uplift and recovered purchases without counting a sale twice', () => {
+  expect(impact(base,[90,50,60,40,50,30])).toEqual({contributions:[240,0,0,0,243],additional:483,incremental:38640});
+ });
+ test('handles existing recovery, declines and unchanged settings with exact reconciliation', () => {
+  const baseline=[17,80,2,70,50,60,40,50,30];
+  for(const a of [0,40,70,100]) for(const b of [0,50,100]) for(const c of [0,60,100]) for(const d of [0,40,100]) for(const e of [0,50,100]) for(const f of [0,30,100]){
+   const rates=[a,b,c,d,e,f];const result=impact(baseline,rates);
+   expect(result.contributions.reduce((x,y)=>x+y,0)).toBe(result.additional);
+   expect(result.incremental).toBe((project([...baseline.slice(0,3),...rates]).total-project(baseline).total)*80);
+  }
+  expect(impact(baseline,baseline.slice(3))).toEqual({contributions:[0,0,0,0,0],additional:0,incremental:0});
+ });
+ test('ROI uses contribution margin, covers monthly investment and never divides by zero', () => {
+  expect(roi(483,80,30,500)).toEqual({profit:11592,net:11092,roi:2218.4,breakEven:21});
+  expect(roi(-2,80,30,500)?.net).toBe(-548);
+  expect(roi(-2,80,30,500)?.roi).toBeCloseTo(-109.6);
+  expect(roi(-2,80,30,500)?.breakEven).toBe(21);
+  expect(roi(1,80,0,500)).toEqual({profit:0,net:-500,roi:-100,breakEven:null});
+  expect(roi(1,80,30,0)).toEqual({profit:24,net:24,roi:null,breakEven:0});
+  expect(roi(1,80,NaN,500)).toBeNull();expect(roi(1,80,101,500)).toBeNull();expect(roi(1,80,30,-1)).toBeNull();
+ });
+});
