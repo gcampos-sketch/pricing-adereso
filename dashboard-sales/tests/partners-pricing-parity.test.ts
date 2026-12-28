@@ -38,9 +38,13 @@ test('Partners matches current Pricing for service and extra conversations acros
   const caps = [2000, 5000, 15000, 45000, 135000, 405000, 1215000, 3645000];
   const volumes = [...new Set([...caps.flatMap(cap => [Math.max(2000, cap - 1), cap, cap + 1]), 3872, 12345, 30000, 4000000])];
   for (const [desk, studio, kind] of [[true, false, 'Agent'], [true, true, 'Agent'], [true, true, 'Flow'], [false, true, 'Agent'], [false, true, 'Flow']] as const) {
+    // Reuse one isolated VM per product; only volume/agent inputs vary within its matrix.
+    // Re-parsing both production calculators 405 times can exceed CI's per-test deadline.
+    const actual = partner({ desk, studio, kind });
+    const canonical = pricing({ desk, studio, studioType: kind.toLowerCase() });
     for (const bolsa of volumes) for (const agents of [1, 2, 4]) {
-      const actual = partner({ desk, studio, kind, bolsa, agents });
-      const canonical = pricing({ desk, studio, studioType: kind.toLowerCase(), vol: bolsa, extraAgents: agents - 1 });
+      actual.run(`S.bolsa=${bolsa};S.agents=${agents}`);
+      canonical.setState({ vol: bolsa, extraAgents: agents - 1 });
       expect(actual.run('knownMrr()+agentMrr()')).toBeCloseTo(canonical('monthly()'), 7);
       // An extra conversation uses the active tier's markup, never agent maintenance or agent count.
       expect(actual.run('extraRate()')).toBeCloseTo(canonical('extraTicket().total'), 10);
