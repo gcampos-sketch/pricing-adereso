@@ -71,7 +71,7 @@ function GhostingChannels({ audit, pending, onOpen, owner }: {
 function GhostingStatuses({ audit, pending, onOpen, owner }: {
   audit: GhostingAudit;
   pending: boolean;
-  onOpen?: OpenEvidence;
+  onOpen: OpenEvidence;
   owner?: string;
 }) {
   return <ul className="loss-conclusion-statuses" data-owner-statuses={owner ? "" : undefined}
@@ -79,9 +79,9 @@ function GhostingStatuses({ audit, pending, onOpen, owner }: {
     {GHOSTING_STATUSES.map(([key, label]) => {
       const deals = audit.groups[key];
       const value = <><strong>{pending ? "—" : deals.length}</strong><span>{label}</span></>;
-      return <li key={key} data-audit-status={key}>{onOpen && !pending && deals.length
+      return <li key={key} data-audit-status={key}>{!pending && deals.length > 0
         ? <button type="button" aria-haspopup="dialog"
-          aria-label={owner ? `${label} · ${owner} · ${deals.length} ${deals.length === 1 ? "deal" : "deals"}` : undefined}
+          aria-label={`${label}${owner ? ` · ${owner}` : ""} · ${deals.length} ${deals.length === 1 ? "deal" : "deals"}`}
           onClick={() => onOpen(deals, owner ? `${owner} · ${label}` : label)}>{value}</button>
         : <div>{value}</div>}</li>;
     })}
@@ -100,44 +100,42 @@ export function GhostingConclusion({ label, deals, onOpen, front, recommendation
   const pending = query.isPending && query.isFetching;
   const audit = summarizeGhosting(deals, evidence);
   const owners = ghostingByOwner(deals, evidence);
-  const leading = audit.leadingChannels.length > 0;
   const partial = audit.channels.some(channel => channel.verified < deals.length);
   const missingStages = deals.some(deal => !evidence[deal.id]?.originStage);
   const top = owners[0];
-  const influential = top?.id && top.audit.groups.short.length > (owners[1]?.audit.groups.short.length ?? 0);
-  const leadingText = leading ? `${channelNames(audit)} · ${audit.highest} ${audit.highest === 1 ? "deal" : "deals"}` : null;
+  // A single owner has exactly the same cohorts as the summary.
+  const showOwnerBreakdown = owners.length > 1;
+  const influential = showOwnerBreakdown && top?.id && top.audit.groups.short.length > (owners[1]?.audit.groups.short.length ?? 0);
 
   return <LossConclusionFlip label={label}
     front={<>{front}
-      <GhostingStatuses audit={audit} pending={pending} />
-      <p className="loss-conclusion-stage">
-        {pending ? "Comprobando actividades en HubSpot…" : leadingText ? <><strong>Más faltantes verificados</strong> {leadingText}</> :
-          partial ? "Cobertura insuficiente para identificar una brecha." : "Todos los canales alcanzaron el mínimo."}
-      </p>
-      {recommendation}
-    </>}
-    back={<>
-      <LossGhostingOrigins deals={deals} evidence={evidence} loading={pending} onOpen={onOpen} />
       <GhostingStatuses audit={audit} pending={pending} onOpen={onOpen} />
       <div className="loss-conclusion-channels">
         <h4 className="loss-conclusion-list-heading">Deals bajo el mínimo por canal</h4>
         <GhostingChannels audit={audit} pending={pending} onOpen={onOpen} />
       </div>
+      {pending ? <p className="loss-conclusion-stage">Comprobando actividades en HubSpot…</p> : partial && <p className="loss-conclusion-stage">Faltantes calculados con actividad verificable.</p>}
+      {recommendation}
+    </>}
+    back={<>
+      <LossGhostingOrigins deals={deals} evidence={evidence} loading={pending} onOpen={onOpen} />
       {!pending && influential && <p className="loss-conclusion-focus">
         <strong>Reforzar con {top.label}</strong>
-        <span>{channelNames(top.audit) || "Seguimiento 2/2/2"} · {top.audit.groups.short.length} bajo el mínimo.</span>
+        <span>{channelNames(top.audit) || "Seguimiento 2/2/2"}</span>
       </p>}
-      <h4 className="loss-conclusion-list-heading">Cumplimiento por comercial</h4>
-      <ul className="loss-conclusion-owners loss-conclusion-ghost-owners" aria-label="Cumplimiento por comercial">
+      <h4 className="loss-conclusion-list-heading">{showOwnerBreakdown ? "Cumplimiento por comercial" : "Comercial y reuniones previas"}</h4>
+      <ul className="loss-conclusion-owners loss-conclusion-ghost-owners" aria-label={showOwnerBreakdown ? "Cumplimiento por comercial" : "Comercial y reuniones previas"}>
         {owners.map(owner => <li key={owner.id}>
           <button type="button" aria-haspopup="dialog" aria-label={`Ver seguimiento de ${owner.label}`}
             onClick={() => onOpen(owner.deals, owner.label)}>
             <strong>{owner.label}</strong>
-            <span>{owner.deals.length} {owner.deals.length === 1 ? "deal" : "deals"}</span>
+            <span>{showOwnerBreakdown ? `${owner.deals.length} ${owner.deals.length === 1 ? "deal" : "deals"}` : "Ver deals"}</span>
             <ChevronRight size={13} aria-hidden="true" />
           </button>
-          <GhostingStatuses audit={owner.audit} pending={pending} onOpen={onOpen} owner={owner.label} />
-          <GhostingChannels audit={owner.audit} pending={pending} onOpen={onOpen} owner={owner.label} />
+          {showOwnerBreakdown && <>
+            <GhostingStatuses audit={owner.audit} pending={pending} onOpen={onOpen} owner={owner.label} />
+            <GhostingChannels audit={owner.audit} pending={pending} onOpen={onOpen} owner={owner.label} />
+          </>}
           <p className="loss-conclusion-owner-meetings">
             <strong>{pending || !owner.meetings.windowsRead ? "—" : owner.meetings.completed}</strong> reuniones previas completadas
             {!pending && owner.meetings.incomplete > 0 && <> · {owner.meetings.incomplete} {owner.meetings.incomplete === 1 ? "deal" : "deals"} con datos incompletos</>}
@@ -146,7 +144,7 @@ export function GhostingConclusion({ label, deals, onOpen, front, recommendation
       </ul>
       <p className="loss-conclusion-stage">Reuniones registradas desde la creación de cada deal hasta antes de su entrada a perdido.</p>
       {!pending && (partial || missingStages) && <div className="loss-conclusion-partial">
-        <span>{partial ? "Los faltantes se calculan con la actividad verificable." : "Hay etapas de origen sin verificar."}</span>
+        <span>{missingStages ? "Hay etapas de origen sin verificar." : "Verificación parcial."}</span>
         <button type="button" className="cell-button" onClick={() => void query.refetch()} disabled={query.isFetching}>
           {query.isFetching ? "Verificando…" : "Reintentar"}
         </button>
