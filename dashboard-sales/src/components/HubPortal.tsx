@@ -8,6 +8,7 @@ import { AccountMenu } from '@/components/AuthGate';
 import { HubLoading } from '@/components/HubLoading';
 import { waitForHubFrame } from '@/lib/hub-frame-ready';
 import { useHubLoadingHost } from '@/components/useHubLoadingHost';
+import { copyElementImage } from '@/lib/snapshot';
 
 /** Mounted only after the shared AuthGate and MfaGate have accepted the session. */
 export function HubPortal() {
@@ -116,6 +117,12 @@ export function HubPortal() {
   return <div className="hub-portal">
     {loading.visible && <HubLoading complete={loading.complete} message={loading.message || 'Preparando tu página'} onComplete={loading.finish} />}
     <iframe data-scenario-owner={account} ref={frame} className="hub-portal-frame" title="Hub comercial Adereso" onLoad={event => {
+      const hubWindow = event.currentTarget.contentWindow as (Window & { copyPricingSummary?: () => Promise<boolean> }) | null;
+      const hubDocument = event.currentTarget.contentDocument;
+      if (hubWindow && hubDocument) hubWindow.copyPricingSummary = () => {
+        const section = hubDocument.getElementById('s5');
+        return section ? copyElementImage(section, '#181b22') : Promise.resolve(false);
+      };
       void waitForHubFrame(event.currentTarget).then(() => setFrameReady(true)).catch(() => {
         setReady(false); setError(true);
       });
