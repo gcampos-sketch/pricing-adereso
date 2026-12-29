@@ -7,7 +7,7 @@ const root=resolve(import.meta.dir,'../..'),origin='https://hub.example.test';
 const read=(path:string)=>readFile(resolve(root,path));
 const hub=await readFile(resolve(root,'index.html'),'utf8'),standalone=await readFile(resolve(root,'wallet-standalone.js'),'utf8');
 test('wallet export publishes only the wallet with its exact shared source formulas',()=>{
- const page=walletDocument(hub,standalone);expect(page).toContain('id="waArea"');expect(page).toContain('Estima tu billetera Meta');expect(page).toContain('Spot · +${feePct}% fee');expect(page).not.toContain('data-wa-wallet');expect(page).not.toContain('data-wa-fee');
+ const page=walletDocument(hub,standalone);expect(page).toContain('id="waArea"');expect(page).toContain('Estima tu consumo de WhatsApp');expect(page).toContain('id="waWal">+${feePct}%');expect(page).toContain('Estimación de mensajes, plantillas y minutos');expect(page).toContain('<div class="wa-calc open">');expect(page).not.toContain('data-wa-calc');expect(page).not.toContain('Total a recargar');expect(page).not.toContain('7 días para recargar');expect(page).not.toContain('¿Cómo funciona la billetera?');expect(page).toContain('Al cierre del período se factura el consumo real.');expect(page).not.toContain('data-wa-wallet');expect(page).not.toContain('data-wa-fee');
  for(const marker of ['id="homeGrid"','id="s1"','id="roiArea"','id="s5"','id="s7"','id="ppTpl"','const BAG=','const SETUP=','DASHBOARD_SALES_URL','/hub-content/wallet-share.js','/api/hub/wallet/'])expect(page).not.toContain(marker);
  expect(()=>new Script(page.match(/<script>([\s\S]*?)<\/script>/)![1]!)).not.toThrow();
  const s=walletSources(hub),functions=s.rates+s.formulas+s.calculator;
