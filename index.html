@@ -1780,27 +1780,37 @@
   .rail-hint{font-size:11.5px;color:var(--z600);margin-top:12px;text-align:center}
 
   /* Resumen de la cotización */
+  #s5{padding:clamp(24px,3vw,36px)}
+  #s5 .level-head{position:relative;padding-right:54px;margin-bottom:clamp(24px,3vw,36px)}
+  #s5 .level-head p{margin-top:8px}
+  #copyBtn{position:absolute;top:0;right:0;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--b-default);border-radius:10px;color:var(--brand);background:var(--surface);cursor:pointer}
+  #copyBtn:hover:not(:disabled){border-color:var(--brand)}
+  #copyBtn:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+  #copyBtn:disabled{opacity:.5;cursor:default}
+  .quote-copy-status{position:absolute;top:48px;right:0;max-width:220px;color:var(--z300);font-size:12px;text-align:right;z-index:1}
+  .quote-copy-status:empty{display:none}
   #sumCard{container:quote-summary / inline-size}
-  .result-cards{display:grid;gap:12px;margin-top:10px}
-  @container quote-summary (min-width:720px){.result-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  .result-cards>.rcard{min-width:0;display:flex;flex-direction:column;padding:20px clamp(16px,2cqi,20px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
-  .summary-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:32px;margin-bottom:16px}
+  .result-cards{display:grid;gap:18px}
+  @container quote-summary (min-width:800px){.result-cards{grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr))}}
+  .result-cards>.rcard{min-width:0;display:flex;flex-direction:column;padding:clamp(20px,2.5cqi,28px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
+  .summary-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:22px}
   .result-cards h3{display:flex;align-items:flex-start;gap:9px;min-width:0;overflow-wrap:break-word;margin:0;padding-block:4px;font:500 18px/1.3 var(--font-head);color:var(--brand)}
   .result-cards h3 span{flex:none;margin-top:2px}
-  @container quote-summary (720px <= width < 860px){.summary-card-head{min-height:55px}}
+  @container quote-summary (800px <= width < 1000px){.summary-card-head{min-height:55px}}
   .summary-card-edit{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:1px solid var(--b-default);border-radius:8px;background:transparent;color:var(--brand);cursor:pointer}
   .summary-card-edit:hover{background:rgba(255,213,64,.08);border-color:var(--brand)}
   .summary-card-edit:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-  .summary-amount{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:0 0 8px;color:var(--z300);font-size:12px}
+  .summary-amount{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin:0 0 12px;color:var(--z300);font-size:12px}
   .summary-amount strong{font:500 29px/1.1 var(--font-head);color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .summary-amount .summary-status{font-size:22px;color:var(--z300)}
-  .summary-caption{margin:0 0 8px;color:var(--z400);font-size:12px;line-height:1.4}
+  .summary-caption{margin:0 0 14px;color:var(--z400);font-size:12px;line-height:1.5}
   .summary-rows,.cost-row dd{margin:0}
-  .cost-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;line-height:1.35;font-size:12px}
+  .cost-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline;padding:11px 0;line-height:1.5;font-size:12px}
   .cost-row+.cost-row{border-top:1px solid var(--b-subtle)}
   .cost-row dt{min-width:0;overflow-wrap:anywhere}
   .cost-row dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:550;white-space:nowrap;color:var(--z100)}
-  .cost-row small{display:block;color:var(--z400);font-size:11px;margin-top:2px}
+  .cost-row small{display:block;color:var(--z400);font-size:11px;margin-top:4px}
+  .cost-row:has(dt:only-child){grid-template-columns:1fr}
   .summary-footer{margin-top:auto;padding-top:6px}
   .summary-detail{border-top:1px solid var(--b-subtle);font-size:12px}
   .summary-detail>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;list-style:none;cursor:pointer;font-weight:550;color:var(--z100)}
@@ -1811,7 +1821,7 @@
   .summary-detail[open] .summary-show,.summary-detail:not([open]) .summary-hide{display:none}
   .summary-detail-body{max-height:12rem;overflow:auto;scrollbar-gutter:stable;padding-inline-end:4px;border-bottom:1px solid var(--b-subtle)}
   .summary-detail-body h4{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--z100)}
-  .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding-top:8px}
+  .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding-top:14px}
   .summary-edit{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--z300)}
   .summary-edit :is(input,select){max-width:100%;padding:4px 7px;background:var(--surface);color:#fff;border:1px solid var(--b-default);border-radius:var(--r2);font:inherit}
   .summary-edit input{width:78px}
@@ -9013,13 +9023,13 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
       <!-- 5 · RESUMEN -->
       <section class="lvl hidden" id="s5" data-title="Resumen">
         <div class="level-head reveal">
-          <div class="level-kicker">Resumen</div>
-          <h2>Resumen de la inversión</h2>
-          <p>Propuesta armada con el cliente. Valores en USD.</p>
+          <h2>Resumen de la inversión · Adereso</h2>
+          <p>Valores en USD</p>
+          <button type="button" id="copyBtn" title="Copiar cotización como imagen" aria-label="Copiar cotización como imagen" data-capture-ignore><span data-i="copy" data-sz="18" aria-hidden="true"></span></button>
+          <span class="quote-copy-status" id="quoteCopyStatus" role="status" aria-live="polite" data-capture-ignore></span>
         </div>
         <div id="sumCard"></div>
-        <button type="button" class="pop-link" id="copyBtn" hidden><span data-i="copy" data-sz="16"></span> Copiar cotización</button>
-        <div class="continue reveal"><button data-next="s6">Ver el retorno de la inversión <span data-i="down"></span></button></div>
+        <div class="continue reveal" data-capture-ignore><button data-next="s6">Ver el retorno de la inversión <span data-i="down"></span></button></div>
       </section>
 
       <!-- 6 · ROI -->
@@ -10832,7 +10842,7 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   const sum=rows=>rows.reduce((total,{value})=>total+(value??0),0);
   return {monthlyRows,onceRows,walletRows,walletTotal,walletLabel,pending,monthlyTotal:sum(monthlyRows),onceTotal:sum(onceRows)};
 }
-function pricingSummaryRows(rows){
+function pricingSummaryRows(rows,hideAmount=false){
   const money=value=>{
     if(value==null)return 'Por definir';
     const amount=Math.abs(value);
@@ -10840,7 +10850,7 @@ function pricingSummaryRows(rows){
     return (value<0?'−':'')+'USD '+(hasFraction?outboundRate(amount,5):outboundMoney(amount));
   };
   return `<dl class="summary-rows">${rows.map(({label,value,detail,overage})=>`<div class="cost-row">
-    <dt>${label}${detail?`<small>${detail}</small>`:''}${overage?`<small>${overage}</small>`:''}</dt><dd>${money(value)}</dd>
+    <dt>${label}${detail?`<small>${detail}</small>`:''}${overage?`<small>${overage}</small>`:''}</dt>${hideAmount?'':`<dd>${money(value)}</dd>`}
   </div>`).join('')}</dl>`;
 }
 function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',details='',actions=''}){
@@ -10851,7 +10861,7 @@ function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',det
     <header class="summary-card-head"><h3><span data-i="${icon}" data-sz="18" aria-hidden="true"></span>${title}</h3>${edit}</header>
     <div class="summary-amount">${typeof total==='number'?`<strong>${outboundMoney(total)}</strong><span>${unit}</span>`:`<strong class="summary-status">${total}</strong>`}</div>
     ${subtitle?`<p class="summary-caption">${subtitle}</p>`:''}
-    ${visible.length?pricingSummaryRows(visible):''}
+    ${visible.length?pricingSummaryRows(visible,key==='one-time'&&rows.length===1&&rows[0].value===total):''}
     ${breakdown||actions?`<div class="summary-footer">
       ${breakdown?`<details class="summary-detail" data-summary-detail="${key}">
         <summary><span class="summary-show">Ver detalle</span><span class="summary-hide">Ocultar detalle</span></summary>
@@ -10872,13 +10882,12 @@ function renderSummary(){
   const costs=pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue,conversationRates:overages});
   const copyButton=document.getElementById('copyBtn');
   if(copyButton){
-    copyButton.hidden=!state.upsell||!UPSELL_GROUPS.some(([,keys])=>keys.some(upsellSelected));
-    copyButton.disabled=voiceIncomplete||conversationIncomplete||!!addonIssue;
+    copyButton.disabled=copyButton.dataset.busy==='true'||voiceIncomplete||conversationIncomplete||!!addonIssue;
   }
 
   const summary=document.getElementById('sumCard');
   const openDetails=new Map([...summary.querySelectorAll('.summary-detail[open]')].map(el=>[el.dataset.summaryDetail,el.querySelector('.summary-detail-body').scrollTop]));
-  const editButton=(destination,label)=>`<button type="button" class="summary-card-edit" data-goto="${destination}" aria-label="${label}" title="${label}"><span data-i="edit" data-sz="16" aria-hidden="true"></span></button>`;
+  const editButton=(destination,label)=>`<button type="button" class="summary-card-edit" data-capture-ignore data-goto="${destination}" aria-label="${label}" title="${label}"><span data-i="edit" data-sz="16" aria-hidden="true"></span></button>`;
   const volume=conversationVolumeVisible()||voicePools.length||emailOutboundActive()||xVolumeVisible();
   const monthlyIncomplete=conversationIncomplete||voiceIncomplete||!!addonIssue;
   const monthlyWarnings=[
@@ -10886,7 +10895,7 @@ function renderSummary(){
     voiceIncomplete?'Completa las bolsas de minutos en Volumen.':'',
     ...costs.pending,
   ].filter(Boolean);
-  const monthlyActions=(overages&&!state.existing?`<button type="button" class="pop-link" data-pop="simx">Simular excedentes</button>`:'')+
+  const monthlyActions=(overages&&!state.existing?`<button type="button" class="pop-link" data-capture-ignore data-pop="simx">Simular excedentes</button>`:'')+
     (!state.upsell&&state.cassper?`<label class="summary-edit">Plan Cassper <select data-ed="casspPlan">
       ${CASSPER_PLANS.map(plan=>`<option value="${plan.k}" ${plan.k===state.cassperPlan?'selected':''}>${plan.name}</option>`).join('')}
     </select></label>`:'');
@@ -11852,54 +11861,17 @@ document.body.addEventListener('click',e=>{
   goToPricingSection(nextVisibleFrom(b.dataset.next||b.dataset.goto));
 });
 
-document.getElementById('copyBtn')?.addEventListener('click',()=>{
-  const voicePools=selectedVoicePools(),conversations=conversationQuote();
-  if(voicePools.some(({additional})=>additional==null)||conversations?.pending||(state.upsell&&upsellIssue()))return;
-  const m=monthly(),s=setupCost(),cM=casspM(),cSucc=casspSuccessEst();
-  const impl=iaSetup()?(allRapid()&&agentsN()===1?'Rápida · bot paquetizado editable — Setup USD 0':(agentsN()>1?Array.from({length:agentsN()},(_,i)=>(agentType(i)==='flow'?'Flow ':'Agent ')+(i+1)+': '+(agentMode(i)==='paquetizado'?'Rápida (setup USD 0)':SETUP[agentPlan(i)].name+' (acompañada)')).join(' · ')+' — '+usd(s):(agentType(0)==='flow'?'Flow · ':'')+SETUP[state.setup].name+' (acompañada) — '+usd(s))):(deskInteg()?'Onboarding Desk sin costo + integraciones · '+SETUP[state.setup].name+' — '+usd(s):'Onboarding Desk (capacitación por rol, conexión de canales; sin integraciones) — Gratis');
-  const L=['COTIZACIÓN ADERESO','─────────────────────'];
-  if(state.upsell){
-    L.push('Moneda de la propuesta: '+state.upsell.currency+' · Base de cálculo: USD');
-    upsellRows().forEach(row=>L.push(row.label+': '+usd2(row.value)+(row.once?' · pago único':'/mes')+(row.detail?' · '+row.detail:'')));
-    if(state.spotQty>0&&spotUnit())L.push(UPSELL_MODULES.spot.label+': '+usd2(spotCost())+' · pago único');
-  }
-  if(hasService()){L.push('Servicio: '+selService());L.push('Volumen: '+selVol());L.push(state.existing?('Upsell mensual (cliente vigente): +'+usd(m)+'/mes'+(state.scope!=='bolsa'?' · incluye '+botsN()+' bot(s) nuevo(s) × USD '+upsellAgentRate():'')+(state.improve?' · mejora del agente actual: solo setup':'')):('Mensual (contrato a '+term().lbl+(state.prepay&&term().pre!=null?', pago anticipado':'')+'): '+usd(m)+'/mes'+(termAdj()?' · '+termTxt():'')));if(xCost()>0&&!state.upsell){L.push('Canal X — mensualidad: USD '+xMoney(xCost())+'/mes · bolsa propia de '+xVolume().toLocaleString('es-CL')+' mensajes/mes');L.push('Canal X — bolsa base: USD '+X_PRICE+'/mes por '+X_MSGS.toLocaleString('es-CL')+' mensajes');if(xBagAdded()>0)L.push('Canal X — ampliación contratada: '+xBagAdded().toLocaleString('es-CL')+' × USD '+X_BAG_RATE.toFixed(3)+' = USD '+xMoney(xBagAddedCost())+'/mes');}if(!state.upsell&&state.spotQty>0&&spotUnit())L.push('Bolsa spot (compra única): '+state.spotQty.toLocaleString('es-CL')+' conv × '+usd3(spotUnit().total)+' = '+usd(spotCost()));
-    const xt=scopeBag()&&conversationTarget()?extraTicket():null;if(xt)L.push('Conversación extra fuera de bolsa: USD '+outboundRate(xt.total,6)+' c/u'+(xt.split?' (Desk '+outboundRate(xt.desk,6)+' + Studio '+outboundRate(xt.studio,6)+')':''));}
-  if(conversations?.credit!=null)L.push('Bolsa de conversaciones · '+CONVERSATION_PRODUCTS[conversationPlan().profile]+': nueva '+usd2(conversations.replacement)+'/mes · bolsa actual −'+usd2(conversations.credit)+'/mes');
-  const xRate=selectedXOverageRate();
-  if(xRate!=null)L.push('Canal X — Excedente: USD '+outboundRate(xRate,7)+' por mensaje adicional (unitario +15%).');
-  const email=selectedEmailPack();
-  voicePools.forEach(({label,pack,credit,additional})=>L.push('Bolsa de llamadas · '+label+': '+outboundCount(pack.quantity)+' min/mes · USD '+outboundMoney(additional)+'/mes'+(credit!=null?' adicionales (nueva '+usd2(pack.monthly)+' · bolsa actual −'+usd2(credit)+')':'')+' · 12 meses · Minuto extra USD '+outboundRate(pack.overage)));
-  const sip=sipOutboundActive();
-  if(voiceCallAttention())L.push('WhatsApp Call saliente · '+CALL_ATTENTION_LABELS[voiceCallAttention()]+': consumo Meta en la billetera.');
-  if(sip)L.push('Llamada SIP saliente · '+CALL_ATTENTION_LABELS[voiceCallAttention('sip')]+': precio por confirmar según la configuración de telefonía.');
-  const emailQuote=state.upsell?upsellEmail():null;
-  const emailSetup=emailQuote?.once!=null;
-  if(emailOutboundActive())L.push((emailSetup?'Correo masivo · Setup: ':'Correo masivo: ')+(email
-    ?(email.quantity===EMAIL_FREE_QUANTITY?'Free · hasta ':'')+outboundCount(email.quantity)+(emailSetup?' envíos':' envíos/mes')
-      +' · USD '+outboundMoney(emailSetup?emailQuote.once:emailQuote?.monthly??email.monthly)+(emailSetup?' · pago único':'/mes')+' · Excedente: '+emailOverageText(email)
-    :'volumen por definir'));
-  if(state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention()))L.push('Billetera Adereso–Meta: usa saldo existente.');
-  if(iaSetup())L.push((state.upsell&&state.improve?'Mejora del agente actual: ':'Implementación: ')+impl+' (pago único)');
-  if(state.cassper&&!state.upsell)L.push('Cassper: '+casspPlan().name+' ('+casspPlan().credits.toLocaleString('es-CL')+' CR) — '+(cM===0?'Gratis':usd(cM)+'/mes')+(CASSPER_SUCCESS!=null?' + success fee '+CASSPER_SUCCESS+'%'+(cSucc>0?' (~'+usd(cSucc)+'/mes est.)':''):' + success fee por confirmar'));
-  if(waActive()){
-    const amount=walletAmount();
-    L.push('Billetera Adereso–Meta ('+waP().name+', '+(state.wa.wallet==='recurrente'?'recurrente':'spot')+'): '+(amount>0?'recarga '+usd(amount)+(walletIsEstimate()?' · estimada':''):'monto a definir'));
-  }
-  L.push('─────────────────────');
-  if(sip)L.push('Totales pendientes de confirmar el precio de SIP saliente.');
-  else if(emailOutboundActive()&&!email)L.push('Totales pendientes: completa las bolsas seleccionadas.');
-  else{
-    const recurring=roiDefaultCost();
-    if(state.upsell){
-      const once=s+spotCost()+(emailQuote?.once??0)+upsellRows().filter(row=>row.once).reduce((sum,row)=>sum+row.value,0);
-      L.push('Mensualidad adicional Adereso: '+usd2(recurring),'Pagos únicos Adereso: '+usd2(once),'Valor servicios Adereso a 12 meses: '+usd2(recurring*12+once));
-    }else{
-      const once=s+spotCost();
-      L.push('Servicios Adereso primer mes: '+usd2(once+recurring),'Valor servicios Adereso a 12 meses: '+usd2(recurring*12+once));
-    }
-  }
-  navigator.clipboard.writeText(L.join('\n')).then(()=>{const b=document.getElementById('copyBtn'),o=b.innerHTML;b.innerHTML='<span data-i="check"></span>Copiado';paintIcons(b);setTimeout(()=>{b.innerHTML=o;paintIcons(b);},1600);});
+document.getElementById('copyBtn')?.addEventListener('click',async(e)=>{
+  const button=e.currentTarget,status=document.getElementById('quoteCopyStatus');
+  if(button.disabled)return;
+  button.dataset.busy='true';button.disabled=true;status.textContent='Generando imagen…';
+  let copied=false;
+  try{copied=await window.copyPricingSummary?.()===true;}catch{}
+  status.textContent=copied?'Imagen copiada':'No se pudo copiar la imagen. Reintenta.';
+  if(copied){button.innerHTML='<span data-i="check" data-sz="18" aria-hidden="true"></span>';paintIcons(button);}
+  delete button.dataset.busy;renderSummary();
+  clearTimeout(button._copyTimer);
+  button._copyTimer=setTimeout(()=>{status.textContent='';button.innerHTML='<span data-i="copy" data-sz="18" aria-hidden="true"></span>';paintIcons(button);},2800);
 });
 
 /* scroll-spy + colapso de header (un solo listener) */
