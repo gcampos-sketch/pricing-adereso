@@ -6,15 +6,15 @@ try { const raw=JSON.parse(walletQuery.get('c')||'{}');if(raw&&typeof raw==='obj
 const walletCountry=['CL','AR','BR','CO','MX','PE','ES','XL'].includes(walletInitial.country)?walletInitial.country:'CL';
 const walletQty=walletInitial.quantities&&typeof walletInitial.quantities==='object'?walletInitial.quantities:{};
 const state={existing:walletInitial.existing===true,whatsapp:true,walletOnly:false,engage:true,out:{whatsapp:true,wacall:true},roiCostTouched:true,
- vol:Math.round(walletNumber(walletInitial.conversations,2000)),wa:{country:walletCountry,wallet:walletInitial.wallet==='recurrente'?'recurrente':'no_recurrente',fee:walletInitial.fee==null?null:walletNumber(walletInitial.fee,null,20),
+ vol:Math.round(walletNumber(walletInitial.conversations,2000)),wa:{country:walletCountry,wallet:'no_recurrente',fee:10,
  svConvs:Math.round(walletNumber(walletInitial.conversations,2000)),svPer:Math.max(1,walletNumber(walletInitial.messagesPerConversation,4,20)),
  service:walletNumber(walletQty.service),marketing:walletNumber(walletQty.marketing),utility:walletNumber(walletQty.utility),authentication:walletNumber(walletQty.authentication),minutes:walletNumber(walletQty.minutes),
- amount:walletNumber(walletInitial.amount),amountSource:walletInitial.manual===true?'manual':'estimate',calcOpen:true}};
+ amount:walletInitial.manual===true?walletNumber(walletInitial.amount):0,amountSource:walletInitial.manual===true?'manual':'estimate',calcOpen:true}};
 const prefersReduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function roiVolume(){return state.vol;}
 function renderRail(){}function renderSummary(){}function calcRoiNumbers(){}function renderMods(){}function renderOpts(){}function refreshFlow(){}
 function applyReveal(root){root.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));}
-function walletPublicContext(){return {existing:state.existing,country:state.wa.country,wallet:state.wa.wallet,fee:state.wa.fee??null,conversations:Math.round(walletNumber(state.existing?svRange().v:state.vol)),messagesPerConversation:Math.max(1,walletNumber(state.wa.svPer,4,20)),quantities:Object.fromEntries(['service','marketing','utility','authentication','minutes'].map(k=>[k,walletNumber(state.wa[k])])),amount:walletNumber(walletAmount()),manual:walletManual()};}
+function walletPublicContext(){return {existing:state.existing,country:state.wa.country,wallet:'no_recurrente',fee:walFee(),conversations:Math.round(walletNumber(state.existing?svRange().v:state.vol)),messagesPerConversation:Math.max(1,walletNumber(state.wa.svPer,4,20)),quantities:Object.fromEntries(['service','marketing','utility','authentication','minutes'].map(k=>[k,walletNumber(state.wa[k])])),amount:walletNumber(walletAmount()),manual:walletManual()};}
 function startStandaloneWallet(){
  renderWa();paintIcons();
  const input=document.getElementById('walletVolume');input.value=walletCountInput(state.vol);

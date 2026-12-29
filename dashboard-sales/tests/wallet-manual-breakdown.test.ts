@@ -46,10 +46,10 @@ for(const existing of [false,true]){
   expect(c.detail.open).toBe(true);
  });
 }
-test('detail includes the effective standard or custom fee in each subtotal',()=>{
+test('every subtotal uses the fixed Spot fee of 10% even with legacy wallet settings',()=>{
  const c=calculator(false,null,'no_recurrente');
- c.state.wa.marketing=10000;c.render();expect(c.estimate.innerHTML).toContain('$995,68');
- c.state.existing=true;c.state.wa.fee=0;c.render();expect(c.estimate.innerHTML).toContain('$889,00');
- c.state.wa.fee=20;c.render();expect(c.estimate.innerHTML).toContain('$1.066,80');
+ c.state.wa.marketing=10000;c.render();expect(c.estimate.innerHTML).toContain('$977,90');
+ c.state.existing=true;c.state.wa.fee=0;c.render();expect(c.estimate.innerHTML).toContain('$977,90');
+ c.state.wa.fee=20;c.render();expect(c.estimate.innerHTML).toContain('$977,90');
  expect(c.amount.value).toBe('500');
 });
