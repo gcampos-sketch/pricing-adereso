@@ -63,6 +63,54 @@ export const DEMO_MISSIONS = [
 ];
 
 export const ADVISORY_MISSIONS = [
+  { id:'advice-linkedin-public', level:'intermediate', revision:'2026-12-29.1', title:'Una feria en LinkedIn con dos bandejas', skill:'Desk · Canal LinkedIn', minutes:7, lesson:8,
+    story:'Una empresa de maquinaria presentará una línea nueva en una feria. Marketing espera comentarios en la página de empresa y mensajes privados con solicitudes de cotización. Hoy una persona de Marketing revisa ambos en LinkedIn. En preventa piden llevar toda la atención a Desk antes del evento.',
+    advice:{
+      flow:['Conectar la página de la empresa a Desk.', 'Atender en Desk tanto los comentarios del anuncio como los mensajes directos.', 'Dejar de revisar la bandeja de LinkedIn desde el día de la feria.'],
+      model:'Podemos probar en Desk los comentarios de su página si el canal está habilitado para su cuenta y alguien con permisos puede conectarla. Para los mensajes privados mantengamos una persona de guardia en LinkedIn durante la feria. Otra opción es concentrar la captación en un formulario o canal de cotización que ustedes ya atiendan, con una invitación visible en la publicación. Empezaría por probar un comentario y un mensaje privado para comprobar quién recibe cada uno.'
+    },
+    reference:{section:'Conectar mi LinkedIn',query:'Comentarios en publicaciones de empresa y mensajes privados',url:'https://help.adereso.ai/primeros-pasos/2WtsLCmufrF6J2pjZBY9LT/conectar-mi-linkedin/6MZL9SAuereV7WbNceinv2'},
+    questions:[
+      q('linkedin-public-scope','El cliente quiere apagar la revisión nativa el día de la feria. ¿Qué ajustas primero?',[
+        'Mantener en LinkedIn un responsable para los mensajes privados y llevar a Desk los comentarios de la página que cubre la conexión.',
+        'Centralizar ambos tipos de consulta y mantener solo una revisión de LinkedIn al final del evento.',
+        'Llevar las solicitudes privadas a Desk al conectar la página y dejar los comentarios en LinkedIn durante el piloto.'
+      ],0,'La integración cubre interacciones públicas específicas. Los mensajes directos no se sincronizan con Desk, aunque la página esté conectada.','Cobertura del canal',true),
+      q('linkedin-public-enable','El administrador de Desk no ve LinkedIn en Canales. ¿Qué propones para llegar a la feria?',[
+        'Cambiar a la cuenta personal de un vendedor y presentar sus mensajes directos como parte del piloto.',
+        'Asignar la atención de la feria en LinkedIn mientras confirmas con Adereso la habilitación y con Marketing el acceso administrativo a la página.',
+        'Programar el cambio para el día del evento y confirmar después si el icono ya aparece.'
+      ],1,'Verifica la disponibilidad en la cuenta de Desk y el permiso sobre la página de empresa. Mientras se aclaran, una persona designada puede seguir atendiendo en el canal nativo.','Plan de respaldo'),
+      q('linkedin-public-proof','Antes del evento, ¿qué recorrido usarías para comprobar el reparto?',[
+        'Ver el estado Conectado y revisar que los nombres de los equipos estén bien escritos.',
+        'Probar dos comentarios del mismo anuncio y estimar con eso la cobertura de mensajes privados.',
+        'Hacer un comentario de prueba en la página y un mensaje directo de prueba. Confirmar que cada uno se atienda en la bandeja y por la persona acordadas.'
+      ],2,'La prueba comprueba el recorrido público y el privado de forma independiente, incluyendo a quien debe responder en cada uno.','Validación operativa')
+    ]},
+  { id:'advice-studio-tool-diagnosis', level:'advanced', revision:'2026-12-29.1', title:'La consulta funciona, pero la reserva sigue pendiente', skill:'Studio · Analítica de herramientas', minutes:8, lesson:22,
+    story:'Una empresa de arriendo de equipos usa un agente de Studio para consultar disponibilidad. Varias personas reciben una respuesta lenta y luego llaman porque su reserva sigue pendiente. Operaciones ve ejecuciones completadas en la herramienta y quiere atribuirlas a reservas confirmadas en el informe del piloto.',
+    advice:{
+      flow:['Sumar cada ejecución completada de la consulta como una reserva confirmada.', 'Comparar con el mes anterior usando todo el período del panel.', 'Cambiar el mensaje del agente y ampliar el piloto si el total de ejecuciones crece.'],
+      model:'Primero revisemos la herramienta de disponibilidad, la versión y los días con datos comparables. Tomemos algunas conversaciones lentas y otras normales para ver qué recibió la persona y si la reserva existe en su sistema. Si el problema es la espera, probemos cómo avisar y derivar. Si el problema es que una consulta se interpreta como confirmación, ajustemos el mensaje y validemos el estado antes de ampliar.'
+    },
+    reference:{section:'Herramientas de Studio',query:'Acota la búsqueda y compara los resultados',url:'https://help.adereso.ai/adereso-studio/949N1jefqPuH1stCBVAgbj/herramientas/949N1jefqUSeevDvgHo3V7'},
+    questions:[
+      q('studio-tool-diagnosis-outcome','¿Cómo respondes cuando Operaciones propone contar consultas completadas como reservas?',[
+        'Contar una reserva por cada ejecución completada si ocurrió durante el horario comercial.',
+        'Usar conversaciones impactadas como total de reservas para evitar duplicar ejecuciones.',
+        'Medir las ejecuciones como actividad técnica y contrastar las confirmaciones de reserva con el sistema de la empresa.'
+      ],2,'Consultar disponibilidad y confirmar una reserva son resultados distintos. Un ticket puede incluir más de una ejecución. Verifica el resultado que el negocio quiere medir con su fuente de reservas.','Resultado de negocio',true),
+      q('studio-tool-diagnosis-window','Studio indica que solo hay registros para parte del mes. ¿Cómo investigas la demora?',[
+        'Comparar los días que sí tienen datos equivalentes, acotar por herramienta y versión, y mirar tiempos de respuesta y resultados.',
+        'Tratar los días sin mediciones como días con cero fallas y comparar los meses completos.',
+        'Comparar la duración de todas las acciones del agente, incluidas las de otras herramientas, para tener una muestra más grande.'
+      ],0,'Revisa la cobertura antes de comparar y usa filtros que correspondan a la consulta investigada. La mezcla de acciones puede ocultar qué recorrido se atrasó.','Cobertura de datos'),
+      q('studio-tool-diagnosis-check','Ves consultas rápidas y lentas completadas. ¿Qué revisión te ayuda a decidir qué cambiar?',[
+        'Ajustar el texto y usar el próximo promedio general como prueba de que bajaron las llamadas.',
+        'Abrir tickets asociados a ambos tipos de ejecución, revisar la respuesta que recibió cada persona y buscar su estado en el sistema de reservas.',
+        'Quedarte con el registro de la consulta más lenta y atribuir todas las llamadas a la misma causa.'
+      ],1,'El historial técnico orienta la selección de casos. Revisar el ticket y el estado de reserva permite distinguir una demora, un mensaje ambiguo y una confirmación registrada.','Diagnóstico de la causa')
+    ]},
   { id:'advice-web-chat-suggestions', level:'basic', revision:'2026-12-22.1', title:'Botones que ayudan a elegir el siguiente paso', skill:'Studio · Sugerencias en Chat Web', minutes:6, lesson:22,
     story:'Una escuela de idiomas está evaluando un chat para su sitio. Quiere guiar a futuros alumnos hacia cursos, horarios o una clase de prueba. En la reunión pide dejar el mismo menú fijo al abrir el chat, repetirlo después de cada respuesta y mostrarlo también en WhatsApp.',
     advice:{
@@ -856,6 +904,12 @@ export const skillResult = (mission, answers) => {
 };
 // Fictional consequences make the practice about a conversation, not just recall.
 export const CONSEQUENCES = {
+  'linkedin-public-scope': ['Marketing tiene responsables definidos para los comentarios y los mensajes privados.', 'Las solicitudes privadas pueden quedar sin respuesta durante la feria.'],
+  'linkedin-public-enable': ['El cliente puede cubrir la feria mientras comprueba la habilitación y los permisos.', 'El plan depende de una conexión pendiente o de una cuenta que no corresponde.'],
+  'linkedin-public-proof': ['El cliente comprueba dónde entra cada interacción y quién la atiende.', 'La prueba puede dar por cubierto un recorrido que nadie observó.'],
+  'studio-tool-diagnosis-outcome': ['El informe distingue las consultas de las reservas que realmente se confirmaron.', 'El equipo puede ampliar el piloto basándose en reservas que no ocurrieron.'],
+  'studio-tool-diagnosis-window': ['La comparación se apoya en períodos observados y en la herramienta pertinente.', 'Un vacío de datos o una mezcla de herramientas puede ocultar la causa de la demora.'],
+  'studio-tool-diagnosis-check': ['El equipo puede comprobar qué falló y elegir qué parte del flujo ajustar.', 'El cambio se basa en una sola señal y puede dejar intacto el problema del cliente.'],
   'web-chat-suggestions-timing': ['El visitante recibe opciones cuando tiene una decisión que tomar.', 'La demo promete un menú fijo y obligatorio que la capacidad documentada no ofrece.'],
   'web-chat-suggestions-channel': ['La escuela puede decidir por separado cómo orientar al visitante en cada canal.', 'El lanzamiento depende de un comportamiento de WhatsApp que aún no se ha comprobado.'],
   'web-chat-suggestions-proof': ['El equipo ve cuándo aparecen los botones y comprueba que sigue disponible la respuesta escrita.', 'El piloto puede dar por aprobada una configuración que todavía no atiende al visitante.'],
