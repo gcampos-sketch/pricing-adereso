@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { WalletError, walletEventInput, walletShareInput } from './wallet-sharing';
 import type { WalletShareInput, WalletEvent, WalletDeal, WalletContact } from './wallet-sharing';
 
@@ -8,6 +9,8 @@ export type WalletSharingService = {
  create: (user: WalletUser, input: WalletShareInput, origin: string) => Promise<unknown>;
  list: (user: WalletUser) => Promise<unknown>;
  event: (input: WalletEvent) => Promise<void>;
+ crmStatus: (user: WalletUser, shareId: string, offset: number) => Promise<unknown>;
+ crmSync: (user: WalletUser, shareId: string, offset: number) => Promise<unknown>;
 };
 async function body(request: Request) {
  const reader = request.body?.getReader();
@@ -27,7 +30,7 @@ export function createWalletSharingGateway(deps: { authenticate: (request: Reque
   if (!publicEvent && !url.pathname.startsWith('/api/hub/wallet/')) return null;
   const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store', 'Vary': 'Cookie', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' } });
   const route = publicEvent ? 'event' : url.pathname.slice('/api/hub/wallet/'.length);
-  const methods: Record<string, string> = { deals: 'GET', contacts: 'GET', shares: 'GET', create: 'POST', event: 'POST' };
+  const methods: Record<string, string> = { deals: 'GET', contacts: 'GET', shares: 'GET', create: 'POST', event: 'POST', 'crm-status': 'GET', 'crm-sync': 'POST' };
   if (!Object.hasOwn(methods, route)) return json({ error: 'not_found' }, 404);
   if (request.method !== methods[route]) return json({ error: 'method_not_allowed' }, 405);
   const origin = deps.origin ?? url.origin;
@@ -53,6 +56,13 @@ export function createWalletSharingGateway(deps: { authenticate: (request: Reque
     return json({ contacts: await deps.service.contacts(id) });
    }
    if (route === 'shares') return json({ shares: await deps.service.list(user) });
+   if (route === 'crm-status' || route === 'crm-sync') {
+    const value = route === 'crm-status' ? {shareId:url.searchParams.get('shareId'),offset:Number(url.searchParams.get('offset')??0)} : await body(request);
+    const parsed = z.object({shareId:z.string().uuid(),offset:z.number().int().min(0).max(10000)}).strict().safeParse(value);
+    if(!parsed.success) throw new WalletError(400,'invalid_input');
+    const {shareId,offset}=parsed.data;
+    return json(await (route==='crm-status'?deps.service.crmStatus(user,shareId,offset):deps.service.crmSync(user,shareId,offset)));
+   }
    const parsed = walletShareInput.safeParse(await body(request));
    if (!parsed.success) throw new WalletError(400, 'invalid_input');
    return json(await deps.service.create(user, parsed.data, origin));

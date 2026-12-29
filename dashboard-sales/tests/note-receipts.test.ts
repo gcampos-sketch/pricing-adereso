@@ -34,3 +34,12 @@ test('lost confirmation is reconciled without resending; changed body is rejecte
   expect((await createDealNote(...args,f.deps)).ok).toBe(true);expect(f.created()).toBe(1);
   expect((await createDealNote('123','Otro texto',args[2],args[3],f.deps)).ok).toBe(false);expect(f.created()).toBe(1);
 });
+
+test('wallet history uses the stored occurrence time and reconciles retries',async()=>{
+ const f=fixture(); const args=['123','Actividad de billetera','user','11111111-1111-1111-1111-111111111111'] as const;
+ const at='2026-12-29T12:00:00.000Z';
+ expect((await createDealNote(...args,f.deps,at)).ok).toBe(true);
+ expect(f.row().occurred_at).toBe(at);
+ expect((await createDealNote(...args,f.deps,at)).ok).toBe(true);
+ expect(f.created()).toBe(1);
+});
