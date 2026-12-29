@@ -9,7 +9,7 @@ const state={existing:walletInitial.existing===true,whatsapp:true,walletOnly:fal
  vol:Math.round(walletNumber(walletInitial.conversations,2000)),wa:{country:walletCountry,wallet:'no_recurrente',fee:10,
  svConvs:Math.round(walletNumber(walletInitial.conversations,2000)),svPer:Math.max(1,walletNumber(walletInitial.messagesPerConversation,4,20)),
  service:walletNumber(walletQty.service),marketing:walletNumber(walletQty.marketing),utility:walletNumber(walletQty.utility),authentication:walletNumber(walletQty.authentication),minutes:walletNumber(walletQty.minutes),
- amount:walletInitial.manual===true?walletNumber(walletInitial.amount):0,amountSource:walletInitial.manual===true?'manual':'estimate',calcOpen:true}};
+ amount:walletInitial.manual===true?walletNumber(walletInitial.amount):0,amountSource:walletInitial.manual===true?'manual':'estimate'}};
 const prefersReduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function roiVolume(){return state.vol;}
 function renderRail(){}function renderSummary(){}function calcRoiNumbers(){}function renderMods(){}function renderOpts(){}function refreshFlow(){}
