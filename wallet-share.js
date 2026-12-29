@@ -8,7 +8,6 @@
   wallet_not_configured: 'La función está pendiente de habilitación.',
   wallet_storage_unavailable: 'No pudimos confirmar el guardado del enlace. Puedes reintentar con la misma solicitud.',
   invalid_deal: 'Selecciona un deal del pipeline Comercial Adereso.',
-  contacts_incomplete: 'No pudimos cargar todos los contactos. Puedes escribir el destinatario.',
   rate_limit: 'Se alcanzó el límite temporal. Intenta más tarde.',
   request_conflict: 'La selección cambió. Cierra y vuelve a abrir para generar otro enlace.',
  };
@@ -37,44 +36,30 @@
   styles();
   const dialog = document.createElement('dialog'); dialog.className = 'wallet-share-dialog'; dialog.setAttribute('aria-labelledby','walletShareTitle');
   const lastFocus = document.activeElement;
-  dialog.innerHTML = `<div class="wallet-share-head"><div><h2 id="walletShareTitle">Compartir billetera Meta</h2><p>Vincula el deal y prepara el correo.</p></div><button class="wallet-share-close" type="button" aria-label="Cerrar">×</button></div>
-  <div class="wallet-share-tabs" role="group" aria-label="Vista"><button type="button" data-view="prepare" aria-pressed="true">Preparar correo</button><button type="button" data-view="history" aria-pressed="false">Enlaces compartidos</button></div>
+  dialog.innerHTML = `<div class="wallet-share-head"><div><h2 id="walletShareTitle">Compartir billetera Meta</h2><p>Vincula un deal para generar su enlace de simulación.</p></div><button class="wallet-share-close" type="button" aria-label="Cerrar">×</button></div>
+  <div class="wallet-share-tabs" role="group" aria-label="Vista"><button type="button" data-view="prepare" aria-pressed="true">Compartir enlace</button><button type="button" data-view="history" aria-pressed="false">Enlaces compartidos</button></div>
   <div class="wallet-share-body"><section data-panel="prepare"><div class="wallet-share-context"><span>${esc(context.country)} · ${context.wallet==='recurrente'?'Recurrente':'Spot'}</span><span>Fee ${esc(context.existing&&context.fee!=null?context.fee:context.wallet==='recurrente'?10:12)}%</span><span>${esc(context.conversations.toLocaleString('es-CL'))} conversaciones / mes</span></div>
   <form id="walletShareForm"><div class="wallet-share-field" id="walletDealField"><label for="walletDealSearch">Vincular deal <span aria-hidden="true">*</span></label><input id="walletDealSearch" type="search" autocomplete="off" placeholder="Busca por nombre o ID del deal" aria-required="true" aria-describedby="walletDealHint"><small class="wallet-share-hint" id="walletDealHint">Obligatorio · Pipeline Comercial Adereso</small><div class="wallet-share-results" id="walletDealResults" aria-live="polite"></div></div>
-  <div class="wallet-share-selected" id="walletSelectedDeal" hidden></div><div id="walletDraftFields" hidden>
-  <div class="wallet-share-field" id="walletContactField" hidden><label for="walletContact">Contacto del deal</label><select id="walletContact"></select></div>
-  <div class="wallet-share-field"><label for="walletEmailTo">Para</label><input id="walletEmailTo" type="email" autocomplete="email" placeholder="nombre@empresa.com" required maxlength="254"></div>
-  <div id="walletReadyFields" hidden><div class="wallet-share-field"><label for="walletGeneratedLink">Enlace de la calculadora</label><input id="walletGeneratedLink" type="url" readonly></div>
-  <div class="wallet-share-field"><label for="walletEmailSubject">Asunto</label><input id="walletEmailSubject" maxlength="200" required></div>
-  <div class="wallet-share-field"><label for="walletEmailBody">Mensaje</label><textarea id="walletEmailBody" rows="8" maxlength="6000" required></textarea><small class="wallet-share-hint">Revisa el borrador y envíalo desde tu correo.</small></div></div></div>
-  <div class="wallet-share-actions"><button id="walletGenerate" type="submit" class="primary" disabled>Generar enlace</button><a id="walletPreviewLink" target="_blank" rel="noopener noreferrer" hidden>Vista previa ↗</a><button id="walletCopyLink" type="button" hidden>Copiar enlace</button><a id="walletOpenEmail" class="primary" target="_blank" rel="noopener noreferrer" hidden>Abrir borrador en Gmail ↗</a></div></form>
+  <div class="wallet-share-selected" id="walletSelectedDeal" hidden></div>
+  <div id="walletReadyFields" hidden><div class="wallet-share-field"><label for="walletGeneratedLink">Enlace del cliente</label><input id="walletGeneratedLink" type="url" readonly><small class="wallet-share-hint">Las visitas y simulaciones quedan vinculadas a este deal.</small></div></div>
+  <div class="wallet-share-actions"><button id="walletGenerate" type="submit" class="primary" disabled>Generar y copiar enlace</button><a id="walletPreviewLink" target="_blank" rel="noopener noreferrer" hidden>Vista previa ↗</a><button id="walletCopyLink" class="primary" type="button" hidden>Copiar enlace</button></div></form>
   <p id="walletShareStatus" class="wallet-share-status" role="status" aria-live="polite"></p></section>
   <section data-panel="history" hidden><div class="wallet-share-history" id="walletShareHistory"></div><small class="wallet-share-hint">Últimos 50 enlaces que generaste. Las visitas corresponden a sesiones de uso del enlace; no identifican a la persona ni confirman el envío del correo.</small><div class="wallet-share-actions"><button id="walletRefreshActivity" type="button">Actualizar actividad</button></div></section></div>`;
   const $ = selector => dialog.querySelector(selector);
-  let selected = null, generated = null, requestId = crypto.randomUUID(), timer, searchController, contactVersion = 0, disposed = false, busy = false;
+  let selected = null, generated = null, requestId = crypto.randomUUID(), timer, searchController, selectionVersion = 0, disposed = false, busy = false;
   function status(message, error = false) { $('#walletShareStatus').textContent = message; $('#walletShareStatus').classList.toggle('error',error); }
   function reset() {
-   selected = null; generated = null; requestId = crypto.randomUUID(); contactVersion++;
-   $('#walletDealField').hidden = false; $('#walletSelectedDeal').hidden = true; $('#walletDraftFields').hidden = true; $('#walletReadyFields').hidden = true;
-   $('#walletGenerate').hidden = false; $('#walletGenerate').disabled = true; $('#walletCopyLink').hidden = true; $('#walletOpenEmail').hidden = true; $('#walletPreviewLink').hidden = true;
-   $('#walletEmailSubject').required = false; $('#walletEmailBody').required = false; $('#walletEmailTo').required = false;
-   $('#walletEmailTo').value = ''; $('#walletContactField').hidden = true; status('');
+   selected = null; generated = null; requestId = crypto.randomUUID(); selectionVersion++;
+   $('#walletDealField').hidden = false; $('#walletSelectedDeal').hidden = true; $('#walletReadyFields').hidden = true;
+   $('#walletGenerate').hidden = false; $('#walletGenerate').disabled = true; $('#walletCopyLink').hidden = true; $('#walletPreviewLink').hidden = true;
+   $('#walletGeneratedLink').value = ''; status('');
   }
-  async function select(deal) {
+  function select(deal) {
    reset(); clearTimeout(timer); searchController?.abort();
    selected = deal; $('#walletDealField').hidden = true; $('#walletSelectedDeal').hidden = false;
    $('#walletSelectedDeal').innerHTML = `<div><strong>${esc(deal.name)}</strong><small class="wallet-share-hint">Deal ${esc(deal.id)}</small></div><button type="button" id="walletChangeDeal">Cambiar</button>`;
    $('#walletChangeDeal').onclick = () => { reset(); $('#walletDealSearch').focus(); };
-   $('#walletDraftFields').hidden = false; $('#walletEmailTo').required = true; $('#walletGenerate').disabled = false;
-   const version = ++contactVersion; status('Cargando contactos del deal…');
-   try {
-    const result = await api('contacts?dealId=' + encodeURIComponent(deal.id));
-    if (disposed || version !== contactVersion) return;
-    $('#walletContact').innerHTML = '<option value="">Escribir otro destinatario</option>' + result.contacts.map(c => `<option value="${esc(c.email)}" data-name="${esc(c.name)}">${esc(c.name || c.email)}${c.name ? ' · ' + esc(c.email) : ''}</option>`).join('');
-    $('#walletContactField').hidden = !result.contacts.length;
-    if (result.contacts.length === 1 && !$('#walletEmailTo').value.trim()) { $('#walletContact').selectedIndex = 1; $('#walletEmailTo').value = result.contacts[0].email; }
-    status(result.contacts.length ? '' : 'Este deal no tiene contactos con correo. Escribe el destinatario.');
-   } catch (error) { if (!disposed && version === contactVersion) status(error.message, true); }
+   $('#walletGenerate').disabled = false;
   }
   $('#walletDealSearch').oninput = () => {
    clearTimeout(timer); searchController?.abort(); const query = $('#walletDealSearch').value.trim(); $('#walletDealResults').replaceChildren();
@@ -90,35 +75,33 @@
     } catch (error) { if (!disposed && !controller.signal.aborted) { $('#walletDealResults').textContent = error.message; } }
    }, 300);
   };
-  $('#walletContact').onchange = () => { $('#walletEmailTo').value = $('#walletContact').value; };
-  function updateEmail() {
+  async function copyLink() {
    if (!generated) return;
-   const url = new URL('https://mail.google.com/mail/'); url.searchParams.set('view','cm'); url.searchParams.set('fs','1');
-   url.searchParams.set('to',$('#walletEmailTo').value.trim()); url.searchParams.set('su',$('#walletEmailSubject').value.trim());
-   let message = $('#walletEmailBody').value.trim(); if (!message.includes(generated.url)) message += '\n\n' + generated.url;
-   url.searchParams.set('body',message); $('#walletOpenEmail').href = url.href;
+   const url=generated.url, version=selectionVersion;
+   try {
+    await navigator.clipboard.writeText(url);
+    if (!disposed && version===selectionVersion) status('Enlace copiado. Listo para compartir.');
+   } catch {
+    if (!disposed && version===selectionVersion) {
+     $('#walletGeneratedLink').focus(); $('#walletGeneratedLink').select();
+     status('Enlace listo. Usa Copiar enlace o copia la URL seleccionada.');
+    }
+   }
   }
-  $('#walletShareForm').oninput = updateEmail;
-  $('#walletOpenEmail').onclick = e => { if (!$('#walletShareForm').reportValidity()) e.preventDefault(); else { updateEmail(); status('Revisa el borrador en Gmail y envíalo cuando esté listo.'); } };
   $('#walletShareForm').onsubmit = async e => {
    e.preventDefault(); if (!selected || busy || generated) return;
-   if (!$('#walletShareForm').reportValidity()) return;
-   const choice = selected, version = contactVersion; busy = true; $('#walletGenerate').disabled = true; $('#walletChangeDeal').disabled = true; status('Preparando enlace…');
+   const choice = selected, version = selectionVersion; busy = true; $('#walletGenerate').disabled = true; $('#walletChangeDeal').disabled = true; status('Preparando enlace…');
    try {
     const result = await api('create', { requestId, dealId: choice.id, context });
-    if (disposed || version !== contactVersion) return;
+    if (disposed || version !== selectionVersion) return;
     generated = result; $('#walletGeneratedLink').value = result.url; $('#walletReadyFields').hidden = false;
     const preview = new URL(result.url); preview.searchParams.set('preview','1'); $('#walletPreviewLink').href = preview.href; $('#walletPreviewLink').hidden = false;
-    $('#walletEmailSubject').required = true; $('#walletEmailBody').required = true;
-    $('#walletEmailSubject').value = 'Calculadora de billetera Meta · Adereso';
-    $('#walletEmailBody').value = `Hola,\n\nTe comparto la calculadora de billetera Meta de Adereso. Puedes ajustar mensajes, plantillas y minutos para estimar la recarga de tu operación, con el fee incluido.\n\n${result.url}\n\nLo revisamos juntos y resolvemos cualquier duda.\n\nSaludos`;
-    $('#walletGenerate').hidden = true; $('#walletCopyLink').hidden = false; $('#walletOpenEmail').hidden = false; updateEmail();
-    const local = ['localhost','127.0.0.1'].includes(location.hostname);
-    status(local ? 'Vista local · el enlace será externo al publicar.' : 'Enlace listo. El correo queda pendiente de revisión y envío.');
+    $('#walletGenerate').hidden = true; $('#walletCopyLink').hidden = false;
+    await copyLink();
    } catch (error) { if (!disposed) status(error.message, true); }
    finally { busy = false; if (!disposed) { $('#walletGenerate').disabled = false; $('#walletChangeDeal').disabled = false; } }
   };
-  $('#walletCopyLink').onclick = async () => { if (!generated) return; try { await navigator.clipboard.writeText(generated.url); status('Enlace copiado.'); } catch { $('#walletGeneratedLink').select(); status('Seleccionamos el enlace para que puedas copiarlo.'); } };
+  $('#walletCopyLink').onclick = copyLink;
   const fmt = value => Number(value).toLocaleString('es-CL',{maximumFractionDigits:2});
   const date = value => value ? new Date(value).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}) : 'Sin actividad registrada';
   const fieldNames = {service:'Mensajes Service',marketing:'Plantillas Marketing',utility:'Plantillas Utilidad',authentication:'Plantillas Autenticación',minutes:'Minutos de llamadas'};
