@@ -125,7 +125,7 @@ test('SSPP pack references reject non-increasing upgrades and cap the product cr
  expect(run("upsellPack('gpt',100,2000,()=>0)")).toEqual({monthly:0,credit:100});
 });
 
-test('summary totals preserve contract credits and keep the Meta recharge separate',()=>{
+test('summary totals preserve contract credits and keep estimated WhatsApp consumption separate',()=>{
  const source=html.slice(html.indexOf('function summaryOverage('),html.indexOf('function pricingSummaryRows('));
  let extraBots=0;
  let emailQuote:{monthly:number;credit:number|null;once?:number}={monthly:25,credit:4};
@@ -140,7 +140,7 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
      addonIssue:'',
    })
  `,{
-   state:{existing:true,upsell:{walletDecision:'recharge'},desk:true,studio:true,chan:{},wa:{wallet:'recurrente'},spotQty:0},
+   state:{existing:true,upsell:{},desk:true,studio:true,chan:{},wa:{wallet:'recurrente'},spotQty:0},
    conversationTarget:()=> 'both',conversationPlan:()=>({profile:'both'}),partialConversationPlan:()=>false,
    effectiveConversationVolume:()=>2000,deskInteg:()=>false,DESK_BAG:'desk',BOT_MANT:160,
    priceForVolume:(quantity:number,product:string)=> product==='desk'&&quantity===5000?399:969,
@@ -167,6 +167,7 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  expect(costs.monthlyTotal).toBe(1055);
  expect(costs.onceTotal).toBe(70);
  expect(costs.walletTotal).toBe(500);
+ expect(costs.walletLabel).toBe('Facturación al cierre del período');
  expect(costs.walletRows).toEqual([]);
  expect(costs.pending).toEqual(['Tarifa de telefonía SIP por confirmar según la configuración.']);
  emailQuote={monthly:0,credit:null,once:29};
@@ -189,4 +190,17 @@ test('the common conversation volume is only stated once, with separate volumes 
  expect(volume(2000,3000,true,true)).toBe('Desk 2.000 · Studio 3.000 conv./mes');
  expect(volume(200,3000,true,false)).toBe('200 conversaciones/mes');
  expect(volume(0,0,false,false)).toBe('');
+});
+
+
+test('WhatsApp usage is enabled for upsells without a prepaid wallet decision',()=>{
+ const start=html.indexOf('function waService()'),end=html.indexOf('/* Consumo de WhatsApp:',start);
+ const source=html.slice(start,end);
+ for(const legacy of ['', 'balance','recharge']){
+  const state={upsell:{walletDecision:legacy},walletOnly:true,whatsapp:false,engage:false,out:{}};
+  expect(runInNewContext(source+';waActive()', {state,voiceCallAttention:()=>false})).toBe(true);
+  state.walletOnly=false;
+  expect(runInNewContext(source+';waActive()', {state,voiceCallAttention:()=>true})).toBe(true);
+  expect(runInNewContext(source+';waActive()', {state,voiceCallAttention:()=>false})).toBe(false);
+ }
 });
