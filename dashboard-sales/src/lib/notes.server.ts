@@ -10,12 +10,12 @@ export type NoteResult = {ok:true;id:string} | {ok:false;error:string};
 const sameNote=(note:{properties:Record<string,string|null>;associations?:{deals?:{results:{id:string}[]}}},dealId:string,html:string,at:string)=>
   note.properties['hs_note_body']===html && Date.parse(note.properties['hs_timestamp']??'')===Date.parse(at) && !!note.associations?.deals?.results.some(d=>d.id===dealId);
 
-export async function createDealNote(dealId:string,body:string,userId:string,operationId:string,deps={receipts,gateway}):Promise<NoteResult> {
+export async function createDealNote(dealId:string,body:string,userId:string,operationId:string,deps={receipts,gateway},occurredAt?:string):Promise<NoteResult> {
   const request=deps.gateway, store=deps.receipts;
   try { const deal=await request<{properties:Record<string,string|null>}>(`/crm/v3/objects/deals/${dealId}?properties=pipeline`); if(deal.properties['pipeline']!==COMMERCIAL_PIPELINE) return {ok:false,error:'Solo se permiten notas del pipeline Comercial Adereso.'}; } catch { return {ok:false,error:'No pudimos verificar el negocio en Comercial Adereso. La nota no se envió.'}; }
   const html=markdownToHubspotHtml(body), hash=createHash('sha256').update(html).digest('hex');
   const key={user_id:userId,operation_id:operationId,deal_id:dealId};
-  const at=new Date().toISOString();
+  const at=occurredAt===undefined?new Date().toISOString():new Date(occurredAt).toISOString();
   const inserted=await store().insert({...key,body_hash:hash,occurred_at:at,status:'pending'}).select('*').maybeSingle();
   if(inserted.error && inserted.error.code!=='23505') return {ok:false,error:'No pudimos reservar el guardado. La nota no se envió; conserva el borrador e intenta nuevamente.'};
   let row:Receipt=inserted.data;

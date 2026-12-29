@@ -15,6 +15,8 @@ function setup(identity: typeof user | null = user) {
   create: async (actor, value, host) => { calls.push({ route: 'create', value: { actor, value } }); return { url: walletLink(host, token, value.context) }; },
   list: async actor => { calls.push({ route: 'list', value: actor }); return []; },
   event: async value => { calls.push({ route: 'event', value }); },
+  crmStatus: async (actor,shareId,offset) => {calls.push({route:'crm-status',value:{actor,shareId,offset}});return {events:[],hasMore:false};},
+  crmSync: async (actor,shareId,offset) => {calls.push({route:'crm-sync',value:{actor,shareId,offset}});return {attempted:0,confirmed:0};},
  };
  return { calls, service, handle: createWalletSharingGateway({ authenticate: async () => identity, service, origin }) };
 }
@@ -73,4 +75,18 @@ test('storage failure and expired links are explicit and never presented as succ
  expect((await handle(request('/api/hub/wallet/create',input)))?.status).toBe(503);
  service.event = async () => { throw new WalletError(404,'link_unavailable'); };
  expect((await handle(request('/api/wallet/events',{token,sessionId:crypto.randomUUID(),sequence:0,kind:'open',scenario:null})))?.status).toBe(404);
+});
+
+test('CRM activity reads and reconciliation require creator identity, bounded paging and same-origin POST', async () => {
+ const shareId=crypto.randomUUID(), path='/api/hub/wallet/crm-status?shareId='+shareId;
+ const anonymous=setup(null);
+ expect((await anonymous.handle(request(path)))?.status).toBe(401);
+ expect((await anonymous.handle(request('/api/hub/wallet/crm-sync',{shareId,offset:0})))?.status).toBe(401);
+ const {handle,calls}=setup();
+ expect((await handle(request(path)))?.status).toBe(200);
+ expect((await handle(request('/api/hub/wallet/crm-sync',{shareId,offset:0},'https://attacker.test')))?.status).toBe(403);
+ expect((await handle(request('/api/hub/wallet/crm-sync',{shareId,offset:0,dealId:'123'})))?.status).toBe(400);
+ expect((await handle(request(path+'&offset=-1')))?.status).toBe(400);
+ expect((await handle(request('/api/hub/wallet/crm-sync',{shareId,offset:30})))?.status).toBe(200);
+ expect(calls).toEqual([{route:'crm-status',value:{actor:user,shareId,offset:0}},{route:'crm-sync',value:{actor:user,shareId,offset:30}}]);
 });

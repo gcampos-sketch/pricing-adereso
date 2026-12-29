@@ -122,6 +122,34 @@
   const fmt = value => Number(value).toLocaleString('es-CL',{maximumFractionDigits:2});
   const date = value => value ? new Date(value).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}) : 'Sin actividad registrada';
   const fieldNames = {service:'Mensajes Service',marketing:'Plantillas Marketing',utility:'Plantillas Utilidad',authentication:'Plantillas Autenticación',minutes:'Minutos de llamadas'};
+  async function crmActivity(article, shareId, offset=0) {
+   const region=article.querySelector('[data-wallet-crm-region]');
+   const toggle=article.querySelector('[data-wallet-crm]');
+   toggle.disabled=true; region.hidden=false; region.textContent='Consultando actividad en HubSpot…';
+   try {
+    const result=await api('crm-status?shareId='+encodeURIComponent(shareId)+'&offset='+offset);
+    if(disposed||!article.isConnected)return;
+    const labels={confirmed:'Registrada en HubSpot',pending:'Pendiente',uncertain:'Por confirmar',rejected:'Sin sincronizar'};
+    region.innerHTML=result.events.length?'<ul>'+result.events.map(e=>'<li>'+esc(e.kind==='open'?'Visita':'Simulación')+' · '+esc(date(e.at))+' · <strong>'+esc(labels[e.status]||'Por confirmar')+'</strong></li>').join('')+'</ul>':'<p>Sin actividad registrada en este enlace.</p>';
+    const actions=document.createElement('div');actions.className='wallet-share-actions';
+    const button=(label,handler)=>{const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=handler;actions.appendChild(el);return el;};
+    if(offset>0)button('Más recientes',()=>crmActivity(article,shareId,Math.max(0,offset-30)));
+    if(result.hasMore)button('Más antiguas',()=>crmActivity(article,shareId,offset+30));
+    if(result.events.some(e=>e.status!=='confirmed')) {
+     const feedback=document.createElement('p');feedback.setAttribute('role','status');region.appendChild(feedback);
+     const sync=button('Sincronizar pendientes',async()=>{
+      sync.disabled=true;feedback.textContent='Reconciliando notas sin duplicarlas…';
+      try {
+       const response=await api('crm-sync',{shareId,offset});
+       await crmActivity(article,shareId,offset);
+       if(article.isConnected){const line=document.createElement('p');line.setAttribute('role','status');line.textContent=response.confirmed+' de '+response.attempted+' actividades confirmadas en HubSpot.';region.appendChild(line);}
+      }catch(error){feedback.textContent=error.message;sync.disabled=false;}
+     });
+    }
+    region.appendChild(actions);
+   } catch(error) {if(!disposed&&article.isConnected)region.textContent=error.message;}
+   finally {if(!disposed&&article.isConnected)toggle.disabled=false;}
+  }
   async function history() {
    const mount = $('#walletShareHistory'); $('#walletRefreshActivity').disabled = true; mount.innerHTML = '<p class="wallet-share-empty">Cargando actividad…</p>';
    try {
@@ -129,8 +157,9 @@
     mount.innerHTML = result.shares.length ? result.shares.map(s => {
      const scenario = s.lastScenario, expired = Date.parse(s.expiresAt) <= Date.now();
      const detail = scenario ? `<details><summary>Última simulación</summary><p>${esc(scenario.context.country)} · ${scenario.context.wallet==='recurrente'?'Recurrente':'Spot'} · ${fmt(scenario.context.conversations)} conversaciones / mes</p><dl>${Object.entries(scenario.context.quantities).map(([k,v])=>`<dt>${esc(fieldNames[k]||k)}</dt><dd>${fmt(v)}</dd>`).join('')}<dt>Consumo Meta</dt><dd>${scenario.meta==null?'Por confirmar':fmt(scenario.meta)+' USD'}</dd><dt>Fee Adereso</dt><dd>${scenario.fee==null?'Por confirmar':fmt(scenario.fee)+' USD'}</dd><dt>Recarga sugerida</dt><dd>${scenario.estimated==null?'Por confirmar':fmt(scenario.estimated)+' USD'}</dd><dt>Recarga elegida${scenario.context.manual?' (manual)':''}</dt><dd>${fmt(scenario.context.amount)} USD</dd></dl><p>Valores observados en la simulación; no corresponden a una recarga ni a un pago.</p></details>` : '';
-     return `<article><h3>${esc(s.dealName)}</h3><small class="wallet-share-hint">Deal ${esc(s.dealId)} · Generado ${esc(date(s.createdAt))}${expired ? ' · Vencido' : ''}</small><p>${fmt(s.sessions)} ${s.sessions === 1 ? 'visita' : 'visitas'} · ${fmt(s.scenarios)} ${s.scenarios === 1 ? 'simulación' : 'simulaciones'}</p><p>Última actividad: ${esc(date(s.lastAt))}</p>${detail}</article>`;
+     return `<article><h3>${esc(s.dealName)}</h3><small class="wallet-share-hint">Deal ${esc(s.dealId)} · Generado ${esc(date(s.createdAt))}${expired ? ' · Vencido' : ''}</small><p>${fmt(s.sessions)} ${s.sessions === 1 ? 'visita' : 'visitas'} · ${fmt(s.scenarios)} ${s.scenarios === 1 ? 'simulación' : 'simulaciones'}</p><p>Última actividad: ${esc(date(s.lastAt))}</p>${detail}<div class="wallet-share-actions"><button type="button" data-wallet-crm="${esc(s.id)}">Ver actividad HubSpot</button></div><div data-wallet-crm-region hidden></div></article>`;
     }).join('') : '<p class="wallet-share-empty">Todavía no generaste enlaces para tus deals.</p>';
+    mount.querySelectorAll('[data-wallet-crm]').forEach(button=>button.onclick=()=>crmActivity(button.closest('article'),button.dataset.walletCrm));
    } catch (error) { if (!disposed) mount.textContent = error.message; }
    finally { if (!disposed) $('#walletRefreshActivity').disabled = false; }
   }
