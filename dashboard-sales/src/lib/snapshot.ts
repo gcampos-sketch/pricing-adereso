@@ -60,11 +60,11 @@ async function renderBlockPng(headEl: HTMLElement): Promise<Blob> {
   return canvasPng(out);
 }
 
-async function renderElementPng(element: HTMLElement): Promise<Blob> {
+async function renderElementPng(element: HTMLElement, backgroundColor?: string): Promise<Blob> {
   const html2canvas = (await import("html2canvas-pro")).default;
   const surface = element.closest(".modal") ?? document.body;
   const canvas = await html2canvas(element, {
-    backgroundColor: getComputedStyle(surface).backgroundColor,
+    backgroundColor: backgroundColor ?? getComputedStyle(surface).backgroundColor,
     scale: 2,
     ignoreElements: node => node.hasAttribute("data-capture-ignore"),
   });
@@ -95,6 +95,6 @@ export function copyBlockImage(headEl: HTMLElement) {
   return copyPng(() => renderBlockPng(headEl));
 }
 
-export function copyElementImage(element: HTMLElement) {
-  return copyPng(() => renderElementPng(element));
+export function copyElementImage(element: HTMLElement, backgroundColor?: string) {
+  return copyPng(() => renderElementPng(element, backgroundColor));
 }
