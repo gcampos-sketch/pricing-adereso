@@ -129,7 +129,8 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  const source=html.slice(html.indexOf('function summaryOverage('),html.indexOf('function pricingSummaryRows('));
  let extraBots=0;
  let emailQuote:{monthly:number;credit:number|null;once?:number}={monthly:25,credit:4};
- const costSummary=()=>runInNewContext(source+`
+ const formatters=html.slice(html.indexOf('const outboundCount='),html.indexOf('function emailOutboundPack('));
+ const costSummary=()=>runInNewContext(formatters+source+`
    pricingCostBreakdown({
      conversations:{credit:558,deskVolume:5000,studioVolume:10000},
      voicePools:[{label:'Voz humana',pack:{quantity:2000,overage:.0345},additional:60}],
@@ -147,20 +148,21 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
    CONVERSATION_PRODUCTS:{both:'Desk y Studio'},newBotsMant:()=>160*extraBots,botsN:()=>extraBots,
    emailOutboundActive:()=>true,upsellEmail:()=>emailQuote,
    implVisible:()=>false,waActive:()=>true,walletAmount:()=>500,
-   walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,outboundCount:(n:number)=>n.toLocaleString('es-CL'),outboundMoney:String,
-   outboundRate:(n:number,maximumFractionDigits=5)=>n.toLocaleString('es-CL',{minimumFractionDigits:3,maximumFractionDigits}),
+   walFee:()=>10,walletIsEstimate:()=>false,sipOutboundActive:()=>true,
  });
  const costs=costSummary();
  expect(costs.monthlyRows.map(({label}: {label:string})=>label)).toEqual([
    'Bolsa Desk','Bolsa Studio · Agent','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
  ]);
- expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129,detail:'10.000 conv./mes · Incluye 1 agente/bot'});
+ expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129,detail:'1 agente IA incluido'});
+ expect(costs.conversationVolumeLabel).toBe('Desk 5.000 · Studio 10.000 conv./mes');
+ expect(costs.monthlyRows[0].detail).toBe('');
  expect(costs.monthlyRows.map(({overage}: {overage:string})=>overage)).toEqual([
-   'USD 0,088895 por ticket extra · unitario +15%',
-   'USD 0,09867 por ticket extra · unitario +15%',
+   'USD 0,0888 por ticket extra',
+   'USD 0,0986 por ticket extra',
    '',
-   'USD 0,0345 por minuto extra · unitario +15%',
-   'USD 0,003335 por envío extra · unitario +15%',
+   'USD 0,0345 por minuto extra',
+   'USD 0,0033 por envío extra',
  ]);
  expect(costs.monthlyTotal).toBe(1055);
  expect(costs.onceTotal).toBe(70);
@@ -171,9 +173,20 @@ test('summary totals preserve contract credits and keep the Meta recharge separa
  const spotCosts=costSummary();
  expect(spotCosts.monthlyTotal).toBe(1030);
  expect(spotCosts.onceTotal).toBe(99);
- expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Setup',value:29,detail:'10.000 envíos',overage:'USD 0,003335 por envío extra · unitario +15%'});
+ expect(spotCosts.onceRows).toContainEqual({label:'Correo masivo · Setup',value:29,detail:'10.000 envíos',overage:'USD 0,0033 por envío extra'});
  extraBots=1;
  const additional=costSummary();
  expect(additional.monthlyRows).toContainEqual({label:'Agente/bot adicional',value:160,detail:'',overage:''});
  expect(additional.monthlyTotal).toBe(1190);
+});
+
+
+test('the common conversation volume is only stated once, with separate volumes when different',()=>{
+ const formatters=html.slice(html.indexOf('const outboundCount='),html.indexOf('function emailOutboundPack('));
+ const helper=html.slice(html.indexOf('function summaryConversationVolume('),html.indexOf('function pricingCostBreakdown('));
+ const volume=runInNewContext(formatters+helper+'summaryConversationVolume');
+ expect(volume(2000,2000,true,true)).toBe('2.000 conversaciones/mes');
+ expect(volume(2000,3000,true,true)).toBe('Desk 2.000 · Studio 3.000 conv./mes');
+ expect(volume(200,3000,true,false)).toBe('200 conversaciones/mes');
+ expect(volume(0,0,false,false)).toBe('');
 });
