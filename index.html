@@ -1602,7 +1602,8 @@
   /* selectores compactos: país y billetera en una sola línea, del ancho de su contenido */
   .wa-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
   .wa-top .wa-sel{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap}
-  .wa-top .wa-sel label{font-size:12px;color:var(--z500);font-weight:500;white-space:nowrap}
+  .wa-top .wa-sel label,.wa-fixed-label{font-size:12px;color:var(--z500);font-weight:500;white-space:nowrap}
+  .wa-fixed-wallet{display:inline-flex;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--b-default);border-radius:999px;padding:6px 12px;color:#fff;font-size:13px;white-space:nowrap}
   .wa-top .sel-wrap select{width:auto;padding:6px 32px 6px 12px;font-size:13px}
   .wa-top .sel-wrap::after{right:12px;font-size:13px}
   .wa-top .wa-sel-help{flex-basis:100%;font-size:11px}
@@ -9257,7 +9258,7 @@ const ADDITIONAL_MODULES=[
 ];
 const MODULES=[...CORE_MODULES,...ADDITIONAL_MODULES];
 
-const state={customerChosen:false,contractConfirmed:false,servicesConfirmed:false,upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:false,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:true,cassper:false,whatsapp:false,whatsappChatEnabled:true,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:null,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
+const state={customerChosen:false,contractConfirmed:false,servicesConfirmed:false,upsell:null,studioType:'agent',epA:[],deskInteg:false,existing:false,scope:'bolsa',conversationPlans:{},voiceUpgrades:{},hasDeskContracted:false,hasStudioContracted:false,bots:1,improve:false,walletOnly:false,hhCustom:false,hhQty:0,desk:true,studio:true,engage:true,cassper:false,whatsapp:false,whatsappChatEnabled:true,xVolume:7000,communicationMode:'',chan:{},out:{correo:false,whatsapp:false,wacall:false,sip:false},callAttention:'',sipCallAttention:'',humanVoiceMinutes:2000,voiceMinutes:2000,emailQuantity:null,vol:2000,volMode:'tile',volCustom:0,spotQty:0,spotOpen:false,setupMode:'acompanada',setup:'inteligente',cassperPlan:'starter',cassperRecovered:0,wa:{country:'CL',marketing:0,utility:0,authentication:0,service:0,minutes:0,wallet:'no_recurrente',fee:10,svPer:4,svConvs:null,amount:0,amountSource:null,calcOpen:false},roiActive:{},roiAuto:{},roiAutoKey:{},roiVals:{},plansOpen:false,roiCost:null,roiCostTouched:false,portalView:'onboarding',portalWiz:2,qaFixed:{},term:'y1',prepay:false,extraAgents:0,agentPlans:[],agentTypes:[],agentModes:[],roiTicket:null,roiAlloc:{},botOnly:false,chanNew:false,spotDesk:true,spotStudio:true};
 const INITIAL_STATE=JSON.parse(JSON.stringify(state));
 /* Cada carga inicia una cotización nueva; retirar la antigua copia del navegador. */
 try{localStorage.removeItem('adereso_pricing_v1');}catch(e){}
@@ -9634,9 +9635,9 @@ function quoteIncomplete(){
 function waService(){return state.whatsapp||state.walletOnly;}function waTemplates(){return (state.engage&&state.out.whatsapp)||state.walletOnly;}
 function waCalls(){if(state.upsell)return !!voiceCallAttention();return state.walletOnly||(state.callAttention===undefined?!!state.out.wacall:!!voiceCallAttention());}
 function waActive(){if(state.upsell)return state.upsell.walletDecision==='recharge'&&(state.walletOnly||!!voiceCallAttention());return waService()||waTemplates()||waCalls();}
-/* fee de la billetera: estándar por tipo (spot 12%, recurrente 10%); el cliente vigente puede tener uno propio */
-function walFeeStd(){return state.wa.wallet==='recurrente'?10:12;}
-function walFee(){if(state.upsell&&voiceCallAttention())return 12;return (state.existing&&state.wa.fee!=null)?state.wa.fee:walFeeStd();}
+/* Billetera de cotización: Spot, fee fijo del 10% para todos los escenarios. */
+function walFeeStd(){return 10;}
+function walFee(){return walFeeStd();}
 function metaFeeRate(){return walFee()/100;}
 function metaBase(){
   if(!waActive())return 0;
@@ -10534,7 +10535,7 @@ function renderSetup(target){
   area.innerHTML=html;paintIcons(area);syncPlanAccessibility(area,!!state.plansOpen);if(!target)applyReveal(area,'.seg-opt,.plan');
 }
 
-function walletShareContext(){return {existing:state.existing,country:state.wa.country,wallet:state.wa.wallet,fee:state.wa.fee??null,conversations:Math.max(0,Math.round(svRange()?.v||0)),messagesPerConversation:Math.max(1,Math.min(20,+state.wa.svPer||4)),quantities:{service:waService()?Math.max(0,+state.wa.service||0):0,marketing:waTemplates()?Math.max(0,+state.wa.marketing||0):0,utility:waTemplates()?Math.max(0,+state.wa.utility||0):0,authentication:waTemplates()?Math.max(0,+state.wa.authentication||0):0,minutes:waCalls()?Math.max(0,+state.wa.minutes||0):0},amount:walletAmount(),manual:walletManual()};}
+function walletShareContext(){return {existing:state.existing,country:state.wa.country,wallet:'no_recurrente',fee:walFee(),conversations:Math.max(0,Math.round(svRange()?.v||0)),messagesPerConversation:Math.max(1,Math.min(20,+state.wa.svPer||4)),quantities:{service:waService()?Math.max(0,+state.wa.service||0):0,marketing:waTemplates()?Math.max(0,+state.wa.marketing||0):0,utility:waTemplates()?Math.max(0,+state.wa.utility||0):0,authentication:waTemplates()?Math.max(0,+state.wa.authentication||0):0,minutes:waCalls()?Math.max(0,+state.wa.minutes||0):0},amount:walletAmount(),manual:walletManual()};}
 document.addEventListener('click',e=>{if(e.target.closest('[data-wallet-share]'))window.openWalletShare?.(walletShareContext());});
 
 /* Monto final de la billetera: lo que el cliente decide recargar (ya incluye el fee).
@@ -10627,7 +10628,6 @@ function renderWa(){
   const p=waP();
   const feePct=String(walFee()).replace('.',',');
   const fee=`<em class="pl-fee">+${feePct}% fee</em>`;
-  const rec=state.wa.wallet==='recurrente';
   let calc='';
   if(waService()){
     calc+=`<div><div class="pl-grid"><div class="pl-card"><div class="pl-head"><span class="pl-name">Service <span class="sv-tip" tabindex="0" data-tip="En promedio, cada conversación tiene unos 4 mensajes.">ⓘ</span></span><span class="pl-price">${walletCurrency(p.service,4)}<small>c/u</small>${fee}</span></div><div class="pl-desc">Respuestas sin plantilla de IA o humano. Meta incluye <mark class="hl">1.000 mensajes Service por número al mes</mark>. Un anuncio Click-to-WhatsApp elegible puede abrir hasta 7 días sin cobro si respondes dentro de 24 horas.</div><input type="text" inputmode="numeric" data-wa-in="service" aria-label="Mensajes Service" value="${walletCountInput(state.wa.service)}" placeholder="0"><div class="sv-billing" data-sv-billing aria-live="polite"></div></div>${svHint()}</div></div>`;
@@ -10655,14 +10655,13 @@ function renderWa(){
     <div class="wa-top">
       <div class="wa-sel"><label for="waCty">Mercado del destinatario</label>
         <div class="sel-wrap"><select id="waCty" data-wa-country>${WA_COUNTRIES.map(c=>{const cp=WA_PRICES[c];return `<option value="${c}" ${state.wa.country===c?'selected':''}>${cp.flag}  ${cp.name}${cp.marketing==null?' · por confirmar':''}</option>`;}).join('')}</select></div></div>
-      <div class="wa-sel"><label for="waWal">Billetera</label>
-        <div class="${state.existing?'wal-pair':''}"><div class="sel-wrap"><select id="waWal" data-wa-wallet>${state.existing?`<option value="no_recurrente" ${!rec?'selected':''}>Spot</option><option value="recurrente" ${rec?'selected':''}>Recurrente</option>`:`<option value="no_recurrente" ${!rec?'selected':''}>Spot · +12% fee</option><option value="recurrente" ${rec?'selected':''}>Recurrente · +10% fee</option>`}</select></div>
-        ${state.existing?`<div class="sel-wrap wal-fee"><select data-wa-fee aria-label="Fee Adereso">${Array.from({length:21},(_,i)=>i).map(v=>`<option value="${v}" ${walFee()===v?'selected':''}>Fee ${v}%${v===walFeeStd()?' · estándar':''}</option>`).join('')}</select></div>`:''}</div>
+      <div class="wa-sel"><span class="wa-fixed-label">Billetera</span>
+        <span class="wa-fixed-wallet" id="waWal">Spot · +${feePct}% fee</span>
         <button class="pop-link fee-link" type="button" data-pop="fee"><span data-i="info" data-sz="14"></span> ¿Por qué se paga un fee?</button></div>
     </div>
     <div class="wa-amount">
       <label for="waAmt">Total a recargar <small>USD · incluye el fee de Adereso</small></label>
-      <div class="wa-amt-note"><span class="wa-type-chip">${rec?'Recurrente':'Spot'}</span><span>${rec?'El saldo se renueva cada período y no vence.':'El monto no vence en el período y se puede usar para lo que requiera.'} <em>Solo para consumos de Meta: no aplica para pagar el servicio mensual de Adereso.</em></span></div>
+      <div class="wa-amt-note"><span class="wa-type-chip">Spot</span><span>El monto no vence en el período y se puede usar para lo que requiera. <em>Solo para consumos de Meta: no aplica para pagar el servicio mensual de Adereso.</em></span></div>
       <div class="wa-amt-note wa-amt-warn"><span data-i="clock" data-sz="13"></span><span>Si se agota el saldo, hay <b>7 días para recargar</b> y evitar el corte automático del servicio.</span></div>
       <div class="wa-amt-row">
         <div class="ex-money big"><span>$</span><input type="text" inputmode="decimal" id="waAmt" data-wa-amount value="${walletManual()||amount>0?walletDecimal(amount):''}" placeholder="Ej: 500"></div>
@@ -10728,7 +10727,7 @@ function convDeskOnly(){
 function selService(){if(state.upsell)return UPSELL_GROUPS.flatMap(([,keys])=>keys.filter(upsellSelected)).map(key=>UPSELL_MODULES[key].label).join(' · ')||'—';const extra=state.existing?[state.improve?'Mejora agente actual':'',state.walletOnly?'Billetera':'',state.hhCustom?'HH custom':''].filter(Boolean).join(' + '):'';if(!hasService())return [state.engage?'Engage':'',extra].filter(Boolean).join(' + ')||'—';if(improveOnly())return extra;if(state.existing&&state.scope==='bot')return 'Desarrollo agente IA'+(extra?' + '+extra:'');return (state.existing?'Ampliación · ':'')+(state.studio?(state.desk?'Desk + Studio':'Studio (sin Desk)'):'Desk')+(extra?' + '+extra:'');}
 function selVol(){if(state.existing&&!scopeBag())return 'Mantiene su bolsa';if(conversationQuote()?.pending)return 'Por definir';if(state.upsell?.splitVolumes&&conversationTarget()==='both'&&conversationPlan().change!=='keep')return 'Desk '+outboundCount(state.upsell.deskVolume)+' · Studio '+outboundCount(state.upsell.studioVolume);return !conversationTarget()?'—':effectiveConversationVolume().toLocaleString('es-CL')+' conv';}
 function selImpl(){if(state.upsell&&state.improve)return 'Mejora del agente actual · pago único';if(state.existing&&!scopeBot())return 'No aplica (solo bolsa)';if(!iaSetup())return deskInteg()?'Onboarding sin costo + integraciones · '+SETUP[state.setup].name:'Onboarding Desk · sin costo';if(agentsN()>1)return implementationMix();if(allRapid())return 'Rápida · paquetizado';return (agentType(0)==='flow'?'Flow · ':'Agent · ')+'Acompañada · '+SETUP[state.setup].name;}
-function selWa(){if(state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention()))return 'Usa saldo existente';if(!waActive())return 'No';const parts=[];if(state.whatsapp)parts.push('chat');if(waTemplates())parts.push('plantillas');if(waCalls())parts.push('llamadas');return 'Sí · '+(state.wa.wallet==='recurrente'?'recurrente ':'spot ')+walFee()+'% · '+parts.join(' + ');}
+function selWa(){if(state.upsell?.walletDecision==='balance'&&(state.walletOnly||voiceCallAttention()))return 'Usa saldo existente';if(!waActive())return 'No';const parts=[];if(state.whatsapp)parts.push('chat');if(waTemplates())parts.push('plantillas');if(waCalls())parts.push('llamadas');return 'Sí · spot '+walFee()+'% · '+parts.join(' + ');}
 function selCassper(){if(state.upsell&&state.cassper)return state.upsell.cassperQty?outboundCount(state.upsell.cassperQty)+' conv./mes':'Por definir';return state.cassper?('Sí · '+casspPlan().name):'No';}
 
 function renderRail(){
@@ -10836,7 +10835,7 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   if(walletExisting)walletRows.push(row('Recarga nueva',0,'Usa el saldo existente'));
   else if(waActive()){
     const amount=walletAmount();
-    const recurrence=state.wa.wallet==='recurrente'?'Recarga recurrente':'Recarga spot';
+    const recurrence='Recarga spot';
     if(amount>0){
       walletTotal=amount;
       walletLabel=recurrence+(walletIsEstimate()?' estimada':'');
@@ -10923,7 +10922,7 @@ function renderSummary(){
   const prepagoCard=pricingSummaryCard({
     key:'wallet',title:'Billetera Adereso–Meta',icon:'card',unit:'USD a recargar',
     total:costs.walletTotal??(walletExisting?'Saldo existente':walletActive||walletRequested?'Monto por definir':'Sin recarga'),
-    subtitle:costs.walletLabel||(walletActive?(state.wa.wallet==='recurrente'?'Recurrente':'Spot'):''),
+    subtitle:costs.walletLabel||(walletActive?'Spot':''),
     rows:costs.walletRows.filter(row=>row.value!=null),
     edit:walletActive?editButton('s4','Editar billetera'):walletRequested?editButton('s1','Editar billetera'):'',
   });
@@ -11753,8 +11752,7 @@ document.getElementById('waArea').addEventListener('click',e=>{
     renderMods();renderOpts();renderWa();renderRail();renderSummary();refreshFlow();return;}
   const cty=e.target.closest('[data-cty]');
   if(cty){state.wa.country=cty.dataset.cty;if(!walletManual())waLoad();renderWa();renderRail();renderSummary();calcRoiNumbers();return;}
-  const w=e.target.closest('[data-wallet]');if(!w)return;
-  state.wa.wallet=w.dataset.wallet;if(!walletManual())waLoad();renderWa();renderRail();renderSummary();calcRoiNumbers();
+
 });
 const walletFields='[data-wa-in],[data-wa-amount],[data-sv-convs]';
 function commitWalletField(field){
@@ -11809,8 +11807,8 @@ document.getElementById('waArea').addEventListener('keydown',e=>{
   if(field){e.preventDefault();commitWalletField(field);}
 });
 document.getElementById('waArea').addEventListener('change',e=>{
-  const c=e.target.closest('[data-wa-country]'),w=e.target.closest('[data-wa-wallet]'),fe=e.target.closest('[data-wa-fee]');
-  if(c)state.wa.country=c.value;else if(w)state.wa.wallet=w.value;else if(fe)state.wa.fee=+fe.value;else return;
+  const c=e.target.closest('[data-wa-country]');
+  if(c)state.wa.country=c.value;else return;
   if(!walletManual())waLoad();
   renderWa();renderRail();renderSummary();calcRoiNumbers();});
 document.getElementById('mSum').addEventListener('click',()=>document.getElementById('mDetail').classList.toggle('open'));
@@ -12037,11 +12035,8 @@ const POPS={
    <div class="mrow"><span class="mn">03</span><div><div class="mt">Salida si no cumplimos</div><div class="md">Si Adereso incumple los SLA o las condiciones de funcionamiento, el contrato contempla cláusulas de salida.</div></div></div>
    <div class="mrow plain" style="margin-top:6px"><span class="mn">✓</span><div><div class="md">Tienes un respaldo claro si no cumplimos con lo comprometido.</div></div></div>`},
  billetera:{title:'Billetera Adereso–Meta',html:`
-   <p style="margin-bottom:14px;color:var(--z400)">Saldo prepago para mensajes y llamadas de WhatsApp. La recarga incluye el saldo para Meta y el fee de Adereso según la modalidad elegida.</p>
-   <div class="mgrid2">
-     <div class="mbox"><h4>Recurrente <span class="mfee">10%</span></h4><ul><li>• Se renueva cada período</li><li>• El saldo no vence</li><li>• Consumo estable y predecible</li></ul></div>
-     <div class="mbox"><h4>Spot <span class="mfee">12%</span></h4><ul><li>• No vence, se acumula mes a mes</li><li>• Saldo agotado: 7 días para recargar antes del corte</li><li>• Mismo fee toda la billetera</li><li>• Consumo variable o estacional</li></ul></div>
-   </div>
+   <p style="margin-bottom:14px;color:var(--z400)">Saldo prepago para mensajes y llamadas de WhatsApp. La recarga Spot incluye el saldo para Meta y un fee fijo de Adereso del 10%.</p>
+   <div class="mbox"><h4>Spot <span class="mfee">10%</span></h4><ul><li>• No vence, se acumula mes a mes</li><li>• Saldo agotado: 7 días para recargar antes del corte</li><li>• Mismo fee para toda la billetera</li></ul></div>
    <div class="mrow plain" style="margin-top:6px"><span class="mn">i</span><div><div class="md">Los primeros 1.000 mensajes Service entregados por número al mes tienen costo Meta cero. Si un usuario escribe desde un anuncio Click-to-WhatsApp elegible y la empresa responde dentro de 24 horas, la ventana sin cobro puede durar hasta 7 días.</div></div></div>`},
  incluido:{title:'Incluido siempre, sin costo extra',html:`
    <p style="margin-bottom:14px;color:var(--z400)"><b>La conexión de todos los canales es gratuita:</b></p>
@@ -12315,7 +12310,7 @@ document.getElementById('custSeg')?.addEventListener('click',e=>{const b=e.targe
   state.hasDeskContracted=false;state.hasStudioContracted=false;
   channelSelectionScrollY=null;
   /* cliente nuevo parte con Desk + Studio; cliente vigente parte de cero para que el KAM elija */
-  state.desk=!ex;state.studio=!ex;state.engage=state.desk||hasExistingDesk();state.cassper=false;state.whatsapp=false;state.whatsappChatEnabled=INITIAL_STATE.whatsappChatEnabled;state.walletOnly=false;state.hhCustom=false;state.scope='bolsa';state.bots=1;state.improve=false;state.chanNew=false;state.extraAgents=0;state.deskInteg=false;state.wa.fee=null;
+  state.desk=!ex;state.studio=!ex;state.engage=state.desk||hasExistingDesk();state.cassper=false;state.whatsapp=false;state.whatsappChatEnabled=INITIAL_STATE.whatsappChatEnabled;state.walletOnly=false;state.hhCustom=false;state.scope='bolsa';state.bots=1;state.improve=false;state.chanNew=false;state.extraAgents=0;state.deskInteg=false;state.wa.wallet='no_recurrente';state.wa.fee=10;
   state.conversationPlans={};state.voiceUpgrades={};state.spotQty=0;state.spotOpen=false;state.xVolume=X_MSGS;
   state.chan={...INITIAL_STATE.chan};state.out={...INITIAL_STATE.out};state.communicationMode=INITIAL_STATE.communicationMode;state.callAttention=INITIAL_STATE.callAttention;state.sipCallAttention=INITIAL_STATE.sipCallAttention;state.humanVoiceMinutes=INITIAL_STATE.humanVoiceMinutes;state.voiceMinutes=INITIAL_STATE.voiceMinutes;state.emailQuantity=INITIAL_STATE.emailQuantity;
   if(!state.roiCostTouched)state.roiCost=null;renderMods();renderAll();refreshFlow();
