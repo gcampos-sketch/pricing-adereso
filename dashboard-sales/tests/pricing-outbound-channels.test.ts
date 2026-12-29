@@ -346,15 +346,21 @@ test('voice and inbound conversation volume start with the 2,000 tiles selected'
   expect(volGrid(state.volMode === 'custom')).toContain('data-vol="2000" aria-pressed="true"');
 });
 
-test('summary overage rates keep their unit, precision and markup label', () => {
+test('summary overage displays four truncated decimals and omits the markup label', () => {
   const summary = hub.slice(hub.indexOf('function selectedXOverageRate('), hub.indexOf('function pricingCostBreakdown('));
   const markup = runInNewContext(source + xPricing + summary + `;({
-    x: summaryOverage(selectedXOverageRate(), 'mensaje extra', 7),
+    x: summaryOverage(selectedXOverageRate(), 'mensaje extra'),
     voice: summaryOverage(voicePack(2000, VOICE_POOLS[1].tiers).overage, 'minuto extra'),
-    free: summaryOverage(emailOutboundPack(1000).overage, 'envío extra', 7)
+    free: summaryOverage(emailOutboundPack(1000).overage, 'envío extra'),
+    desk: summaryOverage(.10051, 'ticket extra'),
+    studio: summaryOverage(.122245, 'ticket extra'),
+    xRate: selectedXOverageRate()
   })`,{state:{communicationMode:'both',chan:{x:true}},hasService:()=>true});
-  expect(markup.x).toBe('USD 0,08625 por mensaje extra · unitario +15%');
-  expect(markup.voice).toBe('USD 0,207 por minuto extra · unitario +15%');
+  expect(markup.x).toBe('USD 0,0862 por mensaje extra');
+  expect(markup.voice).toBe('USD 0,2070 por minuto extra');
+  expect(markup.desk).toBe('USD 0,1005 por ticket extra');
+  expect(markup.studio).toBe('USD 0,1222 por ticket extra');
+  expect(markup.xRate).toBeCloseTo(0.08625, 10);
   expect(markup.free).toBe('');
 });
 
