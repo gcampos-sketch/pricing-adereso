@@ -10763,8 +10763,15 @@ function selectedXOverageRate(){
 function summaryOverage(rate,unit){
   return rate==null?'':`USD ${outboundRate(rate)} por ${unit}`;
 }
+function summaryConversationVolume(deskVolume,studioVolume,desk,studio){
+  const volumes=[...(desk&&Number.isFinite(deskVolume)&&deskVolume>0?[['Desk',deskVolume]]:[]),...(studio&&Number.isFinite(studioVolume)&&studioVolume>0?[['Studio',studioVolume]]:[])];
+  if(!volumes.length)return '';
+  if(volumes.length===1||volumes.every(([,volume])=>volume===volumes[0][1]))return outboundCount(volumes[0][1])+' conversaciones/mes';
+  return volumes.map(([product,volume])=>product+' '+outboundCount(volume)).join(' · ')+' conv./mes';
+}
 function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIssue,conversationRates}){
   const monthlyRows=[],onceRows=[],walletRows=[];
+  let conversationVolumeLabel='';
   const row=(label,value,detail='',overage='')=>({label,value,detail,overage});
   const scoped=conversations?.pending?null:conversations;
   const plan=state.existing&&scoped?conversationPlan():null;
@@ -10772,11 +10779,11 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
     const vol=effectiveConversationVolume();
     const deskVolume=scoped?.deskVolume??vol,studioVolume=scoped?.studioVolume??vol;
     const kept=plan&&partialConversationPlan(plan)&&plan.change==='keep';
-    const volumeLabel=qty=>outboundCount(qty)+' conv./mes';
+    conversationVolumeLabel=summaryConversationVolume(deskVolume,studioVolume,state.desk,state.studio);
     const deskSupport=!state.studio&&deskInteg()?BOT_MANT:0;
     if(state.desk){
       monthlyRows.push(kept&&plan.profile==='desk'?row('Bolsa Desk',0,'Mantiene su contrato actual'):
-        row('Bolsa Desk',priceForVolume(deskVolume,DESK_BAG),volumeLabel(deskVolume),summaryOverage(conversationRates?.desk,'ticket extra')));
+        row('Bolsa Desk',priceForVolume(deskVolume,DESK_BAG),'',summaryOverage(conversationRates?.desk,'ticket extra')));
       if(deskSupport)monthlyRows.push(row('Soporte de integraciones Desk',deskSupport));
     }
     if(state.studio){
@@ -10785,7 +10792,7 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
         const multiplier=studioMultiplier();
         monthlyRows.push(row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
           (priceForVolume(studioVolume,studioOnlyBag())+BOT_MANT)*multiplier,
-          volumeLabel(studioVolume)+' · Incluye 1 agente/bot'+(multiplier>1?' · incluye recargo sin Desk':''),
+          '1 agente IA incluido'+(multiplier>1?' · incluye recargo sin Desk':''),
           summaryOverage(conversationRates?.studio,'ticket extra')));
       }
     }
@@ -10840,7 +10847,7 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
   if(sipOutboundActive())pending.push('Tarifa de telefonía SIP por confirmar según la configuración.');
   if(state.cassper&&!state.upsell&&CASSPER_SUCCESS==null)pending.push('Comisión por recuperación de Cassper por confirmar.');
   const sum=rows=>rows.reduce((total,{value})=>total+(value??0),0);
-  return {monthlyRows,onceRows,walletRows,walletTotal,walletLabel,pending,monthlyTotal:sum(monthlyRows),onceTotal:sum(onceRows)};
+  return {monthlyRows,onceRows,walletRows,walletTotal,walletLabel,pending,conversationVolumeLabel,monthlyTotal:sum(monthlyRows),onceTotal:sum(onceRows)};
 }
 function pricingSummaryRows(rows,hideAmount=false){
   const money=value=>{
@@ -10902,6 +10909,7 @@ function renderSummary(){
     key:'monthly',title:state.existing?'Mensual adicional':'Mensual',icon:'coin',unit:'USD/mes',
     total:costs.monthlyRows.some(row=>row.value!=null)?costs.monthlyTotal:monthlyIncomplete?'Por definir':'Sin mensualidad',
     subtitle:[
+      costs.conversationVolumeLabel,
       costs.monthlyRows.length?(monthlyWarnings.length?'Subtotal · hay valores pendientes':`Contrato a ${term().lbl}`):'',
       state.upsell?.currency==='UF'?'Propuesta en UF · base USD':'',
     ].filter(Boolean).join('<br>'),
