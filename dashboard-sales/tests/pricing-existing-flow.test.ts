@@ -154,7 +154,7 @@ test('summary totals preserve contract credits and keep estimated WhatsApp consu
  expect(costs.monthlyRows.map(({label}: {label:string})=>label)).toEqual([
    'Bolsa Desk','Bolsa Studio · Agent','Crédito por bolsa actual · Desk y Studio','Bolsa de llamadas · Voz humana','Correo masivo',
  ]);
- expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129,detail:'1 agente IA incluido'});
+ expect(costs.monthlyRows[1]).toMatchObject({label:'Bolsa Studio · Agent',value:1129,detail:'1 agente IA incluido',combinedOverage:'0,1875'});
  expect(costs.conversationVolumeLabel).toBe('Desk 5.000 · Studio 10.000 conv./mes');
  expect(costs.monthlyRows[0].detail).toBe('');
  expect(costs.monthlyRows.map(({overage}: {overage:string})=>overage)).toEqual([
@@ -203,4 +203,17 @@ test('WhatsApp usage is enabled for upsells without a prepaid wallet decision',(
   expect(runInNewContext(source+';waActive()', {state,voiceCallAttention:()=>true})).toBe(true);
   expect(runInNewContext(source+';waActive()', {state,voiceCallAttention:()=>false})).toBe(false);
  }
+});
+
+
+test('summary renders Studio as additive only when both ticket rates apply',()=>{
+ const formatters=html.slice(html.indexOf('const outboundCount='),html.indexOf('function emailOutboundPack('));
+ const rows=html.slice(html.indexOf('function pricingSummaryRows('),html.indexOf('function pricingSummaryCard('));
+ const render=runInNewContext(formatters+rows+'pricingSummaryRows');
+ const base={label:'Bolsa Studio · Agent',value:359,detail:'1 agente IA incluido',overage:'USD 0,1222 por ticket extra'};
+ const combined=render([{...base,combinedOverage:'0,2227'}]);
+ expect(combined).toContain('<span class="overage-plus">+</span>USD 0,1222');
+ expect(combined).toContain('Se suma al extra de Desk si ambos exceden · total USD 0,2227/ticket.');
+ expect(render([base])).not.toContain('overage-plus');
+ expect(render([base])).not.toContain('overage-combined');
 });
