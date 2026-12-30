@@ -1787,7 +1787,7 @@
   .quote-copy-status:empty{display:none}
   #sumCard{container:quote-summary / inline-size}
   .result-cards{display:grid;gap:18px}
-  @container quote-summary (min-width:800px){.result-cards{grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr))}}
+  @container quote-summary (min-width:800px){.result-cards{grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr))}.result-cards.two-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .result-cards>.rcard{min-width:0;display:flex;flex-direction:column;padding:clamp(20px,2.5cqi,28px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
   .summary-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:22px}
   .result-cards h3{display:flex;align-items:flex-start;gap:9px;min-width:0;overflow-wrap:break-word;margin:0;padding-block:4px;font:500 18px/1.3 var(--font-head);color:var(--brand)}
@@ -10868,6 +10868,9 @@ function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',det
     </div>`:''}
   </section>`;
 }
+function pricingSummaryGrid(mensualCard,consumoCard,pagoCard){
+  return `<div class="result-cards${consumoCard?'':' two-cards'}">${mensualCard}${consumoCard}${pagoCard}</div>`;
+}
 function renderSummary(){
   renderTerm();
   const voicePools=selectedVoicePools(),voiceIncomplete=voicePools.some(({additional})=>additional==null);
@@ -10909,13 +10912,13 @@ function renderSummary(){
   });
 
   const walletActive=waActive();
-  const consumoCard=pricingSummaryCard({
+  const consumoCard=walletActive?pricingSummaryCard({
     key:'wallet',title:'Consumo WhatsApp',icon:'card',unit:'USD estimados',
-    total:costs.walletTotal??(walletActive?'Monto por definir':'No aplica'),
+    total:costs.walletTotal??'Monto por definir',
     subtitle:costs.walletLabel,
     rows:costs.walletRows.filter(row=>row.value!=null),
-    edit:walletActive?editButton('s4','Editar consumo WhatsApp'):'',
-  });
+    edit:editButton('s4','Editar consumo WhatsApp'),
+  }):'';
 
   const implementation=implVisible(),rapid=implementation&&!deskInteg()&&(!iaSetup()||allRapid());
   const oneTimeRows=costs.onceRows.map(item=>{
@@ -10928,7 +10931,7 @@ function renderSummary(){
     total:oneTimeRows.length?costs.onceTotal:addonIssue&&(state.upsell?.spot||state.upsell?.licenses||state.hhCustom)?'Por definir':'Sin pago único',
     rows:oneTimeRows,edit:implementation?editButton('s3','Editar implementación'):oneTimeRows.length?editButton(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
   });
-  summary.innerHTML=`<div class="result-cards">${mensualCard}${consumoCard}${pagoCard}</div>`;
+  summary.innerHTML=pricingSummaryGrid(mensualCard,consumoCard,pagoCard);
   summary.querySelectorAll('.summary-detail').forEach(el=>{
     const scrollTop=openDetails.get(el.dataset.summaryDetail);
     if(scrollTop==null)return;
