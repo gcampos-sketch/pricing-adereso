@@ -1806,6 +1806,8 @@
   .cost-row dt{min-width:0;overflow-wrap:anywhere}
   .cost-row dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:550;white-space:nowrap;color:var(--z100)}
   .cost-row small{display:block;color:var(--z400);font-size:11px;margin-top:4px}
+  .cost-row .overage-plus{color:var(--brand);font-weight:650;margin-right:3px}
+  .cost-row .overage-combined{font-style:italic;color:var(--z500);font-size:10.5px;line-height:1.45}
   .cost-row:has(dt:only-child){grid-template-columns:1fr}
   .summary-footer{margin-top:auto;padding-top:6px}
   .summary-detail{border-top:1px solid var(--b-subtle);font-size:12px}
@@ -10780,10 +10782,14 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
       if(kept&&plan.profile==='studio')monthlyRows.push(row('Bolsa Studio',0,'Mantiene su contrato actual'));
       else{
         const multiplier=studioMultiplier();
-        monthlyRows.push(row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
+        const studioRow=row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
           (priceForVolume(studioVolume,studioOnlyBag())+BOT_MANT)*multiplier,
           '1 agente IA incluido'+(multiplier>1?' · incluye recargo sin Desk':''),
-          summaryOverage(conversationRates?.studio,'ticket extra')));
+          summaryOverage(conversationRates?.studio,'ticket extra'));
+        if(state.desk&&!kept&&Number.isFinite(conversationRates?.desk)&&Number.isFinite(conversationRates?.studio)){
+          studioRow.combinedOverage=outboundRate(conversationRates.desk+conversationRates.studio);
+        }
+        monthlyRows.push(studioRow);
       }
     }
     if(scoped?.credit>0)monthlyRows.push(row('Crédito por bolsa actual · '+CONVERSATION_PRODUCTS[plan.profile],-scoped.credit));
@@ -10840,8 +10846,8 @@ function pricingSummaryRows(rows,hideAmount=false){
     const amount=Math.abs(value);
     return (value<0?'−':'')+'USD '+outboundMoney(amount);
   };
-  return `<dl class="summary-rows">${rows.map(({label,value,detail,overage})=>`<div class="cost-row">
-    <dt>${label}${detail?`<small>${detail}</small>`:''}${overage?`<small>${overage}</small>`:''}</dt>${hideAmount?'':`<dd>${money(value)}</dd>`}
+  return `<dl class="summary-rows">${rows.map(({label,value,detail,overage,combinedOverage})=>`<div class="cost-row">
+    <dt>${label}${detail?`<small>${detail}</small>`:''}${overage?`<small>${combinedOverage?'<span class="overage-plus">+</span>':''}${overage}</small>`:''}${combinedOverage?`<small class="overage-combined">Se suma al extra de Desk si ambos exceden · total USD ${combinedOverage}/ticket.</small>`:''}</dt>${hideAmount?'':`<dd>${money(value)}</dd>`}
   </div>`).join('')}</dl>`;
 }
 function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',details='',actions=''}){
