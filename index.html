@@ -12354,6 +12354,7 @@ function resetAll(){
   setActive(customerChosen?(existing?'s0':'s1'):'sCustomer');
   glideTo(0);
 }
+document.getElementById('resetBtn').addEventListener('click',()=>openQuoteDialog(quoteResetDialog));
 /* Explicit named quote history: separate from navigation and the fresh draft. */
 const QUOTE_HISTORY_PREFIX='adereso_pricing_saved_v1:';
 function quoteHistoryKey(){
@@ -12440,7 +12441,6 @@ document.getElementById('quoteSaveForm').addEventListener('submit',e=>{
   catch{error.textContent='No se pudo guardar. Comprueba tu sesión y el almacenamiento del navegador.';}
 });
 historyTrigger.addEventListener('click',()=>{if(quoteHistoryDialog.open)closeQuoteDialog(quoteHistoryDialog);else{renderQuoteHistory();openQuoteDialog(quoteHistoryDialog);}});
-document.getElementById('resetBtn').addEventListener('click',()=>openQuoteDialog(quoteResetDialog));
 document.getElementById('quoteResetConfirm').addEventListener('click',()=>closeQuoteDialog(quoteResetDialog,()=>{document.getElementById('quoteSaveStatus').textContent='';resetAll();}));
 document.getElementById('topBtn').addEventListener('click',()=>glideTo(0));
 
