@@ -217,3 +217,12 @@ test('summary renders Studio as additive only when both ticket rates apply',()=>
  expect(render([base])).not.toContain('overage-plus');
  expect(render([base])).not.toContain('overage-combined');
 });
+
+
+test('summary grid omits the WhatsApp card and expands the other cards when consumption is inactive',()=>{
+ const grid=runInNewContext(html.slice(html.indexOf('function pricingSummaryGrid('),html.indexOf('function renderSummary('))+'pricingSummaryGrid');
+ expect(grid('mensual','','único')).toBe('<div class="result-cards two-cards">mensualúnico</div>');
+ expect(grid('mensual','WhatsApp','único')).toBe('<div class="result-cards">mensualWhatsAppúnico</div>');
+ const summary=html.slice(html.indexOf('function renderSummary('),html.indexOf('function renderTerm('));
+ expect(summary).toContain('const consumoCard=walletActive?pricingSummaryCard(');
+});
