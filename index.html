@@ -102,6 +102,59 @@
   /* reset: solo ícono, arriba del paso 1 y alineado con los números */
   .sn-reset{display:grid;place-items:center;width:28px;height:28px;margin:0 0 14px -3px;border-radius:999px;border:1px solid var(--b-default);background:var(--bg1);color:var(--z500);cursor:pointer;transition:color .18s var(--ease),border-color .18s var(--ease),transform .4s var(--ease)}
   .sn-reset:hover{color:var(--danger);border-color:rgba(255,64,64,0.45);transform:rotate(-180deg)}
+  .sn-history{display:grid;place-items:center;width:28px;height:28px;margin:0 0 9px -3px;border-radius:50%;border:1px solid var(--b-default);background:var(--bg1);color:var(--z500);transition:color .2s,border-color .2s,transform .2s}
+  .sn-history:hover,.sn-history:focus-visible{color:var(--brand);border-color:var(--brand);transform:translateY(-2px)}
+  @media(max-width:999px){.sn-history{width:38px;height:38px;margin:0 0 8px;background:rgba(27,29,34,.9)}}
+  .quote-save-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:24px 0 4px}
+  .quote-save-row .pop-link{padding:9px 13px;border:1px solid var(--b-default);border-radius:10px;gap:8px;transition:border-color .2s,background .2s}
+  .quote-save-row .pop-link:hover{border-color:var(--brand);background:rgba(255,213,64,.06)}
+  .quote-save-row .pop-link:disabled{opacity:.45;cursor:not-allowed}
+  .quote-save-status{font-size:12px;color:var(--z400)}
+  .quote-dialog{box-sizing:border-box;color:var(--z300);background:#1c1d21;border:1px solid var(--b-default);border-radius:20px;padding:26px;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;box-shadow:0 24px 90px rgba(0,0,0,.42);font-family:var(--font-body)}
+  .quote-dialog[open]{animation:quoteModalIn .26s cubic-bezier(.22,1,.36,1) both}
+  .quote-dialog::backdrop{background:rgba(10,12,17,.65);backdrop-filter:blur(7px);animation:quoteBackdropIn .24s ease both}
+  .quote-dialog.quote-closing{animation:quoteModalOut .2s ease both}
+  .quote-dialog.quote-closing::backdrop{animation:quoteBackdropOut .2s ease both}
+  .quote-dialog h3{font-size:22px;line-height:1.2;color:#fff;margin:0;letter-spacing:-.025em}
+  .quote-dialog p{font-size:13px;color:var(--z400);line-height:1.5;margin:10px 0 20px}
+  .quote-dialog label{display:block;font-size:13px;margin-bottom:8px}
+  .quote-dialog input{box-sizing:border-box;width:100%;background:#24262c;border:1px solid var(--b-default);border-radius:10px;color:white;padding:12px;font:inherit;outline:none}
+  .quote-dialog input:focus{border-color:var(--brand)}
+  .quote-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+  .quote-dialog-actions button,.quote-restore{padding:10px 15px;border:1px solid var(--b-default);border-radius:9px;font-size:13px;font-weight:600;transition:background .2s,border-color .2s}
+  .quote-dialog-actions button:hover,.quote-restore:hover{border-color:var(--brand)}
+  .quote-dialog-actions .quote-primary{background:var(--brand);color:#191a1e;border-color:var(--brand)}
+  .quote-dialog-actions .quote-danger{background:#f05b5b;color:#17181b;border-color:#f05b5b}
+  .quote-dialog .quote-error{color:#ff9b9b;margin:8px 0 0;font-size:12px}
+  .quote-dialog .quote-error:empty{display:none}
+  .quote-drawer{inset:14px 14px 14px auto;margin:0;width:min(470px,calc(100% - 28px));max-width:none;height:calc(100% - 28px);max-height:none;padding:0;overflow:hidden}
+  .quote-drawer[open]{display:flex;flex-direction:column;animation:quoteDrawerIn .33s cubic-bezier(.22,1,.36,1) both}
+  .quote-drawer.quote-closing{animation:quoteDrawerOut .23s ease both}
+  .quote-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:26px 24px 20px;border-bottom:1px solid var(--b-default)}
+  .quote-drawer-head p{margin:7px 0 0}
+  .quote-drawer-close{width:32px;height:32px;flex:none;border:1px solid var(--b-default);border-radius:50%;font-size:24px;display:grid;place-items:center;color:var(--z400);line-height:1}
+  .quote-drawer-close:hover{color:var(--brand)}
+  .quote-history-list{overflow:auto;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+  .quote-history-list .quote-empty{margin:10px 0;text-align:center;padding:20px 8px}
+  .quote-history-card{border:1px solid var(--b-default);background:#222329;border-radius:13px;padding:16px;min-width:0}
+  .quote-history-card h4{color:#f5f5f5;font-size:15px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+  .quote-history-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .quote-history-remove{color:var(--z500);font-size:21px;line-height:1;flex:none;transition:color .2s}
+  .quote-history-remove:hover{color:#ff9b9b}
+  .quote-history-card time{display:block;font-size:12px;color:var(--z500);margin-top:7px}
+  .quote-history-totals{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0 13px}
+  .quote-history-totals div{min-width:100px;flex:1}
+  .quote-history-totals small{display:block;font-size:11px;color:var(--z500);margin-bottom:5px}
+  .quote-history-totals strong{display:block;font-size:15px;color:#fff;line-height:1.3}
+  .quote-history-totals div:first-child strong{color:var(--brand)}
+  .quote-restore{width:100%;color:var(--brand)}
+  @keyframes quoteModalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes quoteModalOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
+  @keyframes quoteDrawerIn{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:none}}
+  @keyframes quoteDrawerOut{to{opacity:0;transform:translateX(100%)}}
+  @keyframes quoteBackdropIn{from{opacity:0}to{opacity:1}}
+  @keyframes quoteBackdropOut{to{opacity:0}}
+  @media(prefers-reduced-motion:reduce){.quote-dialog[open],.quote-dialog::backdrop{animation-duration:1ms!important}}
   @media(min-width:1000px){.topbar{display:none}}
   .snav{position:relative;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--z500);padding:5px 0;transition:color .22s var(--ease);background:none;text-align:left;white-space:nowrap;cursor:pointer}
   .snav:hover{color:var(--z300)}
@@ -8908,7 +8961,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
     <div class="ev-bar"><b id="evTitle"></b><span class="ev-note">Si no carga aquí, ese sitio no permite integrarse.</span><a id="evOpen" class="ev-open" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a></div>
     <iframe id="evFrame" title="Sitio integrado" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-write"></iframe>
   </section>
-  <aside class="sidenav" aria-label="Secciones"><button class="sn-reset" id="resetBtn" title="Reiniciar cotización" aria-label="Reiniciar cotización"><span data-i="reset" data-sz="16"></span></button><div class="sn-track"><span class="sn-fill" aria-hidden="true"></span><nav class="secnav" id="secnav"></nav></div></aside>
+  <aside class="sidenav" aria-label="Secciones"><button type="button" class="sn-history" id="quoteHistoryBtn" title="Cotizaciones guardadas" aria-label="Cotizaciones guardadas" aria-haspopup="dialog" aria-expanded="false"><span data-i="doc" data-sz="17" aria-hidden="true"></span></button><button class="sn-reset" id="resetBtn" title="Reiniciar cotización" aria-label="Reiniciar cotización"><span data-i="reset" data-sz="16"></span></button><div class="sn-track"><span class="sn-fill" aria-hidden="true"></span><nav class="secnav" id="secnav"></nav></div></aside>
 
   <div class="wrap">
     <main>
@@ -9027,6 +9080,7 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
           <span class="quote-copy-status" id="quoteCopyStatus" role="status" aria-live="polite" data-capture-ignore></span>
         </div>
         <div id="sumCard"></div>
+        <div class="quote-save-row" data-capture-ignore><button class="pop-link" type="button" id="quoteSaveBtn" aria-haspopup="dialog"><span data-i="doc" data-sz="16" aria-hidden="true"></span>Guardar cotización</button><span class="quote-save-status" id="quoteSaveStatus" role="status"></span></div>
         <div class="continue reveal" data-capture-ignore><button data-next="s6">Ver el retorno de la inversión <span data-i="down"></span></button></div>
       </section>
 
@@ -9113,6 +9167,20 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
     <form method="dialog"><button class="btn btn-primary" autofocus>Entendido</button></form>
   </dialog>
 
+  <dialog class="quote-dialog" id="quoteSaveDialog" aria-labelledby="quoteSaveTitle">
+    <h3 id="quoteSaveTitle">Guardar cotización</h3><p>Guarda esta versión para volver a abrirla cuando la necesites.</p>
+    <form id="quoteSaveForm"><label for="quoteName">Nombre de la cotización</label><input id="quoteName" type="text" placeholder="Ej. Cliente · Propuesta inicial" required maxlength="100" autocomplete="off" autofocus>
+      <p class="quote-error" id="quoteSaveError" role="alert"></p><div class="quote-dialog-actions"><button type="button" data-quote-close>Cancelar</button><button type="submit" class="quote-primary">Guardar</button></div>
+    </form>
+  </dialog>
+  <dialog class="quote-dialog quote-drawer" id="quoteHistoryDialog" aria-labelledby="quoteHistoryTitle">
+    <header class="quote-drawer-head"><div><h3 id="quoteHistoryTitle">Cotizaciones guardadas</h3><p>Tu historial · En este navegador</p></div><button type="button" class="quote-drawer-close" data-quote-close aria-label="Cerrar" autofocus>×</button></header>
+    <div class="quote-history-list" id="quoteHistoryList"></div>
+  </dialog>
+  <dialog class="quote-dialog" id="quoteResetDialog" role="alertdialog" aria-labelledby="quoteResetTitle" aria-describedby="quoteResetDesc">
+    <h3 id="quoteResetTitle">¿Reiniciar cotización?</h3><p id="quoteResetDesc">Se perderán los cambios de la cotización actual que no hayas guardado. Tu historial se conserva.</p>
+    <div class="quote-dialog-actions"><button type="button" data-quote-close autofocus>Cancelar</button><button type="button" class="quote-danger" id="quoteResetConfirm">Sí, reiniciar</button></div>
+  </dialog>
   <button class="topbtn" id="topBtn" aria-label="Volver arriba"><span data-i="up" data-sz="20"></span></button>
   <div class="endcap" id="endCap" aria-hidden="true">
     <div class="endcap-txt"><b>Llegaste al final.</b><span>Lo que sigue lo construimos juntos.</span></div>
@@ -12286,7 +12354,94 @@ function resetAll(){
   setActive(customerChosen?(existing?'s0':'s1'):'sCustomer');
   glideTo(0);
 }
-document.getElementById('resetBtn').addEventListener('click',resetAll);
+document.getElementById('resetBtn').addEventListener('click',()=>openQuoteDialog(quoteResetDialog));
+/* Explicit named quote history: separate from navigation and the fresh draft. */
+const QUOTE_HISTORY_PREFIX='adereso_pricing_saved_v1:';
+function quoteHistoryKey(){
+  try{const owner=window.frameElement?.dataset.scenarioOwner;return owner?QUOTE_HISTORY_PREFIX+owner:null;}catch{return null;}
+}
+function readQuoteHistory(){
+  const key=quoteHistoryKey();if(!key)throw new Error('account_required');
+  const records=JSON.parse(localStorage.getItem(key)||'[]');
+  if(!Array.isArray(records))throw new Error('invalid_history');
+  return records.filter(q=>q&&q.version===1&&typeof q.id==='string'&&typeof q.name==='string'&&Number.isFinite(q.createdAt)&&q.state&&typeof q.state==='object'&&Array.isArray(q.totals)).sort((a,b)=>b.createdAt-a.createdAt);
+}
+function quoteSummaryTotals(){
+  return [...document.querySelectorAll('#sumCard [data-cost-card]')].map(card=>({
+    label:card.querySelector('h3')?.textContent.trim()||'',
+    value:[...card.querySelectorAll('.summary-amount > *')].map(el=>el.textContent.trim()).filter(Boolean).join(' ')
+  }));
+}
+function saveNamedQuote(name){
+  const key=quoteHistoryKey();if(!key)throw new Error('account_required');
+  const records=readQuoteHistory();
+  const record={version:1,id:crypto.randomUUID(),name:name.trim(),createdAt:Date.now(),state:JSON.parse(JSON.stringify(state)),totals:quoteSummaryTotals()};
+  if(!record.name)throw new Error('name_required');
+  localStorage.setItem(key,JSON.stringify([record,...records]));return record;
+}
+const quoteSaveDialog=document.getElementById('quoteSaveDialog'),quoteHistoryDialog=document.getElementById('quoteHistoryDialog'),quoteResetDialog=document.getElementById('quoteResetDialog');
+const historyTrigger=document.getElementById('quoteHistoryBtn');
+function openQuoteDialog(dialog){if(dialog.open)return;dialog.classList.remove('quote-closing');dialog.showModal();if(dialog===quoteHistoryDialog)historyTrigger.setAttribute('aria-expanded','true');}
+function closeQuoteDialog(dialog,after){
+  if(!dialog.open||dialog.classList.contains('quote-closing'))return;
+  dialog.classList.add('quote-closing');
+  if(dialog===quoteHistoryDialog)historyTrigger.setAttribute('aria-expanded','false');
+  setTimeout(()=>{dialog.close();dialog.classList.remove('quote-closing');after?.();},matchMedia('(prefers-reduced-motion: reduce)').matches?0:240);
+}
+for(const dialog of [quoteSaveDialog,quoteHistoryDialog,quoteResetDialog]){
+  dialog.addEventListener('cancel',e=>{e.preventDefault();closeQuoteDialog(dialog);});
+  dialog.addEventListener('click',e=>{
+    if(e.target.closest('[data-quote-close]')){closeQuoteDialog(dialog);return;}
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeQuoteDialog(dialog);
+  });
+}
+function renderQuoteHistory(){
+  const list=document.getElementById('quoteHistoryList');list.replaceChildren();
+  let quotes;
+  try{quotes=readQuoteHistory();}catch{const p=document.createElement('p');p.className='quote-empty';p.textContent='No pudimos acceder al historial. Abre Pricing desde tu sesión del Hub.';list.append(p);return;}
+  if(!quotes.length){const p=document.createElement('p');p.className='quote-empty';p.textContent='Todavía no tienes cotizaciones guardadas.';list.append(p);return;}
+  for(const quote of quotes){
+    const card=document.createElement('article');card.className='quote-history-card';
+    const title=document.createElement('h4');title.textContent=quote.name;
+    const date=document.createElement('time');date.dateTime=new Date(quote.createdAt).toISOString();date.textContent=new Intl.DateTimeFormat('es-CL',{dateStyle:'medium',timeStyle:'short'}).format(quote.createdAt);
+    const totals=document.createElement('div');totals.className='quote-history-totals';
+    for(const total of quote.totals){const group=document.createElement('div'),label=document.createElement('small'),value=document.createElement('strong');label.textContent=total.label;value.textContent=total.value;group.append(label,value);totals.append(group);}
+    const restore=document.createElement('button');restore.type='button';restore.className='quote-restore';restore.textContent='Abrir cotización';
+    restore.addEventListener('click',()=>{
+      if(!window.confirm('¿Abrir esta cotización? Los cambios sin guardar de la cotización actual se reemplazarán.'))return;
+      closeQuoteDialog(quoteHistoryDialog,()=>{
+        const snapshot=JSON.parse(JSON.stringify(quote.state));
+        for(const key of Object.keys(state))delete state[key];
+        Object.assign(state,JSON.parse(JSON.stringify(INITIAL_STATE)),Object.fromEntries(Object.entries(snapshot).filter(([key])=>!['__proto__','constructor','prototype'].includes(key))));
+        channelSelectionScrollY=null;openedPricingStep=null;
+        renderMods();renderAll();refreshFlow();renderPortal();paintIcons();
+        if(activeSections().includes('s5'))openPricingStep('s5');else openPricingStep('sCustomer');
+        document.getElementById('quoteSaveStatus').textContent='';
+      });
+    });
+    const head=document.createElement('div');head.className='quote-history-card-head';
+    const remove=document.createElement('button');remove.type='button';remove.className='quote-history-remove';remove.textContent='×';remove.setAttribute('aria-label','Eliminar '+quote.name);remove.title='Eliminar cotización';
+    remove.addEventListener('click',()=>{
+      if(!window.confirm('¿Eliminar esta cotización guardada?'))return;
+      try{const key=quoteHistoryKey();localStorage.setItem(key,JSON.stringify(readQuoteHistory().filter(q=>q.id!==quote.id)));renderQuoteHistory();}
+      catch{window.alert('No se pudo eliminar la cotización.');}
+    });
+    head.append(title,remove);card.append(head,date,totals,restore);list.append(card);
+  }
+}
+document.getElementById('quoteSaveBtn').addEventListener('click',()=>{
+  document.getElementById('quoteName').value='';document.getElementById('quoteSaveError').textContent='';openQuoteDialog(quoteSaveDialog);
+});
+document.getElementById('quoteSaveForm').addEventListener('submit',e=>{
+  e.preventDefault();const name=document.getElementById('quoteName').value.trim(),error=document.getElementById('quoteSaveError');
+  if(!name){error.textContent='Escribe un nombre para guardar.';return;}
+  try{saveNamedQuote(name);closeQuoteDialog(quoteSaveDialog);const status=document.getElementById('quoteSaveStatus');status.textContent='Cotización guardada';clearTimeout(status._timer);status._timer=setTimeout(()=>{status.textContent='';},3000);}
+  catch{error.textContent='No se pudo guardar. Comprueba tu sesión y el almacenamiento del navegador.';}
+});
+historyTrigger.addEventListener('click',()=>{if(quoteHistoryDialog.open)closeQuoteDialog(quoteHistoryDialog);else{renderQuoteHistory();openQuoteDialog(quoteHistoryDialog);}});
+document.getElementById('quoteResetConfirm').addEventListener('click',()=>closeQuoteDialog(quoteResetDialog,()=>{document.getElementById('quoteSaveStatus').textContent='';resetAll();}));
 document.getElementById('topBtn').addEventListener('click',()=>glideTo(0));
 
 /* init */
