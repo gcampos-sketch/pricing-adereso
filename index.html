@@ -138,6 +138,9 @@
   .quote-history-list .quote-empty{margin:10px 0;text-align:center;padding:20px 8px}
   .quote-history-card{border:1px solid var(--b-default);background:#222329;border-radius:13px;padding:16px;min-width:0}
   .quote-history-card h4{color:#f5f5f5;font-size:15px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+  .quote-history-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .quote-history-remove{color:var(--z500);font-size:21px;line-height:1;flex:none;transition:color .2s}
+  .quote-history-remove:hover{color:#ff9b9b}
   .quote-history-card time{display:block;font-size:12px;color:var(--z500);margin-top:7px}
   .quote-history-totals{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0 13px}
   .quote-history-totals div{min-width:100px;flex:1}
@@ -12417,7 +12420,14 @@ function renderQuoteHistory(){
         document.getElementById('quoteSaveStatus').textContent='';
       });
     });
-    card.append(title,date,totals,restore);list.append(card);
+    const head=document.createElement('div');head.className='quote-history-card-head';
+    const remove=document.createElement('button');remove.type='button';remove.className='quote-history-remove';remove.textContent='×';remove.setAttribute('aria-label','Eliminar '+quote.name);remove.title='Eliminar cotización';
+    remove.addEventListener('click',()=>{
+      if(!window.confirm('¿Eliminar esta cotización guardada?'))return;
+      try{const key=quoteHistoryKey();localStorage.setItem(key,JSON.stringify(readQuoteHistory().filter(q=>q.id!==quote.id)));renderQuoteHistory();}
+      catch{window.alert('No se pudo eliminar la cotización.');}
+    });
+    head.append(title,remove);card.append(head,date,totals,restore);list.append(card);
   }
 }
 document.getElementById('quoteSaveBtn').addEventListener('click',()=>{
