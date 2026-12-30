@@ -1787,7 +1787,7 @@
   .quote-copy-status:empty{display:none}
   #sumCard{container:quote-summary / inline-size}
   .result-cards{display:grid;gap:18px}
-  @container quote-summary (min-width:800px){.result-cards{grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr))}}
+  @container quote-summary (min-width:800px){.result-cards{grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr))}.result-cards.two-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .result-cards>.rcard{min-width:0;display:flex;flex-direction:column;padding:clamp(20px,2.5cqi,28px);border:1px solid var(--b-default);border-radius:var(--r4);background:var(--surface)}
   .summary-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:22px}
   .result-cards h3{display:flex;align-items:flex-start;gap:9px;min-width:0;overflow-wrap:break-word;margin:0;padding-block:4px;font:500 18px/1.3 var(--font-head);color:var(--brand)}
@@ -1806,6 +1806,8 @@
   .cost-row dt{min-width:0;overflow-wrap:anywhere}
   .cost-row dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:550;white-space:nowrap;color:var(--z100)}
   .cost-row small{display:block;color:var(--z400);font-size:11px;margin-top:4px}
+  .cost-row .overage-plus{color:var(--brand);font-weight:650;margin-right:3px}
+  .cost-row .overage-combined{font-style:italic;color:var(--z500);font-size:10.5px;line-height:1.45}
   .cost-row:has(dt:only-child){grid-template-columns:1fr}
   .summary-footer{margin-top:auto;padding-top:6px}
   .summary-detail{border-top:1px solid var(--b-subtle);font-size:12px}
@@ -10780,10 +10782,14 @@ function pricingCostBreakdown({conversations,voicePools,email,addonRows,addonIss
       if(kept&&plan.profile==='studio')monthlyRows.push(row('Bolsa Studio',0,'Mantiene su contrato actual'));
       else{
         const multiplier=studioMultiplier();
-        monthlyRows.push(row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
+        const studioRow=row('Bolsa Studio · '+(studioType()==='flow'?'Flow':'Agent'),
           (priceForVolume(studioVolume,studioOnlyBag())+BOT_MANT)*multiplier,
           '1 agente IA incluido'+(multiplier>1?' · incluye recargo sin Desk':''),
-          summaryOverage(conversationRates?.studio,'ticket extra')));
+          summaryOverage(conversationRates?.studio,'ticket extra'));
+        if(state.desk&&!kept&&Number.isFinite(conversationRates?.desk)&&Number.isFinite(conversationRates?.studio)){
+          studioRow.combinedOverage=outboundRate(conversationRates.desk+conversationRates.studio);
+        }
+        monthlyRows.push(studioRow);
       }
     }
     if(scoped?.credit>0)monthlyRows.push(row('Crédito por bolsa actual · '+CONVERSATION_PRODUCTS[plan.profile],-scoped.credit));
@@ -10840,8 +10846,8 @@ function pricingSummaryRows(rows,hideAmount=false){
     const amount=Math.abs(value);
     return (value<0?'−':'')+'USD '+outboundMoney(amount);
   };
-  return `<dl class="summary-rows">${rows.map(({label,value,detail,overage})=>`<div class="cost-row">
-    <dt>${label}${detail?`<small>${detail}</small>`:''}${overage?`<small>${overage}</small>`:''}</dt>${hideAmount?'':`<dd>${money(value)}</dd>`}
+  return `<dl class="summary-rows">${rows.map(({label,value,detail,overage,combinedOverage})=>`<div class="cost-row">
+    <dt>${label}${detail?`<small>${detail}</small>`:''}${overage?`<small>${combinedOverage?'<span class="overage-plus">+</span>':''}${overage}</small>`:''}${combinedOverage?`<small class="overage-combined">Se suma al extra de Desk si ambos exceden · total USD ${combinedOverage}/ticket.</small>`:''}</dt>${hideAmount?'':`<dd>${money(value)}</dd>`}
   </div>`).join('')}</dl>`;
 }
 function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',details='',actions=''}){
@@ -10861,6 +10867,9 @@ function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',det
       ${actions?`<div class="summary-actions">${actions}</div>`:''}
     </div>`:''}
   </section>`;
+}
+function pricingSummaryGrid(mensualCard,consumoCard,pagoCard){
+  return `<div class="result-cards${consumoCard?'':' two-cards'}">${mensualCard}${consumoCard}${pagoCard}</div>`;
 }
 function renderSummary(){
   renderTerm();
@@ -10903,13 +10912,13 @@ function renderSummary(){
   });
 
   const walletActive=waActive();
-  const consumoCard=pricingSummaryCard({
+  const consumoCard=walletActive?pricingSummaryCard({
     key:'wallet',title:'Consumo WhatsApp',icon:'card',unit:'USD estimados',
-    total:costs.walletTotal??(walletActive?'Monto por definir':'No aplica'),
+    total:costs.walletTotal??'Monto por definir',
     subtitle:costs.walletLabel,
     rows:costs.walletRows.filter(row=>row.value!=null),
-    edit:walletActive?editButton('s4','Editar consumo WhatsApp'):'',
-  });
+    edit:editButton('s4','Editar consumo WhatsApp'),
+  }):'';
 
   const implementation=implVisible(),rapid=implementation&&!deskInteg()&&(!iaSetup()||allRapid());
   const oneTimeRows=costs.onceRows.map(item=>{
@@ -10922,7 +10931,7 @@ function renderSummary(){
     total:oneTimeRows.length?costs.onceTotal:addonIssue&&(state.upsell?.spot||state.upsell?.licenses||state.hhCustom)?'Por definir':'Sin pago único',
     rows:oneTimeRows,edit:implementation?editButton('s3','Editar implementación'):oneTimeRows.length?editButton(state.upsell?'s1':'s2','Revisar pagos únicos'):'',
   });
-  summary.innerHTML=`<div class="result-cards">${mensualCard}${consumoCard}${pagoCard}</div>`;
+  summary.innerHTML=pricingSummaryGrid(mensualCard,consumoCard,pagoCard);
   summary.querySelectorAll('.summary-detail').forEach(el=>{
     const scrollTop=openDetails.get(el.dataset.summaryDetail);
     if(scrollTop==null)return;
