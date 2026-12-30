@@ -27,6 +27,8 @@
       nav.prepend(reset);
     }else{reset.classList.add('chapter-reset');reset.innerHTML='Reiniciar cotización';panel.append(reset);}
   }
+  const history=source.id==='secnav'?document.getElementById('quoteHistoryBtn'):null;
+  if(history)nav.prepend(history);
   if(showResources&&panel.children.length){
     if(source.id==='secnav'){
       summary.setAttribute('aria-label','Notas y opciones');summary.title='Notas y opciones';
@@ -80,10 +82,12 @@
   function update(now){
     frame=0;
     const visible=entries.filter(e=>e.target.getClientRects().length&&getComputedStyle(e.target).display!=='none');
-    nav.hidden=visible.length<2;
-    resources.hidden=nav.hidden;
-    if(reset&&source.id==='secnav')reset.hidden=nav.hidden;
-    if(nav.hidden){currentY=null;return;}
+    const onlyHistory=!!history&&visible.length===1;
+    nav.hidden=visible.length<2&&!onlyHistory;
+    resources.hidden=visible.length<2;
+    nav.classList.toggle('quote-history-only',onlyHistory);
+    if(reset&&source.id==='secnav')reset.hidden=visible.length<2;
+    if(visible.length<2){currentY=null;return;}
     entries.forEach(e=>{e.button.hidden=!visible.includes(e);});
     nav.style.setProperty('--chapter-count',visible.length);
     const tops=visible.map(e=>e.target.getBoundingClientRect().top+scrollY);

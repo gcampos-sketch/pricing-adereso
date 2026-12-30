@@ -104,13 +104,17 @@
   .sn-reset:hover{color:var(--danger);border-color:rgba(255,64,64,0.45);transform:rotate(-180deg)}
   .sn-history{display:grid;place-items:center;width:28px;height:28px;margin:0 0 9px -3px;border-radius:50%;border:1px solid var(--b-default);background:var(--bg1);color:var(--z500);transition:color .2s,border-color .2s,transform .2s}
   .sn-history:hover,.sn-history:focus-visible{color:var(--brand);border-color:var(--brand);transform:translateY(-2px)}
+  .chapter-index>#quoteHistoryBtn{position:absolute;left:0;bottom:calc(100% + 36px);width:28px;height:28px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:#8d929e}
+  .chapter-index>#quoteHistoryBtn:hover,.chapter-index>#quoteHistoryBtn:focus-visible{color:var(--brand);background:rgba(255,213,64,.08);transform:none}
+  .chapter-index.quote-history-only>#quoteHistoryBtn{position:static}
+  .chapter-index.quote-history-only>.chapter-track,.chapter-index.quote-history-only>.chapter-items,.chapter-index.quote-history-only>.chapter-cursor,.chapter-index.quote-history-only>#resetBtn{display:none!important}
   @media(max-width:999px){.sn-history{width:38px;height:38px;margin:0 0 8px;background:rgba(27,29,34,.9)}}
   .quote-save-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:24px 0 4px}
   .quote-save-row .pop-link{padding:9px 13px;border:1px solid var(--b-default);border-radius:10px;gap:8px;transition:border-color .2s,background .2s}
   .quote-save-row .pop-link:hover{border-color:var(--brand);background:rgba(255,213,64,.06)}
   .quote-save-row .pop-link:disabled{opacity:.45;cursor:not-allowed}
   .quote-save-status{font-size:12px;color:var(--z400)}
-  .quote-dialog{box-sizing:border-box;color:var(--z300);background:#1c1d21;border:1px solid var(--b-default);border-radius:20px;padding:26px;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;box-shadow:0 24px 90px rgba(0,0,0,.42);font-family:var(--font-body)}
+  .quote-dialog{position:fixed;inset:0;margin:auto;height:fit-content;box-sizing:border-box;color:var(--z300);background:#1c1d21;border:1px solid var(--b-default);border-radius:20px;padding:26px;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;box-shadow:0 24px 90px rgba(0,0,0,.42);font-family:var(--font-body)}
   .quote-dialog[open]{animation:quoteModalIn .26s cubic-bezier(.22,1,.36,1) both}
   .quote-dialog::backdrop{background:rgba(10,12,17,.65);backdrop-filter:blur(7px);animation:quoteBackdropIn .24s ease both}
   .quote-dialog.quote-closing{animation:quoteModalOut .2s ease both}
@@ -2079,7 +2083,7 @@
   }
 </style>
 <link rel="stylesheet" href="brand-system.css?v=share-compact-2">
-<script src="chapter-index.js?v=2" defer></script>
+<script src="chapter-index.js?v=quote-history-1" defer></script>
 <link rel="stylesheet" href="brochure.css?v=20261207-casos-widget">
 <link rel="stylesheet" href="demo-catalog.css">
 </head>
