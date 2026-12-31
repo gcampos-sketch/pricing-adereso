@@ -152,6 +152,13 @@
   .quote-history-totals strong{display:block;font-size:15px;color:#fff;line-height:1.3}
   .quote-history-totals div:first-child strong{color:var(--brand)}
   .quote-restore{width:100%;color:var(--brand)}
+  .quote-history-detail{margin:8px 0 13px}
+  .quote-history-detail section{padding:12px 0;border-top:1px solid var(--b-subtle)}
+  .quote-history-detail h5{color:var(--brand);font-size:12px;font-weight:600;margin:0 0 9px}
+  .quote-history-detail dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 12px;line-height:1.45}
+  .quote-history-detail dt{color:var(--z400);overflow-wrap:anywhere}
+  .quote-history-detail dd{margin:0;text-align:right;color:var(--z100);overflow-wrap:anywhere}
+  .quote-history-note{color:var(--z400);font-size:11px;line-height:1.5;margin:0 0 10px}
   @keyframes quoteModalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
   @keyframes quoteModalOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
   @keyframes quoteDrawerIn{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:none}}
@@ -1875,6 +1882,7 @@
   .summary-detail[open]>summary::after{transform:translateY(2px) rotate(225deg)}
   .summary-detail[open] .summary-show,.summary-detail:not([open]) .summary-hide{display:none}
   .summary-detail-body{max-height:12rem;overflow:auto;scrollbar-gutter:stable;padding-inline-end:4px;border-bottom:1px solid var(--b-subtle)}
+  .rcard[data-cost-card="monthly"] .summary-detail-body{max-height:none;overflow:visible;scrollbar-gutter:auto;padding-inline-end:0}
   .summary-detail-body h4{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--z100)}
   .summary-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding-top:14px}
   .summary-edit{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--z300)}
@@ -10923,9 +10931,11 @@ function pricingSummaryRows(rows,hideAmount=false){
   </div>`).join('')}</dl>`;
 }
 function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',details='',actions=''}){
-  const visible=rows.slice(0,3);
-  const extra=rows.slice(3);
-  const breakdown=(extra.length?`<h4>Otros cargos</h4>${pricingSummaryRows(extra)}`:'')+details;
+  const compact=key==='monthly';
+  const visible=compact?[]:rows.slice(0,3);
+  const extra=compact?rows:rows.slice(3);
+  const breakdown=(extra.length?`${compact?'':'<h4>Otros cargos</h4>'}${pricingSummaryRows(extra)}`:'')+details+
+    (compact&&actions?`<div class="summary-actions">${actions}</div>`:'');
   return `<section class="rcard" data-cost-card="${key}">
     <header class="summary-card-head"><h3><span data-i="${icon}" data-sz="18" aria-hidden="true"></span>${title}</h3>${edit}</header>
     <div class="summary-amount">${typeof total==='number'?`<strong>${outboundMoney(total)}</strong><span>${unit}</span>`:`<strong class="summary-status">${total}</strong>`}</div>
@@ -10936,7 +10946,7 @@ function pricingSummaryCard({key,title,icon,total,unit,subtitle,rows,edit='',det
         <summary><span class="summary-show">Ver detalle</span><span class="summary-hide">Ocultar detalle</span></summary>
         <div class="summary-detail-body" tabindex="0" role="region" aria-label="Detalle · ${title}">${breakdown}</div>
       </details>`:''}
-      ${actions?`<div class="summary-actions">${actions}</div>`:''}
+      ${!compact&&actions?`<div class="summary-actions">${actions}</div>`:''}
     </div>`:''}
   </section>`;
 }
@@ -10976,11 +10986,13 @@ function renderSummary(){
     total:costs.monthlyRows.some(row=>row.value!=null)?costs.monthlyTotal:monthlyIncomplete?'Por definir':'Sin mensualidad',
     subtitle:[
       costs.conversationVolumeLabel,
-      costs.monthlyRows.length?(monthlyWarnings.length?'Subtotal · hay valores pendientes':`Contrato a ${term().lbl}`):'',
+      monthlyWarnings.length?'Subtotal · hay valores pendientes':'',
       state.upsell?.currency==='UF'?'Propuesta en UF · base USD':'',
     ].filter(Boolean).join('<br>'),
     rows:costs.monthlyRows,edit:volume?editButton('s2','Editar volumen'):state.upsell?editButton('s1','Editar servicios'):'',actions:monthlyActions,
-    details:monthlyWarnings.length?`<h4>Valores pendientes</h4><ul class="cost-pending">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:'',
+    details:(costs.monthlyRows.length?`<p class="summary-caption">Contrato a ${term().lbl}</p>`:'')+
+      (monthlyWarnings.length?`<h4>Valores pendientes</h4><ul class="cost-pending">${monthlyWarnings.map(message=>`<li>${message}</li>`).join('')}</ul>`:''),
+
   });
 
   const walletActive=waActive();
@@ -12376,10 +12388,150 @@ function quoteSummaryTotals(){
     value:[...card.querySelectorAll('.summary-amount > *')].map(el=>el.textContent.trim()).filter(Boolean).join(' ')
   }));
 }
+function quoteDetailSections(){
+  const sections=[];
+  const group=(title,entries)=>{
+    const rows=entries.filter(([,value])=>value!==null&&value!==undefined&&value!=='').map(([label,value])=>({label,value:String(value)}));
+    if(rows.length)sections.push({title,rows});
+  };
+  const yesNo=value=>value?'Sí':'No';
+  const amount=value=>value==null?'Por definir':'USD '+outboundMoney(value);
+  const qty=(value,unit='')=>Number.isFinite(value)?outboundCount(value)+(unit?' '+unit:''):'Por definir';
+  const q=state.upsell;
+  const conversations=conversationQuote(),voicePools=selectedVoicePools(),email=selectedEmailPack();
+  const addonIssue=q?upsellIssue():'';
+  const rates=scopeBag()&&conversationTarget()&&!conversations?.pending?extraTicket():null;
+  const costs=pricingCostBreakdown({conversations,voicePools,email,addonRows:q?upsellRows():[],addonIssue,conversationRates:rates});
+  group('Tipo de cliente',[
+    ['Cliente',state.existing?'Cliente vigente':'Cliente nuevo'],
+    ['Desk contratado',state.existing?yesNo(state.hasDeskContracted):null],
+    ['Studio contratado',state.existing?yesNo(state.hasStudioContracted):null],
+    ['Moneda',q?.currency||'USD'],
+  ]);
+  const services=q?UPSELL_GROUPS.flatMap(([,keys])=>keys).filter(upsellSelected).map(key=>UPSELL_MODULES[key].label):
+    MODULES.filter(module=>module.k!=='botOnly'&&state[module.k]).map(module=>module.label);
+  group('Servicios',[
+    ['Productos',services.join(' · ')||'Sin selección'],
+    ['Studio',state.studio||scopeBot()&&state.existing?studioType()==='flow'?'Flow':'Agent':null],
+    ['Agentes nuevos',iaSetup()&&scopeBot()?qty(state.existing?(state.scope!=='bolsa'?botsN():0):1+extraAgentsN()):null],
+    ['Mejora del agente actual',state.improve?'Sí':null],
+    ['Cassper',state.cassper&&!q?casspPlan().name:null],
+    ['Licencias adicionales',q?.licenses?qty(q.licenseQty)+' · '+(q.licenseMode==='spot'?'Spot':q.licenseMode==='recurring'?'Recurrentes':'Modalidad por definir'):null],
+    ['Licencias spot adicionales',q?.licenses&&q.licenseMode==='recurring'&&q.licenseSpot==='yes'?qty(q.licenseSpotQty):null],
+    ['Dev dedicado',q?.dev?qty(q.devQty):null],
+    ['HH de implementación',state.hhCustom?qty(q?.hhSetup,'HH'):null],
+    ['HH de mantención',state.hhCustom?qty(q?.hhMonthly,'HH/mes'):null],
+  ]);
+  const channelNames=!q&&channelsAvailable()?CHANNELS.filter(({k})=>k==='whatsapp'?waService()&&!state.walletOnly:state.chan[k]).map(({label})=>label):[];
+  group('Canales',[
+    ['Modalidad',COMMUNICATION_MODES.find(mode=>mode.key===state.communicationMode)?.label],
+    ['Canales de entrada',channelNames.join(' · ')],
+    ['Campañas WhatsApp',!q&&state.engage&&state.out.whatsapp?'Sí':null],
+    ['Correo masivo',emailOutboundActive()?'Sí':null],
+    ['WhatsApp Call',CALL_ATTENTION_LABELS[voiceCallAttention()]],
+    ['Llamada SIP',CALL_ATTENTION_LABELS[voiceCallAttention('sip')]],
+  ]);
+  const plan=state.existing&&scopeBag()&&conversationTarget()?conversationPlan():null;
+  const volume=effectiveConversationVolume();
+  group('Volumen y bolsas',[
+    ['Conversaciones Desk',state.desk&&scopeBag()?qty(conversations?.deskVolume??(conversations?.pending?null:volume),'/mes'):null],
+    ['Conversaciones Studio',state.studio&&scopeBag()?qty(conversations?.studioVolume??(conversations?.pending?null:volume),'/mes'):null],
+    ['Bolsa actual',plan?.profile?CONVERSATION_PRODUCTS[plan.profile]||'Sin bolsa previa':null],
+    ['Cambio de bolsa',plan?.change==='keep'?'Mantiene volumen':plan?.change==='increase'?'Aumenta volumen':null],
+    ['Volumen actual',plan?.volume!=null?qty(plan.volume,'conv./mes'):null],
+    ['Precio mensual actual',plan?.pay!=null?amount(plan.pay):null],
+    ['Conversaciones spot',state.spotQty>0&&spotUnit()?qty(state.spotQty)+' · '+[(q?q.spotDesk:state.spotDesk)?'Desk':'',(q?q.spotStudio:state.spotStudio)?'Studio':''].filter(Boolean).join(' + '):null],
+    ['Volumen de referencia spot',q?.spot&&state.spotQty>0?qty(Math.max(2000,Number(q.spotBaseline)||volume),'conv./mes'):null],
+    ['Canal X',xVolumeVisible()||q&&state.chan.x?qty(xVolume(),'mensajes/mes'):null],
+    ['Correo masivo',emailOutboundActive()?qty(email?.quantity,q?.emailOffering==='setup'?'envíos · Setup':'envíos/mes'):null],
+    ['Bolsa GPT',q?.gpt?qty(q.gptQty,'mensajes/mes'):null],
+    ['Bolsa Cassper',q&&state.cassper?qty(q.cassperQty,'conversaciones/mes'):state.cassper?qty(casspPlan().credits,'créditos'):null],
+    ...voicePools.map(pool=>['Llamadas · '+pool.label,qty(pool.quantity,'min/mes')]),
+    ...Object.entries(q?.plans||{}).filter(([key,previous])=>previous?.increase&&(
+      key==='email'?emailOutboundActive():key==='x'?state.chan.x:key==='gpt'?q.gpt:key==='cassper'?state.cassper:voicePools.some(pool=>pool.key===key)
+    )).map(([key,previous])=>['Bolsa previa · '+(UPSELL_MODULES[key]?.label||voicePools.find(pool=>pool.key===key)?.label||key),
+      previous.basis==='volume'?qty(previous.quantity):amount(previous.pay)]),
+    ['Pendiente',conversations?.pending],
+  ]);
+  if(implVisible()){
+    const implementation=[];
+    const planText=(key,index)=>{const p=SETUP[key];return [p.name,p.hh,p.endpoints,epCount(index)?qty(epCount(index),'endpoints extra'):null].filter(Boolean).join(' · ');};
+    if(iaSetup())for(let i=0;i<agentsN();i++){
+      implementation.push([isImprove(i)?'Mejora de agente':(agentType(i)==='flow'?'Flow':'Agente IA')+' '+(i+1),agentMode(i)==='paquetizado'?'Rápida · Setup USD 0':'Acompañada · '+planText(agentPlan(i),i)]);
+    }
+    else implementation.push(['Desk',deskInteg()?planText(state.setup,0):'Onboarding sin costo']);
+    group('Implementación',implementation);
+  }
+  if(waActive()){
+    const wa=walletShareContext(),v=wa.quantities;
+    group('Consumo WhatsApp',[
+      ['País',waP().name],['Facturación','Al cierre del período'],['Fee Adereso',wa.fee+'%'],
+      ['Conversaciones estimadas',waService()?qty(wa.conversations):null],
+      ['Mensajes por conversación',waService()?qty(wa.messagesPerConversation):null],
+      ['Mensajes de servicio',waService()?qty(v.service):null],
+      ['Plantillas Marketing',waTemplates()?qty(v.marketing):null],
+      ['Plantillas Utilidad',waTemplates()?qty(v.utility):null],
+      ['Plantillas Autenticación',waTemplates()?qty(v.authentication):null],
+      ['Llamadas WhatsApp',waCalls()?qty(v.minutes,'minutos'):null],
+      ['Consumo estimado',wa.amount>0?amount(wa.amount)+(wa.manual?' · Manual':''):'Monto por definir'],
+    ]);
+  }
+  group('Condiciones',[
+    ['Contrato','A '+term().lbl],
+    ['Ajuste por plazo',termAdj()===0?'Sin descuento ni recargo':termTxt()],
+    ...costs.pending.map(message=>['Pendiente',message]),
+    ...voicePools.filter(pool=>pool.additional==null).map(pool=>['Pendiente','Bolsa de llamadas · '+pool.label]),
+  ]);
+  const breakdown=rows=>rows.map(row=>[row.label,[amount(row.value),row.detail,row.overage?(row.combinedOverage?'+ ':'')+row.overage:null,row.combinedOverage?'Total Desk + Studio: USD '+row.combinedOverage+'/ticket':null].filter(Boolean).join(' · ')]);
+  group('Desglose mensual',breakdown(costs.monthlyRows));
+  group('Desglose pago único',breakdown(costs.onceRows));
+  return sections;
+}
+function savedQuoteDetail(quote){
+  if(Array.isArray(quote.details))return quote.details;
+  // Historial anterior: solo reconstruir a partir del estado guardado sin alterar la cotización activa.
+  const previous={...state};
+  try{
+    const snapshot=JSON.parse(JSON.stringify(quote.state));
+    for(const key of Object.keys(state))delete state[key];
+    Object.assign(state,JSON.parse(JSON.stringify(INITIAL_STATE)),Object.fromEntries(Object.entries(snapshot).filter(([key])=>!['__proto__','constructor','prototype'].includes(key))));
+    return quoteDetailSections();
+  }finally{
+    for(const key of Object.keys(state))delete state[key];
+    Object.assign(state,previous);
+  }
+}
+function quoteHistoryDetail(quote){
+  const element=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node;};
+  const detail=element('details');detail.className='summary-detail quote-history-detail';
+  const summary=element('summary');
+  const show=element('span','Ver detalle de cotización');show.className='summary-show';
+  const hide=element('span','Ocultar detalle');hide.className='summary-hide';
+  summary.append(show,hide);detail.append(summary);
+  // Renderizar solo al abrir: una cotización antigua no debe afectar al formulario activo.
+  detail.addEventListener('toggle',()=>{
+    if(!detail.open||detail.children.length>1)return;
+    const body=element('div');
+    try{
+      if(!Array.isArray(quote.details)){
+        const note=element('p','Detalle reconstruido desde la configuración guardada con las tarifas actuales. Los totales originales están arriba.');note.className='quote-history-note';body.append(note);
+      }
+      for(const {title,rows} of savedQuoteDetail(quote)){
+        const section=element('section'),list=element('dl');
+        for(const {label,value} of rows)list.append(element('dt',label),element('dd',value));
+        section.append(element('h5',title),list);body.append(section);
+      }
+    }catch{
+      const note=element('p','No fue posible reconstruir el detalle. Puedes abrir la cotización para revisar su configuración.');note.className='quote-history-note';body.replaceChildren(note);
+    }
+    detail.append(body);
+  });
+  return detail;
+}
 function saveNamedQuote(name){
   const key=quoteHistoryKey();if(!key)throw new Error('account_required');
   const records=readQuoteHistory();
-  const record={version:1,id:crypto.randomUUID(),name:name.trim(),createdAt:Date.now(),state:JSON.parse(JSON.stringify(state)),totals:quoteSummaryTotals()};
+  const record={version:1,id:crypto.randomUUID(),name:name.trim(),createdAt:Date.now(),state:JSON.parse(JSON.stringify(state)),totals:quoteSummaryTotals(),details:quoteDetailSections()};
   if(!record.name)throw new Error('name_required');
   localStorage.setItem(key,JSON.stringify([record,...records]));return record;
 }
@@ -12432,7 +12584,7 @@ function renderQuoteHistory(){
       try{const key=quoteHistoryKey();localStorage.setItem(key,JSON.stringify(readQuoteHistory().filter(q=>q.id!==quote.id)));renderQuoteHistory();}
       catch{window.alert('No se pudo eliminar la cotización.');}
     });
-    head.append(title,remove);card.append(head,date,totals,restore);list.append(card);
+    head.append(title,remove);card.append(head,date,totals,quoteHistoryDetail(quote),restore);list.append(card);
   }
 }
 document.getElementById('quoteSaveBtn').addEventListener('click',()=>{
