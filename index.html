@@ -2020,7 +2020,8 @@
   .sim-verdict b{color:var(--success)}
   .sim-note{font-size:12.5px;color:var(--z400);padding:10px 12px;border:1px dashed var(--b-default);border-radius:var(--r3);margin-top:10px}
   .sim-legal{font-size:11px;color:var(--z500);margin-top:12px}
-  .wa-top .fee-link{font-size:12px;margin-top:2px;align-self:flex-start}
+  .wa-top .fee-link{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;margin:0;border-radius:50%;flex:none}
+  .wa-top .fee-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .mbox ul{list-style:none;margin-top:8px;display:grid;gap:6px;font-size:12.5px;color:var(--z400)}
   /* chat mock (explicador conversación) */
   .chatmock{background:var(--bg1);border:1px solid var(--b-default);border-radius:var(--r3);padding:14px 14px 12px;margin-bottom:18px}
@@ -9043,18 +9044,18 @@ var STUDIO_FLOW_BAG=[{c:2000,p:99,r:0.0437},{c:5000,p:199,r:0.0386},{c:15000,p:4
           <section id="callVolumeGroup" class="volume-group" aria-labelledby="callVolumeTitle" hidden>
             <h3 id="callVolumeTitle" class="volume-group-title">Llamadas</h3>
             <div id="voiceVolumes" class="volume-layout"></div>
-            <p id="volumeWalletNote" class="out-note" hidden>El consumo de WhatsApp Call y el fee se facturan por separado al cierre del período.</p>
+            <p id="volumeWalletNote" class="out-note" hidden>Los costos de Meta por WhatsApp Call y el fee se facturan por separado al cierre del período.</p>
           </section>
         </div>
-        <div class="continue reveal"><button data-next="s4">Continuar al consumo de WhatsApp <span data-i="down"></span></button></div>
+        <div class="continue reveal"><button data-next="s4">Continuar a los costos de Meta <span data-i="down"></span></button></div>
       </section>
 
       <!-- 4 · WHATSAPP -->
-      <section class="lvl hidden" id="s4" data-title="Consumo WhatsApp">
+      <section class="lvl hidden" id="s4" data-title="Costos de Meta">
         <div class="level-head reveal">
-          <div class="level-kicker">Nivel 4 · Consumo WhatsApp</div>
-          <h2>Consumo de WhatsApp</h2>
-          <p>Al cierre del período se factura el <b>consumo real del canal WhatsApp</b>: costo de Meta (según el país) + fee de Adereso del 10%.</p>
+          <div class="level-kicker">Nivel 4 · Costos de Meta</div>
+          <h2>Consumo del canal WhatsApp</h2>
+          <p>Al cierre del período se facturan los <b>costos de Meta por el uso de WhatsApp Business API</b> (según el país), más el fee de Adereso del 10%. Estos costos son independientes de la bolsa de conversaciones de Adereso.</p>
           <div class="head-links"><button type="button" class="pop-link" data-wallet-share><span data-i="link" data-sz="16"></span> Compartir calculadora</button></div>
         </div>
         <div id="waArea"></div>
@@ -9331,7 +9332,7 @@ const CORE_MODULES=[
 const ADDITIONAL_MODULES=[
  {k:'botOnly',label:'Desarrollo agente IA',desc:'Agente nuevo · USD 160/mes + setup',descNew:'Incluido con Studio',icon:'robot',color:'#186EFA'},
  {k:'improve',label:'Mejora del agente actual',desc:'Solo setup · sin mensualidad',icon:'tool',color:'#186EFA',existingOnly:true},
- {k:'cassper',label:'Cassper',desc:'Recuperar ventas',icon:'search',color:'#FFD540'}, {k:'walletOnly',label:'Consumo WhatsApp',desc:'Facturación por uso del canal',icon:'card',color:'#25D366',existingOnly:true}, {k:'hhCustom',label:'HH custom',desc:'Horas de desarrollo a medida',icon:'clock',color:'#F5B942',existingOnly:true}
+ {k:'cassper',label:'Cassper',desc:'Recuperar ventas',icon:'search',color:'#FFD540'}, {k:'walletOnly',label:'Consumo Meta · WhatsApp',desc:'Facturación de los costos del canal',icon:'card',color:'#25D366',existingOnly:true}, {k:'hhCustom',label:'HH custom',desc:'Horas de desarrollo a medida',icon:'clock',color:'#F5B942',existingOnly:true}
 ];
 const MODULES=[...CORE_MODULES,...ADDITIONAL_MODULES];
 
@@ -9739,7 +9740,7 @@ const UPSELL_GROUPS=[
   ['Bolsas',['desk','studio','spot','calls','x','email','gpt'],'bolsas'],
   ['Desarrollos',['agents','hhCustom'],'desarrollos'],
   ['Soporte',['support','dev'],'soporte'],
-  ['Consumo WhatsApp',['walletOnly'],'billeteras'],
+  ['Costos de Meta',['walletOnly'],'billeteras'],
   ['Otros módulos',['cassper'],'otros']
 ];
 const UPSELL_FOLD_KEY='adereso_pricing_upsell_fold_v1';
@@ -9960,7 +9961,7 @@ function renderUpsellOptions(){
     (state.chan.x?card('Bolsa X',fields(upsellNumber('Mensajes al mes','xVolume',state.xVolume,X_MSGS))+upsellPackFields('x','mensajes',X_MSGS)):'')+
     (q.dev?card('Dev dedicado',fields(number('Cantidad de devs','devQty'))):'')+
     (state.hhCustom?card('Desarrollo a medida',fields(number('Horas de implementación','hhSetup',0,.1),number('Horas de mantención al mes','hhMonthly',0,.1))+'<p class="pl-desc">USD 80 por hora.</p>'):'')+
-    (state.walletOnly||voiceCallAttention()?card('Consumo WhatsApp','<p class="pl-desc">Se factura el consumo real al cierre del período. Estima el costo en la sección de WhatsApp.</p>'):'');
+    (state.walletOnly||voiceCallAttention()?card('Consumo Meta · WhatsApp','<p class="pl-desc">Se facturan los costos de Meta al cierre del período, separados de las bolsas de Adereso. Estima el costo en Costos de Meta.</p>'):'');
 }
 document.getElementById('s1').addEventListener('click',event=>{
   const input=event.target.closest('[data-upsell-choice]');
@@ -10323,7 +10324,7 @@ function renderConversationPlan(){
     ${showPay?`${state.upsell?controls([['usd','Precio actual en USD'],['volume','Volumen actual']],'data-conversation-basis',plan.basis||'usd','Cómo calcular la bolsa actual'):''}
       ${plan.basis==='volume'?(partial?'':conversationNumber('¿Cuántas conversaciones al mes tienes hoy?','volume',plan.volume,2000,1))
       :conversationNumber('¿Cuánto pagas hoy al mes por tu bolsa de '+product+'? (USD)','pay',plan.pay,0,0.01)}
-      <small class="pl-desc">Ingresa el valor de esa bolsa. Deja fuera el consumo de WhatsApp y otros servicios.</small>`:''}
+      <small class="pl-desc">Ingresa el valor de esa bolsa. Deja fuera los costos de Meta y otros servicios.</small>`:''}
     <p class="out-quote" data-conversation-status aria-live="polite"></p>
   </div>`;
 }
@@ -10731,11 +10732,11 @@ function renderWa(){
         <div class="sel-wrap"><select id="waCty" data-wa-country>${WA_COUNTRIES.map(c=>{const cp=WA_PRICES[c];return `<option value="${c}" ${state.wa.country===c?'selected':''}>${cp.flag}  ${cp.name}${cp.marketing==null?' · por confirmar':''}</option>`;}).join('')}</select></div></div>
       <div class="wa-sel"><span class="wa-fixed-label">Fee de Adereso</span>
         <span class="wa-fixed-wallet" id="waWal">+${feePct}%</span>
-        <button class="pop-link fee-link" type="button" data-pop="fee"><span data-i="info" data-sz="14"></span> ¿Por qué se paga un fee?</button></div>
+        <button class="pop-link fee-link" type="button" data-pop="fee" aria-label="¿Por qué se paga un fee?" title="¿Por qué se paga un fee?"><span data-i="info" data-sz="16" aria-hidden="true"></span></button></div>
     </div>
     <div class="wa-amount">
-      <label for="waAmt">Consumo estimado del período <small>USD · incluye el fee de Adereso</small></label>
-      <div class="wa-amt-note"><span>Este monto corresponde exclusivamente al consumo del canal WhatsApp. Adereso se encarga de mantener al día la conexión entre su plataforma y WhatsApp Business API.</span></div>
+      <label for="waAmt">Costos de Meta estimados del período <small>USD · incluye el fee de Adereso</small></label>
+      <div class="wa-amt-note"><span>Adereso se encarga de mantener al día la conexión entre su plataforma y WhatsApp Business API.</span></div>
       <div class="wa-amt-row">
         <div class="ex-money big"><span>$</span><input type="text" inputmode="decimal" id="waAmt" data-wa-amount value="${walletManual()||amount>0?walletDecimal(amount):''}" placeholder="Ej: 500"></div>
       </div>
@@ -10997,7 +10998,7 @@ function renderSummary(){
 
   const walletActive=waActive();
   const consumoCard=walletActive?pricingSummaryCard({
-    key:'wallet',title:'Consumo WhatsApp',icon:'card',unit:'USD estimados',
+    key:'wallet',title:'Consumo Meta · WhatsApp',icon:'card',unit:'USD estimados',
     total:costs.walletTotal??'Monto por definir',
     subtitle:costs.walletLabel,
     rows:costs.walletRows.filter(row=>row.value!=null),
@@ -11444,8 +11445,8 @@ document.getElementById('roiArea').addEventListener('input',e=>{
 // Adding the downstream sections removes the previous bottom-of-page exception for Canales.
 let channelSelectionScrollY=null;
 let openedPricingStep=null;
-const KICK={s0:'Contrato actual',s1:'Servicios',sc:'Canales',s2:'Volumen',s3:'Implementación',s4:'Consumo WhatsApp',sp:'Plazo de contrato'};
-const NEXTLABEL={s1:'Continuar a servicios',sc:'Continuar a canales',s2:'Continuar al volumen',s3:'Continuar a implementación',s4:'Continuar al consumo de WhatsApp',sp:'Continuar al plazo del contrato',s5:'Ver resumen',s6:'Ver el retorno de la inversión',s7:'Ver el proceso comercial',s8:'Conocer el portal cliente'};
+const KICK={s0:'Contrato actual',s1:'Servicios',sc:'Canales',s2:'Volumen',s3:'Implementación',s4:'Costos de Meta',sp:'Plazo de contrato'};
+const NEXTLABEL={s1:'Continuar a servicios',sc:'Continuar a canales',s2:'Continuar al volumen',s3:'Continuar a implementación',s4:'Continuar a los costos de Meta',sp:'Continuar al plazo del contrato',s5:'Ver resumen',s6:'Ver el retorno de la inversión',s7:'Ver el proceso comercial',s8:'Conocer el portal cliente'};
 function volumeVisible(){return !channelModePending()&&(conversationVolumeVisible()||xVolumeVisible()||voiceOutboundActive()||emailOutboundActive());}
 function activeSections(){
   if(!state.customerChosen)return ['sCustomer'];
@@ -12464,7 +12465,7 @@ function quoteDetailSections(){
   }
   if(waActive()){
     const wa=walletShareContext(),v=wa.quantities;
-    group('Consumo WhatsApp',[
+    group('Consumo Meta · WhatsApp',[
       ['País',waP().name],['Facturación','Al cierre del período'],['Fee Adereso',wa.fee+'%'],
       ['Conversaciones estimadas',waService()?qty(wa.conversations):null],
       ['Mensajes por conversación',waService()?qty(wa.messagesPerConversation):null],
